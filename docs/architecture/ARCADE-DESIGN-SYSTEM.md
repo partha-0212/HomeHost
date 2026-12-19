@@ -1,7 +1,7 @@
 # Mochi Hub — Arcade Design System
 
 **Version:** 0.2 — Mochi-led game surfaces and staged cold start  
-**Status:** Foundation active; 4096 and the launch sequence have a concrete implementation contract under review  
+**Status:** Foundation active; Mochi's Number Garden and the 10.3-second launch sequence are merged to `main`; owner visual review pending  
 **Applies to:** Arcade, all six game surfaces, and ordinary Settings.  
 **Does not apply to:** Nerds Only, which will have its own two complete themes.
 

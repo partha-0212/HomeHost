@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. The existing 4096 game works functionally; its next presentation revision and a 10-second staged Mochi startup with a final post-greeting wink are under review. The 4096 rules and local save model remain unchanged.
+> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. The 4096 game now uses the Mochi's Number Garden presentation. Its 10.3-second startup shows open-eyed Mochi during local preparation, reveals the greeting for 4.8 seconds, holds a 0.8-second look pause, winks for 0.9 seconds and fades to home over 0.6 seconds. PRs #11 and #12 are merged and CI-verified; owner visual review remains pending. The 4096 rules and local save model are unchanged.
 
 ## Non-negotiable product requirements
 

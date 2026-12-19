@@ -1,6 +1,6 @@
 # Mochi's randomized startup welcome
 
-**Status:** 10-second staged sequence and local startup preparation — implementation under review.  
+**Status:** 10.3-second staged sequence and local startup preparation — merged to `main`; automated verification passed; owner device review pending.  
 **Applies to:** Fresh launcher Activity creation only. Returning from Settings or moving between game routes does not replay it.
 
 ## Choreography · 10.3 seconds minimum
@@ -47,6 +47,7 @@ Future Android-only startup tasks may be registered only when their own feature 
 
 - MochiWelcomeTimingTest checks the 3.2s preparation, 4.8s reading window, 0.8s look pause, 0.9s wink, 0.6s fade and the 10.0s total in both motion modes.
 - Static validation checks the preparation worker, local-only task boundary, accessibility gating and phrase-bank privacy rules.
-- The next Android CI run validates source, JVM tests, debug APK assembly and APK upload.
+- PR [#12](https://github.com/partha-0212/HomeHost/pull/12) and post-merge main CI [50554906166 — success](https://github.com/partha-0212/HomeHost/actions/runs/50554906166) passed source validation, JVM tests, debug APK assembly and artifact upload.
+- The verified debug APK SHA-256 is `33f9e14d4ff26a66f9306b5d70c29834cc2acce650614bf883019a196b5bd663`.
 - Real-device checks remain necessary for actual animation cadence, TalkBack announcement timing and visual balance.
 

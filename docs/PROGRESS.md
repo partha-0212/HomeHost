@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** 06 — 4096 game module (**REVIEW**; merged to `main`, automated checks passed, owner device review pending).
-- **Current state:** Goals 02, 03, 04 and 05 are complete. Goal 06 is merged and CI-verified; the five-second Mochi startup refinement remains merged and CI-verified as well. Physical swipe, layout, text scaling and TalkBack acceptance still need owner review on-device. The device-control suite is unchanged.
-- **Next queued goal:** 07 — Amaze-style Maze module. It must not start until Goal 06 is accepted and the owner gives separate explicit **Go**.
+- **Active goal:** 06 — 4096 presentation and startup refinement (**REVIEW**; merged to `main`, PR and post-merge CI passed, owner visual review pending).
+- **Current state:** Goals 02, 03, 04 and 05 are complete. 4096 is now presented as Mochi's Number Garden. The fresh-launch sequence is 10.3 seconds with open-eyed preparation, a 4.8-second readable greeting, a 0.8-second look pause, a final wink and a 0.6-second home fade. Local startup warm-up is asynchronous and does not start protected device services or request permissions. The 4096 rules/save model and the device-control suite are unchanged.
+- **Next queued goal:** 07 — Amaze-style Maze module. It must not start until Goal 06 is visually accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -574,9 +574,9 @@ The owner approved the revised direction recorded above:
 
 ## Goal 06 — presentation and Mochi startup iteration 2
 
-**Status:** REVIEW — implementation branch created; CI and owner visual review pending  
+**Status:** REVIEW — merged to main; final PR and post-merge CI passed; owner visual review pending  
 **Date:** 2026-12-20  
-**Branch:** feature/mochi-number-garden-startup-v2  
+**Branches:** feature/mochi-number-garden-startup-v2; feature/mochi-final-look-pause-800ms  
 **Base:** 5a4332fde05690dcf77e677c985977cf477dd82b
 
 **Owner feedback**
@@ -599,7 +599,12 @@ The owner approved the revised direction recorded above:
 - No music is claimed as active until a licensed runtime audio file is acquired and integrated.
 
 **Verification**
-- Pending source validator, JVM tests, Android build and APK artifact upload for the final branch head.
+- [PR #11 CI — success](https://github.com/partha-0212/HomeHost/actions/runs/50554204197) validated the 4096 Number Garden UI, local warm-up, timing tests, source validator, Android build and APK upload.
+- [PR #12 CI — success](https://github.com/partha-0212/HomeHost/actions/runs/50554771105) validated the final 10.3-second schedule and the same full build/test pipeline.
+- [Post-merge main CI — success](https://github.com/partha-0212/HomeHost/actions/runs/50554906166) passed on merge commit `44ac8e124d76f5857ace8f4864c4f7a83cff815c`.
+- Final debug APK: 53.7 MB; SHA-256 `33f9e14d4ff26a66f9306b5d70c29834cc2acce650614bf883019a196b5bd663`.
 - Visual cadence, touch layout, text scale and TalkBack behaviour still need owner review on the installed APK.
+
+**Merge record:** PR [#11](https://github.com/partha-0212/HomeHost/pull/11) merged the character-led 4096 and base 10-second splash as `6dc93978258e0d2180248a6b630f63a536b87bc1`. PR [#12](https://github.com/partha-0212/HomeHost/pull/12) extended the look pause to 0.8 seconds and merged the final 10.3-second sequence as `44ac8e124d76f5857ace8f4864c4f7a83cff815c`.
 
 **Next queued roadmap goal remains:** 07 — Amaze-style Maze. Do not begin it until this refinement and Goal 06 are accepted and the owner gives separate explicit **Go**.
