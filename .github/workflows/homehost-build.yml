@@ -1,5 +1,5 @@
 
-name: HomeHost Release 2.1.1 Android build
+name: HomeHost Release 2.1.2 Android build
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
     branches:
       - main
     paths:
-      - 'HomeHost-Release2.1.1.zip'
+      - 'HomeHost-Release2.1.2.zip'
       - '.github/workflows/homehost-build.yml'
 
 permissions:
@@ -23,13 +23,12 @@ jobs:
 
       - name: Extract HomeHost source archive
         run: |
-          test -f HomeHost-Release2.1.1.zip
+          test -f HomeHost-Release2.1.2.zip
           mkdir source
-          unzip -q HomeHost-Release2.1.1.zip -d source
+          unzip -q HomeHost-Release2.1.2.zip -d source
           test -f source/android/settings.gradle.kts
           test -f source/android/app/src/main/AndroidManifest.xml
-          test -f source/web/index.html
-          test -f source/homehost-firebase-config.js
+          grep -q 'MANAGE_EXTERNAL_STORAGE' source/android/app/src/main/AndroidManifest.xml
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -65,15 +64,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HomeHost-Release2.1.1-debug-APK
+          name: HomeHost-Release2.1.2-debug-APK
           path: source/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload web dashboard
-        uses: actions/upload-artifact@v4
-        with:
-          name: HomeHost-Release2.1.1-web-dashboard
-          path: source/web/
           if-no-files-found: error
           retention-days: 14
