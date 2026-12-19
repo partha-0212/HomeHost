@@ -190,6 +190,8 @@ public final class ArcadeActivity extends android.app.Activity {
         LinearLayout composition = new LinearLayout(this);
         composition.setOrientation(LinearLayout.VERTICAL);
         composition.setGravity(Gravity.CENTER_HORIZONTAL);
+        composition.setImportantForAccessibility(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         int widthDp = getResources().getConfiguration().screenWidthDp;
         int compositionWidthDp = Math.max(240, Math.min(widthDp - 48, 420));
         FrameLayout.LayoutParams compositionParams = new FrameLayout.LayoutParams(
@@ -296,12 +298,13 @@ public final class ArcadeActivity extends android.app.Activity {
         }
 
         overlay.postDelayed(() -> revealStartupWelcome(
-                overlay, speech, speechTail, mascotDisc, mascot, sparkle, wordmark, tagline),
+                overlay, composition, speech, speechTail, mascotDisc, mascot, sparkle, wordmark, tagline),
                 MochiWelcomeTiming.BLANK_LOADING_MS);
     }
 
     private void revealStartupWelcome(
             FrameLayout overlay,
+            LinearLayout composition,
             TextView speech,
             ImageView speechTail,
             FrameLayout mascotDisc,
@@ -310,6 +313,7 @@ public final class ArcadeActivity extends android.app.Activity {
             TextView wordmark,
             TextView tagline) {
         if (overlay.getParent() != contentHost) return;
+        composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
 
         String phrase = MochiWelcomePhrases.next(this);
         speech.setText(phrase);
