@@ -1,0 +1,64 @@
+
+name: HomeHost Release 2.1.1 Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'HomeHost-Release2.1.1.zip'
+      - '.github/workflows/homehost-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract HomeHost source archive
+        run: |
+          test -f HomeHost-Release2.1.1.zip
+          mkdir source
+          unzip -q HomeHost-Release2.1.1.zip -d source
+          test -f source/android/settings.gradle.kts
+          test -f source/android/app/src/main/AndroidManifest.xml
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK packages
+        run: sdkmanager --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Build debug APK
+        run: gradle -p source/android --no-daemon assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeHost-Release2.1.1-debug-APK
+          path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload web dashboard as a separate artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeHost-Release2.1.1-web-dashboard
+          path: source/web/
+          if-no-files-found: error
+          retention-days: 14
