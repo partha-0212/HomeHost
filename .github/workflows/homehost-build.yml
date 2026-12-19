@@ -1,14 +1,28 @@
-
-name: HomeHost Android build
+name: HomeHost / Android CI
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main, mochi-hub-foundation]
     paths:
-      - 'HomeHost-Release2.1.2.zip'
-      - '.github/workflows/homehost-build.yml'
+      - 'android/**'
+      - 'web/**'
+      - 'config/**'
+      - 'scripts/**'
+      - 'docs/**'
+      - 'database.rules.json'
+      - 'firebase.json'
+      - '.github/workflows/**'
+      - 'README.md'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'web/**'
+      - 'config/**'
+      - 'scripts/**'
+      - 'database.rules.json'
+      - 'firebase.json'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -16,19 +30,9 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Extract HomeHost source archive
-        run: |
-          test -f HomeHost-Release2.1.2.zip
-          mkdir source
-          unzip -q HomeHost-Release2.1.2.zip -d source
-          test -f source/android/settings.gradle.kts
-          test -f source/android/app/src/main/AndroidManifest.xml
-          grep -q 'MANAGE_EXTERNAL_STORAGE' source/android/app/src/main/AndroidManifest.xml
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -46,25 +50,19 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager --install \
-            'platforms;android-35' \
-            'build-tools;35.0.0'
+      - name: Install required Android SDK packages
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Validate source tree
+        run: python3 scripts/validate-source.py
 
       - name: Build debug APK
-        run: |
-          gradle -p source/android --no-daemon assembleDebug
+        run: gradle -p android --no-daemon assembleDebug
 
-      - name: Verify APK
-        run: |
-          test -f source/android/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh source/android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload APK artifact
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: HomeHost-Release2.1.2-debug-APK
-          path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          name: HomeHost-debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
