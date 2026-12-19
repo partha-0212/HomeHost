@@ -91,3 +91,28 @@ When the feedback layer is implemented:
 - [Android AudioAttributes API](https://developer.android.com/reference/android/media/AudioAttributes)
 - [Material Components Android motion system](https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md)
 - [Android property animation](https://developer.android.com/develop/ui/views/animations/prop-animation)
+
+
+## 5. Theme-specific Nerds Only touch and loading sounds
+
+J.A.R.V.I.S. and Cute Mode share event semantics, but their sound identities must be independently designed. They are not skins of one another and must not share a generic touch/loading sound with only pitch, tempo or volume changes.
+
+**J.A.R.V.I.S.**
+- Touch: precise, restrained digital ticks / relay confirmations, clean high-tech chirps for meaningful success and deliberate low electronic acknowledgement for state changes.
+- Loading: a deliberate boot / power-core wake sequence that rises like a system charging, adds a scan/lock accent, then resolves into a clear ready tone.
+- Keep it cinematic but short. No sirens, harsh alarms or continuous sci-fi noise bed for ordinary navigation.
+
+**Cute Mode**
+- Touch: warm, rounded pop or toy/wood click, with soft bubbly and bell-like confirmation.
+- Loading: a brief adorable welcome sequence — soft puff, gentle upward music-box/mallet notes and a sparkle when ready.
+- Avoid squeaky voices, cartoonish overacting or a repetitive jingle that becomes tiring.
+
+**Shared loading rules**
+- Play a loading cue once when a meaningful wait begins, not on every spinner redraw or percentage tick.
+- For a genuinely long process, a very quiet theme-specific loop may be used after a delay; it must stop/fade immediately on success, failure, cancellation or app backgrounding.
+- Do not play loading sounds for instant operations.
+- Theme feedback volume is independently adjustable from game music, game effects and notifications; global mute overrides all.
+- Loading sound duration must not delay an operation or announce success before the operation has succeeded.
+- Keep these profiles separate from the six game soundtracks and the arcade's shared Soft Arcade SFX family.
+
+See [the sound register](SOUND-ASSET-REGISTER.md) for the separate candidate source packs and licence details.
