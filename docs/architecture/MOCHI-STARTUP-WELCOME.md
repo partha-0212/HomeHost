@@ -5,7 +5,8 @@
 ## Behaviour
 
 - A short, full-screen greeting appears only when the arcade Activity is created as a fresh launch.
-- Mochi pops into view, performs one wink, then returns to the normal open-eye expression before the greeting fades into the arcade home.
+- Mochi pops into view, performs one wink approximately one second after launch, then returns to the normal open-eye expression after a 750ms wink hold.
+- The speech bubble remains fully visible for at least 3,000ms. The animated path then fades into the arcade home over 300ms (about 3.3 seconds from launch to the home screen). The Reduced Motion/static path keeps the greeting visible for the same 3,000ms without movement.
 - A speech bubble above Mochi shows one line selected at random from a bank of **280 distinct phrases**.
 - The bank contains general cute/flirty welcomes and a small set of playful references to the six arcade games.
 - A separate local preference stores only the previous phrase index. The next launch chooses from the other 279 entries, so the same line cannot repeat immediately.
@@ -21,7 +22,7 @@ The phrase bank is a standalone local class with no dependency on the comms or p
 ## Accessibility and lifecycle
 
 - The greeting is a short cold-start overlay; returning from Settings or navigating between arcade destinations does not replay it.
-- Android's reduced-motion preference and a disabled system animator scale suppress movement. The static greeting remains briefly before the home appears.
+- Android's reduced-motion preference and a disabled system animator scale suppress movement. The static greeting remains visible for the full three-second minimum before the home appears.
 - The bubble text is exposed to accessibility services as Mochi's spoken line; the mascot artwork and decorative tail remain decorative.
 - The welcome uses the existing Soft Arcade palette and original mascot artwork. The wink is a matching vector expression rather than a generic emoji or unrelated illustration.
 
