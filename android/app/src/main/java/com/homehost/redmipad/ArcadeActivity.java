@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -54,6 +55,7 @@ public final class ArcadeActivity extends android.app.Activity {
             renderRoute(navigator.current());
         } else {
             renderRoute(ArcadeNavigator.Route.home());
+            showStartupWelcome();
         }
     }
 
@@ -166,6 +168,157 @@ public final class ArcadeActivity extends android.app.Activity {
         page.addView(grid, gridParams);
 
         return scroll;
+    }
+
+    /**
+     * Shows Mochi's one-shot cold-start greeting above the arcade home.
+     * The copy is picked from a local-only, game-safe phrase bank.
+     */
+    private void showStartupWelcome() {
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(color(R.color.arcade_background));
+        overlay.setClickable(true);
+        overlay.setFocusable(false);
+        overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+
+        LinearLayout composition = new LinearLayout(this);
+        composition.setOrientation(LinearLayout.VERTICAL);
+        composition.setGravity(Gravity.CENTER_HORIZONTAL);
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int compositionWidthDp = Math.max(240, Math.min(widthDp - 48, 420));
+        FrameLayout.LayoutParams compositionParams = new FrameLayout.LayoutParams(
+                dp(compositionWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        overlay.addView(composition, compositionParams);
+
+        TextView speech = text(MochiWelcomePhrases.next(this),
+                Math.round(18 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
+        speech.setGravity(Gravity.CENTER);
+        speech.setLineSpacing(dp(3), 1.02f);
+        speech.setPadding(dp(22), dp(18), dp(22), dp(18));
+        speech.setBackground(rounded(color(R.color.arcade_surface),
+                color(R.color.arcade_outline), dp(22), dp(1)));
+        speech.setContentDescription("Mochi says: " + speech.getText());
+        speech.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        composition.addView(speech, matchWrap());
+
+        ImageView speechTail = new ImageView(this);
+        speechTail.setImageResource(R.drawable.ic_mochi_speech_tail);
+        speechTail.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        speechTail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams tailParams = new LinearLayout.LayoutParams(dp(18), dp(12));
+        tailParams.gravity = Gravity.CENTER_HORIZONTAL;
+        tailParams.topMargin = dp(-1);
+        composition.addView(speechTail, tailParams);
+
+        FrameLayout mascotDisc = new FrameLayout(this);
+        mascotDisc.setBackground(ArcadeComponents.roundedSurface(this,
+                color(R.color.arcade_tile_4096_background),
+                color(R.color.arcade_surface), 80, 1));
+        LinearLayout.LayoutParams discParams = new LinearLayout.LayoutParams(dp(160), dp(160));
+        discParams.gravity = Gravity.CENTER_HORIZONTAL;
+        discParams.topMargin = dp(22);
+        composition.addView(mascotDisc, discParams);
+
+        ImageView mascot = new ImageView(this);
+        mascot.setImageResource(R.drawable.ic_mochi_mascot);
+        mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mascot.setContentDescription(null);
+        mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mascotDisc.addView(mascot, new FrameLayout.LayoutParams(
+                dp(140), dp(140), Gravity.CENTER));
+
+        ImageView sparkle = new ImageView(this);
+        sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
+        sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams sparkleParams = new FrameLayout.LayoutParams(
+                dp(32), dp(32), Gravity.TOP | Gravity.END);
+        sparkleParams.rightMargin = dp(4);
+        sparkleParams.topMargin = dp(7);
+        mascotDisc.addView(sparkle, sparkleParams);
+
+        TextView wordmark = text("Mochi Hub", 27, true, R.color.arcade_ink);
+        wordmark.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        wordmark.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams wordmarkParams = matchWrap();
+        wordmarkParams.topMargin = dp(22);
+        composition.addView(wordmark, wordmarkParams);
+
+        TextView tagline = text("a little world of games", 13, false, R.color.arcade_ink_muted);
+        tagline.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams taglineParams = matchWrap();
+        taglineParams.topMargin = dp(3);
+        composition.addView(tagline, taglineParams);
+
+        contentHost.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        contentHost.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        overlay.bringToFront();
+
+        if (!shouldAnimateWelcome()) {
+            overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false), 850);
+            return;
+        }
+
+        speech.setAlpha(0f);
+        speech.setScaleX(0.90f);
+        speech.setScaleY(0.90f);
+        speech.setTranslationY(dp(12));
+        mascotDisc.setAlpha(0f);
+        mascotDisc.setScaleX(0.72f);
+        mascotDisc.setScaleY(0.72f);
+        wordmark.setAlpha(0f);
+        tagline.setAlpha(0f);
+
+        speech.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(380).setInterpolator(new OvershootInterpolator(0.8f)).start();
+        mascotDisc.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(110).setDuration(440)
+                .setInterpolator(new OvershootInterpolator(1.15f)).start();
+        wordmark.animate().alpha(1f).setStartDelay(300).setDuration(250).start();
+        tagline.animate().alpha(1f).setStartDelay(390).setDuration(250).start();
+
+        mascotDisc.postDelayed(() -> {
+            if (overlay.getParent() == contentHost) {
+                mascot.setImageResource(R.drawable.ic_mochi_wink);
+                mascotDisc.animate().translationY(-dp(6)).setDuration(210)
+                        .setInterpolator(new OvershootInterpolator(1.2f))
+                        .withEndAction(() -> mascotDisc.animate().translationY(0f)
+                                .setDuration(180).start()).start();
+            }
+        }, 610);
+        mascotDisc.postDelayed(() -> {
+            if (overlay.getParent() == contentHost) {
+                mascot.setImageResource(R.drawable.ic_mochi_mascot);
+            }
+        }, 875);
+        overlay.postDelayed(() -> removeWelcomeOverlay(overlay, true), 1650);
+    }
+
+    private boolean shouldAnimateWelcome() {
+        if (SettingsStore.reducedMotion(this)) return false;
+        try {
+            return Settings.Global.getFloat(
+                    getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f;
+        } catch (Exception ignored) {
+            return true;
+        }
+    }
+
+    private void removeWelcomeOverlay(View overlay, boolean fadeOut) {
+        if (overlay.getParent() != contentHost) return;
+        if (fadeOut) {
+            overlay.animate().alpha(0f).setDuration(220)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> {
+                        if (overlay.getParent() == contentHost) contentHost.removeView(overlay);
+                        contentHost.setImportantForAccessibility(
+                                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                    }).start();
+        } else {
+            contentHost.removeView(overlay);
+            contentHost.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        }
     }
 
     private View buildMochiWelcomeCard() {
