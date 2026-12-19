@@ -164,6 +164,12 @@ public final class SettingsCatalog {
         String title = gameTitle(gameId);
         String prefix = "game." + gameId + ".";
         String[] difficulty = difficultyChoices(gameId);
+        String scoreSummary = "4096".equals(gameId)
+                ? "Current score and local best score appear in the game."
+                : "Your records appear when this game is implemented.";
+        String scoreInformation = "4096".equals(gameId)
+                ? "The live score, best score and one-step undo are available in the 4096 game. The current board follows the global Automatic saves preference; the best score remains on this device."
+                : "The Settings page is ready to retain this game's preferences. Score history, personal records and saved boards are supplied by the dedicated " + title + " game milestone.";
         return Arrays.asList(
                 choice("difficulty", "Difficulty", "Choose the default challenge for " + title + ".",
                         prefix + "difficulty", difficulty, difficulty[Math.min(1, difficulty.length - 1)]),
@@ -173,8 +179,7 @@ public final class SettingsCatalog {
                         prefix + "music_volume", 75),
                 slider("effects_volume", "Game effects", "Preferred gameplay-effect level for " + title + ".",
                         prefix + "effects_volume", 75),
-                info("scores", "Scores & records", "Your records appear when this game is implemented.",
-                        "The Settings page is ready to retain this game's preferences. Score history, personal records and saved boards are supplied by the dedicated " + title + " game milestone.")
+                info("scores", "Scores & records", scoreSummary, scoreInformation)
         );
     }
 

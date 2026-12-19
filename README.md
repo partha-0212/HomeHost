@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. A separate Mochi cold-start greeting polish pass is complete; Goal 06 (the 4096 game module) remains next.
+> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. Goal 06 — the playable 4096 game module — is implemented on its review branch; automated checks and owner device review are the remaining gates.
 
 ## Non-negotiable product requirements
 
@@ -100,7 +100,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | **Complete — Mochi mascot, six vector game icons and responsive portrait/tablet home designs** |
 | 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — responsive six-tile launcher, adaptive icon, shared UI components, typed routes and tested back stack** |
 | 05 | Build the unified, nested Android-style Settings experience | **Complete — searchable categories, nested preference pages, local persistence, per-game defaults and scoped recovery** |
-| 06 | Build and polish the 4096 game module | Queued |
+| 06 | Build and polish the 4096 game module | In review |
 | 07 | Build and polish the Amaze-style maze module | Queued |
 | 08 | Build and polish the Tetris module | Queued |
 | 09 | Build and polish the Snake module | Queued |

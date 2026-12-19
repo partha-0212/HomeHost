@@ -32,6 +32,7 @@ import android.graphics.drawable.Drawable;
  */
 public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
+    private static final String STATE_4096_GAME = "arcade.4096.game";
     // Keep the first greeting readable; the wink is deliberately delayed.
     private static final long WELCOME_MIN_VISIBLE_MS = 3000L;
     private static final long WELCOME_WINK_DELAY_MS = 1000L;
@@ -43,6 +44,8 @@ public final class ArcadeActivity extends android.app.Activity {
     private ScrollView homeScroll;
     private int homeScrollPosition;
     private boolean hasResumedOnce;
+    private Game4096Screen game4096Screen;
+    private String restored4096State;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +59,7 @@ public final class ArcadeActivity extends android.app.Activity {
         navigator = new ArcadeNavigator(this::renderRoute);
         if (savedInstanceState != null) {
             homeScrollPosition = savedInstanceState.getInt(STATE_HOME_SCROLL, 0);
+            restored4096State = savedInstanceState.getString(STATE_4096_GAME);
             navigator.restoreState(savedInstanceState);
             renderRoute(navigator.current());
         } else {
@@ -80,6 +84,7 @@ public final class ArcadeActivity extends android.app.Activity {
     protected void onSaveInstanceState(Bundle outState) {
         if (homeScroll != null) homeScrollPosition = homeScroll.getScrollY();
         if (navigator != null) navigator.saveState(outState);
+        if (game4096Screen != null) outState.putString(STATE_4096_GAME, game4096Screen.saveState());
         outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
         super.onSaveInstanceState(outState);
     }
@@ -100,9 +105,15 @@ public final class ArcadeActivity extends android.app.Activity {
 
     private void renderRoute(ArcadeNavigator.Route route) {
         homeScroll = null;
-        View next = route.destination() == ArcadeNavigator.Destination.HOME
-                ? buildHomeScreen()
-                : buildHandoffScreen(route);
+        View next;
+        if (route.destination() == ArcadeNavigator.Destination.HOME) {
+            next = buildHomeScreen();
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.GAME_4096) {
+            next = build4096GameScreen();
+        } else {
+            next = buildHandoffScreen(route);
+        }
 
         contentHost.removeAllViews();
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
@@ -504,6 +515,17 @@ public final class ArcadeActivity extends android.app.Activity {
                 color(R.color.arcade_outline), color(R.color.arcade_focus_ring),
                 artworkDp, labelSizeSp,
                 v -> navigateFromHome(ArcadeNavigator.Route.game(game)));
+    }
+
+
+    private View build4096GameScreen() {
+        if (game4096Screen == null) {
+            game4096Screen = new Game4096Screen(this,
+                    () -> navigator.goBack(), restored4096State);
+            restored4096State = null;
+        }
+        game4096Screen.onShown();
+        return game4096Screen;
     }
 
     private View buildHandoffScreen(ArcadeNavigator.Route route) {
