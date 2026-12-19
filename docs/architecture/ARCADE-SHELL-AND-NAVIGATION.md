@@ -23,7 +23,7 @@
 
 ## Launcher identity
 
-The manifest uses the Mochi Hub label and adaptive `ic_launcher` / `ic_launcher_round` resources. The foreground is a transparent vector; the solid plum background is separate. Character artwork is scaled to the central 66% safe region to account for launcher masks. A separate monochrome vector is provided for supported system theming. The mascot itself does not change with either future Nerds Only theme.
+The manifest uses the Mochi Hub label and adaptive icon resources (`ic_launcher` / `ic_launcher_round`). The foreground is a transparent vector; the solid plum background is separate. Character artwork is scaled to the central 66% safe region to account for launcher masks. A separate monochrome vector is provided for supported system theming. The mascot itself does not change with either future Nerds Only theme.
 
 ## Navigation handoff behaviour
 
