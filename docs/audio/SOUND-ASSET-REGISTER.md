@@ -99,61 +99,79 @@ When an asset is approved, add:
 No asset is marked **Approved** until every field and audition is complete.
 
 
-## 7. Game-specific background music shortlist
+## 7. Game-specific background music — six different musical identities
 
 ### Direction
 
-Give each game its own calm, memorable musical identity while keeping the six tracks inside one coherent casual-arcade sound world. The desired feeling is **soothing, lightly playful and gently propulsive**, in the broad spirit of a polished match/puzzle game such as Candy Crush — not a copy of its melodies, motifs, arrangement, branding or distinctive sounds.
+Every game gets its own soundtrack from a **different source/creator and a genuinely different musical palette**. A tempo change or a different track title inside one near-identical synthesized pack is not enough. The initial *Tiny Puzzle BGM Loops Vol.1* pack is reserved for **4096 only**; none of its other tracks will be assigned to Maze, Tetris, Snake, Sudoku or Minesweeper.
 
-- One unique loop per game; do not reuse the same track across the six launch games.
-- Instrumental, non-intrusive music should sit below gameplay effects.
-- No soundtrack autoplay on the arcade home screen. Start the relevant track only after a game becomes active.
-- Provide a separate **Music** volume control, independent from UI sounds, game sound effects and notifications. Global mute overrides all app audio.
-- Loop continuously without an audible seam; fade in on game entry/resume and fade down on pause, exit, app backgrounding or audio-focus interruption.
-- Do not allow background music to compete with calls, speech or important notifications. Follow Android audio-focus behaviour; pause or duck when required.
-- Keep the music player separate from SoundPool. SoundPool remains for short effects; choose and test a dedicated streaming/looping playback path when the game shell is implemented.
+The broad target is polished, soothing casual-game music: warm, memorable, gently propulsive, and comfortable over long sessions. Do not copy Candy Crush melodies, motifs, arrangements, branding or distinctive sounds.
 
-### Candidate source pack
+- One individually selected track/source per game; one asset pack must not supply the whole six-game soundtrack.
+- Differentiate instrumentation, arrangement, harmony, rhythm and texture—not merely BPM.
+- No soundtrack autoplay on the arcade home screen. Start only after entering a game.
+- Give Music its own volume control, separate from UI sounds, game effects and notifications. Global mute overrides all app audio.
+- Prefer seamless loops; where a good track is a long-form composition rather than a seamless loop, use intentional fade/crossfade or a track rotation instead of forcing an audible loop seam.
+- Fade in on game entry/resume and fade down on pause, exit, app backgrounding or audio-focus interruption.
+- Follow Android audio-focus behaviour; pause or duck music when it must not compete with speech, calls or important notifications.
+- Keep music playback separate from SoundPool, which remains for short effects. Select and test a dedicated streaming/looping playback path when the game runtime is implemented.
 
-**[Tiny Puzzle BGM Loops Vol.1 — yema7582](https://yema7582.itch.io/tiny-puzzle-bgm-vol1)**
+### Provisional one-source-per-game shortlist
 
-- 10 short background-music loops intended for puzzle, cozy and casual games.
-- Each loop is described by the creator as an eight-bar seamless loop, with note/reverb tails wrapped so the loop returns without a gap or click.
-- Supplied as 44.1 kHz, 16-bit stereo WAV and OGG. The OGG-only archive is listed as 7.5 MB; the full WAV+OGG archive is 44 MB.
-- The creator states the sounds are synthesized (sine pads, FM bells, plucked strings, marimba and simple drums), with no samples, sample libraries or generative-AI music models.
-- Licence shown on the original listing: **CC0**. The listing permits commercial use and says attribution is not required. Mochi Hub will nevertheless retain the creator, source URL and licence record as provenance. The creator asks users not to register the loops with Content ID.
-- The pack is a candidate source, not a quality guarantee. Track descriptions and BPM are taken from the creator's listing; they do not replace listening.
+| Game | Source and candidate | Musical identity | License / technical notes | Status |
+|---|---|---|---|---|
+| **4096** | [Tiny Puzzle BGM Loops Vol.1 — yema7582](https://yema7582.itch.io/tiny-puzzle-bgm-vol1), **Quiet Gears** | The pack's gentle synthesized clockwork-puzzle palette: sine pads, FM bells, plucked strings, marimba and light percussion. This pack is used by 4096 only. | CC0; creator lists 44.1 kHz/16-bit stereo WAV + OGG; eight-bar seamless loops. OGG-only pack listed as 7.5 MB. No samples or generative-audio model. | Listen required |
+| **Maze** | [Rune Halls — sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), **Moonwell Glade** | Fantasy exploration: bowed strings, harp, choir-like pads, bells and hand drums; the creator labels this loop as forest/overworld. | CC0 1.0; OGG pack listed as 3 MB, WAV also supplied; 44.1 kHz stereo; 25.3-second seamless eight-bar loop at 76 BPM. | Listen required |
+| **Tetris** | [Not Jam Music Pack 2 — Not Jam](https://not-jam.itch.io/not-jam-music-pack-2), **Peak Performance** | Distinct classic Game Boy/NES-style chiptune palette, with pulse-wave character rather than the other games' ambient/orchestral textures. | CC0 1.0; OGG pack listed as 31 MB and WAV also supplied. The source lists a loopable file named `peak_performance_loopable.wav`. | Listen required |
+| **Snake** | [Harmony in the Mists — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists) | Meditative, nature-led ambient composition; the source description evokes a quiet misty mountain and cherry-blossom setting. | CC0; FLAC source. The creator listing describes a 2:53 track and a shorter looping edit. Check sample rate/file size and convert only if needed. | Listen required |
+| **Sudoku** | [Quiet Hours — CSAF / Core Systems Asset Factory](https://csaf.itch.io/quiet-hours), **Reading-screen drumless variant** | A separate lo-fi / soft-jazz language with piano, electric piano, vibraphone, nylon guitar and kalimba; use the drumless reading variant to keep concentration clear. | Royalty-free for commercial games, no attribution; raw asset resale prohibited. Full pack is paid (USD 5.59 minimum shown when checked); four full-track previews are free. 36 long loops plus 8 cues, OGG + MIDI; loops at least 96 seconds. | Preview / license review required |
+| **Minesweeper** | [Dark Woods Loop — beardalaxy](https://opengameart.org/content/dark-woods-loop) | Restrained woodland mystery / intrigue, deliberately darker than the other five without becoming a horror alarm. | CC0; OGG; 686.7 KB on the OpenGameArt listing. Credit appreciated but not required. | Listen required |
 
-### Provisional one-track-per-game mapping
-
-| Game | Candidate loop | BPM | Creator-described role | Why this is the first audition choice | Status |
-|---|---|---:|---|---|---|
-| 4096 | Quiet Gears | 84 | Clockwork puzzle | A measured puzzle bed to sit under tile planning | Listen required |
-| Maze | Glass Maze | 100 | Bright level | A little more movement for exploration without reusing another game's cue | Listen required |
-| Tetris | Last Piece | 104 | Final stage | The most forward-moving candidate for a faster, rhythmic game | Listen required |
-| Snake | Moss Garden | 70 | Idle | The slowest, most relaxed candidate for unhurried play | Listen required |
-| Sudoku | Rain Window | 80 | Focus | A focus-oriented bed for longer thinking sessions | Listen required |
-| Minesweeper | Deep Library | 66 | Mystery | A quiet, restrained mystery mood for careful deduction | Listen required |
-
-Four additional loops remain unassigned as alternates: Tide Pool (92 BPM, menu), Paper Lanterns (76 BPM, night), Star Chart (88 BPM, map screen) and Tea Time (96 BPM, shop). They are not approved defaults.
+The sources above are six different creators/assets. For every game, only the final chosen file from its assigned source is considered; unused pack tracks remain unassigned. The Sudoku pack is a paid candidate, not an automatic purchase.
 
 ### Music audition and acceptance
 
-The original pack listing is the listening/download entry point. Audition all six assigned loops before selecting the final set. Reject any loop that feels busy, repetitive, overly bright, emotionally tense, or fatiguing when played for an extended session.
+The source pages and free previews are listening entry points where available. Track descriptions and written metadata are screening signals, not proof of musical quality. Reject any track that feels grating, melodically repetitive, emotionally wrong for the game, too busy, or fatiguing after extended play.
 
 | Candidate | Redmi Pad / tablet speaker | Second phone speaker | Headphones | Result |
 |---|---|---|---|---|
 | Quiet Gears — 4096 | Pending | Pending | Pending | Not approved |
-| Glass Maze — Maze | Pending | Pending | Pending | Not approved |
-| Last Piece — Tetris | Pending | Pending | Pending | Not approved |
-| Moss Garden — Snake | Pending | Pending | Pending | Not approved |
-| Rain Window — Sudoku | Pending | Pending | Pending | Not approved |
-| Deep Library — Minesweeper | Pending | Pending | Pending | Not approved |
+| Moonwell Glade — Maze | Pending | Pending | Pending | Not approved |
+| Peak Performance — Tetris | Pending | Pending | Pending | Not approved |
+| Harmony in the Mists — Snake | Pending | Pending | Pending | Not approved |
+| Quiet Hours reading / drumless — Sudoku | Pending | Pending | Pending | Not approved |
+| Dark Woods Loop — Minesweeper | Pending | Pending | Pending | Not approved |
 
-Do not copy all ten tracks into the APK by default. After audition, extract only the chosen six OGGs, record each file's duration, size and SHA-256, and test the actual loop boundary and perceived loudness on both Android devices. The pack's 7.5 MB archive size is not the installed size of the six selected tracks.
+Before adding any music file, verify the exact download's licence text, record its source/creator, format, sample rate, channels, duration, size and SHA-256, and test loop boundaries/fades. Normalize perceived loudness across the six choices without flattening their dynamics. Do not bundle entire asset packs when only one track is selected.
 
 ## 8. Owner feedback and approval boundary
 
 - **Short UI/game effect shortlist:** positive owner feedback received on 2026-12-20. The device-specific checks in Section 5 remain pending unless separately recorded.
-- **Game background music:** the six-track mapping above is provisional and has not been auditioned or approved.
+- **Game background music:** the first six-title mapping from the Tiny Puzzle pack has been superseded after owner feedback. That pack is now reserved for 4096 only; five other games now have candidates from five separate creators/sources. All six remain provisional and unauditioned.
+- **Shipping/integration:** no audio binary has been added to the app or APK. Approval of a candidate list is not the same as integration or device acceptance.
+
+
+## 9. Independent J.A.R.V.I.S. and Cute Mode sound identities
+
+The Nerds Only themes need separate sound design, not the same effects with different pitch, volume or colour. Their event meaning remains equivalent, but each theme has its own audio vocabulary, touch feedback and loading signature.
+
+| Theme | Touch / selection identity | Loading / startup identity | Candidate source |
+|---|---|---|---|
+| **J.A.R.V.I.S.** | Restrained digital ticks, precise relay clicks, clean confirmation chirps and controlled scanner/data accents. Low-fatigue, instrument-like rather than arcade-comic. | A short system wake / power-core sequence: quiet boot cue, rising charge/energy swell, scan/lock, then a clean ready confirmation. A sustained power-core loop is allowed only for genuinely long operations and must stop immediately when loading ends. | [Sci-Fi UI & Hologram SFX — Lowbit Lab Audio & FX](https://lowbitlab-retrofx.itch.io/sci-fi-ui-hologram-sounds). 118 sounds; boot/power, charge, access, hologram, data and scan families; WAV 48 kHz/24-bit mono + OGG; creator reports measured loudness and click-free loops. Royalty-free for commercial and non-commercial projects, no credit required; do not redistribute raw files. Paid pack (USD 3.49 minimum shown when checked); free sample and preview available. |
+| **Cute Mode** | Soft rounded toy/wood clicks, bubbly pops, warm mallet/kalimba notes, tiny bell and music-box accents. Adorable and expressive without sounding like a baby's toy on every tap. | A tiny welcoming sequence: soft puff/pop, two-note upward mallet or music-box lift, then a sparkle/chime when ready. Use one short finite sequence per meaningful load; do not repeat it for every spinner frame. | [Bubble Mallet UI SFX — Eight Lanes Co.](https://eightlanesco.itch.io/bubble-mallet-ui-sfx). 364 sounds across 43 categories, 6–12 audibly different variants each; buttons, menus, pops, bells, music-box chimes and sparkles; WAV 48 kHz/24-bit mono + OGG. Royalty-free for personal/commercial projects, no credit required; do not redistribute raw files. Paid pack (USD 2.79 minimum shown when checked); free 24-sound sample and preview available. |
+
+### Theme sound rules
+
+- Do not reuse the same source pack for both themes.
+- Do not make one theme sound like the other with simple pitch-shifting. Their instruments, transients, envelopes, harmonics, rhythms and loading sequences must be recognizably different.
+- The loading cue is a **state transition**, not a spinner soundtrack. Play once at the beginning of a meaningful wait; optionally use a quiet loop only after a defined duration; stop/fade immediately on completion, cancellation or failure.
+- Avoid an audible cue for every tiny redraw, progress percentage or repeated touch. Respect reduced-motion, mute and volume settings.
+- Keep theme-specific sound volume independent from music, ordinary game effects and notifications. Global mute still wins.
+- Both packs are candidates, not approved assets. Audition their free samples and paid previews before choosing individual files. Record final filenames, creator, exact licence, edit history, hashes and device results.
+
+## 10. Owner feedback and approval boundary
+
+- **Short UI/game effect shortlist:** positive owner feedback received on 2026-12-20. The per-device checks in Section 5 remain pending unless separately recorded.
+- **Game background music:** the corrected six-source mapping is provisional and has not been auditioned or approved.
+- **Nerds Only theme effects:** the separate J.A.R.V.I.S. and Cute Mode source packs are candidates only; neither theme's touch/loading cues are approved.
 - **Shipping/integration:** no audio binary has been added to the app or APK. Approval of a candidate list is not the same as integration or device acceptance.
