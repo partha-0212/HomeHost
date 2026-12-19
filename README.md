@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 04 — arcade shell and reusable navigation — is complete. Goal 05 (the unified nested Settings experience) is queued and requires the owner's explicit **Go**.
+> **Current status:** Goal 04 — arcade shell, shared components and reusable navigation — is complete. Goal 05 (the unified nested Settings experience) is queued and requires the owner's explicit **Go**.
 
 ## Non-negotiable product requirements
 
@@ -98,7 +98,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
 | 02 | Define the arcade design system and curate/test the sound and haptic library | **Complete — owner-approved source/pack mapping and design foundation recorded; runtime device checks deferred to implementation goals** |
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | **Complete — Mochi mascot, six vector game icons and responsive portrait/tablet home designs** |
-| 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — live Mochi Hub launcher, responsive six-tile home, adaptive icon and tested route stack** |
+| 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — responsive six-tile launcher, adaptive icon, shared UI components, typed routes and tested back stack** |
 | 05 | Build the unified, nested Android-style Settings experience | Queued |
 | 06 | Build and polish the 4096 game module | Queued |
 | 07 | Build and polish the Amaze-style maze module | Queued |

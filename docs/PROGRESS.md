@@ -377,5 +377,6 @@ The owner approved the revised direction recorded above:
 - Route-stack unit tests are included in `android/app/src/test/` and are executed by the Android CI workflow.
 - Source validation checks the arcade entry point, internal-only legacy console, adaptive icon resources and shell/navigation source files.
 - Final CI passed on corrected PR head `4e2ba91bb8583119d025f4a4a85465d071fdacc6`: run [50544454311](https://github.com/partha-0212/HomeHost/actions/runs/50544454311). All 45 source-validation checks passed; `testDebugUnitTest`, `assembleDebug` and APK artifact upload all completed successfully. PR [#4](https://github.com/partha-0212/HomeHost/pull/4) was squash-merged to `main` as commit `a67dcc8c87045de1215bb1d22fff1b16c0d40521`.
+- Shared-component refinement CI passed on corrected PR head `3f2087fd36279b5be563057bd82138d7eb47b21a`: run [50544836279](https://github.com/partha-0212/HomeHost/actions/runs/50544836279). All 47 source-validation checks passed; `testDebugUnitTest`, `assembleDebug` and APK artifact upload succeeded. PR [#5](https://github.com/partha-0212/HomeHost/pull/5) was squash-merged to `main` as commit `42011467de3cdbcdb92ba3b99ece975141ed5bb9`.
 
 **Next queued goal:** Goal 05 — unified, nested Android-style Settings. Await explicit owner **Go**.
