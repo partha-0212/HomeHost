@@ -108,7 +108,7 @@ Goal 02 is the design/curation milestone, not the runtime audio integration mile
 ### Goal 02 exit criteria
 
 - [x] Source validator checks palette contrast, XML resources, sound-source mapping and haptic/motion specification.
-- [x] Android CI debug build passes with the new resources (latest pre-approval branch run passed; final post-recording CI is the merge gate).
+- [x] Android CI debug build passes with the new resources; final PR-head validation/build completed successfully in run [50541793799](https://github.com/partha-0212/HomeHost/actions/runs/50541793799).
 - [x] Owner approval of the shared short-effect direction is recorded.
 - [x] Owner approval of six distinct game-music sources and both separate Nerds Only theme SFX packs is recorded.
 - [x] Music-only volume, game-only playback, UI/game/notification separation, fades and audio-focus requirements are specified.
@@ -301,7 +301,7 @@ The owner approved the revised direction recorded above:
 
 **Verification / merge gate**
 
-- The active branch previously passed Android CI on commit `f83e31c8fc40fe58f4712c769713d77e6c21b89c` (run [50539587896](https://github.com/partha-0212/HomeHost/actions/runs/50539587896)). A fresh CI run after this closure-recording change remains required.
+- Final CI passed on PR head `e739c1aaa1d2e7c456251c0f355efb8f12e692b4`: run [50541793799](https://github.com/partha-0212/HomeHost/actions/runs/50541793799). Source validation, Android debug APK build and artifact upload all completed successfully. PR #2 was squash-merged to `main` as commit `207fe7c076d40eab953ad3140c949b68afb90404`.
 - Goal 02 changes remain limited to design tokens and documentation/static validation. No Goal 03 implementation was started.
 
 **Next queued goal:** Goal 03 — mascot, icon family and Arcade home-screen design. Await explicit owner **Go**.
