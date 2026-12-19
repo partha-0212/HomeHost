@@ -86,7 +86,7 @@ The theme selector lives inside Nerds Only. It offers:
 
 Both themes must be complete across every internal screen. They share behaviour and navigation contracts but may use distinct visual expression. Do not ship a partially themed screen, missing dialog, inconsistent error screen or fallback component that breaks the selected theme.
 
-The theme choice applies to all of Nerds Only, including overview, pairing, camera, chat, calls, files, settings, diagnostics, dialogs, notifications shown in-app and all system states.
+The theme choice applies to all of Nerds Only, including overview, pairing, camera, chat, calls, files, settings, diagnostics, dialogs, notifications shown in-app and all system states. The two themes also have distinct touch and loading audio identities: J.A.R.V.I.S. uses restrained high-tech relays and a deliberate power-up / charging sequence; Cute Mode uses separate adorable rounded pops, mallet/bell notes and a gentle sparkle sequence. They must not be the same sounds pitch-shifted.
 
 ### 2.3 Craftsmanship rules
 
@@ -129,7 +129,7 @@ Evaluate:
 
 Create coordinated sound families for navigation, selection, confirmation, success, failure, alerts and game actions. J.A.R.V.I.S. may use restrained electronic cues; Cute Mode may use warm, gentle playful cues. Both themes must preserve the same event semantics and accessibility behaviour.
 
-Provide global mute plus independent UI, game and notification volume controls. Respect Android audio focus, media/silent settings and call audio. Do not play needless ambience or repeated loud effects.
+Provide global mute plus independent UI, game music, game effects, notification and Nerds Only theme-feedback volume controls. Respect Android audio focus, media/silent settings and call audio. Do not play needless ambience or repeated loud effects. J.A.R.V.I.S. and Cute Mode each need separately sourced touch and loading effects; no shared/pitch-shifted sound skin. Loading is a meaningful state cue, not a repeated spinner sound.
 
 ## 4. Two-device identity, pairing and trust
 
@@ -142,6 +142,32 @@ Provide global mute plus independent UI, game and notification volume controls. 
 - Either device can initiate an allowed session. No fixed host/viewer role.
 - Show which device is connected, which capabilities it offers and which local permissions are unavailable.
 - Do not expose secrets or private content in logs.
+
+### 4.1 Third-phone web control portal
+
+A third phone must be able to open the existing web companion in its browser and use it as a remote-control surface for **both** Android phones. No native app installation is required on the third phone.
+
+- Reuse the existing `web/` application and its Firebase Authentication, Firebase Realtime Database signalling, WebRTC transport and configured STUN/TURN path. Extend the working core; do not replace it with a new backend, a parallel transport stack or an unnecessary new protocol.
+- Both Android phones remain separately identified records under the same authenticated account. The browser portal shows both phones and their states and lets the owner choose either phone and switch between them without another sign-in or setup flow.
+- The first version may operate one selected phone at a time. Both phones must remain visible/selectable in the same browser session; simultaneous concurrent live sessions are not a requirement unless later justified by use and device tests.
+- Treat the browser as a third controller session, not a third Android host. Keep browser authentication session-scoped by default and provide an obvious sign-out. Do not silently enrol the browser as an Android device.
+- The web portal has **J.A.R.V.I.S. styling only**. Do not add Cute Mode, a web theme picker or duplicated theme settings. Keep it simple: sign in, see two devices, select one, use its available controls, return to the device list.
+- Rework the current browser UI as a mobile-first, polished J.A.R.V.I.S. command console that scales to desktop. Reuse the visual/audio language without trying to reproduce every native Android screen in the browser.
+- Preserve device-local permission boundaries. A browser cannot grant camera, microphone, notification or storage permissions on a phone. It can use only capabilities already granted/armed and currently available on that phone.
+- Camera viewing remains subject to the local owner's explicit arming, required Android foreground-service state and platform privacy indicators. Browser login must not bypass those rules.
+- Claim a capability only when the selected phone advertises it and the action succeeds. Show offline, unavailable, connecting, reconnecting and failure states truthfully.
+
+### 4.2 Existing foundation to extend
+
+The current repository already contains the correct broad architecture to build upon:
+- Android `HostService` runs the device-side foreground host service and gives it the signed-in Firebase UID and device ID.
+- `WebRtcHost` registers the Android device under `users/{uid}/devices/{deviceId}`, listens for Firebase session records and negotiates browser-to-phone WebRTC sessions. File data travels over a WebRTC DataChannel when a direct route is available.
+- `CloudflareTurnManager` supplies the current STUN/TURN configuration path and relay status/usage safeguards.
+- `web/app.js` uses Firebase Authentication with browser-session persistence, lists the account's registered device records, creates a browser WebRTC session and currently exposes remote file operations, notification-history retrieval and browser-side video/audio calling for a selected phone.
+- The current browser can enumerate multiple device records, but its connection flow disconnects the active target before connecting to another; it is therefore a one-selected-device-at-a-time console, not yet the finished two-phone dashboard.
+- The existing `web/index.html` and `web/styles.css` are a functional baseline with generic blue styling and tablet-specific wording. The portal goal must redesign the UI and neutralise device naming/copy without discarding the authentication, signalling and transport core.
+
+The portal must preserve this Firebase/WebRTC architecture and extend its device selection, browser-session lifecycle, capability discovery, mobile UI and permission-aware actions. Do not describe the future portal as implemented until both phones have been verified from a third phone's browser.
 
 ## 5. Messaging, calls and data transport
 
@@ -169,7 +195,9 @@ Implementation must stay within Android's foreground-service, camera, microphone
 
 - Keep source code first-class in Git. Do not store release source archives at repository root.
 - Preserve the existing application ID unless an explicit migration is planned and tested.
-- Prefer modular, testable components with clear boundaries between game logic, shared UI, themes, account/device services and platform capabilities.
+- Prefer modular, testable components with clear boundaries between game logic, shared UI, themes, account/device services, browser controller sessions and platform capabilities.
+- Build the third-phone browser portal on the existing Firebase Authentication/Realtime Database and WebRTC/STUN/TURN foundation. Improve and extend the existing `web/` client; do not perform an unnecessary backend rewrite.
+- Keep the browser controller J.A.R.V.I.S.-only and deliberately simple. Cute Mode remains an Android Nerds Only theme, not a web portal theme.
 - Inspect source, maintenance, dependencies, licence and transitive dependencies before adapting third-party projects.
 - Store secrets outside the public repository. Review all new files and build outputs before publishing.
 - Validate on multiple Android sizes, orientations, densities and performance classes.
