@@ -181,6 +181,33 @@ except Exception as exc:
     check("sound and haptic specifications parse", False, str(exc))
 
 
+# Goal 03 vector artwork and home composition checks.
+try:
+    arcade_assets = ROOT / "docs/assets/arcade"
+    expected_svg = ["identity-sheet.svg", "home-concepts.svg"]
+    for filename in expected_svg:
+        asset_path = arcade_assets / filename
+        if not asset_path.is_file():
+            raise FileNotFoundError(str(asset_path))
+        root = ET.parse(asset_path).getroot()
+        if root.tag.split("}")[-1] != "svg" or not root.get("viewBox"):
+            raise ValueError(f"{filename} is not a scalable SVG with a viewBox")
+        if root.find(".//{http://www.w3.org/2000/svg}script") is not None:
+            raise ValueError(f"{filename} contains script content")
+    identity_root = ET.parse(arcade_assets / "identity-sheet.svg").getroot()
+    ids = {node.get("id") for node in identity_root.iter() if node.get("id")}
+    expected_ids = {"mochi-mascot", "game-4096", "game-maze", "game-tetris",
+                    "game-snake", "game-sudoku", "game-minesweeper", "settings-gear"}
+    check("Goal 03 mascot, six game icons and Settings vector symbols exist",
+          expected_ids.issubset(ids))
+    design_handoff = (ROOT / "docs/architecture/ARCADE-MASCOT-AND-HOME.md").read_text()
+    check("Goal 03 handoff defines vector assets and responsive breakpoints",
+          all(term in design_handoff for term in (
+              "identity-sheet.svg", "home-concepts.svg", "320–599dp",
+              "tablet landscape", "Settings")))
+except Exception as exc:
+    check("Goal 03 vector artwork and handoff validate", False, str(exc))
+
 # XML and JSON validity.
 try:
     manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()

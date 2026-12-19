@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 02 — Arcade design system and sound/haptic curation — is complete. Goal 03 (mascot, icon family and Arcade home screen) is queued and requires the owner's explicit **Go**.
+> **Current status:** Goal 03 — mascot, icon family and Arcade home-screen design — is complete. Goal 04 (arcade shell and reusable navigation) is queued and requires the owner's explicit **Go**.
 
 ## Non-negotiable product requirements
 
@@ -73,7 +73,7 @@ Sound is part of the interface design, not an afterthought. We will curate disti
 - Use Android's action-oriented haptic feedback where possible; custom vibration is not the default. Respect system haptic preferences and avoid buzzy or repetitive feedback.
 - Keep a public asset register with source URL, creator, exact licence, rating snapshot, technical metadata, edits and device-audition result. A high rating is a screening signal, not a substitute for listening.
 
-Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md), and [J.A.R.V.I.S. web control portal architecture](docs/architecture/WEB-CONTROL-PORTAL.md).
+Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [mascot and home-screen design](docs/architecture/ARCADE-MASCOT-AND-HOME.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md), and [J.A.R.V.I.S. web control portal architecture](docs/architecture/WEB-CONTROL-PORTAL.md).
 - Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
 - Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
 
@@ -97,7 +97,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
 | 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
 | 02 | Define the arcade design system and curate/test the sound and haptic library | **Complete — owner-approved source/pack mapping and design foundation recorded; runtime device checks deferred to implementation goals** |
-| 03 | Design the cute arcade mascot, icon family and arcade home screen | Queued |
+| 03 | Design the cute arcade mascot, icon family and arcade home screen | **Complete — Mochi mascot, six vector game icons and responsive portrait/tablet home designs** |
 | 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
 | 05 | Build the unified, nested Android-style Settings experience | Queued |
 | 06 | Build and polish the 4096 game module | Queued |
@@ -118,7 +118,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is complete. Goal 03 remains queued until the owner explicitly says **Go**. Goal 02's source/pack selection is approved; exact runtime-file hashes and physical playback/haptic checks are tested in the later goals that can actually exercise them.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is complete. Goals 02 and 03 are complete. Goal 04 remains queued until the owner explicitly says **Go**. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
 
 ## One-goal development and acceptance process
 
