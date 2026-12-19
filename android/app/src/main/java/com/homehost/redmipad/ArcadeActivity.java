@@ -178,22 +178,11 @@ public final class ArcadeActivity extends android.app.Activity {
         taglineParams.topMargin = dp(1);
         wordmark.addView(tagline, taglineParams);
 
-        FrameLayout settings = new FrameLayout(this);
-        GradientDrawable settingsSurface = rounded(color(R.color.arcade_surface),
-                color(R.color.arcade_outline), dp(16), dp(1));
-        settings.setBackground(settingsSurface);
-        settings.setForeground(ripple(ColorStateList.valueOf(0x22684A91), dp(16)));
-        settings.setClickable(true);
-        settings.setFocusable(true);
-        settings.setContentDescription("Settings");
-        settings.setOnClickListener(v -> navigateFromHome(ArcadeNavigator.Route.settings()));
-
-        ImageView gear = new ImageView(this);
-        gear.setImageResource(R.drawable.ic_settings_gear);
-        gear.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        gear.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        FrameLayout.LayoutParams gearParams = new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER);
-        settings.addView(gear, gearParams);
+        FrameLayout settings = ArcadeComponents.iconAction(
+                this, R.drawable.ic_settings_gear, "Settings",
+                color(R.color.arcade_surface), color(R.color.arcade_outline),
+                color(R.color.arcade_focus_ring), 0x22684A91, 16, 24,
+                v -> navigateFromHome(ArcadeNavigator.Route.settings()));
         header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(48)));
         return header;
     }
@@ -221,13 +210,13 @@ public final class ArcadeActivity extends android.app.Activity {
                 LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                         0, dp(cardHeightDp), 1f);
                 if (col > 0) tileParams.leftMargin = dp(gapDp);
-                row.addView(buildGameTile(game, artworkDp), tileParams);
+                row.addView(buildGameTile(game, artworkDp, widthDp >= 600 ? 20 : 18), tileParams);
             }
         }
         return grid;
     }
 
-    private View buildGameTile(ArcadeNavigator.GameId game, int artworkDp) {
+    private View buildGameTile(ArcadeNavigator.GameId game, int artworkDp, int labelSizeSp) {
         int background;
         int foreground;
         int icon;
@@ -266,42 +255,11 @@ public final class ArcadeActivity extends android.app.Activity {
                 throw new IllegalArgumentException("Unsupported arcade game: " + game);
         }
 
-        FrameLayout tile = new FrameLayout(this);
-        tile.setBackground(rounded(background, color(R.color.arcade_outline), dp(18), dp(1)));
-        tile.setForeground(ripple(ColorStateList.valueOf(0x28704C92), dp(18)));
-        tile.setClickable(true);
-        tile.setFocusable(true);
-        tile.setDefaultFocusHighlightEnabled(false);
-        tile.setContentDescription("Open " + game.displayName());
-        tile.setOnFocusChangeListener((view, focused) -> view.setBackground(
-                rounded(background,
-                        color(focused ? R.color.arcade_focus_ring : R.color.arcade_outline),
-                        dp(18), dp(focused ? 2 : 1))));
-        tile.setOnClickListener(v -> navigateFromHome(ArcadeNavigator.Route.game(game)));
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER);
-        content.setPadding(dp(10), dp(12), dp(10), dp(12));
-        FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        tile.addView(content, contentParams);
-
-        ImageView art = new ImageView(this);
-        art.setImageResource(icon);
-        art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        content.addView(art, new LinearLayout.LayoutParams(dp(artworkDp), dp(artworkDp)));
-
-        TextView label = text(game.displayName(), 18, true, foreground);
-        label.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
-        label.setGravity(Gravity.CENTER);
-        label.setMaxLines(1);
-        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams labelParams = matchWrap();
-        labelParams.topMargin = dp(8);
-        content.addView(label, labelParams);
-        return tile;
+        return ArcadeComponents.gameTile(
+                this, game.displayName(), icon, background, foreground,
+                color(R.color.arcade_outline), color(R.color.arcade_focus_ring),
+                artworkDp, labelSizeSp,
+                v -> navigateFromHome(ArcadeNavigator.Route.game(game)));
     }
 
     private View buildHandoffScreen(ArcadeNavigator.Route route) {
@@ -410,27 +368,17 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     private TextView text(String value, int sizeSp, boolean bold, int colorResource) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextSize(sizeSp);
-        view.setTextColor(color(colorResource));
-        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return view;
+        return ArcadeComponents.text(this, value, sizeSp, color(colorResource),
+                bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
     }
 
     private GradientDrawable rounded(int fill, int stroke, int radius, int strokeWidth) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
-        shape.setCornerRadius(radius);
-        shape.setStroke(strokeWidth, stroke);
-        return shape;
+        return ArcadeComponents.roundedSurface(this, fill, stroke, radius, strokeWidth);
     }
 
     private Drawable ripple(ColorStateList colour, int radius) {
-        GradientDrawable mask = new GradientDrawable();
-        mask.setColor(Color.WHITE);
-        mask.setCornerRadius(radius);
-        return new RippleDrawable(colour, null, mask);
+        return ArcadeComponents.ripple(this, colour, Math.round(radius
+                / getResources().getDisplayMetrics().density));
     }
 
     private LinearLayout.LayoutParams matchWrap() {

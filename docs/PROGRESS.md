@@ -345,11 +345,12 @@ The owner approved the revised direction recorded above:
 
 **Status:** COMPLETE  
 **Date:** 2026-12-20  
-**Branch:** `goal-04-arcade-shell`
+**Branch:** `goal-04-arcade-shell` (shared-component refinement: `goal-04-component-kit-refinement`)
 
 **Scope delivered**
 - Promoted the Mochi Hub arcade to the Android launcher entry point and changed the installed app label to Mochi Hub.
 - Implemented a responsive, game-first native Android home screen with the six Goal 03 game illustrations, semantic tile colours, consistent card geometry and a single Settings destination.
+- Added reusable `ArcadeComponents` factories for scalable text, rounded surfaces, ripple feedback, accessible icon actions and game tiles; both the Settings gear and six game cards use these shared components.
 - Ported Mochi into Android VectorDrawable artwork and created adaptive launcher resources with a separate monochrome mark. The foreground artwork is scaled into the central 66% safe area.
 - Added `ArcadeNavigator`, a small route/history layer with HOME as an unpoppable root, Settings and six typed game destinations, duplicate-route suppression, back navigation and saved-state restoration.
 - Added honest handoff screens for destinations whose feature goals have not been implemented yet. They state that gameplay or nested Settings is not available; they do not simulate a working feature or expose dead controls.
@@ -359,7 +360,8 @@ The owner approved the revised direction recorded above:
 
 **Design and architecture decisions**
 - The home screen follows the Goal 03 breakpoints: two columns below 600dp; three balanced columns at 600dp and wider; responsive page insets and card spacing; centred content with a bounded width; six tiles remain balanced.
-- Tiles use the shared 18dp standard-card radius from Goal 02, the approved game-specific colour pairs, system rounded typography and vector artwork. Every tile has a single accessible “Open [game]” target, a visible keyboard/DPAD focus outline and a bounded ripple response.
+- Tiles use the shared 18dp standard-card radius from Goal 02, the approved game-specific colour pairs, system rounded typography and vector artwork. Every tile has a single accessible “Open [game]” target, a visible keyboard/DPAD focus outline and a bounded ripple response. The reusable tile and icon-action builders live in `ArcadeComponents`, not inside the Activity.
+- Game labels follow the responsive type contract: 18sp on narrow phones and 20sp at 600dp and wider. The Settings icon action has the same visible keyboard/DPAD focus treatment as game tiles.
 - Settings remains the only non-game home destination and is represented by one 48dp gear target in the header. There is no bottom navigation or duplicate Settings entry.
 - System Back and the in-screen Back action use the same route stack. The navigation model can be exercised without Android Views and its saved route history survives Activity recreation.
 - The old host console was not deleted or rewritten. It is now non-exported and is reserved for integration behind the protected internal area in later goals.

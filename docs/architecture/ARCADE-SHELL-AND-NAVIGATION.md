@@ -1,6 +1,6 @@
 # Goal 04 — Arcade shell and reusable navigation
 
-**Status:** Runtime shell implemented; game and Settings destinations intentionally remain future-goal handoffs.  
+**Status:** Runtime shell, shared arcade component kit and navigation implemented; game and Settings destinations intentionally remain future-goal handoffs.  
 **Android entry:** `ArcadeActivity`  
 **Navigation:** `ArcadeNavigator`
 
@@ -18,8 +18,19 @@
 - Below 600dp: two equal columns; 600dp and wider: three equal columns. The six entries remain balanced with equal card geometry.
 - Page insets adapt from 16–20dp on narrow phones to 40dp on large windows. Grid gaps adapt from 12dp to 24dp. The content width is bounded and centred.
 - Each game card reuses its Goal 02 semantic background/foreground pair, Goal 03 VectorDrawable artwork, standard 18dp card radius and system rounded type.
-- A card is one accessible “Open [game]” focus/click target. It has a visible focus stroke and a bounded ripple. The Settings destination uses one 48dp header target.
+- Game labels are 18sp on narrow phones and 20sp from 600dp upward; all labels remain separate scalable text.
+- A card is one accessible “Open [game]” focus/click target. It has a visible focus stroke and a bounded ripple. The Settings destination uses one 48dp header target with the same visible focus treatment.
 - No profile, stats, account panel, device status, files, messages, calls, camera, notifications or remote controls appear on the arcade surface.
+
+## Shared component foundation
+
+`ArcadeComponents.java` is the shared view-building layer for the public arcade and ordinary Settings. It exposes:
+- `text(...)` for scalable, consistently styled text;
+- `roundedSurface(...)` and `ripple(...)` for token-driven shapes and pressed feedback;
+- `iconAction(...)` for accessible, focusable icon actions with a 48dp touch target and visible keyboard/DPAD focus;
+- `gameTile(...)` for one coherent game-card implementation with artwork, independent text, focus outline, ripple and accessible action label.
+
+Activities own page composition and route decisions; the shared component factory owns common presentation and interaction behaviour. Goal 05 should use these building blocks instead of creating a second card/button visual system.
 
 ## Launcher identity
 
