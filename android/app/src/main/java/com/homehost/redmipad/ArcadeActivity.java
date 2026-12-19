@@ -250,9 +250,13 @@ public final class ArcadeActivity extends android.app.Activity {
         taglineParams.topMargin = dp(3);
         composition.addView(tagline, taglineParams);
 
+        View arcadeContent = contentHost.getChildAt(0);
+        if (arcadeContent != null) {
+            arcadeContent.setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
         contentHost.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        contentHost.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         overlay.bringToFront();
 
         if (!shouldAnimateWelcome()) {
@@ -305,6 +309,13 @@ public final class ArcadeActivity extends android.app.Activity {
         }
     }
 
+    private void restoreWelcomeAccessibility() {
+        View arcadeContent = contentHost.getChildAt(0);
+        if (arcadeContent != null) {
+            arcadeContent.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        }
+    }
+
     private void removeWelcomeOverlay(View overlay, boolean fadeOut) {
         if (overlay.getParent() != contentHost) return;
         if (fadeOut) {
@@ -312,12 +323,11 @@ public final class ArcadeActivity extends android.app.Activity {
                     .setInterpolator(new DecelerateInterpolator())
                     .withEndAction(() -> {
                         if (overlay.getParent() == contentHost) contentHost.removeView(overlay);
-                        contentHost.setImportantForAccessibility(
-                                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                        restoreWelcomeAccessibility();
                     }).start();
         } else {
             contentHost.removeView(overlay);
-            contentHost.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            restoreWelcomeAccessibility();
         }
     }
 
