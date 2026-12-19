@@ -5,7 +5,7 @@ This file is the chronological project record. Add a new dated entry after each 
 ## Current control
 
 - **Active goal:** 02 — arcade design system and sound/haptic curation.
-- **Current state:** ACTIVE — design resources and source/licence research are drafted; target-device sound auditions remain open.
+- **Current state:** REVIEW — design resources, licensed candidate research and automated checks are complete; target-device sound audition and owner sign-off remain open.
 - **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -60,7 +60,7 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 ## Active goal — Goal 02: Arcade design system and sound/haptic curation
 
-**Status:** ACTIVE — owner review pending  
+**Status:** REVIEW — sound audition and owner sign-off pending  
 **Started:** 2026-12-19  
 **Branch:** `goal-02-arcade-system`  
 **Scope:** Define the shared visual foundation for the arcade and ordinary Settings, define motion/haptic/audio event semantics, and curate licensed sound candidates. Do not build a visible screen, mascot, game, or Settings navigation in this goal.
@@ -85,6 +85,13 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 - `docs/audio/SOUND-ASSET-REGISTER.md` — rating-led CC0 candidates, provenance, implementation plan and pending audition table.
 - `docs/audio/HAPTIC-AND-MOTION-MAP.md` — semantic event map and Android haptic/motion rules.
 - Static source validator extended to parse resource XML, check required tokens, verify 48dp minimum touch target and calculate text/game-tile contrast.
+
+### Verification evidence
+
+- [Android CI run 50502620912](https://github.com/partha-0212/HomeHost/actions/runs/50502620912) completed successfully.
+- The source validator passed, including the new palette contrast, XML token, sound-register and haptic-spec checks.
+- Android debug APK compilation passed. The generated artifact is available from the run for 14 days (artifact: `HomeHost-debug-APK`).
+- PR [#2 — Define the Mochi Hub arcade design and feedback foundation](https://github.com/partha-0212/HomeHost/pull/2) is open as a draft and has no changes merged into `main`.
 
 ### Known limits / remaining work inside this goal
 
