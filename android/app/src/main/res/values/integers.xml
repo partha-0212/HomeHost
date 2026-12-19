@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Semantic motion durations based on the Material motion duration scale.
+         Use the shortest duration that makes a state change legible. -->
+    <integer name="arcade_motion_micro_ms">100</integer>
+    <integer name="arcade_motion_short_ms">150</integer>
+    <integer name="arcade_motion_standard_ms">200</integer>
+    <integer name="arcade_motion_container_ms">250</integer>
+    <integer name="arcade_motion_large_ms">300</integer>
+    <integer name="arcade_motion_emphasized_ms">350</integer>
+</resources>
