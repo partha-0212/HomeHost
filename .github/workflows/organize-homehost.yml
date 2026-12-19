@@ -1,0 +1,339 @@
+name: Organize HomeHost repository
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  organize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract the release and arrange the source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f HomeHost-Release2.1.1.zip
+          test -f HomeHost-Release2.1.2.zip
+
+          mkdir -p .staging/release-2.1.2 releases/source-archives
+          unzip -q HomeHost-Release2.1.2.zip -d .staging/release-2.1.2
+          test -f .staging/release-2.1.2/android/settings.gradle.kts
+          test -f .staging/release-2.1.2/web/index.html
+
+          # Copy the actual source into the repository root.
+          # Keep the active GitHub workflows; they are rewritten below.
+          shopt -s dotglob nullglob
+          for item in .staging/release-2.1.2/*; do
+            name="$(basename "$item")"
+            case "$name" in
+              .github|homehost-build.yml|homehost-pages.yml|homehost-firebase-config.js)
+                continue
+                ;;
+            esac
+            cp -a "$item" .
+          done
+
+          # Preserve the known-working Firebase web configuration used by Pages.
+          # This is the same config extraction your existing Pages workflow used.
+          mkdir -p web
+          unzip -p HomeHost-Release2.1.1.zip homehost-firebase-config.js > web/firebase-config.js
+          test -s web/index.html
+          test -s web/firebase-config.js
+          if grep -q 'REPLACE_WITH' web/firebase-config.js; then
+            echo 'Firebase configuration still contains a placeholder.' >&2
+            exit 1
+          fi
+
+          # Avoid leaving a second, ambiguous config file at the repository root.
+          rm -f homehost-firebase-config.js
+
+          # Add only call controls already supported by the current Android host:
+          # browser fullscreen and local mute of both audio directions.
+          python3 - <<'PATCH_WEB'
+          from pathlib import Path
+
+          def replace_once(path, old, new):
+              file = Path(path)
+              content = file.read_text()
+              count = content.count(old)
+              if count != 1:
+                  raise SystemExit(f"Expected one match in {path}, found {count}; stopping without committing.")
+              file.write_text(content.replace(old, new, 1))
+
+          replace_once(
+              'web/index.html',
+              '<div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled="">End call</button></div>',
+              '<div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled="">End call</button></div>\n        <div class="call-controls call-tools"><button id="toggleCallMute" class="secondary" disabled>Mute both</button><button id="toggleFullscreen" class="secondary" disabled>Full screen</button></div>'
+          )
+
+          replace_once(
+              'web/app.js',
+              'let callMicStream = null;\nlet callSessionUnsubscribers = [];',
+              'let callMicStream = null;\nlet callSessionUnsubscribers = [];\nlet callMuted = false;'
+          )
+
+          helper = '''function setCallMuted(muted) {
+            callMuted = Boolean(muted);
+            if (callMicStream) {
+              for (const track of callMicStream.getAudioTracks()) track.enabled = !callMuted;
+            }
+            const video = $("remoteVideo");
+            const remoteStream = video && video.srcObject;
+            if (remoteStream && typeof remoteStream.getAudioTracks === "function") {
+              for (const track of remoteStream.getAudioTracks()) track.enabled = !callMuted;
+            }
+            const button = $("toggleCallMute");
+            if (button) {
+              button.textContent = callMuted ? "Unmute both" : "Mute both";
+              button.setAttribute("aria-pressed", String(callMuted));
+            }
+          }
+
+          async function toggleCallFullscreen() {
+            const video = $("remoteVideo");
+            try {
+              if (document.fullscreenElement) {
+                await document.exitFullscreen();
+              } else if (video && typeof video.requestFullscreen === "function") {
+                await video.requestFullscreen();
+              } else if (video && typeof video.webkitEnterFullscreen === "function") {
+                video.webkitEnterFullscreen();
+              } else {
+                throw new Error("This browser does not support full-screen video.");
+              }
+            } catch (error) {
+              $("callStatus").textContent = "Full-screen mode unavailable: " + error.message;
+            }
+          }
+
+          '''
+          replace_once('web/app.js', 'async function startVideoCall() {', helper + 'async function startVideoCall() {')
+
+          replace_once(
+              'web/app.js',
+              '    callMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });',
+              '    callMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });\n    setCallMuted(false);\n    $("toggleCallMute").disabled = false;'
+          )
+
+          replace_once(
+              'web/app.js',
+              '''      $("remoteVideo").srcObject = stream;
+                $("remoteVideo").classList.remove("hidden");''',
+              '''      $("remoteVideo").srcObject = stream;
+                for (const track of stream.getAudioTracks()) track.enabled = !callMuted;
+                $("remoteVideo").classList.remove("hidden");
+                if (event.track.kind === "video") $("toggleFullscreen").disabled = false;'''
+          )
+
+          replace_once(
+              'web/app.js',
+              '''  const video = $("remoteVideo");
+            if (video.srcObject)''',
+              '''  const video = $("remoteVideo");
+            if (document.fullscreenElement === video && document.exitFullscreen) {
+              try { await document.exitFullscreen(); } catch { }
+            }
+            if (video.srcObject)'''
+          )
+
+          replace_once(
+              'web/app.js',
+              '''  video.classList.add("hidden");
+            $("endCall").disabled = true;''',
+              '''  video.classList.add("hidden");
+            $("toggleCallMute").disabled = true;
+            $("toggleFullscreen").disabled = true;
+            setCallMuted(false);
+            $("endCall").disabled = true;'''
+          )
+
+          replace_once(
+              'web/app.js',
+              '''$("startCall").addEventListener("click", startVideoCall);
+          $("endCall").addEventListener("click", endVideoCall);''',
+              '''$("startCall").addEventListener("click", startVideoCall);
+          $("endCall").addEventListener("click", endVideoCall);
+          $("toggleCallMute").addEventListener("click", () => setCallMuted(!callMuted));
+          $("toggleFullscreen").addEventListener("click", toggleCallFullscreen);'''
+          )
+
+          replace_once(
+              'web/styles.css',
+              '.remote-video.hidden { display:none; }\n.device-status { white-space:nowrap; }',
+              '.remote-video.hidden { display:none; }\n.remote-video:fullscreen,\n.remote-video::-webkit-full-screen { width:100vw; height:100vh; max-height:none; margin:0; border-radius:0; object-fit:contain; background:#000; }\n.call-tools button { flex:1; }\n.device-status { white-space:nowrap; }'
+          )
+          PATCH_WEB
+
+          # Keep both original release archives as backups, outside the source tree.
+          mv HomeHost-Release2.1.1.zip releases/source-archives/
+          mv HomeHost-Release2.1.2.zip releases/source-archives/
+          rm -rf .staging
+
+      - name: Switch Android build to the extracted source folder
+        shell: bash
+        run: |
+          cat > .github/workflows/homehost-build.yml <<'BUILD_WORKFLOW'
+          name: HomeHost Android build
+
+          on:
+            workflow_dispatch:
+            push:
+              branches: [main]
+              paths:
+                - 'android/**'
+                - '.github/workflows/homehost-build.yml'
+
+          permissions:
+            contents: read
+
+          jobs:
+            build-android:
+              runs-on: ubuntu-latest
+              steps:
+                - name: Check out repository
+                  uses: actions/checkout@v4
+
+                - name: Verify Android source
+                  run: |
+                    test -f android/settings.gradle.kts
+                    test -f android/app/src/main/AndroidManifest.xml
+                    grep -q 'MANAGE_EXTERNAL_STORAGE' android/app/src/main/AndroidManifest.xml
+
+                - name: Set up Java 17
+                  uses: actions/setup-java@v4
+                  with:
+                    distribution: temurin
+                    java-version: '17'
+
+                - name: Set up Gradle 8.11.1
+                  uses: gradle/actions/setup-gradle@v4
+                  with:
+                    gradle-version: '8.11.1'
+
+                - name: Set up Android SDK
+                  uses: android-actions/setup-android@v4
+                  with:
+                    packages: 'platform-tools'
+
+                - name: Install Android SDK packages
+                  run: |
+                    sdkmanager --install \
+                      'platforms;android-35' \
+                      'build-tools;35.0.0'
+
+                - name: Build debug APK
+                  run: gradle -p android --no-daemon assembleDebug
+
+                - name: Verify APK
+                  run: |
+                    test -f android/app/build/outputs/apk/debug/app-debug.apk
+                    ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+
+                - name: Upload APK artifact
+                  uses: actions/upload-artifact@v4
+                  with:
+                    name: HomeHost-debug-APK
+                    path: android/app/build/outputs/apk/debug/app-debug.apk
+                    if-no-files-found: error
+                    retention-days: 14
+          BUILD_WORKFLOW
+
+      - name: Switch Pages deployment to the extracted web folder
+        shell: bash
+        run: |
+          cat > .github/workflows/homehost-pages.yml <<'PAGES_WORKFLOW'
+          name: HomeHost web dashboard deployment
+
+          on:
+            workflow_dispatch:
+            push:
+              branches: [main]
+              paths:
+                - 'web/**'
+                - '.github/workflows/homehost-pages.yml'
+
+          permissions:
+            contents: read
+            pages: write
+            id-token: write
+
+          concurrency:
+            group: pages
+            cancel-in-progress: true
+
+          jobs:
+            deploy:
+              environment:
+                name: github-pages
+              runs-on: ubuntu-latest
+              steps:
+                - name: Check out repository
+                  uses: actions/checkout@v4
+
+                - name: Configure GitHub Pages
+                  uses: actions/configure-pages@v5
+
+                - name: Upload Pages artifact
+                  uses: actions/upload-pages-artifact@v3
+                  with:
+                    path: web
+
+                - name: Deploy to GitHub Pages
+                  id: deployment
+                  uses: actions/deploy-pages@v4
+          PAGES_WORKFLOW
+
+      - name: Write repository guide
+        shell: bash
+        run: |
+          cat > README.md <<'README'
+          # HomeHost
+
+          Personal Android remote-access host with a browser dashboard.
+
+          ## Repository layout
+
+          - `android/` — Android host application source.
+          - `web/` — browser dashboard deployed with GitHub Pages.
+          - `releases/source-archives/` — original release ZIP backups.
+          - `.github/workflows/homehost-build.yml` — builds the Android debug APK.
+          - `.github/workflows/homehost-pages.yml` — deploys the dashboard.
+
+          ## Build the Android app
+
+          Open **Actions → HomeHost Android build → Run workflow**. Download the
+          `HomeHost-debug-APK` artifact from the completed run.
+
+          ## Deploy the dashboard
+
+          GitHub Pages should use **GitHub Actions** as its deployment source.
+          Changes under `web/` automatically trigger the Pages deployment.
+
+          ## Configuration and safety
+
+          `web/firebase-config.js` contains the Firebase web-app configuration
+          used by the dashboard. Do not commit account passwords, private keys,
+          Cloudflare TURN secrets, or other credentials into this repository.
+          README
+
+      - name: Commit and push the organized repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No repository changes detected.'
+            exit 0
+          fi
+          git commit -m 'Organize HomeHost source tree'
+          git push origin HEAD:main
