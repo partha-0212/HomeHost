@@ -1,8 +1,134 @@
-# HomeHost — evolving into Mochi Hub
+# Mochi Hub
 
-A native Android application and browser companion, being reorganised into a maintainable source-first project.
+**A polished six-game arcade with a private, two-device control suite.**
 
-The current checked-in implementation is the **HomeHost 2.1.2 baseline**. The planned product direction is Mochi Hub: a game-first arcade with six small games, two complete visual themes, and a separately protected two-device control area. That future functionality is a roadmap, not a claim about the current build.
+Mochi Hub is the planned evolution of HomeHost. The repository is source-first and the existing Android/Web application is being evolved one carefully scoped milestone at a time. This is an active project: the roadmap below distinguishes shipped baseline code from planned functionality so that documentation never claims a feature exists before it does.
+
+> **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
+
+## Non-negotiable product requirements
+
+These requirements govern every implementation decision. A shortcut that breaks one of them is not an acceptable completion.
+
+1. **Game-first opening screen.** Launch into a clean, attractive arcade containing the playable mini-games as large illustrated tiles. Do not put messaging, camera, file access, device status or remote controls on the arcade home screen.
+2. **Six-game launch library.** 4096 (2048-style merging with a 4096 target), an Amaze-style maze game, Tetris, Snake, Sudoku and Minesweeper. Each game is an independent, lightweight module with its own settings, saved state, controls and tests.
+3. **One Settings app.** All ordinary app and game settings live in one navigable Settings area. Use real nested screens and meaningful sub-pages, not one long page of headings and toggles. The final destination is **Nerds Only**, after the ordinary settings.
+4. **Nerds Only boundary.** All non-game device systems live exclusively inside this protected area: pairing, device overview, home monitoring, camera and microphone, notifications, file access and transfers, messages, calls, network, storage, security and diagnostics. Do not scatter these controls elsewhere.
+5. **One consistent public-facing arcade design.** The arcade and ordinary Settings share one cohesive game-zone visual language, typography, icon system, spacing, motion and sound rules.
+6. **Two complete Nerds Only themes.** On entering Nerds Only, choose either **J.A.R.V.I.S.** or **Cute Mode**. Each is a complete, meticulously designed theme for the entire internal control suite, not a recoloured screen or a partial skin. Navigation, controls, empty states, errors, dialogs and diagnostics must all be covered.
+7. **A cute arcade launcher identity.** The Android application icon is a recognisable, friendly game-zone mascot. The internal J.A.R.V.I.S. theme does not change the launcher identity.
+8. **Two-device, same-account model.** Both devices sign in using the same account credentials but have separate device identities. Each device must be explicitly approved and must grant its own local permissions. Either paired device can initiate an allowed session; neither is permanently the host or viewer.
+9. **Reliable communication.** Chat and notes must be durable across disconnections. Live calls and direct transfers use peer-to-peer connectivity where possible, with a clearly defined relay/fallback path. Do not promise unlimited bandwidth or offline delivery without storage and infrastructure to support it.
+10. **Transparent home monitoring.** Once a local owner has explicitly armed monitoring and granted the relevant permissions, the paired device should be able to request the live camera feed without a fresh prompt for every view while the monitoring service remains active. Show Android's persistent foreground-service notification and all required camera indicators. Never imply that ordinary Android permissions bypass OS background-camera restrictions, reboot restrictions or process death.
+11. **Permission honesty.** Request every legitimate permission the feature needs, including special settings access where justified. Explain why it is needed and provide a graceful unavailable state when Android or the device manufacturer denies or limits it. No hidden capture, silent permission escalation or misleading “always on” status.
+12. **Source, security and licensing discipline.** Keep the source tree organised, preserve the existing application identity until a planned migration, keep secrets out of Git, audit third-party licenses, and document all adapted assets and code.
+13. **Cross-device quality.** Design and test for different Android screen sizes, densities, orientations, performance levels and audio outputs. Optimise memory, battery, network use and asset size. Do not sacrifice correctness for decorative effects.
+14. **No unfinished release.** A screen is not complete because it compiles or looks acceptable in one screenshot. It must pass functional, visual, accessibility, performance and regression checks in both applicable Nerds Only themes before being marked done.
+
+## Product structure
+
+```text
+Mochi Hub
+├── Arcade
+│   ├── 4096
+│   ├── Maze
+│   ├── Tetris
+│   ├── Snake
+│   ├── Sudoku
+│   └── Minesweeper
+└── Settings
+    ├── Display and appearance
+    ├── Accessibility and input
+    ├── Sound and haptics
+    ├── Game library and individual game settings
+    ├── Saves, statistics, offline play and storage
+    ├── Help, credits, updates and recovery
+    └── Nerds Only [final destination]
+        ├── Mission overview and paired devices
+        ├── Home security and camera monitoring
+        ├── Notifications and storage access
+        ├── Messages, notes and calls
+        ├── P2P networking and transfers
+        ├── Security and permissions
+        └── Reports for Nerds
+```
+
+Inside Nerds Only, the selected theme applies consistently to every internal destination. Outside that area, the arcade and ordinary Settings retain the shared game-zone design.
+
+## Audio and interaction quality standard
+
+Sound is part of the interface design, not an afterthought. We will curate a small, coherent sound library rather than collect random effects.
+
+- Prefer assets from reputable, well-documented sound designers and libraries with clear reuse rights. Prefer CC0 or similarly permissive terms where quality is comparable; record exact source URLs, creator, license, attribution requirements and any edits in an asset register.
+- Evaluate sound on **quality and fit**, not popularity alone: clean transient, natural envelope, no clicks or clipping, appropriate duration, low fatigue, consistent tonal palette and intelligibility on tablet/phone speakers and headphones.
+- Choose coordinated families for tap, selection, navigation, success, failure, notification and game events. J.A.R.V.I.S. may use precise restrained electronic cues; Cute Mode may use warm, soft playful cues. Both should share the same interaction timing and accessibility rules.
+- Keep effects short and lightweight. Avoid repeated loud sounds, unnecessary ambience, overused swooshes and sounds that compete with speech or calls.
+- Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
+- Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
+
+No sound pack is considered selected until assets have been auditioned on target devices and the license register has been reviewed.
+
+## Visual quality standard
+
+- Use a documented design system: semantic colour tokens, typography scale, spacing, corner radii, elevation, icon rules, motion curves and component states.
+- Maintain consistent hierarchy and interaction patterns across the arcade and ordinary Settings.
+- Build each Nerds Only theme as a complete design system variant, including dialogs, navigation, loading, empty, error, disabled and permission states.
+- Prefer deliberate composition and useful visual richness over either bare minimalism or decorative clutter.
+- No placeholder labels, fake controls, “coming soon” screens presented as finished, generic filler copy, arbitrary gradients or uncoordinated effects.
+- Review screenshots and real-device interactions at multiple sizes and in both internal themes before acceptance.
+
+## Implementation roadmap
+
+Only the current goal is worked on. Later goals remain queued; they are not silently bundled into the active change.
+
+| Order | Goal | Status |
+|---:|---|---|
+| 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
+| 01 | Publish the product charter, quality gates, roadmap and progress-log process | **In progress — this documentation change** |
+| 02 | Define the arcade design system and curate/test the sound and haptic library | Queued |
+| 03 | Design the cute arcade mascot, icon family and arcade home screen | Queued |
+| 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
+| 05 | Build the unified, nested Android-style Settings experience | Queued |
+| 06 | Build and polish the 4096 game module | Queued |
+| 07 | Build and polish the Amaze-style maze module | Queued |
+| 08 | Build and polish the Tetris module | Queued |
+| 09 | Build and polish the Snake module | Queued |
+| 10 | Build and polish the Sudoku module | Queued |
+| 11 | Build and polish the Minesweeper module | Queued |
+| 12 | Build the Nerds Only entry, access gate and internal navigation | Queued |
+| 13 | Design and finish the complete J.A.R.V.I.S. internal theme | Queued |
+| 14 | Design and finish the complete Cute Mode internal theme | Queued |
+| 15 | Implement account/device identity, mutual pairing and permission state | Queued |
+| 16 | Implement durable messages and notes with reconnect synchronisation | Queued |
+| 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | Queued |
+| 18 | Integrate notifications, storage and bidirectional device capabilities | Queued |
+| 19 | Implement transparent home monitoring within Android's supported lifecycle | Queued |
+| 20 | Security, accessibility, performance, battery, network and regression hardening | Queued |
+| 21 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
+
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md).
+
+## One-goal development and acceptance process
+
+For every goal:
+
+1. Read the current charter, roadmap and last progress entry before editing.
+2. Select only the next queued goal. Do not mix unrelated work into the same change.
+3. Inspect existing implementation and dependencies before deciding how to change them.
+4. Write the scope, exclusions and acceptance checks before implementation.
+5. Implement the smallest complete vertical slice. Reuse proven components only after checking source, maintenance, dependencies and license.
+6. Run relevant automated checks and inspect the actual UI on representative devices/sizes. For theme-dependent work, test both Nerds Only themes.
+7. Fix issues within the current goal. Do not leave known visual or functional defects for a later pass and label the screen complete.
+8. Update this README's roadmap status and append a progress entry including commit, decisions, problems, solutions, tests and remaining limitations.
+9. Report the finished goal and wait for the owner's explicit **Go** before starting the next goal.
+
+The next-goal check happens at the start and close of each development turn. It is a planning check only; it must never interrupt or expand the active goal. Work is performed in the current session, not silently in the background.
+
+## Current implementation baseline
+
+The repository currently contains the reorganised HomeHost 2.1.2 Android and web source. The Android app has a successful source-tree CI build. The browser dashboard is deployed from `web/`. The arcade, two completed Nerds Only themes, six-game library, new Settings structure, symmetric pairing, durable chat/calls and redesigned home monitoring are **planned work**, not features of the current installed app.
+
+See [docs/legacy/](docs/legacy/) for historical 2.1.2 release notes. They describe the old baseline and are not proof that roadmap features exist.
 
 ## Repository layout
 
@@ -13,16 +139,18 @@ The current checked-in implementation is the **HomeHost 2.1.2 baseline**. The pl
 ├── config/                  Safe configuration templates
 ├── docs/
 │   ├── architecture/        Architecture notes and decisions
-│   └── legacy/              Historical 2.1.2 setup/release documents
-├── scripts/                Offline validation and maintenance tools
+│   ├── legacy/               Historical HomeHost 2.1.2 documents
+│   ├── PRODUCT-CHARTER.md    Detailed requirements and quality gates
+│   └── PROGRESS.md           Dated implementation and decision log
+├── scripts/                 Validation and maintenance tools
 ├── .github/workflows/       Android CI and GitHub Pages deployment
 ├── database.rules.json      Firebase Realtime Database rules
 └── firebase.json            Firebase CLI configuration
 ```
 
-## Build the Android app
+## Build the current Android baseline
 
-Requirements: JDK 17, Android SDK Platform 35, Android Build Tools 35.0.0, and Gradle 8.11.1.
+Requirements: JDK 17, Android SDK Platform 35, Android Build Tools 35.0.0 and Gradle 8.11.1.
 
 ```bash
 python3 scripts/validate-source.py
@@ -31,20 +159,8 @@ gradle -p android --no-daemon assembleDebug
 
 The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-## Browser dashboard
+## Security and public-repository hygiene
 
-The dashboard source is in `web/`. GitHub Pages deploys that directory directly. The Firebase Web configuration is client-side configuration; protect user data with Firebase Authentication and the rules in `database.rules.json`. Never place service-account JSON, private keys, TURN secrets, passwords, or API tokens in this repository.
+The repository is public. Never commit service-account credentials, private keys, passwords, TURN secrets, private chat data, camera footage, device identifiers or personal information. Firebase Web client configuration is public client-side configuration; access control must be enforced by Firebase Authentication and database rules. Keep local secrets outside the repository and review every generated artifact before publishing it.
 
-## Current baseline and limitations
-
-The existing application contains Firebase email/password authentication, a foreground host service, shared-storage file access, WebRTC data transfer, notification history, and browser-to-tablet audio/video calling. The 2.1.2 baseline has an eight-hour locally enabled camera/microphone standby window and is not a persistent CCTV product. Android background camera restrictions still apply and must be addressed through an explicit, device-compliant monitoring design.
-
-Historical setup instructions and the 2.1.2 scope/validation records are retained under `docs/legacy/`; they describe the old ZIP-based release and should not be treated as instructions for the new source-tree workflow.
-
-## Development principles
-
-- Keep the repository source-first. Do not add release-source ZIPs to the repository root.
-- Preserve the existing Android application ID until a deliberate migration plan exists.
-- Keep game engines, UI, communication, pairing and device services separated into testable modules as the project evolves.
-- Keep secrets out of Git. Review third-party licenses before adapting external code.
-- A green CI build is a compilation check, not proof of reliable background operation or real-device behaviour.
+A successful build is a compilation result, not proof of background reliability, security or real-device behaviour.
