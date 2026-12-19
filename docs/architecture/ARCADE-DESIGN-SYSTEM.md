@@ -261,11 +261,11 @@ The cold-start sequence is intentionally longer than a conventional splash becau
 |---:|---|
 | 0.0–3.2s | Mochi stays visible with open eyes; a quiet preparation indicator runs while local preferences, Settings/game catalog metadata and local 4096 best-score metadata are warmed on a worker thread. |
 | 3.2–8.0s | The random speech bubble appears with Mochi open-eyed and remains readable for 4.8 seconds. |
-| 8.0–8.5s | The speech bubble clears; Mochi remains open-eyed for a deliberate look pause. |
-| 8.5–9.4s | Mochi winks and holds the expression for 0.9 seconds. |
-| 9.4–10.0s | A 0.6-second fade reveals the already-built arcade home. |
+| 8.0–8.8s | The speech bubble clears; Mochi remains open-eyed for a deliberate look pause. |
+| 8.8–9.7s | Mochi winks and holds the expression for 0.9 seconds. |
+| 9.7–10.3s | A 0.6-second fade reveals the already-built arcade home. |
 
-The 10-second schedule is a minimum choreography, not a claim that every task consumes the whole interval. Preparation is asynchronous and best-effort; failures in optional local warm-up do not hold launch or crash the Activity. Reduced Motion suppresses spatial/alpha animation but preserves the ordered story beats and the same minimum duration.
+The 10.3-second schedule is a minimum choreography, not a claim that every task consumes the whole interval. Preparation is asynchronous and best-effort; failures in optional local warm-up do not hold launch or crash the Activity. Reduced Motion suppresses spatial/alpha animation but preserves the ordered story beats and the same minimum duration.
 
 ### Future Android startup tasks
 

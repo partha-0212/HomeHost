@@ -15,22 +15,22 @@ public class MochiWelcomeTimingTest {
     public void greetingGetsAFullReadingWindowBeforeTheLookPause() {
         assertTrue(MochiWelcomeTiming.GREETING_HOLD_MS >= 4500L);
         assertEquals(4800L, MochiWelcomeTiming.GREETING_HOLD_MS);
-        assertEquals(500L, MochiWelcomeTiming.LOOK_PAUSE_MS);
+        assertEquals(800L, MochiWelcomeTiming.LOOK_PAUSE_MS);
     }
 
     @Test
     public void winkIsTheLastCharacterBeatBeforeTheHomeTransition() {
-        assertEquals(8500L, MochiWelcomeTiming.winkStartMs());
-        assertEquals(9400L, MochiWelcomeTiming.fadeStartMs());
+        assertEquals(8800L, MochiWelcomeTiming.winkStartMs());
+        assertEquals(9700L, MochiWelcomeTiming.fadeStartMs());
         assertEquals(900L, MochiWelcomeTiming.WINK_HOLD_MS);
         assertEquals(600L, MochiWelcomeTiming.EXIT_FADE_MS);
     }
 
     @Test
     public void bothMotionModesKeepTheTenSecondSequenceDuration() {
-        assertEquals(10_000L, MochiWelcomeTiming.MINIMUM_TOTAL_MS);
-        assertEquals(10_000L, MochiWelcomeTiming.animatedTotalMs());
-        assertEquals(10_000L, MochiWelcomeTiming.reducedMotionTotalMs());
+        assertEquals(10_300L, MochiWelcomeTiming.MINIMUM_TOTAL_MS);
+        assertEquals(10_300L, MochiWelcomeTiming.animatedTotalMs());
+        assertEquals(10_300L, MochiWelcomeTiming.reducedMotionTotalMs());
         assertTrue(MochiWelcomeTiming.reducedMotionTotalMs()
                 >= MochiWelcomeTiming.MINIMUM_TOTAL_MS);
     }

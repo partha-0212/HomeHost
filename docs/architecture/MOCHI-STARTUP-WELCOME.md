@@ -3,15 +3,15 @@
 **Status:** 10-second staged sequence and local startup preparation — implementation under review.  
 **Applies to:** Fresh launcher Activity creation only. Returning from Settings or moving between game routes does not replay it.
 
-## Choreography · 10.0 seconds minimum
+## Choreography · 10.3 seconds minimum
 
 | Time | What the player sees | What the app prepares |
 |---:|---|---|
 | 0.0–3.2s | Mochi is already visible, open-eyed, beside the Mochi Hub wordmark. A small, quiet preparation indicator sits below. No greeting text is shown yet. | A worker thread reads local UI/accessibility/save defaults, touches the Settings/game catalog and reads only local 4096 best-score metadata. |
 | 3.2–8.0s | One random greeting appears in the speech bubble while Mochi remains open-eyed. The line receives a full **4.8-second** reading window. | The home is already composed underneath. No blocking task runs on the UI thread. |
-| 8.0–8.5s | The speech bubble clears; Mochi holds eye contact for **0.5 seconds**. | No new work is required for the visual pause. |
-| 8.5–9.4s | Mochi gives one deliberate **0.9-second wink**. | The app is ready to reveal the arcade home. |
-| 9.4–10.0s | The splash fades away over **0.6 seconds**, revealing the home screen underneath. | The Activity continues normally. |
+| 8.0–8.8s | The speech bubble clears; Mochi holds eye contact for **0.8 seconds**. | No new work is required for the visual pause. |
+| 8.8–9.7s | Mochi gives one deliberate **0.9-second wink**. | The app is ready to reveal the arcade home. |
+| 9.7–10.3s | The splash fades away over **0.6 seconds**, revealing the home screen underneath. | The Activity continues normally. |
 
 The line is therefore read before the wink begins. Mochi is open-eyed during both preparation and the complete reading window; the wink is the final character beat immediately before the home transition.
 
@@ -45,7 +45,7 @@ Future Android-only startup tasks may be registered only when their own feature 
 
 ## Verification
 
-- MochiWelcomeTimingTest checks the 3.2s preparation, 4.8s reading window, 0.5s look pause, 0.9s wink, 0.6s fade and the 10.0s total in both motion modes.
+- MochiWelcomeTimingTest checks the 3.2s preparation, 4.8s reading window, 0.8s look pause, 0.9s wink, 0.6s fade and the 10.0s total in both motion modes.
 - Static validation checks the preparation worker, local-only task boundary, accessibility gating and phrase-bank privacy rules.
 - The next Android CI run validates source, JVM tests, debug APK assembly and APK upload.
 - Real-device checks remain necessary for actual animation cadence, TalkBack announcement timing and visual balance.

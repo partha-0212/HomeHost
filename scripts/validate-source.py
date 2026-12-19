@@ -457,7 +457,7 @@ welcome_prep = welcome_prep_path.read_text() if welcome_prep_path.is_file() else
 check("Mochi startup uses the staged 10-second schedule",
       "PREPARATION_MS = 3200L" in welcome_timing
       and "GREETING_HOLD_MS = 4800L" in welcome_timing
-      and "LOOK_PAUSE_MS = 500L" in welcome_timing
+      and "LOOK_PAUSE_MS = 800L" in welcome_timing
       and "WINK_HOLD_MS = 900L" in welcome_timing
       and "EXIT_FADE_MS = 600L" in welcome_timing
       and "MINIMUM_TOTAL_MS = 10_000L" in welcome_timing)
