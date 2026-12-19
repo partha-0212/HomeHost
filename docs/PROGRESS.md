@@ -568,3 +568,38 @@ The owner approved the revised direction recorded above:
 - Physical swipe feel, text sizing and TalkBack review remain for owner device acceptance after the APK is installed.
 
 **Next queued goal:** 07 — Amaze-style Maze. It remains untouched and requires separate explicit owner **Go** after Goal 06 review.
+
+
+---
+
+## Goal 06 — presentation and Mochi startup iteration 2
+
+**Status:** REVIEW — implementation branch created; CI and owner visual review pending  
+**Date:** 2026-12-20  
+**Branch:** feature/mochi-number-garden-startup-v2  
+**Base:** 5a4332fde05690dcf77e677c985977cf477dd82b
+
+**Owner feedback**
+- The 4096 rules work functionally, but the active-play screen felt too plain and lacked character.
+- The startup wink happened alongside the greeting instead of after it. The owner wants time to read the line, look at open-eyed Mochi, then see the wink immediately before the home reveal.
+- The longer startup should become a safe preparation window for Android-side app initialization.
+
+**Design and implementation plan**
+- 4096 becomes **Mochi's Number Garden** while retaining the Soft Arcade design language and all existing game rules.
+- Use the original mascot vector as a guide with state-aware reactions, not as continuous decoration.
+- Add a unified score/personal-best ribbon, semantic tile colour ladder, tinted board tray, cross-shaped direction pad and clearer win/no-moves feedback.
+- Replace the 5.4-second splash with a 10.0-second choreography: 3.2s open-eyed local preparation; 4.8s readable greeting; 0.5s eye-contact pause; 0.9s wink; 0.6s home fade.
+- Add a local-only asynchronous warm-up task on a worker thread. It reads UI/accessibility/save defaults, touches the static game/settings catalog and reads local best-score metadata.
+- Keep current startup tasks network-free and permission-free. Future camera/microphone, notification, storage or foreground-service work requires explicit opt-in, current Android permissions and OS lifecycle eligibility.
+
+**Scope and exclusions**
+- 4096 game engine, merge logic, scoring, difficulty, undo and save model are unchanged.
+- Maze, Tetris, Snake, Sudoku, Minesweeper, Nerds Only, device pairing, communications and web portal are untouched.
+- No permission prompt, Firebase/network session, shared-storage scan, camera/microphone start or foreground service is triggered by launcher startup.
+- No music is claimed as active until a licensed runtime audio file is acquired and integrated.
+
+**Verification**
+- Pending source validator, JVM tests, Android build and APK artifact upload for the final branch head.
+- Visual cadence, touch layout, text scale and TalkBack behaviour still need owner review on the installed APK.
+
+**Next queued roadmap goal remains:** 07 — Amaze-style Maze. Do not begin it until this refinement and Goal 06 are accepted and the owner gives separate explicit **Go**.
