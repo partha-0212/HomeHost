@@ -4,8 +4,8 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** Mochi startup welcome — five-second delayed-reveal refinement (standalone UI polish; not Goal 06).
-- **Current state:** Goal 05 is complete. The second Mochi startup timing refinement is implemented on a feature branch; automated CI and real-device acceptance are pending. The legacy host console remains internal-only.
+- **Active goal:** Mochi startup welcome — five-second delayed-reveal refinement (**REVIEW**; standalone UI polish, not Goal 06).
+- **Current state:** Goal 05 is complete. The second Mochi startup timing refinement is merged to `main` and CI-verified (source validation, JVM tests, debug APK build and artifact upload all passed). Owner real-device acceptance is pending. The legacy host console remains internal-only.
 - **Next queued goal:** 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -507,3 +507,20 @@ The owner approved the revised direction recorded above:
 **Scope**
 - This remains a standalone startup-animation refinement. No game implementation or Goal 06 work has started.
 - Goal 06 — 4096 — remains queued and requires the owner's explicit **Go**.
+
+
+### Verification update — five-second delayed-reveal refinement merged
+
+**Status:** REVIEW — merged to `main`; CI passed; owner device review pending  
+**Date:** 2026-12-20  
+**Pull request:** [#9 — Give Mochi's startup a deliberate five-second reveal](https://github.com/partha-0212/HomeHost/pull/9)  
+**Merge commit:** [253e3be](https://github.com/partha-0212/HomeHost/commit/253e3be04963382f75fb701905f891f1c2c2c5bd)  
+**Validated head:** [985bdf6](https://github.com/partha-0212/HomeHost/commit/985bdf677816c81e00279ff6fb760a47fa9504c5)
+
+**Verification evidence**
+- Final PR CI [50551098070 — success](https://github.com/partha-0212/HomeHost/actions/runs/50551098070) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload.
+- The CI artifact is `HomeHost-debug-APK`; artifact SHA-256: `957af554a7afd4acee152482ba648ddaf060e33d7c04a658c559d308471476c9`.
+- The installed-device review remains the final acceptance check for how the timing, wink visibility, TalkBack announcement and Reduced Motion presentation feel in practice.
+
+**Control**
+- No game work was included. Goal 06 — 4096 — remains queued and requires the owner's explicit **Go**.

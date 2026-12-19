@@ -1,6 +1,6 @@
 # Mochi's randomized startup welcome
 
-**Status:** Five-second delayed-reveal refinement implemented; automated CI and real-device review are tracked separately. This remains a standalone arcade-shell polish pass and does not advance or begin Goal 06.
+**Status:** Five-second delayed-reveal refinement merged to `main`; final Android CI passed. Owner real-device review remains pending. This is a standalone arcade-shell polish pass and does not advance or begin Goal 06.
 
 ## Behaviour
 
@@ -35,4 +35,5 @@ The phrase bank is a standalone local class with no dependency on the comms or p
 - The source validator parses both vector resources and repeats the static phrase/privacy checks.
 - Final Android CI run [50549116902 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549116902) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload on head `4832bc5f066eb6b9b0d5443a044111d7b81e3b90`.
 - Timing refinement CI [50549935846 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549935846) passed source validation, `testDebugUnitTest`, `assembleDebug` and APK artifact upload on head `ce6a4a0df19abf132fb8b6d201f71edbd446034f`.
-- Automated verification and real-device review of actual timing, visual balance, TalkBack announcement and reduced-motion presentation remain required before the owner accepts the refinement.
+- Final PR CI [50551098070 — success](https://github.com/partha-0212/HomeHost/actions/runs/50551098070) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload on validated head `985bdf677816c81e00279ff6fb760a47fa9504c5`.
+- Real-device review of actual timing, visual balance, TalkBack announcement and reduced-motion presentation remains pending before owner acceptance.

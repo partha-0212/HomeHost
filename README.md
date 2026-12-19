@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. The Mochi cold-start greeting is receiving a second timing refinement: a 1.5-second blank loading phase followed by a simultaneous wink/greeting reveal and a 5.4-second total startup. Goal 06 (the 4096 game module) remains queued.
+> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. The revised Mochi cold-start sequence is merged to `main` and CI-verified: 1.5 seconds blank, simultaneous wink/greeting reveal, 3.5 seconds readable and a 400ms fade (about 5.4 seconds total). Owner device review remains pending; Goal 06 (the 4096 game module) remains queued.
 
 ## Non-negotiable product requirements
 
