@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** 06 — 4096 game module (PR #10 open; implementation review and final CI in progress).
-- **Current state:** Goals 02, 03, 04 and 05 are complete. The five-second Mochi startup refinement is merged to main and CI-verified; owner device review remains pending. Goal 06 is a standalone arcade game and does not change the device-control suite.
-- **Next queued goal:** 07 — Amaze-style Maze module. It must not start until Goal 06 is reviewed and the owner gives separate explicit **Go**.
+- **Active goal:** 06 — 4096 game module (**REVIEW**; merged to `main`, automated checks passed, owner device review pending).
+- **Current state:** Goals 02, 03, 04 and 05 are complete. Goal 06 is merged and CI-verified; the five-second Mochi startup refinement remains merged and CI-verified as well. Physical swipe, layout, text scaling and TalkBack acceptance still need owner review on-device. The device-control suite is unchanged.
+- **Next queued goal:** 07 — Amaze-style Maze module. It must not start until Goal 06 is accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -530,10 +530,10 @@ The owner approved the revised direction recorded above:
 
 ## Goal 06 — 4096 game module
 
-**Status:** REVIEW — PR #10 open; latest main integrated; final CI pending  
+**Status:** REVIEW — merged to `main`; PR and post-merge CI passed; owner device review pending  
 **Date:** 2026-12-20  
 **Branch:** goal-06-4096  
-**Base:** 9498e077ca1bc8718f6a1575f271385173b6ef94
+**Merged:** `c2877dd6a4db6df974240d11ba494855510801c8`
 
 **Pull request:** [#10 — Build the standalone 4096 game module](https://github.com/partha-0212/HomeHost/pull/10)
 
@@ -561,7 +561,10 @@ The owner approved the revised direction recorded above:
 - No physical-device acceptance is claimed by automated CI.
 
 **Verification**
-- A prior implementation revision passed source validation, JVM tests, debug APK assembly and artifact upload. The latest branch head is being re-run after integrating current main.
+- Merge: [PR #10](https://github.com/partha-0212/HomeHost/pull/10) was squash-merged to `main` as `c2877dd6a4db6df974240d11ba494855510801c8`.
+- Final PR CI [50551763211 — success](https://github.com/partha-0212/HomeHost/actions/runs/50551763211) passed source validation, JVM tests, debug APK assembly and artifact upload on head `3b543e653c8d49d09ffef160ad164ee186f143c0`.
+- Post-merge `main` CI [50551894950 — success](https://github.com/partha-0212/HomeHost/actions/runs/50551894950) passed the same checks on merge commit `c2877dd6a4db6df974240d11ba494855510801c8`.
+- Verified APK artifact SHA-256: `9d052aace222ca25141c8a79a21c6113e3dd2dd6104685daa30b85045addb6f2`.
 - Physical swipe feel, text sizing and TalkBack review remain for owner device acceptance after the APK is installed.
 
 **Next queued goal:** 07 — Amaze-style Maze. It remains untouched and requires separate explicit owner **Go** after Goal 06 review.
