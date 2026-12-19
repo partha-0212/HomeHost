@@ -328,9 +328,10 @@ The owner approved the revised direction recorded above:
 - Editable master vectors are under `docs/assets/arcade/`; Goal 04 will port them into Android VectorDrawable/adaptive-icon resources as part of the complete shell.
 
 **Verification**
-- Both delivered SVG master files parse as XML and expose explicit viewBoxes; the validator checks the required mascot, six icon symbols, Settings symbol and both home compositions.
+- Both delivered SVG master files parse as XML and expose explicit viewBoxes; the validator checks the mascot, six game icon symbols, Settings symbol and both home compositions.
+- Final Android CI passed on PR head `206849e6cb20a610433544ac68b6afa78816c362`: run [50543310871](https://github.com/partha-0212/HomeHost/actions/runs/50543310871). Source validation, Android debug APK build and artifact upload all completed successfully.
+- PR [#3](https://github.com/partha-0212/HomeHost/pull/3) was squash-merged to `main` as commit `82ad6167e6bf2618c6ab1f865a804deede9d36e1`.
 - Existing HomeHost runtime screen, manifest label, AppTheme, game logic and navigation remain untouched.
-- Android CI and the revised source validator are the merge gate for this branch.
 
 **Not included**
 - No gameplay, Settings application, Nerds Only UI, device-control surfaces or audio binaries were implemented.
