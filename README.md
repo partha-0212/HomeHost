@@ -59,12 +59,13 @@ Inside Nerds Only, the selected theme applies consistently to every internal des
 
 ## Audio and interaction quality standard
 
-Sound is part of the interface design, not an afterthought. We will curate a small, coherent sound library rather than collect random effects.
+Sound is part of the interface design, not an afterthought. We will curate a small, coherent sound library rather than collect random effects. Each of the six games is planned to have its own soothing, seamless background-music loop, with an independent Music volume control; game music starts only after entering a game and does not autoplay on the arcade home screen.
 
 - Prefer assets from reputable, well-documented sound designers and libraries with clear reuse rights. Prefer CC0 or similarly permissive terms where quality is comparable; record exact source URLs, creator, license, attribution requirements and any edits in an asset register.
 - Evaluate sound on **quality and fit**, not popularity alone: clean transient, natural envelope, no clicks or clipping, appropriate duration, low fatigue, consistent tonal palette and intelligibility on tablet/phone speakers and headphones.
 - Choose coordinated families for tap, selection, navigation, success, failure, notification and game events. J.A.R.V.I.S. may use precise restrained electronic cues; Cute Mode may use warm, soft playful cues. Both should share the same interaction timing and accessibility rules.
 - Keep effects short and lightweight. Avoid repeated loud sounds, unnecessary ambience, overused swooshes and sounds that compete with speech or calls.
+- Give 4096, Maze, Tetris, Snake, Sudoku and Minesweeper six different background-music loops from a coherent casual-game sound palette. Use seamless loops, gentle fades and audio-focus-aware pause/duck behaviour. Keep Music volume separate from short game effects.
 - Use Android's action-oriented haptic feedback where possible; custom vibration is not the default. Respect system haptic preferences and avoid buzzy or repetitive feedback.
 - Keep a public asset register with source URL, creator, exact licence, rating snapshot, technical metadata, edits and device-audition result. A high rating is a screening signal, not a substitute for listening.
 
@@ -72,7 +73,7 @@ Current working specifications: [Arcade design system](docs/architecture/ARCADE-
 - Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
 - Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
 
-No sound pack is considered selected until assets have been auditioned on target devices and the license register has been reviewed.
+The short SFX shortlist has positive owner feedback. The six per-game BGM choices remain provisional until all loops have been auditioned on target devices and the licence register has been reviewed.
 
 ## Visual quality standard
 
@@ -91,7 +92,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 |---:|---|---|
 | 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
 | 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
-| 02 | Define the arcade design system and curate/test the sound and haptic library | **Review — device audition pending** |
+| 02 | Define the arcade design system and curate/test the sound and haptic library | **Review — BGM and device audition pending** |
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | Queued |
 | 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
 | 05 | Build the unified, nested Android-style Settings experience | Queued |
