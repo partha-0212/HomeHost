@@ -142,8 +142,11 @@ try:
     haptic_map = (ROOT / "docs/audio/HAPTIC-AND-MOTION-MAP.md").read_text()
     check("sound candidate register records CC0 and individual source links",
           "CC0 1.0" in sound_register and "freesound.org/people/GameAudio/sounds/" in sound_register)
-    check("sound register does not claim pending audition is approved",
-          "No audio file has been added" in sound_register and "Listen required" in sound_register)
+    check("sound register distinguishes owner-approved source selection from runtime validation",
+          "owner-approved" in sound_register.lower()
+          and "No audio file has been added" in sound_register
+          and "Runtime music acceptance" in sound_register
+          and "target-device playback" in sound_register.lower())
     music_candidates = (
         ("Quiet Gears", "yema7582.itch.io/tiny-puzzle-bgm-vol1"),
         ("Moonwell Glade", "sheetwise.itch.io/rune-halls-bgm-loops"),
