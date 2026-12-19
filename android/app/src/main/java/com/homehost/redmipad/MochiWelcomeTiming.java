@@ -7,10 +7,10 @@ package com.homehost.redmipad;
 final class MochiWelcomeTiming {
     static final long PREPARATION_MS = 3200L;
     static final long GREETING_HOLD_MS = 4800L;
-    static final long LOOK_PAUSE_MS = 500L;
+    static final long LOOK_PAUSE_MS = 800L;
     static final long WINK_HOLD_MS = 900L;
     static final long EXIT_FADE_MS = 600L;
-    static final long MINIMUM_TOTAL_MS = 10_000L;
+    static final long MINIMUM_TOTAL_MS = 10_300L;
 
     private MochiWelcomeTiming() { }
 

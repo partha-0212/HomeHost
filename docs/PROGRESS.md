@@ -588,7 +588,7 @@ The owner approved the revised direction recorded above:
 - 4096 becomes **Mochi's Number Garden** while retaining the Soft Arcade design language and all existing game rules.
 - Use the original mascot vector as a guide with state-aware reactions, not as continuous decoration.
 - Add a unified score/personal-best ribbon, semantic tile colour ladder, tinted board tray, cross-shaped direction pad and clearer win/no-moves feedback.
-- Replace the 5.4-second splash with a 10.0-second choreography: 3.2s open-eyed local preparation; 4.8s readable greeting; 0.5s eye-contact pause; 0.9s wink; 0.6s home fade.
+- Replace the 5.4-second splash with a 10.3-second choreography: 3.2s open-eyed local preparation; 4.8s readable greeting; 0.8s eye-contact pause; 0.9s wink; 0.6s home fade.
 - Add a local-only asynchronous warm-up task on a worker thread. It reads UI/accessibility/save defaults, touches the static game/settings catalog and reads local best-score metadata.
 - Keep current startup tasks network-free and permission-free. Future camera/microphone, notification, storage or foreground-service work requires explicit opt-in, current Android permissions and OS lifecycle eligibility.
 
