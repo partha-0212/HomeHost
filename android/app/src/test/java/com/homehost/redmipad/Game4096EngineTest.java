@@ -66,16 +66,17 @@ public class Game4096EngineTest {
     @Test
     public void noOpDoesNotSpawnOrCreateAnUndoPoint() {
         Game4096Engine game = board(new long[][]{
-                {2, 4, 2, 4},
-                {4, 2, 4, 2},
-                {2, 4, 2, 4},
-                {4, 2, 4, 2}
+                {2, 4, 8, 16},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0}
         });
         String before = game.serialize();
 
+        assertFalse(game.isGameOver());
         assertFalse(game.move(Game4096Engine.Direction.LEFT));
         assertFalse(game.canUndo());
-        assertTrue(game.isGameOver());
+        assertFalse(game.isGameOver());
         assertEquals(before, game.serialize());
     }
 
