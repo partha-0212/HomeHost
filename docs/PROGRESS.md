@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** Mochi startup welcome — five-second delayed-reveal refinement (**REVIEW**; standalone UI polish, not Goal 06).
-- **Current state:** Goal 05 is complete. The second Mochi startup timing refinement is merged to `main` and CI-verified (source validation, JVM tests, debug APK build and artifact upload all passed). Owner real-device acceptance is pending. The legacy host console remains internal-only.
-- **Next queued goal:** 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
+- **Active goal:** 06 — 4096 game module (PR #10 open; implementation review and final CI in progress).
+- **Current state:** Goals 02, 03, 04 and 05 are complete. The five-second Mochi startup refinement is merged to main and CI-verified; owner device review remains pending. Goal 06 is a standalone arcade game and does not change the device-control suite.
+- **Next queued goal:** 07 — Amaze-style Maze module. It must not start until Goal 06 is reviewed and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -524,3 +524,44 @@ The owner approved the revised direction recorded above:
 
 **Control**
 - No game work was included. Goal 06 — 4096 — remains queued and requires the owner's explicit **Go**.
+
+
+---
+
+## Goal 06 — 4096 game module
+
+**Status:** REVIEW — PR #10 open; latest main integrated; final CI pending  
+**Date:** 2026-12-20  
+**Branch:** goal-06-4096  
+**Base:** 9498e077ca1bc8718f6a1575f271385173b6ef94
+
+**Pull request:** [#10 — Build the standalone 4096 game module](https://github.com/partha-0212/HomeHost/pull/10)
+
+**Scope**
+- Replace the existing 4096 navigation handoff with a complete, playable native game surface.
+- Keep the rules engine independent of Android UI and put active-game data in its own app-private save store.
+- Activate the existing 4096 difficulty and animation settings without changing settings for the other five games.
+- Add one-step undo, local best score, optional active-board autosave, win/continue and game-over flows.
+- Add JVM rule/state tests and source-validator coverage.
+- Record the module contract in docs/architecture/GAME-4096.md.
+
+**Implementation choices**
+- 4 × 4 board; two starting tiles; one new tile after each valid move.
+- Each pair merges at most once per move. No-op moves do not spawn or alter undo.
+- Difficulty controls the chance of a new 4: Relaxed 20%, Classic 10%, Challenge 5%.
+- Reaching 4096 pauses until the player chooses to continue. One-step undo restores the exact preceding board and score.
+- Swipe, visible arrow buttons and keyboard/DPAD movement are supported.
+- The active board is stored in the dedicated mochi_4096_game file only when the existing Automatic saves preference is enabled. Best score remains local regardless of that setting.
+- Music/effects preferences remain stored but no audio playback is claimed because the selected licensed source file is not yet acquired and bundled.
+
+**Exclusions**
+- No changes to Maze, Tetris, Snake, Sudoku or Minesweeper gameplay.
+- No changes to Nerds Only, device pairing, messaging, monitoring, transport or the third-phone portal.
+- No cloud save or sync.
+- No physical-device acceptance is claimed by automated CI.
+
+**Verification**
+- A prior implementation revision passed source validation, JVM tests, debug APK assembly and artifact upload. The latest branch head is being re-run after integrating current main.
+- Physical swipe feel, text sizing and TalkBack review remain for owner device acceptance after the APK is installed.
+
+**Next queued goal:** 07 — Amaze-style Maze. It remains untouched and requires separate explicit owner **Go** after Goal 06 review.

@@ -470,6 +470,77 @@ check("Mochi welcome phrase safety tests are present",
       "greetingCopyDoesNotMentionPrivateAppCapabilities" in welcome_test
       and "phraseBankContainsBetweenTwoHundredAndThreeHundredUniqueLines" in welcome_test)
 
+# Goal 06 — isolated, playable 4096 game module.
+goal06_required = [
+    "android/app/src/main/java/com/homehost/redmipad/Game4096Engine.java",
+    "android/app/src/main/java/com/homehost/redmipad/Game4096Store.java",
+    "android/app/src/main/java/com/homehost/redmipad/Game4096Screen.java",
+    "android/app/src/test/java/com/homehost/redmipad/Game4096EngineTest.java",
+    "docs/architecture/GAME-4096.md",
+]
+check("Goal 06 game engine, screen, local store, tests and specification exist",
+      all((ROOT / rel).is_file() for rel in goal06_required))
+try:
+    game_engine = (ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Engine.java").read_text()
+    game_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Store.java").read_text()
+    game_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Screen.java").read_text()
+    game_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    game_settings = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsActivity.java").read_text()
+    game_catalog = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text()
+    game_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/Game4096EngineTest.java").read_text()
+    game_spec = (ROOT / "docs/architecture/GAME-4096.md").read_text()
+    check("4096 engine defines a 4x4 board and a 4096 target",
+          "SIZE = 4" in game_engine and "TARGET = 4096L" in game_engine)
+    check("4096 merges each destination tile at most once and ignores no-op moves",
+          "alreadyMerged" in game_engine and "boardsEqual(before.board, board)" in game_engine
+          and "if (boardsEqual(before.board, board)) return false;" in game_engine)
+    check("4096 spawns only after a changed move and supports four difficulty rates",
+          "spawnTile();" in game_engine
+          and "fourTileChanceForDifficulty" in game_engine
+          and "return 20;" in game_engine and "return 10;" in game_engine and "return 5;" in game_engine)
+    check("4096 has target pause/continue, game-over and one-step undo states",
+          "continueAfterWin" in game_engine and "updateGameOver" in game_engine
+          and "undoSnapshot" in game_engine and "public boolean undo()" in game_engine)
+    check("4096 has a versioned, validated local save representation",
+          "4096v1" in game_engine and "parseBoard" in game_engine
+          and "powers of two" in game_engine.lower())
+    check("4096 active board has a dedicated store and respects global automatic saves",
+          '"mochi_4096_game"' in game_store
+          and "SettingsStore.AUTO_SAVE" in game_store
+          and "KEY_BEST_SCORE" in game_store
+          and "loadSavedGame" in game_store)
+    check("4096 screen supports swipe, visible directions and keyboard movement",
+          "handleSwipe" in game_screen and "buildDirectionControls" in game_screen
+          and "KEYCODE_DPAD_LEFT" in game_screen and "Move right" in game_screen)
+    check("4096 screen respects reduced motion and haptic preferences",
+          "SettingsStore.reducedMotion(activity)" in game_screen
+          and "SettingsStore.performTapHaptic" in game_screen
+          and 'gameKey("4096", "animations")' in game_screen)
+    check("4096 is wired only to its existing typed arcade game route",
+          "route.game() == ArcadeNavigator.GameId.GAME_4096" in game_activity
+          and "new Game4096Screen" in game_activity
+          and "STATE_4096_GAME" in game_activity)
+    check("4096 preferences now affect gameplay and records page text is accurate",
+          '"4096".equals(gameId)' in game_settings
+          and '"4096".equals(gameId)' in game_catalog
+          and "Current score and local best score" in game_catalog)
+    check("4096 JVM tests cover merge, no-op, undo, restore, win, game-over and difficulty",
+          all(name in game_tests for name in (
+              "fourEqualTilesMergeInPairsRatherThanCascadingIntoOneTile",
+              "aNewlyMergedTileCannotMergeAgainInTheSameMove",
+              "noOpDoesNotSpawnOrCreateAnUndoPoint",
+              "undoRestoresBoardAndScoreExactlyOnce",
+              "saveAndRestorePreserveBoardScoreAndUndo",
+              "reaching4096PausesUntilThePlayerChoosesToContinue",
+              "aFullBoardWithoutAdjacentEqualsIsGameOver",
+              "difficultyChangesTheFrequencyOfHelpfulFourTiles")))
+    check("4096 specification records the local-save and licensed-audio boundary",
+          all(term in game_spec for term in (
+              "mochi_4096_game", "Automatic saves", "audio playback is not claimed",
+              "owner to install and review", "Goal 07")))
+except Exception as exc:
+    check("Goal 06 4096 source and specification validate", False, str(exc))
+
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
 print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")
