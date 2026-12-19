@@ -5,7 +5,7 @@ This file is the chronological project record. Add a new dated entry after each 
 ## Current control
 
 - **Active goal:** 02 — arcade design system and sound/haptic curation.
-- **Current state:** ACTIVE — owner liked the SFX shortlist; six game-specific CC0 BGM candidates are now mapped. Music audition, device checks and final sign-off remain open.
+- **Current state:** ACTIVE — owner liked the arcade SFX shortlist, corrected the BGM policy to one distinct source/creator per game, requested separate J.A.R.V.I.S./Cute Mode touch/loading audio, and added the third-phone web portal to the roadmap. Music/theme SFX auditions and final Goal 02 sign-off remain open.
 - **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -137,8 +137,9 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 | 17 | Calls, P2P and resumable file transport | QUEUED | Direct negotiation, TURN fallback, lifecycle, retry and tests |
 | 18 | Notifications, storage and bidirectional device access | QUEUED | Local permission flows and symmetric capability tests |
 | 19 | Home-monitoring service | QUEUED | Explicit arming, transparent camera service, remote viewing while active, lifecycle/OS-limit tests |
-| 20 | Security, accessibility and performance hardening | QUEUED | Threat review, regression, device matrix and optimisation evidence |
-| 21 | Final release and repository privacy review | QUEUED | Final APK, installation checks, multi-device acceptance and privacy review |
+| 20 | Third-phone J.A.R.V.I.S. web control portal | QUEUED | Existing Firebase/WebRTC core extended; one browser session can open either of the two Android phones |
+| 21 | Security, accessibility and performance hardening | QUEUED | Threat review, regression, device matrix and optimisation evidence |
+| 22 | Final release and repository privacy review | QUEUED | Final APK, installation checks, multi-device acceptance and privacy review |
 
 ## Append-only development entries
 
@@ -215,3 +216,45 @@ Goal 02 — define the arcade design system and curate/test the sound and haptic
 **Next action inside Goal 02**
 
 Listen to the six candidate loops from the original pack, then confirm or revise the mapping. Keep Goal 03 queued.
+
+
+### Goal 02 update — soundtrack correction, theme audio identity and third-phone portal architecture
+
+**Date:** 2026-12-20  
+**Scope:** Record owner corrections and refine current Goal 02 audio/architecture specifications only. No future implementation goal has started.
+
+**Owner corrections and additions**
+
+- The owner correctly noted that the first Tiny Puzzle pack forms one unified musical palette. Its tracks must not be spread across all six games. That pack is now reserved for 4096 only.
+- Each of the other five games gets a candidate from a different creator/source with a genuinely different instrumental and arrangement identity.
+- J.A.R.V.I.S. and Cute Mode must have separate touch and loading sounds. J.A.R.V.I.S. uses precise high-tech relay sounds and a power-up/charging sequence; Cute Mode uses adorable rounded pops, mallet/bell notes and a gentle sparkle sequence. They are not pitch-shifted versions of the same effects.
+- A third phone must access both Android phones through the existing browser companion. The web portal is J.A.R.V.I.S.-themed only and should remain simple.
+
+**Research findings**
+
+- Replaced the shared-pack six-track map with six distinct soundtrack sources: yema7582 (4096), sheetwise (Maze), Not Jam (Tetris), Tsorthan Grove (Snake), CSAF (Sudoku, paid candidate) and beardalaxy (Minesweeper). Each remains subject to listening, precise licence/terms check, format/size/hash recording and device acceptance.
+- Added two theme-specific SFX source candidates: Lowbit Lab Audio & FX for J.A.R.V.I.S.'s boot/charge/scan language and Eight Lanes Co. for Cute Mode's rounded pops, mallet/bell and sparkle language. Both remain audition candidates.
+- Inspected the current browser/Android source boundaries. The existing web client already uses Firebase Authentication with `browserSessionPersistence`, lists account device records, uses Firebase signalling and WebRTC, and exposes remote files, notification history and browser video/audio calling for a selected phone. The device picker can see multiple records but the current flow maintains one selected remote target at a time.
+- The future web portal will extend this existing architecture and improve the mobile UI; it will not introduce a new backend or transport stack. The third browser session is a controller, not a third Android host. It cannot grant phone-local permissions.
+
+**Files updated**
+
+- `docs/audio/SOUND-ASSET-REGISTER.md` — replaced shared-pack mappings with six different sources; added J.A.R.V.I.S. and Cute Mode SFX source candidates and loading/touch design rules.
+- `docs/audio/HAPTIC-AND-MOTION-MAP.md` — documented distinct theme-specific touch/loading sound behaviour and anti-fatigue rules.
+- `docs/PRODUCT-CHARTER.md` — added browser portal requirement, existing-core preservation, J.A.R.V.I.S.-only web rule and independent theme audio identities.
+- `docs/architecture/WEB-CONTROL-PORTAL.md` — new architecture plan grounded in current Firebase/WebRTC code.
+- `README.md`, `docs/architecture/README.md` — updated product structure, audio policy and the future portal goal.
+- `scripts/validate-source.py` — revised static checks for distinct music sources and the separate theme SFX packs.
+
+**Roadmap change**
+
+- Added Goal 20: third-phone J.A.R.V.I.S. web control portal.
+- Renumbered the existing hardening and final acceptance goals to 21 and 22.
+- Goal 03 remains the next queued goal. It has not started.
+
+**Limitations / open review**
+
+- None of the six music candidates or two new theme SFX packs has been physically auditioned or approved.
+- The Sudoku full pack is a paid candidate; its free preview must be listened to before any purchase decision.
+- No music/SFX binary was downloaded, added to Android resources or bundled into an APK.
+- The browser portal architecture is documented only; no web code or server behaviour has changed.
