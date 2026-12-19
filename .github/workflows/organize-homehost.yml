@@ -28,8 +28,8 @@ jobs:
           test -f .staging/release-2.1.2/android/settings.gradle.kts
           test -f .staging/release-2.1.2/web/index.html
 
-          # Copy the actual source into the repository root.
-          # Keep the active GitHub workflows; they are rewritten below.
+          # Copy the actual release source into the repository root. Keep
+          # repository workflows and the top-level config out of this copy.
           shopt -s dotglob nullglob
           for item in .staging/release-2.1.2/*; do
             name="$(basename "$item")"
@@ -41,8 +41,7 @@ jobs:
             cp -a "$item" .
           done
 
-          # Preserve the known-working Firebase web configuration used by Pages.
-          # This is the same config extraction your existing Pages workflow used.
+          # Restore the known-working Firebase web config used by the live Pages site.
           mkdir -p web
           unzip -p HomeHost-Release2.1.1.zip homehost-firebase-config.js > web/firebase-config.js
           test -s web/index.html
@@ -51,33 +50,38 @@ jobs:
             echo 'Firebase configuration still contains a placeholder.' >&2
             exit 1
           fi
-
-          # Avoid leaving a second, ambiguous config file at the repository root.
           rm -f homehost-firebase-config.js
 
-          # Add only call controls already supported by the current Android host:
-          # browser fullscreen and local mute of both audio directions.
+          # Patch the dashboard using whitespace-tolerant patterns. The previous
+          # workflow expected disabled="" but the ZIP source uses bare disabled.
           python3 - <<'PATCH_WEB'
           from pathlib import Path
+          import re
 
-          def replace_once(path, old, new):
+          def replace_one(path, pattern, replacement, flags=0, description='patch'):
               file = Path(path)
-              content = file.read_text()
-              count = content.count(old)
+              source = file.read_text()
+              updated, count = re.subn(pattern, replacement, source, count=1, flags=flags)
               if count != 1:
-                  raise SystemExit(f"Expected one match in {path}, found {count}; stopping without committing.")
-              file.write_text(content.replace(old, new, 1))
+                  raise SystemExit(
+                      f'{description}: expected exactly one match in {path}, found {count}; '
+                      'stopping before commit.'
+                  )
+              file.write_text(updated)
 
-          replace_once(
+          replace_one(
               'web/index.html',
-              '<div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled="">End call</button></div>',
-              '<div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled="">End call</button></div>\n        <div class="call-controls call-tools"><button id="toggleCallMute" class="secondary" disabled>Mute both</button><button id="toggleFullscreen" class="secondary" disabled>Full screen</button></div>'
+              r'<div class="call-controls">\s*<button id="startCall"[^>]*>Start video / audio call</button>\s*<button id="endCall"[^>]*>End call</button>\s*</div>',
+              '<div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled>End call</button></div>\n        <div class="call-controls call-tools"><button id="toggleCallMute" class="secondary" disabled>Mute both</button><button id="toggleFullscreen" class="secondary" disabled>Full screen</button></div>',
+              flags=re.S,
+              description='insert call control buttons'
           )
 
-          replace_once(
+          replace_one(
               'web/app.js',
-              'let callMicStream = null;\nlet callSessionUnsubscribers = [];',
-              'let callMicStream = null;\nlet callSessionUnsubscribers = [];\nlet callMuted = false;'
+              r'(?m)^let callMicStream = null;\r?\nlet callSessionUnsubscribers = \[\];',
+              'let callMicStream = null;\nlet callSessionUnsubscribers = [];\nlet callMuted = false;',
+              description='add call mute state'
           )
 
           helper = '''function setCallMuted(muted) {
@@ -115,62 +119,79 @@ jobs:
           }
 
           '''
-          replace_once('web/app.js', 'async function startVideoCall() {', helper + 'async function startVideoCall() {')
-
-          replace_once(
+          replace_one(
               'web/app.js',
-              '    callMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });',
-              '    callMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });\n    setCallMuted(false);\n    $("toggleCallMute").disabled = false;'
+              r'(?m)^async function startVideoCall\(\) \{',
+              helper + 'async function startVideoCall() {',
+              description='add call control helper functions'
           )
 
-          replace_once(
+          replace_one(
               'web/app.js',
-              '''      $("remoteVideo").srcObject = stream;
-                $("remoteVideo").classList.remove("hidden");''',
-              '''      $("remoteVideo").srcObject = stream;
-                for (const track of stream.getAudioTracks()) track.enabled = !callMuted;
-                $("remoteVideo").classList.remove("hidden");
-                if (event.track.kind === "video") $("toggleFullscreen").disabled = false;'''
+              r'(?m)^([ \t]*)callMicStream = await navigator\.mediaDevices\.getUserMedia\(\{ audio: \{ echoCancellation: true, noiseSuppression: true \}, video: false \}\);$',
+              lambda m: m.group(0) + '\n' + m.group(1) + 'setCallMuted(false);\n' + m.group(1) + '$("toggleCallMute").disabled = false;',
+              description='enable mute control once the call starts'
           )
 
-          replace_once(
+          replace_one(
               'web/app.js',
-              '''  const video = $("remoteVideo");
-            if (video.srcObject)''',
-              '''  const video = $("remoteVideo");
-            if (document.fullscreenElement === video && document.exitFullscreen) {
-              try { await document.exitFullscreen(); } catch { }
-            }
-            if (video.srcObject)'''
+              r'(?m)^([ \t]*)\$\("remoteVideo"\)\.srcObject = stream;\r?\n\1\$\("remoteVideo"\)\.classList\.remove\("hidden"\);',
+              lambda m: (
+                  m.group(1) + '$("remoteVideo").srcObject = stream;\n' +
+                  m.group(1) + 'for (const track of stream.getAudioTracks()) track.enabled = !callMuted;\n' +
+                  m.group(1) + '$("remoteVideo").classList.remove("hidden");\n' +
+                  m.group(1) + 'if (event.track.kind === "video") $("toggleFullscreen").disabled = false;'
+              ),
+              description='connect incoming media to the call controls'
           )
 
-          replace_once(
+          replace_one(
               'web/app.js',
-              '''  video.classList.add("hidden");
-            $("endCall").disabled = true;''',
-              '''  video.classList.add("hidden");
-            $("toggleCallMute").disabled = true;
-            $("toggleFullscreen").disabled = true;
-            setCallMuted(false);
-            $("endCall").disabled = true;'''
+              r'(?m)^([ \t]*)const video = \$\("remoteVideo"\);\r?\n\1if \(video\.srcObject\) \{',
+              lambda m: (
+                  m.group(1) + 'const video = $("remoteVideo");\n' +
+                  m.group(1) + 'if (document.fullscreenElement === video && document.exitFullscreen) {\n' +
+                  m.group(1) + '  try { await document.exitFullscreen(); } catch { }\n' +
+                  m.group(1) + '}\n' +
+                  m.group(1) + 'if (video.srcObject) {'
+              ),
+              description='exit fullscreen during call cleanup'
           )
 
-          replace_once(
+          replace_one(
               'web/app.js',
-              '''$("startCall").addEventListener("click", startVideoCall);
-          $("endCall").addEventListener("click", endVideoCall);''',
-              '''$("startCall").addEventListener("click", startVideoCall);
-          $("endCall").addEventListener("click", endVideoCall);
-          $("toggleCallMute").addEventListener("click", () => setCallMuted(!callMuted));
-          $("toggleFullscreen").addEventListener("click", toggleCallFullscreen);'''
+              r'(?m)^([ \t]*)video\.classList\.add\("hidden"\);\r?\n\1\$\("endCall"\)\.disabled = true;',
+              lambda m: (
+                  m.group(1) + 'video.classList.add("hidden");\n' +
+                  m.group(1) + '$("toggleCallMute").disabled = true;\n' +
+                  m.group(1) + '$("toggleFullscreen").disabled = true;\n' +
+                  m.group(1) + 'setCallMuted(false);\n' +
+                  m.group(1) + '$("endCall").disabled = true;'
+              ),
+              description='reset call controls when the call ends'
           )
 
-          replace_once(
+          replace_one(
+              'web/app.js',
+              r'(?m)^\$\("startCall"\)\.addEventListener\("click", startVideoCall\);\r?\n\$\("endCall"\)\.addEventListener\("click", endVideoCall\);',
+              '$("startCall").addEventListener("click", startVideoCall);\n$("endCall").addEventListener("click", endVideoCall);\n$("toggleCallMute").addEventListener("click", () => setCallMuted(!callMuted));\n$("toggleFullscreen").addEventListener("click", toggleCallFullscreen);',
+              description='register call control button events'
+          )
+
+          replace_one(
               'web/styles.css',
-              '.remote-video.hidden { display:none; }\n.device-status { white-space:nowrap; }',
-              '.remote-video.hidden { display:none; }\n.remote-video:fullscreen,\n.remote-video::-webkit-full-screen { width:100vw; height:100vh; max-height:none; margin:0; border-radius:0; object-fit:contain; background:#000; }\n.call-tools button { flex:1; }\n.device-status { white-space:nowrap; }'
+              r'\.remote-video\.hidden \{ display:none; \}\r?\n\.device-status \{ white-space:nowrap; \}',
+              '.remote-video.hidden { display:none; }\n.remote-video:fullscreen,\n.remote-video::-webkit-full-screen { width:100vw; height:100vh; max-height:none; margin:0; border-radius:0; object-fit:contain; background:#000; }\n.call-tools button { flex:1; }\n.device-status { white-space:nowrap; }',
+              description='style the new call controls'
           )
           PATCH_WEB
+
+          # Catch syntax and layout errors before any commit is made.
+          node --check web/app.js
+          grep -q 'id="toggleCallMute"' web/index.html
+          grep -q 'id="toggleFullscreen"' web/index.html
+          grep -q 'function setCallMuted' web/app.js
+          grep -q 'async function toggleCallFullscreen' web/app.js
 
           # Keep both original release archives as backups, outside the source tree.
           mv HomeHost-Release2.1.1.zip releases/source-archives/
@@ -315,19 +336,27 @@ jobs:
           ## Deploy the dashboard
 
           GitHub Pages should use **GitHub Actions** as its deployment source.
-          Changes under `web/` automatically trigger the Pages deployment.
+          Open **Actions → HomeHost web dashboard deployment → Run workflow**
+          to deploy the reorganized dashboard.
 
           ## Configuration and safety
 
           `web/firebase-config.js` contains the Firebase web-app configuration
           used by the dashboard. Do not commit account passwords, private keys,
           Cloudflare TURN secrets, or other credentials into this repository.
+
+          The browser call controls support full-screen video and a combined
+          mute/unmute for the browser microphone and incoming tablet audio.
+          Remote camera switching, zoom, exposure, audio-only negotiation and
+          in-call messages require matching Android-side support and are not
+          claimed as implemented here.
           README
 
-      - name: Commit and push the organized repository
+      - name: Check changes and commit
         shell: bash
         run: |
           set -euo pipefail
+          git diff --check
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
@@ -335,5 +364,5 @@ jobs:
             echo 'No repository changes detected.'
             exit 0
           fi
-          git commit -m 'Organize HomeHost source tree'
+          git commit -m 'Organize HomeHost source tree and improve web call controls'
           git push origin HEAD:main
