@@ -268,7 +268,8 @@ public final class ArcadeActivity extends android.app.Activity {
         overlay.bringToFront();
 
         // During this phase the overlay is a plain, uninterrupted Soft Arcade
-        // canvas: no character, phrase, logo or decorative movement is visible.
+        // canvas: no character, phrase, logo, speech tail or decorative movement is visible.
+        speechTail.setAlpha(0f);
         if (shouldAnimateWelcome()) {
             speech.setAlpha(0f);
             speech.setScaleX(0.78f);
@@ -295,13 +296,14 @@ public final class ArcadeActivity extends android.app.Activity {
         }
 
         overlay.postDelayed(() -> revealStartupWelcome(
-                overlay, speech, mascotDisc, mascot, sparkle, wordmark, tagline),
+                overlay, speech, speechTail, mascotDisc, mascot, sparkle, wordmark, tagline),
                 MochiWelcomeTiming.BLANK_LOADING_MS);
     }
 
     private void revealStartupWelcome(
             FrameLayout overlay,
             TextView speech,
+            ImageView speechTail,
             FrameLayout mascotDisc,
             ImageView mascot,
             ImageView sparkle,
@@ -316,6 +318,7 @@ public final class ArcadeActivity extends android.app.Activity {
 
         if (!shouldAnimateWelcome()) {
             speech.setAlpha(1f);
+            speechTail.setAlpha(1f);
             mascotDisc.setAlpha(1f);
             mascotDisc.setScaleX(1f);
             mascotDisc.setScaleY(1f);
@@ -335,6 +338,7 @@ public final class ArcadeActivity extends android.app.Activity {
         // Reveal both the speech bubble and the already-winking Mochi together.
         speech.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
                 .setDuration(520).setInterpolator(new OvershootInterpolator(1.15f)).start();
+        speechTail.animate().alpha(1f).setDuration(220).start();
 
         // A larger, more deliberate bounce gives the wink a clear visual beat.
         mascotDisc.animate().alpha(1f).scaleX(1.12f).scaleY(1.12f)
