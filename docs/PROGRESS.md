@@ -258,3 +258,15 @@ Listen to the six candidate loops from the original pack, then confirm or revise
 - The Sudoku full pack is a paid candidate; its free preview must be listened to before any purchase decision.
 - No music/SFX binary was downloaded, added to Android resources or bundled into an APK.
 - The browser portal architecture is documented only; no web code or server behaviour has changed.
+
+
+### Owner approval — revised soundtrack, theme feedback and web portal direction
+
+**Date:** 2026-12-20
+
+The owner approved the revised direction recorded above:
+- One genuinely distinct music source/creator per game; Tiny Puzzle BGM Loops Vol.1 is reserved for 4096 only.
+- Separate J.A.R.V.I.S. high-tech charging/boot touch-and-loading sounds and Cute Mode adorable pop/mallet/sparkle touch-and-loading sounds.
+- A third-phone browser controller for both Android phones, reusing the existing Firebase/WebRTC architecture, with a simple J.A.R.V.I.S.-only website.
+
+**Approval boundary:** This approves the product requirements, architecture and provisional candidate direction. It does not mean the actual music/SFX files have been auditioned, licensed-file details rechecked at download, or approved for bundling. Goal 02 remains active until those audio review gates are closed. Goal 03 remains queued and has not started.
