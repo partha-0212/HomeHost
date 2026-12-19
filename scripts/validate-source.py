@@ -437,6 +437,15 @@ check("Mochi welcome is cold-start-only and respects reduced motion",
       "showStartupWelcome();" in welcome_activity
       and "SettingsStore.reducedMotion(this)" in welcome_activity
       and "shouldAnimateWelcome()" in welcome_activity)
+check("Mochi greeting remains readable for at least three seconds",
+      "WELCOME_MIN_VISIBLE_MS = 3000L" in welcome_activity
+      and "removeWelcomeOverlay(overlay, false), WELCOME_MIN_VISIBLE_MS" in welcome_activity
+      and "removeWelcomeOverlay(overlay, true), WELCOME_MIN_VISIBLE_MS" in welcome_activity)
+check("Mochi wink starts at one second and remains visible for a deliberate hold",
+      "WELCOME_WINK_DELAY_MS = 1000L" in welcome_activity
+      and "WELCOME_WINK_HOLD_MS = 750L" in welcome_activity
+      and "WELCOME_WINK_DELAY_MS + WELCOME_WINK_HOLD_MS" in welcome_activity
+      and "WELCOME_EXIT_FADE_MS = 300L" in welcome_activity)
 check("Mochi welcome wink and speech-tail vector assets parse",
       all((ROOT / rel).is_file() and ET.parse(ROOT / rel).getroot().tag.endswith("vector")
           for rel in (
