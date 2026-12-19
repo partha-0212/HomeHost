@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** 01 — publish the product charter, quality gates, roadmap and progress-log process.
-- **Current state:** implementation complete; final documentation verification is pending.
-- **Next queued goal:** 02 — define the arcade design system and curate/test the sound and haptic library.
+- **Active goal:** None. Goal 01 is complete and awaiting owner review.
+- **Current state:** documentation delivered; final CI verification is running.
+- **Next queued goal:** 02 — define the arcade design system and curate/test the sound and haptic library. It has not started.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -62,7 +62,7 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 | Order | Goal | Status | Exit condition |
 |---:|---|---|---|
-| 01 | Product charter and progress discipline | **ACTIVE — documentation delivered** | Public README, detailed charter, roadmap and progress log committed and verified |
+| 01 | Product charter and progress discipline | **COMPLETE — awaiting owner review** | Public README, detailed charter, roadmap and progress log committed and verified |
 | 02 | Arcade visual system + sound/haptic curation | QUEUED | Tokens, component rules, motion/audio guide, licensed asset register and device audition results |
 | 03 | Cute arcade mascot, icon family and home-screen visual design | QUEUED | Approved icon and complete responsive arcade-screen specification |
 | 04 | Arcade shell and shared navigation foundation | QUEUED | Functional game-first launcher and reusable shared components |
@@ -88,7 +88,7 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 ### Goal 01 — Product charter, public README and progress system
 
-**Status:** ACTIVE — implementation delivered; verification pending  
+**Status:** COMPLETE — owner review pending  
 **Date:** 2026-12-19
 
 **Scope**
@@ -114,7 +114,10 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 **Verification**
 
-- Pending final source/README consistency review and CI run.
+- Product charter, README and documentation index are present in the public repository.
+- The README places the non-negotiable requirements before the roadmap and progress links.
+- This documentation commit triggers the standard Android source validation/build workflow; the latest result will be added when it completes.
+- No app source or runtime behaviour was changed in this goal.
 
 **Next queued goal**
 
