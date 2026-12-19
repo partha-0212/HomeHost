@@ -437,15 +437,30 @@ check("Mochi welcome is cold-start-only and respects reduced motion",
       "showStartupWelcome();" in welcome_activity
       and "SettingsStore.reducedMotion(this)" in welcome_activity
       and "shouldAnimateWelcome()" in welcome_activity)
-check("Mochi greeting remains readable for at least three seconds",
-      "WELCOME_MIN_VISIBLE_MS = 3000L" in welcome_activity
-      and "removeWelcomeOverlay(overlay, false), WELCOME_MIN_VISIBLE_MS" in welcome_activity
-      and "removeWelcomeOverlay(overlay, true), WELCOME_MIN_VISIBLE_MS" in welcome_activity)
-check("Mochi wink starts at one second and remains visible for a deliberate hold",
-      "WELCOME_WINK_DELAY_MS = 1000L" in welcome_activity
-      and "WELCOME_WINK_HOLD_MS = 750L" in welcome_activity
-      and "WELCOME_WINK_DELAY_MS + WELCOME_WINK_HOLD_MS" in welcome_activity
-      and "WELCOME_EXIT_FADE_MS = 300L" in welcome_activity)
+welcome_timing = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiWelcomeTiming.java").read_text()
+welcome_timing_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiWelcomeTimingTest.java").read_text()
+check("Mochi startup begins with a blank 1.5-second loading phase",
+      "BLANK_LOADING_MS = 1500L" in welcome_timing
+      and "MochiWelcomeTiming.BLANK_LOADING_MS" in welcome_activity
+      and "revealStartupWelcome(" in welcome_activity
+      and "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS" in welcome_activity
+      and "composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO)" in welcome_activity)
+check("Mochi wink and random greeting reveal together with a pronounced entrance",
+      "String phrase = MochiWelcomePhrases.next(this)" in welcome_activity
+      and "speech.setText(phrase)" in welcome_activity
+      and "mascot.setImageResource(R.drawable.ic_mochi_wink)" in welcome_activity
+      and "new OvershootInterpolator(1.8f)" in welcome_activity)
+check("Mochi greeting remains readable and startup lasts at least five seconds",
+      "GREETING_HOLD_MS = 3500L" in welcome_timing
+      and "EXIT_FADE_MS = 400L" in welcome_timing
+      and "MINIMUM_TOTAL_MS = 5000L" in welcome_timing
+      and "GREETING_HOLD_MS + MochiWelcomeTiming.EXIT_FADE_MS" in welcome_activity)
+check("Mochi wink has an extended visible hold before returning to open eyes",
+      "WINK_HOLD_MS = 1350L" in welcome_timing
+      and "MochiWelcomeTiming.WINK_HOLD_MS" in welcome_activity)
+check("Mochi startup timing is covered by JVM duration tests",
+      "bothMotionModesLastAtLeastFiveSecondsFromLaunchToHome" in welcome_timing_test
+      and "blankLoadingPhaseLastsAtLeastOneAndAHalfSeconds" in welcome_timing_test)
 check("Mochi welcome wink and speech-tail vector assets parse",
       all((ROOT / rel).is_file() and ET.parse(ROOT / rel).getroot().tag.endswith("vector")
           for rel in (

@@ -32,11 +32,8 @@ import android.graphics.drawable.Drawable;
  */
 public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
-    // Keep the first greeting readable; the wink is deliberately delayed.
-    private static final long WELCOME_MIN_VISIBLE_MS = 3000L;
-    private static final long WELCOME_WINK_DELAY_MS = 1000L;
-    private static final long WELCOME_WINK_HOLD_MS = 750L;
-    private static final long WELCOME_EXIT_FADE_MS = 300L;
+    // Timing is centralised and covered by JVM tests.
+
 
     private FrameLayout contentHost;
     private ArcadeNavigator navigator;
@@ -176,8 +173,8 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     /**
-     * Shows Mochi's one-shot cold-start greeting above the arcade home.
-     * The copy is picked from a local-only, game-safe phrase bank.
+     * Shows a one-shot cold-start interstitial. The first 1.5 seconds are deliberately
+     * blank; Mochi's wink and randomly selected greeting are revealed together.
      */
     private void showStartupWelcome() {
         FrameLayout overlay = new FrameLayout(this);
@@ -189,20 +186,23 @@ public final class ArcadeActivity extends android.app.Activity {
         LinearLayout composition = new LinearLayout(this);
         composition.setOrientation(LinearLayout.VERTICAL);
         composition.setGravity(Gravity.CENTER_HORIZONTAL);
+        composition.setImportantForAccessibility(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         int widthDp = getResources().getConfiguration().screenWidthDp;
         int compositionWidthDp = Math.max(240, Math.min(widthDp - 48, 420));
         FrameLayout.LayoutParams compositionParams = new FrameLayout.LayoutParams(
                 dp(compositionWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         overlay.addView(composition, compositionParams);
 
-        TextView speech = text(MochiWelcomePhrases.next(this),
+        // The phrase is intentionally not selected or exposed until the blank
+        // loading interval has elapsed.
+        TextView speech = text("",
                 Math.round(18 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
         speech.setGravity(Gravity.CENTER);
         speech.setLineSpacing(dp(3), 1.02f);
         speech.setPadding(dp(22), dp(18), dp(22), dp(18));
         speech.setBackground(rounded(color(R.color.arcade_surface),
                 color(R.color.arcade_outline), dp(22), dp(1)));
-        speech.setContentDescription("Mochi says: " + speech.getText());
         speech.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         composition.addView(speech, matchWrap());
 
@@ -255,6 +255,7 @@ public final class ArcadeActivity extends android.app.Activity {
         taglineParams.topMargin = dp(3);
         composition.addView(tagline, taglineParams);
 
+        // Keep the app underneath inaccessible until the interstitial is gone.
         View arcadeContent = contentHost.getChildAt(0);
         if (arcadeContent != null) {
             arcadeContent.setImportantForAccessibility(
@@ -264,44 +265,112 @@ public final class ArcadeActivity extends android.app.Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         overlay.bringToFront();
 
+        // During this phase the overlay is a plain, uninterrupted Soft Arcade
+        // canvas: no character, phrase, logo, speech tail or decorative movement is visible.
+        speechTail.setAlpha(0f);
+        if (shouldAnimateWelcome()) {
+            speech.setAlpha(0f);
+            speech.setScaleX(0.78f);
+            speech.setScaleY(0.78f);
+            speech.setTranslationY(dp(18));
+            mascotDisc.setAlpha(0f);
+            mascotDisc.setScaleX(0.58f);
+            mascotDisc.setScaleY(0.58f);
+            mascotDisc.setTranslationY(dp(26));
+            mascotDisc.setRotation(-9f);
+            sparkle.setAlpha(0f);
+            sparkle.setScaleX(0.55f);
+            sparkle.setScaleY(0.55f);
+            wordmark.setAlpha(0f);
+            tagline.setAlpha(0f);
+        } else {
+            // Reduced motion still observes the same quiet loading interval.
+            // The revealed wink is a static illustration, not a moving effect.
+            speech.setAlpha(0f);
+            mascotDisc.setAlpha(0f);
+            sparkle.setAlpha(0f);
+            wordmark.setAlpha(0f);
+            tagline.setAlpha(0f);
+        }
+
+        overlay.postDelayed(() -> revealStartupWelcome(
+                overlay, composition, speech, speechTail, mascotDisc, mascot, sparkle, wordmark, tagline),
+                MochiWelcomeTiming.BLANK_LOADING_MS);
+    }
+
+    private void revealStartupWelcome(
+            FrameLayout overlay,
+            LinearLayout composition,
+            TextView speech,
+            ImageView speechTail,
+            FrameLayout mascotDisc,
+            ImageView mascot,
+            ImageView sparkle,
+            TextView wordmark,
+            TextView tagline) {
+        if (overlay.getParent() != contentHost) return;
+        composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+
+        String phrase = MochiWelcomePhrases.next(this);
+        speech.setText(phrase);
+        speech.setContentDescription("Mochi says: " + phrase);
+        mascot.setImageResource(R.drawable.ic_mochi_wink);
+
         if (!shouldAnimateWelcome()) {
-            overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false), WELCOME_MIN_VISIBLE_MS);
+            speech.setAlpha(1f);
+            speechTail.setAlpha(1f);
+            mascotDisc.setAlpha(1f);
+            mascotDisc.setScaleX(1f);
+            mascotDisc.setScaleY(1f);
+            mascotDisc.setTranslationY(0f);
+            mascotDisc.setRotation(0f);
+            sparkle.setAlpha(1f);
+            sparkle.setScaleX(1f);
+            sparkle.setScaleY(1f);
+            wordmark.setAlpha(1f);
+            tagline.setAlpha(1f);
+            // Keep the static greeting on screen for the same full duration.
+            overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false),
+                    MochiWelcomeTiming.GREETING_HOLD_MS + MochiWelcomeTiming.EXIT_FADE_MS);
             return;
         }
 
-        speech.setAlpha(0f);
-        speech.setScaleX(0.90f);
-        speech.setScaleY(0.90f);
-        speech.setTranslationY(dp(12));
-        mascotDisc.setAlpha(0f);
-        mascotDisc.setScaleX(0.72f);
-        mascotDisc.setScaleY(0.72f);
-        wordmark.setAlpha(0f);
-        tagline.setAlpha(0f);
-
+        // Reveal both the speech bubble and the already-winking Mochi together.
         speech.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(380).setInterpolator(new OvershootInterpolator(0.8f)).start();
-        mascotDisc.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setStartDelay(110).setDuration(440)
-                .setInterpolator(new OvershootInterpolator(1.15f)).start();
-        wordmark.animate().alpha(1f).setStartDelay(300).setDuration(250).start();
-        tagline.animate().alpha(1f).setStartDelay(390).setDuration(250).start();
+                .setDuration(520).setInterpolator(new OvershootInterpolator(1.15f)).start();
+        speechTail.animate().alpha(1f).setDuration(220).start();
 
-        mascotDisc.postDelayed(() -> {
-            if (overlay.getParent() == contentHost) {
-                mascot.setImageResource(R.drawable.ic_mochi_wink);
-                mascotDisc.animate().translationY(-dp(6)).setDuration(210)
-                        .setInterpolator(new OvershootInterpolator(1.2f))
-                        .withEndAction(() -> mascotDisc.animate().translationY(0f)
-                                .setDuration(180).start()).start();
-            }
-        }, WELCOME_WINK_DELAY_MS);
+        // A larger, more deliberate bounce gives the wink a clear visual beat.
+        mascotDisc.animate().alpha(1f).scaleX(1.12f).scaleY(1.12f)
+                .translationY(0f).rotation(0f)
+                .setDuration(620).setInterpolator(new OvershootInterpolator(1.8f))
+                .withEndAction(() -> {
+                    if (overlay.getParent() == contentHost) {
+                        mascotDisc.animate().scaleX(1f).scaleY(1f)
+                                .setDuration(180)
+                                .setInterpolator(new DecelerateInterpolator()).start();
+                    }
+                }).start();
+
+        sparkle.animate().alpha(1f).scaleX(1f).scaleY(1f).rotationBy(55f)
+                .setDuration(560).setInterpolator(new OvershootInterpolator(1.4f)).start();
+        wordmark.animate().alpha(1f).setStartDelay(140).setDuration(280).start();
+        tagline.animate().alpha(1f).setStartDelay(220).setDuration(280).start();
+
         mascotDisc.postDelayed(() -> {
             if (overlay.getParent() == contentHost) {
                 mascot.setImageResource(R.drawable.ic_mochi_mascot);
+                mascotDisc.animate().translationY(-dp(3)).setDuration(150)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .withEndAction(() -> mascotDisc.animate().translationY(0f)
+                                .setDuration(150).start()).start();
             }
-        }, WELCOME_WINK_DELAY_MS + WELCOME_WINK_HOLD_MS);
-        overlay.postDelayed(() -> removeWelcomeOverlay(overlay, true), WELCOME_MIN_VISIBLE_MS);
+        }, MochiWelcomeTiming.WINK_HOLD_MS);
+
+        // The greeting stays completely readable for 3.5 seconds after reveal,
+        // followed by a gentle 400ms exit. Total launch-to-home is ~5.4 seconds.
+        overlay.postDelayed(() -> removeWelcomeOverlay(overlay, true),
+                MochiWelcomeTiming.GREETING_HOLD_MS);
     }
 
     private boolean shouldAnimateWelcome() {
@@ -324,7 +393,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private void removeWelcomeOverlay(View overlay, boolean fadeOut) {
         if (overlay.getParent() != contentHost) return;
         if (fadeOut) {
-            overlay.animate().alpha(0f).setDuration(WELCOME_EXIT_FADE_MS)
+            overlay.animate().alpha(0f).setDuration(MochiWelcomeTiming.EXIT_FADE_MS)
                     .setInterpolator(new DecelerateInterpolator())
                     .withEndAction(() -> {
                         if (overlay.getParent() == contentHost) contentHost.removeView(overlay);
