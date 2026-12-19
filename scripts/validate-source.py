@@ -204,7 +204,7 @@ try:
     check("Goal 03 handoff defines vector assets and responsive breakpoints",
           all(term in design_handoff for term in (
               "identity-sheet.svg", "home-concepts.svg", "320–599dp",
-              "tablet landscape", "Settings")))
+              "Tablet landscape", "Settings")))
 except Exception as exc:
     check("Goal 03 vector artwork and handoff validate", False, str(exc))
 
