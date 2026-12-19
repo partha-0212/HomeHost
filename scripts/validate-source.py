@@ -143,6 +143,12 @@ try:
           "CC0 1.0" in sound_register and "freesound.org/people/GameAudio/sounds/" in sound_register)
     check("sound register does not claim pending audition is approved",
           "No audio file has been added" in sound_register and "Listen required" in sound_register)
+    music_tracks = ("Quiet Gears", "Glass Maze", "Last Piece", "Moss Garden", "Rain Window", "Deep Library")
+    check("six games have distinct provisional CC0 BGM candidates",
+          all(track in sound_register for track in music_tracks)
+          and "tiny-puzzle-bgm-vol1" in sound_register
+          and "CC0" in sound_register
+          and "separate **Music** volume control" in sound_register)
     check("haptic specification prefers permission-free View feedback",
           "performHapticFeedback" in haptic_map and "VIBRATE" in haptic_map)
 except Exception as exc:
