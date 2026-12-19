@@ -32,6 +32,11 @@ import android.graphics.drawable.Drawable;
  */
 public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
+    // Keep the first greeting readable; the wink is deliberately delayed.
+    private static final long WELCOME_MIN_VISIBLE_MS = 3000L;
+    private static final long WELCOME_WINK_DELAY_MS = 1000L;
+    private static final long WELCOME_WINK_HOLD_MS = 750L;
+    private static final long WELCOME_EXIT_FADE_MS = 300L;
 
     private FrameLayout contentHost;
     private ArcadeNavigator navigator;
@@ -260,7 +265,7 @@ public final class ArcadeActivity extends android.app.Activity {
         overlay.bringToFront();
 
         if (!shouldAnimateWelcome()) {
-            overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false), 850);
+            overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false), WELCOME_MIN_VISIBLE_MS);
             return;
         }
 
@@ -290,13 +295,13 @@ public final class ArcadeActivity extends android.app.Activity {
                         .withEndAction(() -> mascotDisc.animate().translationY(0f)
                                 .setDuration(180).start()).start();
             }
-        }, 610);
+        }, WELCOME_WINK_DELAY_MS);
         mascotDisc.postDelayed(() -> {
             if (overlay.getParent() == contentHost) {
                 mascot.setImageResource(R.drawable.ic_mochi_mascot);
             }
-        }, 875);
-        overlay.postDelayed(() -> removeWelcomeOverlay(overlay, true), 1650);
+        }, WELCOME_WINK_DELAY_MS + WELCOME_WINK_HOLD_MS);
+        overlay.postDelayed(() -> removeWelcomeOverlay(overlay, true), WELCOME_MIN_VISIBLE_MS);
     }
 
     private boolean shouldAnimateWelcome() {
@@ -319,7 +324,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private void removeWelcomeOverlay(View overlay, boolean fadeOut) {
         if (overlay.getParent() != contentHost) return;
         if (fadeOut) {
-            overlay.animate().alpha(0f).setDuration(220)
+            overlay.animate().alpha(0f).setDuration(WELCOME_EXIT_FADE_MS)
                     .setInterpolator(new DecelerateInterpolator())
                     .withEndAction(() -> {
                         if (overlay.getParent() == contentHost) contentHost.removeView(overlay);
