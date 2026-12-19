@@ -23,7 +23,7 @@ jobs:
       - name: Expand and organise the source tree
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           test -f HomeHost-Release2.1.2.zip
           test -f HomeHost-Release2.1.1.zip
 
