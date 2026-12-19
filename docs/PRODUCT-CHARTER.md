@@ -1,7 +1,7 @@
 # Mochi Hub Product Charter
 
 **Status:** Authoritative product requirements  
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-20  
 **Scope:** This document defines the product constraints against which every roadmap goal is reviewed. A roadmap item is not implemented merely because it appears here.
 
 ## 1. Product identity and information architecture
