@@ -310,10 +310,11 @@ final class MochiWelcomePhrases {
     static int chooseIndex(int previousIndex, int count, Random random) {
         if (count <= 0) throw new IllegalArgumentException("Phrase count must be positive");
         if (count == 1) return 0;
-        int selected = random.nextInt(count - 1);
-        if (previousIndex >= 0 && previousIndex < count && selected >= previousIndex) {
-            selected++;
+        if (previousIndex < 0 || previousIndex >= count) {
+            return random.nextInt(count);
         }
+        int selected = random.nextInt(count - 1);
+        if (selected >= previousIndex) selected++;
         return selected;
     }
 
