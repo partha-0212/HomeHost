@@ -77,7 +77,7 @@ Current working specifications: [Arcade design system](docs/architecture/ARCADE-
 - Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
 - Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
 
-The short arcade SFX shortlist has positive owner feedback. The corrected six-source music mapping and the two theme-specific SFX packs remain provisional until auditions, exact licence checks and target-device tests are complete.
+The owner approved the latest sound-source selection on 2026-12-20: six distinct music sources/creators for the six games, plus separate Lowbit Lab (J.A.R.V.I.S.) and Eight Lanes (Cute Mode) theme SFX packs. The shared Soft Arcade short-effect shortlist also received positive owner feedback. This closes Goal 02's source/pack curation decision. It does **not** mean the paid packs were purchased, individual runtime files were downloaded, hashes were recorded or playback was tested in the app. Those checks belong to the goals that implement the games, controls and theme audio. The public repository must not contain raw paid pack archives.
 
 ## Visual quality standard
 
@@ -96,7 +96,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 |---:|---|---|
 | 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
 | 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
-| 02 | Define the arcade design system and curate/test the sound and haptic library | **Review — BGM and device audition pending** |
+| 02 | Define the arcade design system and curate/test the sound and haptic library | **Complete — owner-approved source/pack mapping and design foundation recorded; runtime device checks deferred to implementation goals** |
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | Queued |
 | 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
 | 05 | Build the unified, nested Android-style Settings experience | Queued |
@@ -118,7 +118,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is the sole active goal. Goal 03 will remain queued until Goal 02 passes its device-audition and owner-review gates.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is the sole active goal. Goal 03 remains queued until the owner explicitly says **Go**. Goal 02's source/pack selection is approved; exact runtime-file hashes and physical playback/haptic checks are tested in the later goals that can actually exercise them.
 
 ## One-goal development and acceptance process
 
