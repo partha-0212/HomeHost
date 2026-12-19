@@ -311,8 +311,11 @@ jobs:
                   uses: actions/deploy-pages@v4
           EOF
 
-          # This is a one-time migration workflow; remove it from the resulting tree.
-          rm -f .github/workflows/source-tree-migration.yml
+          # Keep workflow files byte-for-byte unchanged in this commit.
+          # GitHub Actions' ephemeral token cannot update workflow files; the
+          # authorised GitHub connection will update the two canonical workflows
+          # after the source-tree commit is pushed.
+          git checkout -- .github/workflows/homehost-build.yml .github/workflows/homehost-pages.yml
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
