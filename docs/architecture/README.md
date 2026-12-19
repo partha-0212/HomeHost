@@ -3,7 +3,7 @@
 ## Current source boundaries
 
 - `android/`: native Android host, foreground service, Firebase runtime, WebRTC transport, shared-storage access and notification history.
-- `web/`: browser companion, authentication, remote file UI, notification history and browser call UI.
+- `web/`: browser companion, authentication, multi-device discovery, remote file UI, notification history and browser call UI. The current client can select one registered Android device at a time; the planned J.A.R.V.I.S.-only portal goal will make access to both phones simpler and more polished.
 - `config/`: checked-in templates only; runtime credentials and provider secrets must not be committed.
 - `scripts/`: static source validation.
 
@@ -12,9 +12,10 @@
 - [Arcade design system](ARCADE-DESIGN-SYSTEM.md) — Soft Arcade tokens, component and layout rules, motion, typography and accessibility.
 - Android resource tokens under `android/app/src/main/res/values/` define semantic colours, dimensions and motion durations. They remain inactive until the arcade shell is introduced as a complete UI.
 - [Sound asset register](../audio/SOUND-ASSET-REGISTER.md) and [haptic/motion map](../audio/HAPTIC-AND-MOTION-MAP.md) define interaction-feedback semantics and asset provenance.
+- [J.A.R.V.I.S. web control portal](WEB-CONTROL-PORTAL.md) records how the third-phone browser client builds on the existing Firebase/WebRTC architecture.
 
 ## Planned evolution
 
-The game-first application shell, six independent game modules, nested Android-style settings and protected device-control area will be introduced in separate accepted goals. The two-device account/pairing model, durable message synchronisation, calls and home-monitoring service will remain distinct capabilities rather than being mixed into the launcher or game code.
+The game-first application shell, six independent game modules, nested Android-style settings and protected device-control area will be introduced in separate accepted goals. The two-device account/pairing model, durable message synchronisation, calls and home-monitoring service will remain distinct capabilities rather than being mixed into the launcher or game code. The future third-phone browser portal will reuse the current Firebase authentication/signalling and WebRTC paths, not replace them.
 
 No future capability should be described as implemented until its code, permission flow, automated checks and real-device acceptance tests exist.
