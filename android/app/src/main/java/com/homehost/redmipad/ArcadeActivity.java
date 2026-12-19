@@ -173,10 +173,6 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     /**
-     * Shows Mochi's one-shot cold-start greeting above the arcade home.
-     * The copy is picked from a local-only, game-safe phrase bank.
-     */
-    /**
      * Shows a one-shot cold-start interstitial. The first 1.5 seconds are deliberately
      * blank; Mochi's wink and randomly selected greeting are revealed together.
      */
