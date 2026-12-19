@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. Goal 06 (the 4096 game module) is next.
+> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. A separate Mochi cold-start greeting polish pass is complete; Goal 06 (the 4096 game module) remains next.
 
 ## Non-negotiable product requirements
 
@@ -118,7 +118,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. Goal 06 — the 4096 game module — is next and requires the owner's explicit **Go**. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The separate cold-start Mochi welcome polish is documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). Goal 06 — the 4096 game module — is next and still requires the owner's explicit **Go**. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
 
 ## One-goal development and acceptance process
 

@@ -86,3 +86,8 @@ Six games intentionally remain two balanced rows on tablets. Narrow landscape ph
 - [x] Responsive breakpoints, tile geometry, Settings affordance and accessibility contract.
 - [x] No device-control surfaces or extra home destinations.
 - [x] Existing HomeHost runtime identity and UI untouched.
+
+
+## Cold-start welcome refinement
+
+A separate arcade-shell polish pass adds Mochi's one-shot cold-start greeting: a locally selected cute/flirty line appears in a speech bubble while Mochi pops in and winks once. The 280-line bank is restricted to general welcomes and harmless arcade-game jokes; it contains no references to private communications, device capabilities or the protected Nerds Only area. Returning from Settings does not replay it, reduced-motion preferences suppress movement, and the previous phrase index is stored locally to avoid immediate repetition. See [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) for the implementation and privacy boundary. This refinement does not begin Goal 06.

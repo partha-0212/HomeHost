@@ -422,3 +422,30 @@ The owner approved the revised direction recorded above:
 - Final CI passed on corrected PR head `b8762207efc2ae8fa51d465e3925928f9f3c717a`: run [50547287112](https://github.com/partha-0212/HomeHost/actions/runs/50547287112). All 56 source-validation checks passed; `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload completed successfully. PR [#6](https://github.com/partha-0212/HomeHost/pull/6) was squash-merged to `main` as commit `948ae6445ce4a0356576b12f65db6d57926215f3`.
 
 **Next queued goal:** Goal 06 — build and polish the 4096 game module. Await explicit owner **Go**.
+
+
+---
+
+## Mochi startup welcome — arcade-shell polish
+
+**Status:** COMPLETE — CI passed on the final branch head  
+**Date:** 2026-12-20  
+**Branch:** `feature/mochi-random-welcome`
+
+**Scope delivered**
+- Added a short cold-start overlay with Mochi's speech bubble, a single wink, a return to the open-eye mascot and a soft handoff to the existing arcade home.
+- Added 280 distinct locally stored greeting options: 240 general cute/flirty greetings and 40 light jokes about the six arcade games.
+- Ensured adjacent launches cannot select the same line; the phrase selector stores only the previous phrase index in a dedicated local preference file.
+- Added standalone wink and speech-tail vector artwork.
+- Respects the existing reduced-motion setting and the Android system animator scale. Returning from Settings or moving between arcade destinations does not replay the greeting.
+- Added tests and static validation for phrase count, uniqueness, sensitive-topic exclusions and no-repeat selection.
+
+**Privacy boundary**
+- Phrase selection is fully offline and has no dependency on account, communication, device-control or Nerds Only implementation.
+- Mochi's lines are limited to playful welcomes, harmless compliments and optional arcade-game teasing. They do not mention or imply any private comms/control capability or destination.
+
+**Remaining verification**
+- CI run [50549116902 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549116902) on final head `4832bc5f066eb6b9b0d5443a044111d7b81e3b90`: source validation, `testDebugUnitTest`, `assembleDebug` and APK artifact upload all passed.
+- Real-device animation timing, TalkBack announcement and the reduced-motion presentation still require owner review after installation.
+
+**Next queued goal remains:** Goal 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
