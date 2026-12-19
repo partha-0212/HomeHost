@@ -449,3 +449,27 @@ The owner approved the revised direction recorded above:
 - Real-device animation timing, TalkBack announcement and the reduced-motion presentation still require owner review after installation.
 
 **Next queued goal remains:** Goal 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
+
+
+---
+
+## Mochi startup welcome — timing refinement
+
+**Status:** Implemented; automated verification pending CI  
+**Date:** 2026-12-20  
+**Branch:** `feature/mochi-welcome-timing`
+
+**Owner feedback addressed**
+- The original welcome dismissed after 1.65 seconds and winked after 610ms, leaving too little time to read the phrase and making the wink easy to miss.
+- Increased the minimum greeting hold to 3,000ms. The animated path then fades for 300ms, so the full launch-to-home sequence takes approximately 3.3 seconds.
+- Delayed the wink to 1,000ms after launch and held the wink expression for 750ms before restoring Mochi's open-eye artwork.
+- The Reduced Motion/system-animations-disabled path remains static, but now holds the greeting for the same 3,000ms minimum.
+- Added static validation for the explicit minimum display, wink timing, wink hold and exit fade values.
+
+**Verification**
+- Pending final source validation, JVM unit tests, Android debug build and artifact upload.
+- Real-device confirmation of the longer reading time and wink visibility remains pending installation.
+
+**Scope**
+- Timing polish only. The phrase bank, no-repeat selection, startup-only lifecycle, accessibility semantics and privacy boundary are unchanged.
+- Goal 06 remains queued and has not started.
