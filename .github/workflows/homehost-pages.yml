@@ -1,14 +1,11 @@
-
-name: HomeHost Release 2.1.2 web dashboard deployment
+name: HomeHost / GitHub Pages
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - 'HomeHost-Release2.1.2.zip'
-      - 'HomeHost-Release2.1.1.zip'
+      - 'web/**'
       - '.github/workflows/homehost-pages.yml'
 
 permissions:
@@ -26,22 +23,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract web dashboard
+      - name: Verify dashboard and Firebase config
         run: |
-          test -f HomeHost-Release2.1.2.zip
-          mkdir source
-          unzip -q HomeHost-Release2.1.2.zip -d source
-
-          test -f HomeHost-Release2.1.1.zip
-          unzip -p HomeHost-Release2.1.1.zip homehost-firebase-config.js > source/web/firebase-config.js
-
-          test -f source/web/index.html
-          ! grep -q REPLACE_WITH source/web/firebase-config.js
+          test -f web/index.html
+          test -f web/app.js
+          test -f web/firebase-config.js
+          ! grep -q REPLACE_WITH web/firebase-config.js
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -49,7 +40,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: source/web
+          path: web
 
       - name: Deploy to GitHub Pages
         id: deployment

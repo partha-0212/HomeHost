@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+
+# Signing material and local secrets
+*.jks
+*.keystore
+secrets.properties
+.env
+.env.*
+
+# Web tooling
+node_modules/
+.DS_Store
+
+# Temporary outputs
+*.apk
+*.aab
+*.zip
+*.log
