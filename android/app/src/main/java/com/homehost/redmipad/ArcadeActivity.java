@@ -1,0 +1,452 @@
+package com.homehost.redmipad;
+
+import android.animation.ValueAnimator;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import android.graphics.drawable.Drawable;
+
+/**
+ * Mochi Hub's game-first entry surface.
+ *
+ * This Activity contains no account, camera, storage, messaging or remote-device
+ * controls. Those capabilities stay behind the protected internal area planned
+ * for later milestones. Game and Settings destinations are wired into the shared
+ * navigation stack and display an explicit milestone handoff until implemented.
+ */
+public final class ArcadeActivity extends android.app.Activity {
+    private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
+
+    private FrameLayout contentHost;
+    private ArcadeNavigator navigator;
+    private ScrollView homeScroll;
+    private int homeScrollPosition;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        applySystemChrome();
+
+        contentHost = new FrameLayout(this);
+        contentHost.setBackgroundColor(color(R.color.arcade_background));
+        setContentView(contentHost);
+
+        navigator = new ArcadeNavigator(this::renderRoute);
+        if (savedInstanceState != null) {
+            homeScrollPosition = savedInstanceState.getInt(STATE_HOME_SCROLL, 0);
+            navigator.restoreState(savedInstanceState);
+            renderRoute(navigator.current());
+        } else {
+            renderRoute(ArcadeNavigator.Route.home());
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        if (homeScroll != null) homeScrollPosition = homeScroll.getScrollY();
+        if (navigator != null) navigator.saveState(outState);
+        outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (navigator != null && navigator.goBack()) return;
+        super.onBackPressed();
+    }
+
+    private void applySystemChrome() {
+        int canvas = color(R.color.arcade_background);
+        getWindow().setStatusBarColor(canvas);
+        getWindow().setNavigationBarColor(canvas);
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    }
+
+    private void renderRoute(ArcadeNavigator.Route route) {
+        homeScroll = null;
+        View next = route.destination() == ArcadeNavigator.Destination.HOME
+                ? buildHomeScreen()
+                : buildHandoffScreen(route);
+
+        contentHost.removeAllViews();
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        contentHost.addView(next, params);
+
+        if (route.destination() == ArcadeNavigator.Destination.HOME && homeScroll != null) {
+            homeScroll.post(() -> homeScroll.scrollTo(0, homeScrollPosition));
+        }
+
+        float durationScale = 1f;
+        try {
+            durationScale = Settings.Global.getFloat(
+                    getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        } catch (Exception ignored) {
+            // A system setting may be unavailable on a restricted device profile.
+        }
+        if (durationScale > 0f) {
+            next.setAlpha(0f);
+            next.animate().alpha(1f).setDuration(150).setInterpolator(new DecelerateInterpolator()).start();
+        } else {
+            next.setAlpha(1f);
+        }
+    }
+
+    private View buildHomeScreen() {
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int insetDp = widthDp < 600 ? clamp(widthDp / 30, 16, 20)
+                : widthDp < 840 ? 24 : widthDp < 1200 ? 32 : 40;
+        int pageWidthDp = Math.max(280, Math.min(widthDp - insetDp * 2, 1188));
+        int columns = widthDp < 600 ? 2 : 3;
+        int gapDp = widthDp < 600 ? 12 : widthDp < 840 ? 16 : widthDp < 1200 ? 20 : 24;
+        int maxCardWidthDp = widthDp < 840 ? 240 : 320;
+        int gridWidthDp = Math.min(pageWidthDp,
+                maxCardWidthDp * columns + gapDp * (columns - 1));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        homeScroll = scroll;
+
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(22), 0, dp(32));
+        ScrollView.LayoutParams pageParams = new ScrollView.LayoutParams(
+                dp(pageWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT);
+        pageParams.gravity = Gravity.CENTER_HORIZONTAL;
+        scroll.addView(page, pageParams);
+
+        page.addView(buildHomeHeader(), matchWrap());
+        TextView heading = text("Choose a game", 24, true, R.color.arcade_ink);
+        heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        LinearLayout.LayoutParams headingParams = matchWrap();
+        headingParams.topMargin = dp(24);
+        headingParams.bottomMargin = dp(16);
+        page.addView(heading, headingParams);
+
+        LinearLayout grid = buildGameGrid(columns, gapDp, gridWidthDp, widthDp);
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
+                dp(gridWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT);
+        gridParams.gravity = Gravity.CENTER_HORIZONTAL;
+        page.addView(grid, gridParams);
+
+        return scroll;
+    }
+
+    private View buildHomeHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView mascot = new ImageView(this);
+        mascot.setImageResource(R.drawable.ic_mochi_mascot);
+        mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mascot.setContentDescription(null);
+        mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        header.addView(mascot, new LinearLayout.LayoutParams(dp(46), dp(46)));
+
+        LinearLayout wordmark = new LinearLayout(this);
+        wordmark.setOrientation(LinearLayout.VERTICAL);
+        wordmark.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams wordmarkParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        wordmarkParams.leftMargin = dp(10);
+        header.addView(wordmark, wordmarkParams);
+
+        TextView name = text("Mochi Hub", 30, true, R.color.arcade_ink);
+        name.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        wordmark.addView(name, matchWrap());
+
+        TextView tagline = text("A little world of games.", 13, false, R.color.arcade_ink_muted);
+        LinearLayout.LayoutParams taglineParams = matchWrap();
+        taglineParams.topMargin = dp(1);
+        wordmark.addView(tagline, taglineParams);
+
+        FrameLayout settings = new FrameLayout(this);
+        GradientDrawable settingsSurface = rounded(color(R.color.arcade_surface),
+                color(R.color.arcade_outline), dp(16), dp(1));
+        settings.setBackground(settingsSurface);
+        settings.setForeground(ripple(ColorStateList.valueOf(0x22684A91), dp(16)));
+        settings.setClickable(true);
+        settings.setFocusable(true);
+        settings.setContentDescription("Settings");
+        settings.setOnClickListener(v -> navigateFromHome(ArcadeNavigator.Route.settings()));
+
+        ImageView gear = new ImageView(this);
+        gear.setImageResource(R.drawable.ic_settings_gear);
+        gear.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        gear.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams gearParams = new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER);
+        settings.addView(gear, gearParams);
+        header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        return header;
+    }
+
+    private LinearLayout buildGameGrid(int columns, int gapDp, int gridWidthDp, int widthDp) {
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+
+        int cellWidthDp = (gridWidthDp - gapDp * (columns - 1)) / columns;
+        int cardHeightDp = clamp((int) (cellWidthDp * 1.04f), 156, 260);
+        int artworkDp = widthDp >= 600
+                ? clamp((int) (cellWidthDp * 0.60f), 96, 124)
+                : clamp((int) (cellWidthDp * 0.66f), 88, 104);
+
+        ArcadeNavigator.GameId[] games = ArcadeNavigator.GameId.values();
+        for (int start = 0; start < games.length; start += columns) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowParams = matchWrap();
+            if (start > 0) rowParams.topMargin = dp(gapDp);
+            grid.addView(row, rowParams);
+
+            for (int col = 0; col < columns && start + col < games.length; col++) {
+                ArcadeNavigator.GameId game = games[start + col];
+                LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
+                        0, dp(cardHeightDp), 1f);
+                if (col > 0) tileParams.leftMargin = dp(gapDp);
+                row.addView(buildGameTile(game, artworkDp), tileParams);
+            }
+        }
+        return grid;
+    }
+
+    private View buildGameTile(ArcadeNavigator.GameId game, int artworkDp) {
+        int background;
+        int foreground;
+        int icon;
+        switch (game) {
+            case GAME_4096:
+                background = color(R.color.arcade_tile_4096_background);
+                foreground = color(R.color.arcade_tile_4096_foreground);
+                icon = R.drawable.ic_game_4096;
+                break;
+            case MAZE:
+                background = color(R.color.arcade_tile_maze_background);
+                foreground = color(R.color.arcade_tile_maze_foreground);
+                icon = R.drawable.ic_game_maze;
+                break;
+            case TETRIS:
+                background = color(R.color.arcade_tile_tetris_background);
+                foreground = color(R.color.arcade_tile_tetris_foreground);
+                icon = R.drawable.ic_game_tetris;
+                break;
+            case SNAKE:
+                background = color(R.color.arcade_tile_snake_background);
+                foreground = color(R.color.arcade_tile_snake_foreground);
+                icon = R.drawable.ic_game_snake;
+                break;
+            case SUDOKU:
+                background = color(R.color.arcade_tile_sudoku_background);
+                foreground = color(R.color.arcade_tile_sudoku_foreground);
+                icon = R.drawable.ic_game_sudoku;
+                break;
+            case MINESWEEPER:
+                background = color(R.color.arcade_tile_minesweeper_background);
+                foreground = color(R.color.arcade_tile_minesweeper_foreground);
+                icon = R.drawable.ic_game_minesweeper;
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported arcade game: " + game);
+        }
+
+        FrameLayout tile = new FrameLayout(this);
+        tile.setBackground(rounded(background, color(R.color.arcade_outline), dp(18), dp(1)));
+        tile.setForeground(ripple(ColorStateList.valueOf(0x28704C92), dp(18)));
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setDefaultFocusHighlightEnabled(false);
+        tile.setContentDescription("Open " + game.displayName());
+        tile.setOnFocusChangeListener((view, focused) -> view.setBackground(
+                rounded(background,
+                        color(focused ? R.color.arcade_focus_ring : R.color.arcade_outline),
+                        dp(18), dp(focused ? 2 : 1))));
+        tile.setOnClickListener(v -> navigateFromHome(ArcadeNavigator.Route.game(game)));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(dp(10), dp(12), dp(10), dp(12));
+        FrameLayout.LayoutParams contentParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        tile.addView(content, contentParams);
+
+        ImageView art = new ImageView(this);
+        art.setImageResource(icon);
+        art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        content.addView(art, new LinearLayout.LayoutParams(dp(artworkDp), dp(artworkDp)));
+
+        TextView label = text(game.displayName(), 18, true, foreground);
+        label.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        label.setGravity(Gravity.CENTER);
+        label.setMaxLines(1);
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams labelParams = matchWrap();
+        labelParams.topMargin = dp(8);
+        content.addView(label, labelParams);
+        return tile;
+    }
+
+    private View buildHandoffScreen(ArcadeNavigator.Route route) {
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int insetDp = widthDp < 600 ? 20 : widthDp < 840 ? 24 : widthDp < 1200 ? 32 : 40;
+        int pageWidthDp = Math.max(280, Math.min(widthDp - insetDp * 2, 760));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(0, dp(20), 0, dp(32));
+        ScrollView.LayoutParams pageParams = new ScrollView.LayoutParams(
+                dp(pageWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT);
+        pageParams.gravity = Gravity.CENTER_HORIZONTAL;
+        scroll.addView(page, pageParams);
+
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        page.addView(toolbar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+
+        TextView back = text("‹", 34, false, R.color.arcade_ink);
+        back.setGravity(Gravity.CENTER);
+        back.setBackground(rounded(color(R.color.arcade_surface),
+                color(R.color.arcade_outline), dp(16), dp(1)));
+        back.setForeground(ripple(ColorStateList.valueOf(0x22684A91), dp(16)));
+        back.setContentDescription("Back");
+        back.setClickable(true);
+        back.setFocusable(true);
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        back.setOnClickListener(v -> navigator.goBack());
+
+        String title = route.destination() == ArcadeNavigator.Destination.SETTINGS
+                ? "Settings" : route.game().displayName();
+        TextView pageTitle = text(title, 22, true, R.color.arcade_ink);
+        pageTitle.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleParams.leftMargin = dp(14);
+        toolbar.addView(pageTitle, titleParams);
+
+        TextView heading = text(
+                route.destination() == ArcadeNavigator.Destination.SETTINGS
+                        ? "One place for the details."
+                        : "This game has its own build goal.",
+                27, true, R.color.arcade_ink);
+        heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        LinearLayout.LayoutParams headingParams = matchWrap();
+        headingParams.topMargin = dp(44);
+        page.addView(heading, headingParams);
+
+        String detail = route.destination() == ArcadeNavigator.Destination.SETTINGS
+                ? "The Settings destination and back-navigation are connected. Its nested Android-style pages are implemented in Goal 05."
+                : "The arcade route is connected, but gameplay is not simulated here. " +
+                  "The playable " + title + " module is added in its dedicated game milestone.";
+        TextView description = text(detail, 16, false, R.color.arcade_ink_muted);
+        description.setLineSpacing(dp(5), 1f);
+        LinearLayout.LayoutParams descriptionParams = matchWrap();
+        descriptionParams.topMargin = dp(14);
+        page.addView(description, descriptionParams);
+
+        LinearLayout note = new LinearLayout(this);
+        note.setOrientation(LinearLayout.VERTICAL);
+        note.setPadding(dp(18), dp(18), dp(18), dp(18));
+        note.setBackground(rounded(color(R.color.arcade_surface),
+                color(R.color.arcade_outline), dp(18), dp(1)));
+        LinearLayout.LayoutParams noteParams = matchWrap();
+        noteParams.topMargin = dp(28);
+        page.addView(note, noteParams);
+
+        TextView noteTitle = text("Navigation is ready", 16, true, R.color.arcade_ink);
+        note.addView(noteTitle, matchWrap());
+        TextView noteBody = text(
+                "No buttons on this screen pretend that an unfinished feature is available. " +
+                "Use Back to return to the arcade.",
+                14, false, R.color.arcade_ink_muted);
+        noteBody.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams noteBodyParams = matchWrap();
+        noteBodyParams.topMargin = dp(8);
+        note.addView(noteBody, noteBodyParams);
+
+        TextView returnButton = text("Back to arcade", 16, true, R.color.arcade_on_accent);
+        returnButton.setGravity(Gravity.CENTER);
+        returnButton.setBackground(rounded(color(R.color.arcade_accent_primary),
+                color(R.color.arcade_accent_primary), dp(14), dp(1)));
+        returnButton.setForeground(ripple(ColorStateList.valueOf(0x33FFFFFF), dp(14)));
+        returnButton.setClickable(true);
+        returnButton.setFocusable(true);
+        returnButton.setContentDescription("Return to arcade home");
+        LinearLayout.LayoutParams returnParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        returnParams.topMargin = dp(26);
+        page.addView(returnButton, returnParams);
+        returnButton.setOnClickListener(v -> navigator.goHome());
+
+        return scroll;
+    }
+
+    private void navigateFromHome(ArcadeNavigator.Route route) {
+        if (homeScroll != null) homeScrollPosition = homeScroll.getScrollY();
+        navigator.navigate(route);
+    }
+
+    private TextView text(String value, int sizeSp, boolean bold, int colorResource) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(sizeSp);
+        view.setTextColor(color(colorResource));
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private GradientDrawable rounded(int fill, int stroke, int radius, int strokeWidth) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(radius);
+        shape.setStroke(strokeWidth, stroke);
+        return shape;
+    }
+
+    private Drawable ripple(ColorStateList colour, int radius) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(radius);
+        return new RippleDrawable(colour, null, mask);
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private int color(int resource) {
+        return getResources().getColor(resource, getTheme());
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private int clamp(int value, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+}

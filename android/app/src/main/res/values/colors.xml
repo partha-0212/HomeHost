@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Mochi Hub arcade + ordinary Settings palette.
-         These tokens are intentionally not wired into AppTheme yet; the legacy HomeHost
-         screen remains visually unchanged until the new shell is ready as one complete slice. -->
+    <!-- Shared Mochi Hub arcade and ordinary Settings palette. -->
 
     <color name="arcade_background">#FFF8F3</color>
     <color name="arcade_surface">#FFFFFF</color>
@@ -45,4 +43,5 @@
 
     <color name="arcade_tile_minesweeper_background">#F6E1E8</color>
     <color name="arcade_tile_minesweeper_foreground">#65394B</color>
+    <color name="launcher_background">#684A91</color>
 </resources>

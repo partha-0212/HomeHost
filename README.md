@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 03 — mascot, icon family and Arcade home-screen design — is complete. Goal 04 (arcade shell and reusable navigation) is queued and requires the owner's explicit **Go**.
+> **Current status:** Goal 04 — arcade shell and reusable navigation — is complete. Goal 05 (the unified nested Settings experience) is queued and requires the owner's explicit **Go**.
 
 ## Non-negotiable product requirements
 
@@ -98,7 +98,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
 | 02 | Define the arcade design system and curate/test the sound and haptic library | **Complete — owner-approved source/pack mapping and design foundation recorded; runtime device checks deferred to implementation goals** |
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | **Complete — Mochi mascot, six vector game icons and responsive portrait/tablet home designs** |
-| 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
+| 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — live Mochi Hub launcher, responsive six-tile home, adaptive icon and tested route stack** |
 | 05 | Build the unified, nested Android-style Settings experience | Queued |
 | 06 | Build and polish the 4096 game module | Queued |
 | 07 | Build and polish the Amaze-style maze module | Queued |
@@ -118,7 +118,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is complete. Goals 02 and 03 are complete. Goal 04 remains queued until the owner explicitly says **Go**. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03 and 04 are complete. Goal 05 is the next queued goal and requires the owner's explicit **Go**. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
 
 ## One-goal development and acceptance process
 

@@ -208,6 +208,51 @@ try:
 except Exception as exc:
     check("Goal 03 vector artwork and handoff validate", False, str(exc))
 
+# Goal 04 Android arcade shell, navigation and launcher integration.
+goal04_required = [
+    "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java",
+    "android/app/src/main/java/com/homehost/redmipad/ArcadeNavigator.java",
+    "android/app/src/test/java/com/homehost/redmipad/ArcadeNavigatorTest.java",
+    "android/app/src/main/res/drawable/ic_mochi_mascot.xml",
+    "android/app/src/main/res/drawable/ic_mochi_launcher_foreground.xml",
+    "android/app/src/main/res/drawable/ic_mochi_launcher_monochrome.xml",
+    "android/app/src/main/res/drawable/ic_settings_gear.xml",
+    "android/app/src/main/res/drawable/ic_game_4096.xml",
+    "android/app/src/main/res/drawable/ic_game_maze.xml",
+    "android/app/src/main/res/drawable/ic_game_tetris.xml",
+    "android/app/src/main/res/drawable/ic_game_snake.xml",
+    "android/app/src/main/res/drawable/ic_game_sudoku.xml",
+    "android/app/src/main/res/drawable/ic_game_minesweeper.xml",
+    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+    "docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md",
+]
+check("Goal 04 shell, route tests and Android vector assets exist",
+      all((ROOT / rel).is_file() for rel in goal04_required))
+try:
+    arcade_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    navigator_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeNavigator.java").read_text()
+    navigation_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/ArcadeNavigatorTest.java").read_text()
+    shell_contract = (ROOT / "docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md").read_text()
+    check("arcade shell contains all six typed destinations",
+          all(game in navigator_source for game in (
+              "GAME_4096", "MAZE", "TETRIS", "SNAKE", "SUDOKU", "MINESWEEPER")))
+    check("shell routes honestly hand off unimplemented games and Settings",
+          "game milestone" in arcade_activity and "Goal 05" in arcade_activity
+          and "not simulated" in arcade_activity)
+    check("route stack covers root, settings, game identity and duplicate routes",
+          all(term in navigation_tests for term in (
+              "homeIsTheUnpoppableRoot", "settingsReturnsToThePreviousScreen",
+              "gameRoutesKeepTheirIdentityAcrossBackNavigation",
+              "explicitReturnHomeClearsThePreviousStack",
+              "duplicateNavigationDoesNotCreateAnExtraHistoryEntry")))
+    check("Goal 04 handoff documents the scope and future boundaries",
+          all(term in shell_contract for term in (
+              "ArcadeNavigator", "Goal 05", "Goals 06–11",
+              "non-exported", "third-phone", "adaptive icon")))
+except Exception as exc:
+    check("Goal 04 shell source and handoff validate", False, str(exc))
+
 # XML and JSON validity.
 try:
     manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
@@ -238,6 +283,23 @@ if manifest is not None:
     host = services.get(".HostService")
     check("HostService declares dataSync/camera/microphone FGS types",
           host is not None and host.get(ns + "foregroundServiceType") == "dataSync|camera|microphone")
+    activities = {e.get(ns + "name"): e for e in app.findall("activity")}
+    launcher = activities.get(".ArcadeActivity")
+    legacy_console = activities.get(".MainActivity")
+    launcher_filter = launcher.find("intent-filter") if launcher is not None else None
+    launcher_actions = {node.get(ns + "name") for node in launcher_filter.findall("action")} if launcher_filter is not None else set()
+    launcher_categories = {node.get(ns + "name") for node in launcher_filter.findall("category")} if launcher_filter is not None else set()
+    check("Mochi Hub arcade is the exported launcher Activity",
+          launcher is not None and launcher.get(ns + "exported") == "true"
+          and "android.intent.action.MAIN" in launcher_actions
+          and "android.intent.category.LAUNCHER" in launcher_categories)
+    check("legacy host console remains non-exported",
+          legacy_console is not None and legacy_console.get(ns + "exported") == "false"
+          and legacy_console.find("intent-filter") is None)
+    check("application launcher uses Mochi Hub adaptive icons",
+          app.get(ns + "icon") == "@mipmap/ic_launcher"
+          and app.get(ns + "roundIcon") == "@mipmap/ic_launcher_round"
+          and app.get(ns + "label") == "Mochi Hub")
 
 # HTML-to-JS selector consistency.
 html = (ROOT / "web/index.html").read_text()
