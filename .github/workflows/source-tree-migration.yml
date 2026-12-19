@@ -29,11 +29,11 @@ jobs:
 
           temp_dir="$(mktemp -d)"
           unzip -q HomeHost-Release2.1.2.zip -d "$temp_dir/release"
-          test -f "$temp_dir/release/source/android/settings.gradle.kts"
+          test -f "$temp_dir/release/android/settings.gradle.kts"
           test -f "$temp_dir/release/source/web/index.html"
 
           # Promote the exact 2.1.2 source files to repository root.
-          rsync -a "$temp_dir/release/source/" ./
+          rsync -a "$temp_dir/release/" ./
 
           # Keep historical release notes and setup instructions, clearly marked as legacy.
           mkdir -p docs/legacy docs/architecture config
