@@ -42,6 +42,113 @@ check("file paths are canonicalized within shared-storage root", "getCanonicalFi
 check("Android/data and Android/obb are explicitly excluded", "isProtectedAndroidPath" in file_access_source and '"data"' in file_access_source and '"obb"' in file_access_source)
 check("browser waits for Cloudflare TURN status before ICE setup", "timeoutMs = 65000" in (ROOT / "web/app.js").read_text())
 
+# Arcade design-system resources and palette accessibility.
+required_design_docs = [
+    "docs/architecture/ARCADE-DESIGN-SYSTEM.md",
+    "docs/audio/SOUND-ASSET-REGISTER.md",
+    "docs/audio/HAPTIC-AND-MOTION-MAP.md",
+]
+check("arcade design and feedback documents exist",
+      all((ROOT / rel).is_file() for rel in required_design_docs))
+
+try:
+    color_root = ET.parse(ROOT / "android/app/src/main/res/values/colors.xml").getroot()
+    arcade_colors = {node.get("name"): (node.text or "").strip().upper()
+                     for node in color_root.findall("color")}
+    required_colors = [
+        "arcade_background", "arcade_surface", "arcade_ink", "arcade_ink_muted",
+        "arcade_accent_primary", "arcade_accent_secondary", "arcade_state_error",
+        "arcade_focus_ring", "arcade_tile_4096_background", "arcade_tile_4096_foreground",
+        "arcade_tile_maze_background", "arcade_tile_maze_foreground",
+        "arcade_tile_tetris_background", "arcade_tile_tetris_foreground",
+        "arcade_tile_snake_background", "arcade_tile_snake_foreground",
+        "arcade_tile_sudoku_background", "arcade_tile_sudoku_foreground",
+        "arcade_tile_minesweeper_background", "arcade_tile_minesweeper_foreground",
+    ]
+    check("required semantic arcade colour tokens exist",
+          all(name in arcade_colors for name in required_colors))
+
+    def relative_luminance(hex_color):
+        rgb = [int(hex_color[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]
+        linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+                  for v in rgb]
+        return sum(channel * weight for channel, weight in
+                   zip(linear, (0.2126, 0.7152, 0.0722)))
+
+    def contrast_ratio(a, b):
+        high, low = sorted((relative_luminance(a), relative_luminance(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    palette_pairs = [
+        ("arcade_ink", "arcade_background"),
+        ("arcade_ink_muted", "arcade_background"),
+        ("arcade_accent_primary", "arcade_on_accent"),
+        ("arcade_accent_secondary", "arcade_on_accent"),
+        ("arcade_accent_teal", "arcade_on_accent"),
+        ("arcade_accent_warm", "arcade_on_accent"),
+        ("arcade_state_success", "arcade_background"),
+        ("arcade_state_error", "arcade_background"),
+        ("arcade_focus_ring", "arcade_background"),
+    ]
+    palette_ok = all(
+        name_a in arcade_colors and name_b in arcade_colors
+        and contrast_ratio(arcade_colors[name_a], arcade_colors[name_b]) >= 4.5
+        for name_a, name_b in palette_pairs
+    )
+    for game in ("4096", "maze", "tetris", "snake", "sudoku", "minesweeper"):
+        bg, fg = f"arcade_tile_{game}_background", f"arcade_tile_{game}_foreground"
+        palette_ok = palette_ok and bg in arcade_colors and fg in arcade_colors
+        if bg in arcade_colors and fg in arcade_colors:
+            palette_ok = palette_ok and contrast_ratio(arcade_colors[bg], arcade_colors[fg]) >= 4.5
+    check("arcade text and game-tile pairs meet 4.5:1 contrast", palette_ok)
+except Exception as exc:
+    check("arcade colour resources parse and pass contrast checks", False, str(exc))
+
+try:
+    dimens_root = ET.parse(ROOT / "android/app/src/main/res/values/dimens.xml").getroot()
+    dimens = {node.get("name"): (node.text or "").strip()
+              for node in dimens_root.findall("dimen")}
+    check("arcade minimum touch target is 48dp",
+          dimens.get("arcade_touch_target_min") == "48dp")
+    check("arcade spacing and radius tokens exist",
+          all(name in dimens for name in (
+              "arcade_space_1", "arcade_space_2", "arcade_space_3",
+              "arcade_space_4", "arcade_space_6", "arcade_space_8",
+              "arcade_radius_control", "arcade_radius_card", "arcade_radius_feature")))
+except Exception as exc:
+    check("arcade dimension resources parse", False, str(exc))
+
+try:
+    motion_root = ET.parse(ROOT / "android/app/src/main/res/values/integers.xml").getroot()
+    motion = {node.get("name"): int((node.text or "").strip())
+              for node in motion_root.findall("integer")}
+    expected_motion = {
+        "arcade_motion_micro_ms": 100,
+        "arcade_motion_short_ms": 150,
+        "arcade_motion_standard_ms": 200,
+        "arcade_motion_container_ms": 250,
+        "arcade_motion_large_ms": 300,
+        "arcade_motion_emphasized_ms": 350,
+    }
+    check("arcade motion duration tokens match the design scale",
+          all(motion.get(key) == value for key, value in expected_motion.items()))
+except Exception as exc:
+    check("arcade motion resources parse", False, str(exc))
+
+# Sound asset entries must carry a licence statement and source references.
+try:
+    sound_register = (ROOT / "docs/audio/SOUND-ASSET-REGISTER.md").read_text()
+    haptic_map = (ROOT / "docs/audio/HAPTIC-AND-MOTION-MAP.md").read_text()
+    check("sound candidate register records CC0 and individual source links",
+          "CC0 1.0" in sound_register and "freesound.org/people/GameAudio/sounds/" in sound_register)
+    check("sound register does not claim pending audition is approved",
+          "No audio file has been added" in sound_register and "Listen required" in sound_register)
+    check("haptic specification prefers permission-free View feedback",
+          "performHapticFeedback" in haptic_map and "VIBRATE" in haptic_map)
+except Exception as exc:
+    check("sound and haptic specifications parse", False, str(exc))
+
+
 # XML and JSON validity.
 try:
     manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
