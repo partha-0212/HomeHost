@@ -84,7 +84,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | Order | Goal | Status |
 |---:|---|---|
 | 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
-| 01 | Publish the product charter, quality gates, roadmap and progress-log process | **In progress — this documentation change** |
+| 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
 | 02 | Define the arcade design system and curate/test the sound and haptic library | Queued |
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | Queued |
 | 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
@@ -106,7 +106,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 20 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 21 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md).
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). The next queued goal is **02 — arcade visual system and sound/haptic curation**; it will not start until the owner explicitly approves it.
 
 ## One-goal development and acceptance process
 
