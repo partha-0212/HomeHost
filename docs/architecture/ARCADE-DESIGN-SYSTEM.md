@@ -1,7 +1,7 @@
 # Mochi Hub — Arcade Design System
 
-**Version:** 0.1 foundation  
-**Status:** Defined in design resources; not yet connected to a visible screen  
+**Version:** 0.2 — Mochi-led game surfaces and staged cold start  
+**Status:** Foundation active; 4096 and the launch sequence have a concrete implementation contract under review  
 **Applies to:** Arcade, all six game surfaces, and ordinary Settings.  
 **Does not apply to:** Nerds Only, which will have its own two complete themes.
 
@@ -202,4 +202,79 @@ The chosen duration family follows the semantic short/medium scale documented by
 
 ## 9. Implementation boundary for this goal
 
-This goal adds semantic Android colour, dimension and duration resources and the design documentation only. The current HomeHost settings screen remains unchanged. The tokens are not activated through the manifest theme until the arcade shell is built as a complete, reviewable UI. No placeholder arcade screen is being shipped in this milestone.
+The original foundation defined the reusable tokens and quality rules. Version 0.2 activates a game-specific visual layer inside the existing Soft Arcade language; it does not create a second overall theme or alter Nerds Only.
+
+## 10. Public arcade design tree — revision 0.2
+
+<pre>
+Mochi Hub
+├── Cold start · Mochi's welcome
+│   ├── Open-eyed Mochi + local preparation
+│   ├── Random greeting · 4.8s reading window
+│   ├── Quiet look-at-Mochi pause
+│   ├── Final wink
+│   └── Fade reveals arcade home
+├── Arcade home
+│   ├── Six game tiles
+│   └── Ordinary Settings entry
+└── Game surfaces · shared Soft Arcade foundation
+    └── 4096 · Mochi's Number Garden
+        ├── Compact game toolbar + target badge
+        ├── Mochi companion card + live reactions
+        ├── Unified score / personal-best ribbon
+        ├── 4×4 board + value-colour ladder
+        ├── Undo / new-board actions
+        ├── Direction pad + swipe / keyboard input
+        └── Win / continue / no-moves states
+</pre>
+
+The tree is a design hierarchy, not a permission map. The private device-control area remains a separate Settings destination and is not part of this public game surface.
+
+## 11. 4096 visual language — Mochi's Number Garden
+
+The 4096 page keeps the same system type, touch targets, spacing and contrast, but gains a stronger visual identity:
+
+- **Companion card:** original Mochi artwork sits beside the game title and one short, state-aware line. Mochi reacts to successful merges and briefly winks on a large merge; no mascot animation runs continuously.
+- **Score ribbon:** current score and personal best share one surface with a clear divider. Tabular numerals keep them stable as numbers grow.
+- **Board tray:** a softly tinted lavender frame gives the 4×4 board a visible home without competing with the tiles.
+- **Value ladder:** tile values move through coordinated lavender, rose, peach, honey, sage and teal surfaces. The 4096 tile uses the primary plum accent with light text. The ladder is semantic Android colour resources, not inline Java hex values.
+- **Controls:** a small directional pad is paired with swipe and keyboard hints. Every direction remains a real 48dp-or-larger accessible action.
+- **Character feedback:** Mochi's short line changes for ordinary shifts, small merges, large merges, undo, victory and no-moves states. The board remains the main visual focus.
+
+### 4096 value ladder tokens
+
+| Tile | Token |
+|---:|---|
+| Empty | game4096_cell_empty |
+| 2 / 4 / 8 | game4096_cell_2, _4, _8 |
+| 16 / 32 / 64 | game4096_cell_16, _32, _64 |
+| 128 / 256 / 512 | game4096_cell_128, _256, _512 |
+| 1024 / 2048 / 4096+ | game4096_cell_1024, _2048, _4096 |
+
+Every numbered surface uses arcade_ink except 4096 and larger, which use arcade_on_accent. The palette is checked for at least 4.5:1 text contrast by the source validator.
+
+## 12. Cold-start sequence and preparation boundary
+
+The cold-start sequence is intentionally longer than a conventional splash because it now has two jobs: let local app preparation happen without blocking the UI thread, then give Mochi a readable greeting and a final character beat.
+
+| Time from fresh launch | Visual / system phase |
+|---:|---|
+| 0.0–3.2s | Mochi stays visible with open eyes; a quiet preparation indicator runs while local preferences, Settings/game catalog metadata and local 4096 best-score metadata are warmed on a worker thread. |
+| 3.2–8.0s | The random speech bubble appears with Mochi open-eyed and remains readable for 4.8 seconds. |
+| 8.0–8.5s | The speech bubble clears; Mochi remains open-eyed for a deliberate look pause. |
+| 8.5–9.4s | Mochi winks and holds the expression for 0.9 seconds. |
+| 9.4–10.0s | A 0.6-second fade reveals the already-built arcade home. |
+
+The 10-second schedule is a minimum choreography, not a claim that every task consumes the whole interval. Preparation is asynchronous and best-effort; failures in optional local warm-up do not hold launch or crash the Activity. Reduced Motion suppresses spatial/alpha animation but preserves the ordered story beats and the same minimum duration.
+
+### Future Android startup tasks
+
+The worker is an extension point, not permission to start every Android capability when the launcher opens.
+
+- Safe startup candidates: local preference reads, static catalog preparation, lightweight local metadata, and UI-asset readiness.
+- Any future service task must first confirm a saved explicit opt-in, the required current Android permissions, OS lifecycle eligibility and the required persistent notification behaviour.
+- Camera/microphone capture, notification-history access, broad storage access/scanning, Firebase/network sessions and HostService are **not** started by this splash.
+- No permission prompt is shown during the greeting. Denied or unavailable capabilities remain unavailable until the user enters their dedicated flow.
+- Startup tasks must be idempotent, bounded, cancellable/deferable and non-blocking. The UI must continue to home even if optional preparation fails.
+
+This keeps the splash useful as an initialization window without disguising a permission or background-service transition as a cosmetic loading screen.

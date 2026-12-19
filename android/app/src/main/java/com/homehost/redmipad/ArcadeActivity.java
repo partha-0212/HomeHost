@@ -54,6 +54,10 @@ public final class ArcadeActivity extends android.app.Activity {
         setContentView(contentHost);
 
         navigator = new ArcadeNavigator(this::renderRoute);
+        if (savedInstanceState == null) {
+            // Local-only startup preparation runs off the UI thread during Mochi's welcome.
+            ArcadeStartupPreparation.start(getApplicationContext());
+        }
         if (savedInstanceState != null) {
             homeScrollPosition = savedInstanceState.getInt(STATE_HOME_SCROLL, 0);
             restored4096State = savedInstanceState.getString(STATE_4096_GAME);
@@ -207,8 +211,7 @@ public final class ArcadeActivity extends android.app.Activity {
                 dp(compositionWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         overlay.addView(composition, compositionParams);
 
-        // The phrase is intentionally not selected or exposed until the blank
-        // loading interval has elapsed.
+        // Mochi is present and open-eyed from the first frame, not hidden behind a blank canvas.
         TextView speech = text("",
                 Math.round(18 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
         speech.setGravity(Gravity.CENTER);
@@ -217,12 +220,14 @@ public final class ArcadeActivity extends android.app.Activity {
         speech.setBackground(rounded(color(R.color.arcade_surface),
                 color(R.color.arcade_outline), dp(22), dp(1)));
         speech.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        speech.setAlpha(0f);
         composition.addView(speech, matchWrap());
 
         ImageView speechTail = new ImageView(this);
         speechTail.setImageResource(R.drawable.ic_mochi_speech_tail);
         speechTail.setScaleType(ImageView.ScaleType.FIT_CENTER);
         speechTail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        speechTail.setAlpha(0f);
         LinearLayout.LayoutParams tailParams = new LinearLayout.LayoutParams(dp(18), dp(12));
         tailParams.gravity = Gravity.CENTER_HORIZONTAL;
         tailParams.topMargin = dp(-1);
@@ -231,10 +236,10 @@ public final class ArcadeActivity extends android.app.Activity {
         FrameLayout mascotDisc = new FrameLayout(this);
         mascotDisc.setBackground(ArcadeComponents.roundedSurface(this,
                 color(R.color.arcade_tile_4096_background),
-                color(R.color.arcade_surface), 80, 1));
-        LinearLayout.LayoutParams discParams = new LinearLayout.LayoutParams(dp(160), dp(160));
+                color(R.color.arcade_surface), 88, 1));
+        LinearLayout.LayoutParams discParams = new LinearLayout.LayoutParams(dp(176), dp(176));
         discParams.gravity = Gravity.CENTER_HORIZONTAL;
-        discParams.topMargin = dp(22);
+        discParams.topMargin = dp(18);
         composition.addView(mascotDisc, discParams);
 
         ImageView mascot = new ImageView(this);
@@ -243,32 +248,44 @@ public final class ArcadeActivity extends android.app.Activity {
         mascot.setContentDescription(null);
         mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         mascotDisc.addView(mascot, new FrameLayout.LayoutParams(
-                dp(140), dp(140), Gravity.CENTER));
+                dp(158), dp(158), Gravity.CENTER));
 
         ImageView sparkle = new ImageView(this);
         sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
         sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
         sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         FrameLayout.LayoutParams sparkleParams = new FrameLayout.LayoutParams(
-                dp(32), dp(32), Gravity.TOP | Gravity.END);
+                dp(34), dp(34), Gravity.TOP | Gravity.END);
         sparkleParams.rightMargin = dp(4);
-        sparkleParams.topMargin = dp(7);
+        sparkleParams.topMargin = dp(8);
         mascotDisc.addView(sparkle, sparkleParams);
 
         TextView wordmark = text("Mochi Hub", 27, true, R.color.arcade_ink);
         wordmark.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         wordmark.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams wordmarkParams = matchWrap();
-        wordmarkParams.topMargin = dp(22);
+        wordmarkParams.topMargin = dp(20);
         composition.addView(wordmark, wordmarkParams);
 
-        TextView tagline = text("a little world of games", 13, false, R.color.arcade_ink_muted);
+        TextView tagline = text("Warming up your little world…", 13, false,
+                R.color.arcade_ink_muted);
         tagline.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams taglineParams = matchWrap();
-        taglineParams.topMargin = dp(3);
+        taglineParams.topMargin = dp(6);
         composition.addView(tagline, taglineParams);
 
-        // Keep the app underneath inaccessible until the interstitial is gone.
+        android.widget.ProgressBar preparation = new android.widget.ProgressBar(
+                this, null, android.R.attr.progressBarStyleHorizontal);
+        preparation.setIndeterminate(true);
+        preparation.setIndeterminateTintList(
+                ColorStateList.valueOf(color(R.color.arcade_accent_secondary)));
+        preparation.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(dp(132), dp(4));
+        progressParams.gravity = Gravity.CENTER_HORIZONTAL;
+        progressParams.topMargin = dp(14);
+        composition.addView(preparation, progressParams);
+
+        // The actual game home is built underneath; it remains inaccessible until the splash exits.
         View arcadeContent = contentHost.getChildAt(0);
         if (arcadeContent != null) {
             arcadeContent.setImportantForAccessibility(
@@ -278,37 +295,12 @@ public final class ArcadeActivity extends android.app.Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         overlay.bringToFront();
 
-        // During this phase the overlay is a plain, uninterrupted Soft Arcade
-        // canvas: no character, phrase, logo, speech tail or decorative movement is visible.
-        speechTail.setAlpha(0f);
-        if (shouldAnimateWelcome()) {
-            speech.setAlpha(0f);
-            speech.setScaleX(0.78f);
-            speech.setScaleY(0.78f);
-            speech.setTranslationY(dp(18));
-            mascotDisc.setAlpha(0f);
-            mascotDisc.setScaleX(0.58f);
-            mascotDisc.setScaleY(0.58f);
-            mascotDisc.setTranslationY(dp(26));
-            mascotDisc.setRotation(-9f);
-            sparkle.setAlpha(0f);
-            sparkle.setScaleX(0.55f);
-            sparkle.setScaleY(0.55f);
-            wordmark.setAlpha(0f);
-            tagline.setAlpha(0f);
-        } else {
-            // Reduced motion still observes the same quiet loading interval.
-            // The revealed wink is a static illustration, not a moving effect.
-            speech.setAlpha(0f);
-            mascotDisc.setAlpha(0f);
-            sparkle.setAlpha(0f);
-            wordmark.setAlpha(0f);
-            tagline.setAlpha(0f);
+        if (!shouldAnimateWelcome()) {
+            preparation.setVisibility(View.GONE);
         }
-
         overlay.postDelayed(() -> revealStartupWelcome(
-                overlay, composition, speech, speechTail, mascotDisc, mascot, sparkle, wordmark, tagline),
-                MochiWelcomeTiming.BLANK_LOADING_MS);
+                overlay, composition, speech, speechTail, mascotDisc, mascot,
+                sparkle, tagline, preparation), MochiWelcomeTiming.PREPARATION_MS);
     }
 
     private void revealStartupWelcome(
@@ -319,71 +311,91 @@ public final class ArcadeActivity extends android.app.Activity {
             FrameLayout mascotDisc,
             ImageView mascot,
             ImageView sparkle,
-            TextView wordmark,
-            TextView tagline) {
+            TextView tagline,
+            android.widget.ProgressBar preparation) {
         if (overlay.getParent() != contentHost) return;
         composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
 
         String phrase = MochiWelcomePhrases.next(this);
         speech.setText(phrase);
         speech.setContentDescription("Mochi says: " + phrase);
-        mascot.setImageResource(R.drawable.ic_mochi_wink);
+        tagline.setText("a little world of games");
+        preparation.setVisibility(View.GONE);
 
+        // Mochi stays open-eyed while the complete line is visible and readable.
+        mascot.setImageResource(R.drawable.ic_mochi_mascot);
         if (!shouldAnimateWelcome()) {
             speech.setAlpha(1f);
             speechTail.setAlpha(1f);
-            mascotDisc.setAlpha(1f);
-            mascotDisc.setScaleX(1f);
-            mascotDisc.setScaleY(1f);
-            mascotDisc.setTranslationY(0f);
-            mascotDisc.setRotation(0f);
-            sparkle.setAlpha(1f);
-            sparkle.setScaleX(1f);
-            sparkle.setScaleY(1f);
-            wordmark.setAlpha(1f);
-            tagline.setAlpha(1f);
-            // Keep the static greeting on screen for the same full duration.
-            overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false),
-                    MochiWelcomeTiming.GREETING_HOLD_MS + MochiWelcomeTiming.EXIT_FADE_MS);
-            return;
+        } else {
+            speech.setAlpha(0f);
+            speech.setScaleX(0.92f);
+            speech.setScaleY(0.92f);
+            speech.setTranslationY(dp(8));
+            speech.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                    .setDuration(300).setInterpolator(new DecelerateInterpolator()).start();
+            speechTail.animate().alpha(1f).setDuration(220).start();
+            mascotDisc.animate().scaleX(1.025f).scaleY(1.025f)
+                    .setDuration(260).withEndAction(() -> {
+                        if (overlay.getParent() == contentHost) {
+                            mascotDisc.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(180).start();
+                        }
+                    }).start();
+            sparkle.animate().rotationBy(25f).setDuration(520)
+                    .setInterpolator(new DecelerateInterpolator()).start();
         }
 
-        // Reveal both the speech bubble and the already-winking Mochi together.
-        speech.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(520).setInterpolator(new OvershootInterpolator(1.15f)).start();
-        speechTail.animate().alpha(1f).setDuration(220).start();
-
-        // A larger, more deliberate bounce gives the wink a clear visual beat.
-        mascotDisc.animate().alpha(1f).scaleX(1.12f).scaleY(1.12f)
-                .translationY(0f).rotation(0f)
-                .setDuration(620).setInterpolator(new OvershootInterpolator(1.8f))
-                .withEndAction(() -> {
-                    if (overlay.getParent() == contentHost) {
-                        mascotDisc.animate().scaleX(1f).scaleY(1f)
-                                .setDuration(180)
-                                .setInterpolator(new DecelerateInterpolator()).start();
-                    }
-                }).start();
-
-        sparkle.animate().alpha(1f).scaleX(1f).scaleY(1f).rotationBy(55f)
-                .setDuration(560).setInterpolator(new OvershootInterpolator(1.4f)).start();
-        wordmark.animate().alpha(1f).setStartDelay(140).setDuration(280).start();
-        tagline.animate().alpha(1f).setStartDelay(220).setDuration(280).start();
-
-        mascotDisc.postDelayed(() -> {
-            if (overlay.getParent() == contentHost) {
-                mascot.setImageResource(R.drawable.ic_mochi_mascot);
-                mascotDisc.animate().translationY(-dp(3)).setDuration(150)
-                        .setInterpolator(new DecelerateInterpolator())
-                        .withEndAction(() -> mascotDisc.animate().translationY(0f)
-                                .setDuration(150).start()).start();
-            }
-        }, MochiWelcomeTiming.WINK_HOLD_MS);
-
-        // The greeting stays completely readable for 3.5 seconds after reveal,
-        // followed by a gentle 400ms exit. Total launch-to-home is ~5.4 seconds.
-        overlay.postDelayed(() -> removeWelcomeOverlay(overlay, true),
+        // Once the line has had its reading window, clear it and let the player
+        // look at Mochi's open eyes for a distinct, quiet beat before the wink.
+        overlay.postDelayed(() -> beginMochiLookPause(
+                overlay, speech, speechTail, mascotDisc, mascot, sparkle, tagline),
                 MochiWelcomeTiming.GREETING_HOLD_MS);
+    }
+
+    private void beginMochiLookPause(
+            FrameLayout overlay,
+            TextView speech,
+            ImageView speechTail,
+            FrameLayout mascotDisc,
+            ImageView mascot,
+            ImageView sparkle,
+            TextView tagline) {
+        if (overlay.getParent() != contentHost) return;
+        tagline.setText("Ready?");
+        if (shouldAnimateWelcome()) {
+            speech.animate().alpha(0f).setDuration(220)
+                    .setInterpolator(new DecelerateInterpolator()).start();
+            speechTail.animate().alpha(0f).setDuration(180).start();
+            sparkle.animate().rotationBy(12f).setDuration(220).start();
+        } else {
+            speech.setAlpha(0f);
+            speechTail.setAlpha(0f);
+        }
+
+        overlay.postDelayed(() -> startMochiWink(overlay, mascotDisc, mascot),
+                MochiWelcomeTiming.LOOK_PAUSE_MS);
+    }
+
+    private void startMochiWink(
+            FrameLayout overlay, FrameLayout mascotDisc, ImageView mascot) {
+        if (overlay.getParent() != contentHost) return;
+        mascot.setImageResource(R.drawable.ic_mochi_wink);
+
+        if (shouldAnimateWelcome()) {
+            mascotDisc.animate().scaleX(1.045f).scaleY(1.045f)
+                    .setDuration(180).setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> {
+                        if (overlay.getParent() == contentHost) {
+                            mascotDisc.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(180).start();
+                        }
+                    }).start();
+        }
+
+        // The wink is deliberately the final character beat. The home is revealed only after it.
+        overlay.postDelayed(() -> removeWelcomeOverlay(
+                overlay, shouldAnimateWelcome()), MochiWelcomeTiming.WINK_HOLD_MS);
     }
 
     private boolean shouldAnimateWelcome() {

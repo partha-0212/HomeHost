@@ -43,5 +43,23 @@
 
     <color name="arcade_tile_minesweeper_background">#F6E1E8</color>
     <color name="arcade_tile_minesweeper_foreground">#65394B</color>
+
+    <!-- 4096's value ladder: one readable colour family for each tile milestone. -->
+    <color name="game4096_board">#E6DFF0</color>
+    <color name="game4096_cell_outline">#D8CDE2</color>
+    <color name="game4096_cell_empty">#F4EFF8</color>
+    <color name="game4096_cell_2">#FBF6FE</color>
+    <color name="game4096_cell_4">#F3EBFC</color>
+    <color name="game4096_cell_8">#E9E1F7</color>
+    <color name="game4096_cell_16">#FBE6EF</color>
+    <color name="game4096_cell_32">#F6DCE9</color>
+    <color name="game4096_cell_64">#F4D8C8</color>
+    <color name="game4096_cell_128">#F5E2B8</color>
+    <color name="game4096_cell_256">#E8D6AB</color>
+    <color name="game4096_cell_512">#DDE8C5</color>
+    <color name="game4096_cell_1024">#CFE5D9</color>
+    <color name="game4096_cell_2048">#B8E1DE</color>
+    <color name="game4096_cell_4096">#684A91</color>
+
     <color name="launcher_background">#684A91</color>
 </resources>

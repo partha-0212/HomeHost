@@ -65,6 +65,11 @@ try:
         "arcade_tile_snake_background", "arcade_tile_snake_foreground",
         "arcade_tile_sudoku_background", "arcade_tile_sudoku_foreground",
         "arcade_tile_minesweeper_background", "arcade_tile_minesweeper_foreground",
+        "game4096_board", "game4096_cell_outline", "game4096_cell_empty",
+        "game4096_cell_2", "game4096_cell_4", "game4096_cell_8",
+        "game4096_cell_16", "game4096_cell_32", "game4096_cell_64",
+        "game4096_cell_128", "game4096_cell_256", "game4096_cell_512",
+        "game4096_cell_1024", "game4096_cell_2048", "game4096_cell_4096",
     ]
     check("required semantic arcade colour tokens exist",
           all(name in arcade_colors for name in required_colors))
@@ -102,6 +107,14 @@ try:
         if bg in arcade_colors and fg in arcade_colors:
             palette_ok = palette_ok and contrast_ratio(arcade_colors[bg], arcade_colors[fg]) >= 4.5
     check("arcade text and game-tile pairs meet 4.5:1 contrast", palette_ok)
+    game4096_values = ("2", "4", "8", "16", "32", "64", "128", "256",
+                       "512", "1024", "2048")
+    game4096_palette_ok = all(
+        contrast_ratio(arcade_colors["game4096_cell_" + value], arcade_colors["arcade_ink"]) >= 4.5
+        for value in game4096_values
+    ) and contrast_ratio(arcade_colors["game4096_cell_4096"],
+                         arcade_colors["arcade_on_accent"]) >= 4.5
+    check("4096 tile value ladder meets 4.5:1 text contrast", game4096_palette_ok)
 except Exception as exc:
     check("arcade colour resources parse and pass contrast checks", False, str(exc))
 
@@ -439,28 +452,53 @@ check("Mochi welcome is cold-start-only and respects reduced motion",
       and "shouldAnimateWelcome()" in welcome_activity)
 welcome_timing = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiWelcomeTiming.java").read_text()
 welcome_timing_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiWelcomeTimingTest.java").read_text()
-check("Mochi startup begins with a blank 1.5-second loading phase",
-      "BLANK_LOADING_MS = 1500L" in welcome_timing
-      and "MochiWelcomeTiming.BLANK_LOADING_MS" in welcome_activity
-      and "revealStartupWelcome(" in welcome_activity
-      and "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS" in welcome_activity
-      and "composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO)" in welcome_activity)
-check("Mochi wink and random greeting reveal together with a pronounced entrance",
-      "String phrase = MochiWelcomePhrases.next(this)" in welcome_activity
-      and "speech.setText(phrase)" in welcome_activity
-      and "mascot.setImageResource(R.drawable.ic_mochi_wink)" in welcome_activity
-      and "new OvershootInterpolator(1.8f)" in welcome_activity)
-check("Mochi greeting remains readable and startup lasts at least five seconds",
-      "GREETING_HOLD_MS = 3500L" in welcome_timing
-      and "EXIT_FADE_MS = 400L" in welcome_timing
-      and "MINIMUM_TOTAL_MS = 5000L" in welcome_timing
-      and "GREETING_HOLD_MS + MochiWelcomeTiming.EXIT_FADE_MS" in welcome_activity)
-check("Mochi wink has an extended visible hold before returning to open eyes",
-      "WINK_HOLD_MS = 1350L" in welcome_timing
+welcome_prep_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeStartupPreparation.java"
+welcome_prep = welcome_prep_path.read_text() if welcome_prep_path.is_file() else ""
+check("Mochi startup uses the staged 10-second schedule",
+      "PREPARATION_MS = 3200L" in welcome_timing
+      and "GREETING_HOLD_MS = 4800L" in welcome_timing
+      and "LOOK_PAUSE_MS = 500L" in welcome_timing
+      and "WINK_HOLD_MS = 900L" in welcome_timing
+      and "EXIT_FADE_MS = 600L" in welcome_timing
+      and "MINIMUM_TOTAL_MS = 10_000L" in welcome_timing)
+check("Mochi stays open-eyed through the greeting and winks only after the look pause",
+      welcome_activity.find("mascot.setImageResource(R.drawable.ic_mochi_mascot)")
+          < welcome_activity.find("mascot.setImageResource(R.drawable.ic_mochi_wink)")
+      and "beginMochiLookPause(" in welcome_activity
+      and "startMochiWink(overlay, mascotDisc, mascot)" in welcome_activity
+      and "MochiWelcomeTiming.GREETING_HOLD_MS" in welcome_activity
+      and "MochiWelcomeTiming.LOOK_PAUSE_MS" in welcome_activity
       and "MochiWelcomeTiming.WINK_HOLD_MS" in welcome_activity)
-check("Mochi startup timing is covered by JVM duration tests",
-      "bothMotionModesLastAtLeastFiveSecondsFromLaunchToHome" in welcome_timing_test
-      and "blankLoadingPhaseLastsAtLeastOneAndAHalfSeconds" in welcome_timing_test)
+check("Mochi startup timing tests verify every beat and the 10-second total",
+      "openEyedPreparationFinishesBeforeTheGreetingAppears" in welcome_timing_test
+      and "greetingGetsAFullReadingWindowBeforeTheLookPause" in welcome_timing_test
+      and "winkIsTheLastCharacterBeatBeforeTheHomeTransition" in welcome_timing_test
+      and "bothMotionModesKeepTheTenSecondSequenceDuration" in welcome_timing_test
+      and "PREPARATION_MS + GREETING_HOLD_MS + LOOK_PAUSE_MS" in welcome_timing
+      and "winkStartMs() + WINK_HOLD_MS + EXIT_FADE_MS" in welcome_timing)
+check("Mochi startup remains cold-start-only and honors Reduced Motion",
+      "showStartupWelcome();" in welcome_activity
+      and "SettingsStore.reducedMotion(this)" in welcome_activity
+      and "shouldAnimateWelcome()" in welcome_activity
+      and "savedInstanceState == null" in welcome_activity)
+check("Mochi greeting is announced only when revealed and hides the home until exit",
+      "speech.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE)" in welcome_activity
+      and "composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO)" in welcome_activity
+      and "View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS" in welcome_activity)
+check("startup warm-up is local-only, asynchronous and never starts protected services",
+      welcome_prep_path.is_file()
+      and "ArcadeStartupPreparation.start(getApplicationContext())" in welcome_activity
+      and 'new Thread(' in welcome_prep
+      and "SettingsStore.getTextSize(context)" in welcome_prep
+      and 'SettingsCatalog.gamePreferences("4096")' in welcome_prep
+      and "Game4096Store.bestScore(context)" in welcome_prep
+      and "MochiWelcomePhrases.phraseCount()" in welcome_prep
+      and "FirebaseRuntime.getApp" not in welcome_prep
+      and "HostService" not in welcome_prep
+      and "CAMERA" not in welcome_prep
+      and "RECORD_AUDIO" not in welcome_prep
+      and "MANAGE_EXTERNAL_STORAGE" not in welcome_prep)
+
 check("Mochi welcome wink and speech-tail vector assets parse",
       all((ROOT / rel).is_file() and ET.parse(ROOT / rel).getroot().tag.endswith("vector")
           for rel in (
@@ -509,9 +547,22 @@ try:
           and "SettingsStore.AUTO_SAVE" in game_store
           and "KEY_BEST_SCORE" in game_store
           and "loadSavedGame" in game_store)
-    check("4096 screen supports swipe, visible directions and keyboard movement",
-          "handleSwipe" in game_screen and "buildDirectionControls" in game_screen
-          and "KEYCODE_DPAD_LEFT" in game_screen and "Move right" in game_screen)
+    check("4096 screen supports swipe, directional pad and keyboard movement",
+          "handleSwipe" in game_screen and "buildMovementPanel" in game_screen
+          and "GridLayout" in game_screen and "KEYCODE_DPAD_LEFT" in game_screen
+          and "Move right" in game_screen)
+    check("4096 UI now has a character-led layout and state-aware Mochi reactions",
+          "buildCompanionCard" in game_screen
+          and "MOCHI'S NUMBER GARDEN" in game_screen
+          and "companionMessage" in game_screen
+          and "showCompanionReaction" in game_screen
+          and "MEGA MERGE!" in game_screen)
+    check("4096 UI uses the semantic tile-value ladder and score ribbon",
+          all(("game4096_cell_" + suffix) in game_screen for suffix in (
+              "empty", "2", "4", "8", "16", "32", "64", "128",
+              "256", "512", "1024", "2048", "4096"))
+          and "PERSONAL BEST" in game_screen
+          and "buildBoardHeading" in game_screen)
     check("4096 screen respects reduced motion and haptic preferences",
           "SettingsStore.reducedMotion(activity)" in game_screen
           and "SettingsStore.performTapHaptic" in game_screen

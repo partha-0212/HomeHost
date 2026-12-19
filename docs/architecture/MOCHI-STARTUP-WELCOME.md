@@ -1,39 +1,52 @@
 # Mochi's randomized startup welcome
 
-**Status:** Five-second delayed-reveal refinement merged to `main`; final Android CI passed. Owner real-device review remains pending. This is a standalone arcade-shell polish pass and does not advance or begin Goal 06.
+**Status:** 10-second staged sequence and local startup preparation — implementation under review.  
+**Applies to:** Fresh launcher Activity creation only. Returning from Settings or moving between game routes does not replay it.
 
-## Behaviour
+## Choreography · 10.0 seconds minimum
 
-- A full-screen startup interstitial appears only when the arcade Activity is created as a fresh launch.
-- The first **1,500ms** are deliberately blank: only the Soft Arcade background is visible. Mochi, the wordmark, decorative sparkle and speech bubble are all hidden, and the random phrase is not selected until this quiet loading interval has elapsed.
-- At the 1.5-second mark, Mochi appears already winking at the same moment as the random speech bubble. Both pop into view together; Mochi gets a pronounced entrance bounce and the wink is held for **1,350ms** before the open-eye expression returns.
-- The full greeting composition remains readable for **3,500ms after reveal**, then the animated path fades into the arcade home over **400ms**. Total animated launch-to-home time is approximately **5,400ms**.
-- Reduced Motion and disabled system animator scale preserve the 1,500ms blank interval and the same 5,400ms total duration. The greeting and wink appear together as a static composition, with no movement or exit fade.
-- A speech bubble above Mochi shows one line selected at random from a bank of **280 distinct phrases**.
-- The bank contains general cute/flirty welcomes and a small set of playful references to the six arcade games.
-- A separate local preference stores only the previous phrase index. The next launch chooses from the other 279 entries, so the same line cannot repeat immediately.
-- Phrase selection and the animation are fully offline. No request is sent and no user, account or device data is read.
-- The original home-screen layout remains underneath the welcome and is unchanged once the overlay leaves.
+| Time | What the player sees | What the app prepares |
+|---:|---|---|
+| 0.0–3.2s | Mochi is already visible, open-eyed, beside the Mochi Hub wordmark. A small, quiet preparation indicator sits below. No greeting text is shown yet. | A worker thread reads local UI/accessibility/save defaults, touches the Settings/game catalog and reads only local 4096 best-score metadata. |
+| 3.2–8.0s | One random greeting appears in the speech bubble while Mochi remains open-eyed. The line receives a full **4.8-second** reading window. | The home is already composed underneath. No blocking task runs on the UI thread. |
+| 8.0–8.5s | The speech bubble clears; Mochi holds eye contact for **0.5 seconds**. | No new work is required for the visual pause. |
+| 8.5–9.4s | Mochi gives one deliberate **0.9-second wink**. | The app is ready to reveal the arcade home. |
+| 9.4–10.0s | The splash fades away over **0.6 seconds**, revealing the home screen underneath. | The Activity continues normally. |
 
-## Copy and privacy boundary
+The line is therefore read before the wink begins. Mochi is open-eyed during both preparation and the complete reading window; the wink is the final character beat immediately before the home transition.
 
-Mochi speaks only in a playful mascot voice. The phrase bank is limited to greetings, harmless compliments, light mischief and optional jokes about the arcade games. It does not advertise, hint at, name or imply the existence of messaging, calls, camera, microphone, files, notifications, pairing, remote access, monitoring, account/security workflows or any destination inside **Nerds Only**.
+## Motion and reduced-motion behaviour
 
-The phrase bank is a standalone local class with no dependency on the comms or protected-area code. Static checks and unit tests reject the relevant private/control vocabulary so future edits cannot quietly turn the welcome into a feature teaser.
+- Standard motion uses a restrained speech reveal, a tiny scale response on the character, a 0.9-second wink hold and a 0.6-second exit fade.
+- Reduced Motion or a zero system animator scale removes the alpha/scale/rotation effects. It preserves the same order and minimum schedule: open-eyed preparation, readable line, quiet look pause, static wink expression, then immediate home reveal at the end of the reserved fade slot.
+- The splash is shown only for a fresh Activity launch. Activity recreation restores the existing route and does not replay the welcome.
+- The underlying home is built before the interstitial is shown and remains inaccessible to TalkBack until the splash is removed.
+- The greeting becomes a polite live-region announcement only when it is revealed. Mochi and decorative sparkles remain non-verbal artwork.
 
-## Accessibility and lifecycle
+## Phrase and privacy rules
 
-- The greeting is a short cold-start overlay; returning from Settings or navigating between arcade destinations does not replay it.
-- Android's reduced-motion preference and a disabled system animator scale suppress movement. The blank loading interval is preserved; the greeting appears as a static winking composition and remains for the same full startup duration.
-- The bubble text is exposed to accessibility services as Mochi's spoken line; the mascot artwork and decorative tail remain decorative.
-- The welcome uses the existing Soft Arcade palette and original mascot artwork. The wink is a matching vector expression rather than a generic emoji or unrelated illustration.
+- The speech bubble selects one line from the existing bank of **280 distinct phrases**.
+- A separate local preference prevents immediate repetition across fresh launches.
+- The phrase bank remains limited to general cute/flirty greetings and light references to the six games. It does not mention communications, camera/microphone, files, notifications, pairing, remote access, monitoring, accounts or Nerds Only.
+- Phrase selection is local and offline.
+
+## Startup preparation contract
+
+ArcadeStartupPreparation runs on a named worker thread during the first 3.2 seconds. The current safe tasks are deliberately modest:
+
+1. Read local text-size, reduced-motion, haptics, autosave and offline-play preferences.
+2. Touch the Settings category, game list and 4096 preference catalog.
+3. Read the locally stored 4096 best-score value.
+4. Warm the static greeting-bank metadata without selecting the line early.
+
+This is preparation, not a service-start command. It does **not** initialize Firebase or any network session, request permissions, inspect shared storage, start HostService, start camera/microphone capture, or start notification-history access.
+
+Future Android-only startup tasks may be registered only when their own feature has explicit saved opt-in, current permissions, OS lifecycle eligibility and any required foreground-service notification. They must be idempotent, bounded, non-blocking and safe to defer. Splash time never bypasses Android permission prompts or background-start restrictions. Optional preparation failures are logged and ignored; they cannot crash the app or trap the user on the splash.
 
 ## Verification
 
-- Phrase count, uniqueness, forbidden-topic screening, no-consecutive-repeat selection and first-launch index bounds are covered by JVM tests.
-- `MochiWelcomeTimingTest` verifies the 1,500ms blank phase, 1,350ms wink hold, 3,500ms readable greeting hold and at least 5,000ms total in both motion modes.
-- The source validator parses both vector resources and repeats the static phrase/privacy checks.
-- Final Android CI run [50549116902 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549116902) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload on head `4832bc5f066eb6b9b0d5443a044111d7b81e3b90`.
-- Timing refinement CI [50549935846 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549935846) passed source validation, `testDebugUnitTest`, `assembleDebug` and APK artifact upload on head `ce6a4a0df19abf132fb8b6d201f71edbd446034f`.
-- Final PR CI [50551098070 — success](https://github.com/partha-0212/HomeHost/actions/runs/50551098070) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload on validated head `985bdf677816c81e00279ff6fb760a47fa9504c5`.
-- Real-device review of actual timing, visual balance, TalkBack announcement and reduced-motion presentation remains pending before owner acceptance.
+- MochiWelcomeTimingTest checks the 3.2s preparation, 4.8s reading window, 0.5s look pause, 0.9s wink, 0.6s fade and the 10.0s total in both motion modes.
+- Static validation checks the preparation worker, local-only task boundary, accessibility gating and phrase-bank privacy rules.
+- The next Android CI run validates source, JVM tests, debug APK assembly and APK upload.
+- Real-device checks remain necessary for actual animation cadence, TalkBack announcement timing and visual balance.
+

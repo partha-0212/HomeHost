@@ -7,31 +7,31 @@ import static org.junit.Assert.assertTrue;
 
 public class MochiWelcomeTimingTest {
     @Test
-    public void blankLoadingPhaseLastsAtLeastOneAndAHalfSeconds() {
-        assertTrue(MochiWelcomeTiming.BLANK_LOADING_MS >= 1500L);
-        assertEquals(1500L, MochiWelcomeTiming.BLANK_LOADING_MS);
+    public void openEyedPreparationFinishesBeforeTheGreetingAppears() {
+        assertEquals(3200L, MochiWelcomeTiming.PREPARATION_MS);
     }
 
     @Test
-    public void winkHasAVisibleHoldBeforeMochiReturnsToOpenEyes() {
-        assertTrue(MochiWelcomeTiming.WINK_HOLD_MS >= 1200L);
-        assertEquals(1350L, MochiWelcomeTiming.WINK_HOLD_MS);
+    public void greetingGetsAFullReadingWindowBeforeTheLookPause() {
+        assertTrue(MochiWelcomeTiming.GREETING_HOLD_MS >= 4500L);
+        assertEquals(4800L, MochiWelcomeTiming.GREETING_HOLD_MS);
+        assertEquals(500L, MochiWelcomeTiming.LOOK_PAUSE_MS);
     }
 
     @Test
-    public void greetingRemainsReadableBeforeTheExitTransition() {
-        assertTrue(MochiWelcomeTiming.GREETING_HOLD_MS >= 3500L);
-        assertEquals(3500L, MochiWelcomeTiming.GREETING_HOLD_MS);
-        assertEquals(400L, MochiWelcomeTiming.EXIT_FADE_MS);
+    public void winkIsTheLastCharacterBeatBeforeTheHomeTransition() {
+        assertEquals(8500L, MochiWelcomeTiming.winkStartMs());
+        assertEquals(9400L, MochiWelcomeTiming.fadeStartMs());
+        assertEquals(900L, MochiWelcomeTiming.WINK_HOLD_MS);
+        assertEquals(600L, MochiWelcomeTiming.EXIT_FADE_MS);
     }
 
     @Test
-    public void bothMotionModesLastAtLeastFiveSecondsFromLaunchToHome() {
-        assertTrue(MochiWelcomeTiming.animatedTotalMs()
-                >= MochiWelcomeTiming.MINIMUM_TOTAL_MS);
+    public void bothMotionModesKeepTheTenSecondSequenceDuration() {
+        assertEquals(10_000L, MochiWelcomeTiming.MINIMUM_TOTAL_MS);
+        assertEquals(10_000L, MochiWelcomeTiming.animatedTotalMs());
+        assertEquals(10_000L, MochiWelcomeTiming.reducedMotionTotalMs());
         assertTrue(MochiWelcomeTiming.reducedMotionTotalMs()
                 >= MochiWelcomeTiming.MINIMUM_TOTAL_MS);
-        assertEquals(5400L, MochiWelcomeTiming.animatedTotalMs());
-        assertEquals(5400L, MochiWelcomeTiming.reducedMotionTotalMs());
     }
 }

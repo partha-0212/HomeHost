@@ -318,6 +318,10 @@ final class MochiWelcomePhrases {
         return selected;
     }
 
+    static int phraseCount() {
+        return PHRASES.length;
+    }
+
     static String[] phrasesForTest() {
         return PHRASES.clone();
     }
