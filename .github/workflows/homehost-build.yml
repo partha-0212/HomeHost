@@ -30,17 +30,6 @@ jobs:
           test -f source/android/app/src/main/AndroidManifest.xml
           grep -q 'MANAGE_EXTERNAL_STORAGE' source/android/app/src/main/AndroidManifest.xml
 
-      - name: Package source for architecture audit
-        run: |
-          zip -qr homehost-source-audit.zip source
-      - name: Upload source audit artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: homehost-source-audit
-          path: homehost-source-audit.zip
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
