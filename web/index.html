@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>HomeHost · Private device access</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="firebase-config.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brandmark">H</div>
+      <div><div class="brand">HomeHost</div><div class="tagline">Your private tablet, from anywhere</div></div>
+      <span id="secureBadge" class="secure">HTTPS</span>
+    </header>
+
+    <section id="authPanel" class="panel auth-panel">
+      <div class="eyebrow">PRIVATE ACCESS</div>
+      <h1>Sign in to your tablet</h1>
+      <p class="muted">Use the same HomeHost account you created on your Redmi Pad.</p>
+      <label>Email<input id="email" type="email" autocomplete="off" placeholder="you@example.com"></label>
+      <label>Password<input id="password" type="password" autocomplete="off" placeholder="Your account password"></label>
+      <div class="button-row"><button id="signIn" class="primary">Sign in</button><button id="createAccount" class="secondary">Create account</button></div>
+      <p id="authError" class="error" role="alert"></p>
+      <p class="tiny muted">Do not save your password on a borrowed phone. Sign out before returning it.</p>
+    </section>
+
+    <section id="devicePanel" class="panel hidden">
+      <div class="panel-heading"><div><div class="eyebrow">YOUR DEVICES</div><h1>Choose your tablet</h1></div><button id="signOut" class="quiet">Sign out</button></div>
+      <div id="devices" class="device-list"></div>
+      <p id="deviceInfo" class="muted"></p>
+    </section>
+
+    <section id="remotePanel" class="panel hidden">
+      <div class="panel-heading"><div><div class="eyebrow">REMOTE FILES</div><h1 id="deviceTitle">Redmi Pad</h1></div><button id="disconnect" class="quiet">Disconnect</button></div>
+      <div class="connection-line"><span id="connectionDot" class="dot"></span><span id="connectionText">Connecting…</span><span id="transport" class="transport">Checking route</span></div>
+      <p id="relayBudget" class="tiny muted">TURN relay budget: waiting for tablet usage check…</p>
+      <div class="toolbar">
+        <button id="upFolder" class="secondary small">↑ Up</button>
+        <button id="refresh" class="secondary small">Refresh</button>
+        <label class="upload-button secondary small" for="uploadInput">Upload file</label>
+        <input id="uploadInput" type="file" class="hidden-input">
+      </div>
+      <div class="breadcrumb" id="breadcrumb">/</div>
+      <div id="fileList" class="file-list"><p class="muted">Waiting for the tablet…</p></div>
+      <div id="transferPanel" class="transfer hidden">
+        <div class="transfer-title"><span id="transferName">Transfer</span><span id="transferPercent">0%</span></div>
+        <div class="progress"><div id="progressFill"></div></div>
+        <div id="transferDetail" class="tiny muted"></div>
+        <button id="cancelTransfer" class="quiet small">Cancel transfer</button>
+      </div>
+
+      <section class="feature-panel">
+        <div class="feature-heading"><div><div class="eyebrow">NOTIFICATION HISTORY</div><h2>Recent notifications</h2></div><button id="loadNotifications" class="secondary small">Refresh</button></div>
+        <p id="notificationInfo" class="tiny muted">History begins after Notification Access is enabled on the tablet.</p>
+        <div id="notificationList" class="notification-list"><p class="muted">Not loaded yet.</p></div>
+      </section>
+
+      <section class="feature-panel">
+        <div class="feature-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>Call your tablet</h2></div><span id="callIndicator" class="device-status offline">STANDBY UNKNOWN</span></div>
+        <p class="tiny muted">A call uses the tablet's front camera and microphone, plus this browser's microphone. Enable remote call standby on the tablet while HomeHost is open, before leaving home. The tablet must remain online and the 8-hour standby window must still be active.</p>
+        <div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled>End call</button></div>
+        <p id="callStatus" class="tiny muted">No active call.</p>
+        <video id="remoteVideo" class="remote-video hidden" autoplay playsinline></video>
+      </section>
+      <p class="tiny muted">Files and calls use end-to-end encrypted WebRTC. Firebase carries authentication and signalling only, not file contents or media.</p>
+    </section>
+
+    <footer>HomeHost · Personal single-owner access · <span id="browserSupport"></span></footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
