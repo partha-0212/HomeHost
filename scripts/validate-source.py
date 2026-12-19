@@ -415,6 +415,40 @@ try:
 except ImportError:
     check("PyYAML available for workflow parse", False, "Install PyYAML to run the optional YAML check.")
 
+# Mochi's randomized cold-start welcome: phrase safety, no-repeat selection and animation assets.
+welcome_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiWelcomePhrases.java").read_text()
+welcome_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+welcome_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiWelcomePhrasesTest.java").read_text()
+welcome_phrases = re.findall(r'^\s*"([^"\n]*)",?    print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
+print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")
+sys.exit(1 if failures else 0)
+, welcome_source, re.MULTILINE)
+private_area_terms = re.compile(
+    r'\b(messages?|chats?|calls?|camera|microphones?|devices?|files?|storage|'
+    r'notifications?|pair(?:ing)?|connect(?:ion|ed)?|remote|host|network|'
+    r'nerds?|monitor(?:ing)?|transfers?|accounts?|passwords?|security|recordings?)\b',
+    re.IGNORECASE)
+check("Mochi greeting bank contains 200–300 unique phrases",
+      200 <= len(welcome_phrases) <= 300 and len(set(welcome_phrases)) == len(welcome_phrases))
+check("Mochi greeting copy excludes private/control feature terms",
+      all(not private_area_terms.search(phrase) for phrase in welcome_phrases))
+check("Mochi greeting selection prevents consecutive repeats",
+      "chooseIndex(previous, PHRASES.length" in welcome_source
+      and "selected++" in welcome_source
+      and "nextLaunchNeverRepeatsTheImmediatelyPreviousPhrase" in welcome_test)
+check("Mochi welcome is cold-start-only and respects reduced motion",
+      "showStartupWelcome();" in welcome_activity
+      and "SettingsStore.reducedMotion(this)" in welcome_activity
+      and "shouldAnimateWelcome()" in welcome_activity)
+check("Mochi welcome wink and speech-tail vector assets parse",
+      all((ROOT / rel).is_file() and ET.parse(ROOT / rel).getroot().tag.endswith("vector")
+          for rel in (
+              "android/app/src/main/res/drawable/ic_mochi_wink.xml",
+              "android/app/src/main/res/drawable/ic_mochi_speech_tail.xml")))
+check("Mochi welcome phrase safety tests are present",
+      "greetingCopyDoesNotMentionPrivateAppCapabilities" in welcome_test
+      and "phraseBankContainsBetweenTwoHundredAndThreeHundredUniqueLines" in welcome_test)
+
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
 print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")
