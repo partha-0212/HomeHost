@@ -211,6 +211,7 @@ except Exception as exc:
 # Goal 04 Android arcade shell, navigation and launcher integration.
 goal04_required = [
     "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java",
+    "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java",
     "android/app/src/main/java/com/homehost/redmipad/ArcadeNavigator.java",
     "android/app/src/test/java/com/homehost/redmipad/ArcadeNavigatorTest.java",
     "android/app/src/main/res/drawable/ic_mochi_mascot.xml",
@@ -231,12 +232,22 @@ check("Goal 04 shell, route tests and Android vector assets exist",
       all((ROOT / rel).is_file() for rel in goal04_required))
 try:
     arcade_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    component_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text()
     navigator_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeNavigator.java").read_text()
     navigation_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/ArcadeNavigatorTest.java").read_text()
     shell_contract = (ROOT / "docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md").read_text()
     check("arcade shell contains all six typed destinations",
           all(game in navigator_source for game in (
               "GAME_4096", "MAZE", "TETRIS", "SNAKE", "SUDOKU", "MINESWEEPER")))
+    check("shared arcade component kit provides text, surfaces, ripple, icon actions and game tiles",
+          all(term in component_source for term in (
+              "public static TextView text(", "public static GradientDrawable roundedSurface(",
+              "public static RippleDrawable ripple(", "public static FrameLayout iconAction(",
+              "public static FrameLayout gameTile("))
+          and "ArcadeComponents.gameTile" in arcade_activity
+          and "ArcadeComponents.iconAction" in arcade_activity)
+    check("tablet arcade game labels use the approved larger text size",
+          "widthDp >= 600 ? 20 : 18" in arcade_activity)
     check("shell routes honestly hand off unimplemented games and Settings",
           "game milestone" in arcade_activity and "Goal 05" in arcade_activity
           and "not simulated" in arcade_activity)
