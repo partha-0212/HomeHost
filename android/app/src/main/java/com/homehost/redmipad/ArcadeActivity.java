@@ -393,9 +393,16 @@ public final class ArcadeActivity extends android.app.Activity {
                     }).start();
         }
 
-        // The wink is deliberately the final character beat. The home is revealed only after it.
-        overlay.postDelayed(() -> removeWelcomeOverlay(
-                overlay, shouldAnimateWelcome()), MochiWelcomeTiming.WINK_HOLD_MS);
+        // The wink is deliberately the final character beat. Reduced Motion keeps the same reserved
+        // final slot but removes the visual fade itself.
+        overlay.postDelayed(() -> {
+            if (shouldAnimateWelcome()) {
+                removeWelcomeOverlay(overlay, true);
+            } else {
+                overlay.postDelayed(() -> removeWelcomeOverlay(overlay, false),
+                        MochiWelcomeTiming.EXIT_FADE_MS);
+            }
+        }, MochiWelcomeTiming.WINK_HOLD_MS);
     }
 
     private boolean shouldAnimateWelcome() {

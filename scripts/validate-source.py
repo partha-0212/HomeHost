@@ -475,7 +475,8 @@ check("Mochi startup timing tests verify every beat and the 10-second total",
       and "winkIsTheLastCharacterBeatBeforeTheHomeTransition" in welcome_timing_test
       and "bothMotionModesKeepTheTenSecondSequenceDuration" in welcome_timing_test
       and "PREPARATION_MS + GREETING_HOLD_MS + LOOK_PAUSE_MS" in welcome_timing
-      and "winkStartMs() + WINK_HOLD_MS + EXIT_FADE_MS" in welcome_timing)
+      and "return fadeStartMs() + EXIT_FADE_MS;" in welcome_timing
+      and "MochiWelcomeTiming.EXIT_FADE_MS" in welcome_activity)
 check("Mochi startup remains cold-start-only and honors Reduced Motion",
       "showStartupWelcome();" in welcome_activity
       and "SettingsStore.reducedMotion(this)" in welcome_activity
