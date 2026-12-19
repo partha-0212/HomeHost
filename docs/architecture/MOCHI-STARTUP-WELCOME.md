@@ -1,12 +1,14 @@
 # Mochi's randomized startup welcome
 
-**Status:** Implemented as a small arcade-shell polish pass. It does not advance or begin Goal 06.
+**Status:** Five-second delayed-reveal refinement implemented; automated CI and real-device review are tracked separately. This remains a standalone arcade-shell polish pass and does not advance or begin Goal 06.
 
 ## Behaviour
 
-- A short, full-screen greeting appears only when the arcade Activity is created as a fresh launch.
-- Mochi pops into view, performs one wink approximately one second after launch, then returns to the normal open-eye expression after a 750ms wink hold.
-- The speech bubble remains fully visible for at least 3,000ms. The animated path then fades into the arcade home over 300ms (about 3.3 seconds from launch to the home screen). The Reduced Motion/static path keeps the greeting visible for the same 3,000ms without movement.
+- A full-screen startup interstitial appears only when the arcade Activity is created as a fresh launch.
+- The first **1,500ms** are deliberately blank: only the Soft Arcade background is visible. Mochi, the wordmark, decorative sparkle and speech bubble are all hidden, and the random phrase is not selected until this quiet loading interval has elapsed.
+- At the 1.5-second mark, Mochi appears already winking at the same moment as the random speech bubble. Both pop into view together; Mochi gets a pronounced entrance bounce and the wink is held for **1,350ms** before the open-eye expression returns.
+- The full greeting composition remains readable for **3,500ms after reveal**, then the animated path fades into the arcade home over **400ms**. Total animated launch-to-home time is approximately **5,400ms**.
+- Reduced Motion and disabled system animator scale preserve the 1,500ms blank interval and the same 5,400ms total duration. The greeting and wink appear together as a static composition, with no movement or exit fade.
 - A speech bubble above Mochi shows one line selected at random from a bank of **280 distinct phrases**.
 - The bank contains general cute/flirty welcomes and a small set of playful references to the six arcade games.
 - A separate local preference stores only the previous phrase index. The next launch chooses from the other 279 entries, so the same line cannot repeat immediately.
@@ -22,14 +24,15 @@ The phrase bank is a standalone local class with no dependency on the comms or p
 ## Accessibility and lifecycle
 
 - The greeting is a short cold-start overlay; returning from Settings or navigating between arcade destinations does not replay it.
-- Android's reduced-motion preference and a disabled system animator scale suppress movement. The static greeting remains visible for the full three-second minimum before the home appears.
+- Android's reduced-motion preference and a disabled system animator scale suppress movement. The blank loading interval is preserved; the greeting appears as a static winking composition and remains for the same full startup duration.
 - The bubble text is exposed to accessibility services as Mochi's spoken line; the mascot artwork and decorative tail remain decorative.
 - The welcome uses the existing Soft Arcade palette and original mascot artwork. The wink is a matching vector expression rather than a generic emoji or unrelated illustration.
 
 ## Verification
 
 - Phrase count, uniqueness, forbidden-topic screening, no-consecutive-repeat selection and first-launch index bounds are covered by JVM tests.
+- `MochiWelcomeTimingTest` verifies the 1,500ms blank phase, 1,350ms wink hold, 3,500ms readable greeting hold and at least 5,000ms total in both motion modes.
 - The source validator parses both vector resources and repeats the static phrase/privacy checks.
 - Final Android CI run [50549116902 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549116902) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload on head `4832bc5f066eb6b9b0d5443a044111d7b81e3b90`.
 - Timing refinement CI [50549935846 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549935846) passed source validation, `testDebugUnitTest`, `assembleDebug` and APK artifact upload on head `ce6a4a0df19abf132fb8b6d201f71edbd446034f`.
-- Actual animation timing, visual balance, TalkBack announcement and reduced-motion presentation should still be reviewed on the installed phone build.
+- Automated verification and real-device review of actual timing, visual balance, TalkBack announcement and reduced-motion presentation remain required before the owner accepts the refinement.

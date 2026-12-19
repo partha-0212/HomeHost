@@ -4,8 +4,8 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** None — Goals 02, 03, 04 and 05 are complete.
-- **Current state:** COMPLETE — Goal 05 delivered the searchable, nested Settings application with locally persisted preferences, individual game preference pages, restored route/search position, scoped recovery and the final Nerds Only handoff. The arcade welcome panel also received its Mochi character refinement. The legacy host console remains internal-only.
+- **Active goal:** Mochi startup welcome — five-second delayed-reveal refinement (standalone UI polish; not Goal 06).
+- **Current state:** Goal 05 is complete. The second Mochi startup timing refinement is implemented on a feature branch; automated CI and real-device acceptance are pending. The legacy host console remains internal-only.
 - **Next queued goal:** 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -473,3 +473,37 @@ The owner approved the revised direction recorded above:
 **Scope**
 - Timing polish only. The phrase bank, no-repeat selection, startup-only lifecycle, accessibility semantics and privacy boundary are unchanged.
 - Goal 06 remains queued and has not started.
+
+
+---
+
+## Mochi startup welcome — five-second delayed-reveal refinement
+
+**Status:** IMPLEMENTED — automated CI pending; owner device review required  
+**Date:** 2026-12-20  
+**Branch:** `feature/mochi-welcome-five-second-reveal`
+
+**Owner feedback addressed**
+- The prior three-second version still felt too quick. The owner requested a longer five-second startup, a clearly visible wink, and a randomized line that appears together with the wink only after at least 1.5 seconds of blank loading.
+
+**Revised sequence**
+- 0–1,500ms: a completely blank Soft Arcade background. No mascot, phrase, speech bubble, wordmark or decorative entrance is shown.
+- At 1,500ms: select the next local phrase and reveal it at the same time as Mochi's wink artwork.
+- The greeting bubble and mascot enter together. Mochi receives a more pronounced 620ms overshoot bounce; the wink remains visible for 1,350ms before the open-eye artwork returns.
+- Keep the full composition readable for 3,500ms after reveal, then fade to the arcade over 400ms.
+- Expected launch-to-home duration is approximately **5,400ms**, exceeding the requested five-second minimum.
+- Reduced Motion/system animator scale keeps the same blank phase and total duration, but presents the winking greeting as a static composition without movement or fade.
+
+**Implementation and tests**
+- Centralised the sequence values in `MochiWelcomeTiming.java`.
+- Added `MochiWelcomeTimingTest` to verify the blank phase, wink hold, phrase readability window and five-second minimum in both motion modes.
+- Updated the source validator, startup specification and public README so implementation and published roadmap stay aligned.
+- The 280-phrase bank, no-consecutive-repeat behaviour, startup-only lifecycle and private-feature copy boundary are unchanged.
+
+**Verification**
+- Pending GitHub Actions source validation, JVM unit tests and Android debug APK build on this feature branch.
+- Actual visual timing, TalkBack announcement and reduced-motion presentation still require owner review on the installed phone build.
+
+**Scope**
+- This remains a standalone startup-animation refinement. No game implementation or Goal 06 work has started.
+- Goal 06 — 4096 — remains queued and requires the owner's explicit **Go**.
