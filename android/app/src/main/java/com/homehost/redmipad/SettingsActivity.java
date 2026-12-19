@@ -335,8 +335,10 @@ public final class SettingsActivity extends Activity {
             page.addView(buildSettingRow(categoryId, icon, entry), rowSpacing());
         }
 
-        TextView note = text("These preferences are stored on this device. Difficulty, animation and audio choices take effect when this game module is installed in its own milestone.",
-                13, false, R.color.arcade_ink_muted);
+        String noteCopy = "4096".equals(gameId)
+                ? "Difficulty and tile animation now affect 4096. Music and effects levels are saved; playback is not bundled until the selected track is acquired and integrated."
+                : "These preferences are stored on this device. Difficulty, animation and audio choices take effect when this game module is installed in its own milestone.";
+        TextView note = text(noteCopy, 13, false, R.color.arcade_ink_muted);
         note.setLineSpacing(dp(4), 1f);
         LinearLayout.LayoutParams noteParams = matchWrap();
         noteParams.topMargin = dp(14);
