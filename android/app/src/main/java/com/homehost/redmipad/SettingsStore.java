@@ -96,8 +96,8 @@ public final class SettingsStore {
     }
 
     public static void resetOrdinaryPreferences(Context context) {
-        // This file contains only game-zone preferences. Firebase credentials,
-        // encrypted TURN credentials and host-service state remain untouched.
+        // This file contains only game-zone preferences. FirebaseRuntime,
+        // SecretStore credentials and host-service state remain untouched.
         prefs(context).edit().clear().apply();
     }
 }
