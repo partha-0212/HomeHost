@@ -29,11 +29,19 @@ jobs:
 
           temp_dir="$(mktemp -d)"
           unzip -q HomeHost-Release2.1.2.zip -d "$temp_dir/release"
-          test -f "$temp_dir/release/android/settings.gradle.kts"
-          test -f "$temp_dir/release/source/web/index.html"
+          if [ -f "$temp_dir/release/android/settings.gradle.kts" ]; then
+            source_root="$temp_dir/release"
+          elif [ -f "$temp_dir/release/source/android/settings.gradle.kts" ]; then
+            source_root="$temp_dir/release/source"
+          else
+            echo "Could not locate Android project in archive. Top-level entries:"
+            find "$temp_dir/release" -maxdepth 3 -type f | head -80
+            exit 1
+          fi
+          test -f "$source_root/web/index.html"
 
           # Promote the exact 2.1.2 source files to repository root.
-          rsync -a "$temp_dir/release/" ./
+          rsync -a "$source_root/" ./
 
           # Keep historical release notes and setup instructions, clearly marked as legacy.
           mkdir -p docs/legacy docs/architecture config
