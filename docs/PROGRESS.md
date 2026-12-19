@@ -123,7 +123,7 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | Order | Goal | Status | Exit condition |
 |---:|---|---|---|
 | 01 | Product charter and progress discipline | **COMPLETE — owner approved by starting Goal 02** | Public README, detailed charter, roadmap and progress log committed and verified |
-| 02 | Arcade visual system + sound/haptic curation | **ACTIVE** | Tokens, component rules, motion/audio guide, candidate asset register, target-device audition and final shortlist approval |
+| 02 | Arcade visual system + sound/haptic curation | **COMPLETE** | Soft Arcade design tokens, component rules, motion/haptic/audio specifications, owner-approved six-source game soundtrack mapping and separate Nerds Only theme SFX packs; runtime file/device checks deferred to integration goals |
 | 03 | Cute arcade mascot, icon family and home-screen visual design | QUEUED | Approved icon and complete responsive arcade-screen specification |
 | 04 | Arcade shell and shared navigation foundation | QUEUED | Functional game-first launcher and reusable shared components |
 | 05 | Nested Android-style Settings experience | QUEUED | Full settings hierarchy with final Nerds Only destination |
