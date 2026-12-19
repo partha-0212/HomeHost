@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** None. Goal 01 is complete and awaiting owner review.
-- **Current state:** COMPLETE — public documentation committed and CI verified.
-- **Next queued goal:** 02 — define the arcade design system and curate/test the sound and haptic library. It has not started.
+- **Active goal:** 02 — arcade design system and sound/haptic curation.
+- **Current state:** ACTIVE — design resources and source/licence research are drafted; target-device sound auditions remain open.
+- **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -58,12 +58,60 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 ---
 
+## Active goal — Goal 02: Arcade design system and sound/haptic curation
+
+**Status:** ACTIVE — owner review pending  
+**Started:** 2026-12-19  
+**Branch:** `goal-02-arcade-system`  
+**Scope:** Define the shared visual foundation for the arcade and ordinary Settings, define motion/haptic/audio event semantics, and curate licensed sound candidates. Do not build a visible screen, mascot, game, or Settings navigation in this goal.
+
+### Decisions made
+
+- Public-facing direction is **Soft Arcade**: warm ivory canvas, dark plum-ink typography, restrained jewel accents, six coherent game-card colour families.
+- The Nerds Only zone is explicitly excluded from these tokens. It will get two independent, fully designed themes in its own goals.
+- Reusable semantic Android colour, dimension and motion resources are the source of truth. New resources are deliberately not connected to the existing `AppTheme`, so the working HomeHost screen does not become a partial theme conversion.
+- Typography uses system fonts to avoid a custom-font APK-size and licensing burden.
+- Motion uses a short-to-medium semantic scale (100–350ms); no perpetual decorative animation on the arcade home screen.
+- Haptics prefer Android's action-oriented `View.performHapticFeedback` API. No `VIBRATE` permission is planned for routine UI feedback.
+- A rating-led Freesound shortlist was selected for audition. Every candidate is CC0 according to its individual item page; the asset register records the creator, rating snapshot, technical metadata and source URLs.
+- No sound has been copied into the app or labelled approved until a real listening check is complete. Ratings are a filter, not a quality guarantee.
+
+### Work delivered so far
+
+- `android/app/src/main/res/values/colors.xml` — semantic arcade palette and six game-card colour pairs.
+- `android/app/src/main/res/values/dimens.xml` — spacing, radii, layout and touch-target tokens.
+- `android/app/src/main/res/values/integers.xml` — shared motion-duration tokens.
+- `docs/architecture/ARCADE-DESIGN-SYSTEM.md` — visual direction, responsive rules, components, typography, motion, contrast and accessibility.
+- `docs/audio/SOUND-ASSET-REGISTER.md` — rating-led CC0 candidates, provenance, implementation plan and pending audition table.
+- `docs/audio/HAPTIC-AND-MOTION-MAP.md` — semantic event map and Android haptic/motion rules.
+- Static source validator extended to parse resource XML, check required tokens, verify 48dp minimum touch target and calculate text/game-tile contrast.
+
+### Known limits / remaining work inside this goal
+
+1. The listed sound pages are verified for CC0 and metadata, but the samples have not yet been auditioned on the Redmi Pad, second phone or headphones.
+2. The XML tokens are foundations only; they are not yet wired into a visible app theme. This is deliberate so that no partial UI conversion is presented.
+3. Haptic feel varies by actuator and vendor firmware. The event map is specified, but physical haptic feel cannot be approved until the interaction layer exists on both devices.
+4. The sound shortlist must be narrowed after listening. A highly rated effect can still be too comic, too bright, too long or tiring for repeated use.
+
+### Exit criteria
+
+- [ ] Source validator passes palette contrast and XML checks.
+- [ ] Android CI debug build passes with the new resources.
+- [ ] Candidate sound samples are auditioned on tablet, phone and headphones.
+- [ ] The final small sound set and its tonal role mapping are approved.
+- [ ] Any selected files have recorded original and processed SHA-256 hashes and attribution/license metadata.
+- [ ] Motion/haptic event semantics are reviewed against real controls once the first shell is implemented.
+
+**Do not start Goal 03 until these checks are closed and the owner approves the result.**
+
+---
+
 ## Active / queued goals
 
 | Order | Goal | Status | Exit condition |
 |---:|---|---|---|
-| 01 | Product charter and progress discipline | **COMPLETE — awaiting owner review** | Public README, detailed charter, roadmap and progress log committed and verified |
-| 02 | Arcade visual system + sound/haptic curation | QUEUED | Tokens, component rules, motion/audio guide, licensed asset register and device audition results |
+| 01 | Product charter and progress discipline | **COMPLETE — owner approved by starting Goal 02** | Public README, detailed charter, roadmap and progress log committed and verified |
+| 02 | Arcade visual system + sound/haptic curation | **ACTIVE** | Tokens, component rules, motion/audio guide, candidate asset register, target-device audition and final shortlist approval |
 | 03 | Cute arcade mascot, icon family and home-screen visual design | QUEUED | Approved icon and complete responsive arcade-screen specification |
 | 04 | Arcade shell and shared navigation foundation | QUEUED | Functional game-first launcher and reusable shared components |
 | 05 | Nested Android-style Settings experience | QUEUED | Full settings hierarchy with final Nerds Only destination |
