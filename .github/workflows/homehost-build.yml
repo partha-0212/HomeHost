@@ -1,5 +1,5 @@
 
-name: HomeHost Release 2.1.2 Android build
+name: HomeHost Android build
 
 on:
   workflow_dispatch:
