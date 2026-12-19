@@ -5,7 +5,7 @@ This file is the chronological project record. Add a new dated entry after each 
 ## Current control
 
 - **Active goal:** None. Goal 01 is complete and awaiting owner review.
-- **Current state:** documentation delivered; final CI verification is running.
+- **Current state:** COMPLETE — public documentation committed and CI verified.
 - **Next queued goal:** 02 — define the arcade design system and curate/test the sound and haptic library. It has not started.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -116,7 +116,8 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 - Product charter, README and documentation index are present in the public repository.
 - The README places the non-negotiable requirements before the roadmap and progress links.
-- This documentation commit triggers the standard Android source validation/build workflow; the latest result will be added when it completes.
+- Android source validation and debug APK build passed on the documentation tree: [CI run 50501383069](https://github.com/partha-0212/HomeHost/actions/runs/50501383069) (commit `683fffa658c719b0577c550920c5865f543f4af0`).
+- The final log-status edit only records that result; it does not change app source, build configuration or validation inputs.
 - No app source or runtime behaviour was changed in this goal.
 
 **Next queued goal**
