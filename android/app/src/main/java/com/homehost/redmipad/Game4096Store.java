@@ -23,8 +23,11 @@ public final class Game4096Store {
      */
     public static Game4096Engine loadSavedGame(Context context, Random random,
                                                 int fourTileChancePercent) {
-        if (!SettingsStore.getBoolean(context, SettingsStore.AUTO_SAVE, true)) return null;
         SharedPreferences preferences = preferences(context);
+        if (!SettingsStore.getBoolean(context, SettingsStore.AUTO_SAVE, true)) {
+            preferences.edit().remove(KEY_ACTIVE_GAME).apply();
+            return null;
+        }
         String encoded = preferences.getString(KEY_ACTIVE_GAME, null);
         if (encoded == null || encoded.isEmpty()) return null;
         try {

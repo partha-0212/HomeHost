@@ -32,6 +32,7 @@ public final class Game4096Screen extends ScrollView {
     private LinearLayout statusActions;
     private TextView scoreValue;
     private TextView bestValue;
+    private TextView difficultyValue;
     private TextView undoButton;
 
     private float touchStartX;
@@ -55,6 +56,7 @@ public final class Game4096Screen extends ScrollView {
             engine = Game4096Store.loadSavedGame(activity, new Random(), chance);
         }
         if (engine == null) engine = new Game4096Engine(new Random(), chance);
+        Game4096Store.saveProgress(activity, engine);
 
         setFillViewport(true);
         setClipToPadding(false);
@@ -216,6 +218,12 @@ public final class Game4096Screen extends ScrollView {
         LinearLayout.LayoutParams descriptionParams = matchWrap();
         descriptionParams.topMargin = dp(4);
         intro.addView(description, descriptionParams);
+
+        difficultyValue = text(currentDifficulty() + " mode", 11, true,
+                R.color.arcade_accent_primary);
+        LinearLayout.LayoutParams difficultyParams = matchWrap();
+        difficultyParams.topMargin = dp(8);
+        intro.addView(difficultyValue, difficultyParams);
         return intro;
     }
 
@@ -346,6 +354,7 @@ public final class Game4096Screen extends ScrollView {
     }
 
     private void updateGameUi(boolean animate) {
+        difficultyValue.setText(currentDifficulty() + " mode");
         scoreValue.setText(NumberFormat.getIntegerInstance(Locale.getDefault())
                 .format(engine.score()));
         bestValue.setText(NumberFormat.getIntegerInstance(Locale.getDefault())
@@ -420,12 +429,15 @@ public final class Game4096Screen extends ScrollView {
         persistAndRefresh(false);
     }
 
-    private int currentFourTileChance() {
+    private String currentDifficulty() {
         String key = SettingsStore.gameKey("4096", "difficulty");
         String saved = SettingsStore.getChoice(activity, key, "Classic");
-        String difficulty = SettingsStore.normalizeChoice(
+        return SettingsStore.normalizeChoice(
                 SettingsCatalog.difficultyChoices("4096"), saved, "Classic");
-        return Game4096Engine.fourTileChanceForDifficulty(difficulty);
+    }
+
+    private int currentFourTileChance() {
+        return Game4096Engine.fourTileChanceForDifficulty(currentDifficulty());
     }
 
     private boolean animationsEnabled() {
