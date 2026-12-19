@@ -442,7 +442,9 @@ welcome_timing_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/M
 check("Mochi startup begins with a blank 1.5-second loading phase",
       "BLANK_LOADING_MS = 1500L" in welcome_timing
       and "MochiWelcomeTiming.BLANK_LOADING_MS" in welcome_activity
-      and "revealStartupWelcome(" in welcome_activity)
+      and "revealStartupWelcome(" in welcome_activity
+      and "IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS" in welcome_activity
+      and "composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO)" in welcome_activity)
 check("Mochi wink and random greeting reveal together with a pronounced entrance",
       "String phrase = MochiWelcomePhrases.next(this)" in welcome_activity
       and "speech.setText(phrase)" in welcome_activity
