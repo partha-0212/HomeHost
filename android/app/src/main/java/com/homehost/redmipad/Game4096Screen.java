@@ -2,6 +2,7 @@ package com.homehost.redmipad;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -71,7 +72,7 @@ public final class Game4096Screen extends ScrollView {
     public void onShown() {
         engine.setFourTileChancePercent(currentFourTileChance());
         updateGameUi(false);
-        requestFocus();
+        post(this::requestFocus);
     }
 
     /** Activity recreation state is independent from the optional persistent autosave. */
@@ -479,10 +480,16 @@ public final class Game4096Screen extends ScrollView {
         button.setMinHeight(dp(48));
         button.setFocusable(true);
         button.setClickable(true);
-        button.setBackground(surface(
-                primary ? color(R.color.arcade_accent_primary) : color(R.color.arcade_surface),
-                primary ? color(R.color.arcade_accent_primary) : color(R.color.arcade_outline),
-                14, 1));
+        int fill = primary
+                ? color(R.color.arcade_accent_primary) : color(R.color.arcade_surface);
+        int outline = primary
+                ? color(R.color.arcade_accent_primary) : color(R.color.arcade_outline);
+        button.setBackground(surface(fill, outline, 14, 1));
+        button.setForeground(ArcadeComponents.ripple(activity,
+                ColorStateList.valueOf(primary ? 0x33FFFFFF : 0x22684A91), 14));
+        button.setOnFocusChangeListener((view, focused) -> view.setBackground(surface(
+                fill, focused ? color(R.color.arcade_focus_ring) : outline,
+                14, focused ? 2 : 1)));
         return button;
     }
 

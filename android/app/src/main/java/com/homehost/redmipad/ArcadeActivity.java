@@ -84,7 +84,9 @@ public final class ArcadeActivity extends android.app.Activity {
     protected void onSaveInstanceState(Bundle outState) {
         if (homeScroll != null) homeScrollPosition = homeScroll.getScrollY();
         if (navigator != null) navigator.saveState(outState);
-        if (game4096Screen != null) outState.putString(STATE_4096_GAME, game4096Screen.saveState());
+        String gameState = game4096Screen != null
+                ? game4096Screen.saveState() : restored4096State;
+        if (gameState != null) outState.putString(STATE_4096_GAME, gameState);
         outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
         super.onSaveInstanceState(outState);
     }
