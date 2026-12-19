@@ -6,6 +6,8 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
+> **Current active goal:** 02 — Arcade design system and sound/haptic curation. No game screen, mascot, Settings screen or Nerds Only UI is being built in this goal.
+
 ## Non-negotiable product requirements
 
 These requirements govern every implementation decision. A shortcut that breaks one of them is not an acceptable completion.
@@ -63,6 +65,10 @@ Sound is part of the interface design, not an afterthought. We will curate a sma
 - Evaluate sound on **quality and fit**, not popularity alone: clean transient, natural envelope, no clicks or clipping, appropriate duration, low fatigue, consistent tonal palette and intelligibility on tablet/phone speakers and headphones.
 - Choose coordinated families for tap, selection, navigation, success, failure, notification and game events. J.A.R.V.I.S. may use precise restrained electronic cues; Cute Mode may use warm, soft playful cues. Both should share the same interaction timing and accessibility rules.
 - Keep effects short and lightweight. Avoid repeated loud sounds, unnecessary ambience, overused swooshes and sounds that compete with speech or calls.
+- Use Android's action-oriented haptic feedback where possible; custom vibration is not the default. Respect system haptic preferences and avoid buzzy or repetitive feedback.
+- Keep a public asset register with source URL, creator, exact licence, rating snapshot, technical metadata, edits and device-audition result. A high rating is a screening signal, not a substitute for listening.
+
+Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), and [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md).
 - Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
 - Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
 
@@ -85,7 +91,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 |---:|---|---|
 | 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
 | 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
-| 02 | Define the arcade design system and curate/test the sound and haptic library | Queued |
+| 02 | Define the arcade design system and curate/test the sound and haptic library | **Active — review pending** |
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | Queued |
 | 04 | Build the arcade shell and reusable navigation/component foundation | Queued |
 | 05 | Build the unified, nested Android-style Settings experience | Queued |
@@ -106,7 +112,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 20 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 21 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). The next queued goal is **02 — arcade visual system and sound/haptic curation**; it will not start until the owner explicitly approves it.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is the sole active goal. Goal 03 will remain queued until Goal 02 passes its device-audition and owner-review gates.
 
 ## One-goal development and acceptance process
 
