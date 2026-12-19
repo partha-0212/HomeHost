@@ -73,7 +73,7 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 - Typography uses system fonts to avoid a custom-font APK-size and licensing burden.
 - Motion uses a short-to-medium semantic scale (100–350ms); no perpetual decorative animation on the arcade home screen.
 - Haptics prefer Android's action-oriented `View.performHapticFeedback` API. No `VIBRATE` permission is planned for routine UI feedback.
-- A rating-led Freeso und SFX shortlist was selected; the owner gave positive feedback on the effects on 2026-12-20. The per-event variants remain a runtime selection; the higher-energy “Bonk Click” remains excluded from the default map.
+- A rating-led Freesound SFX shortlist was selected; the owner gave positive feedback on the effects on 2026-12-20. The per-event variants remain a runtime selection; the higher-energy “Bonk Click” remains excluded from the default map.
 - The owner explicitly approved the corrected six-source/creator game-music mapping on 2026-12-20; Tiny Puzzle BGM is reserved for 4096 only.
 - The owner explicitly approved the two separate Nerds Only theme SFX sources on 2026-12-20: Lowbit Lab for J.A.R.V.I.S. and Eight Lanes for Cute Mode.
 - No paid pack purchase, runtime download or audio binary integration is claimed. The owner-approved source choices are documented; exact file variants, hashes and device playback are acquired/verified with the game and theme implementations.
