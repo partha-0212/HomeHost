@@ -173,7 +173,7 @@ try:
     check("third-phone portal plan preserves Firebase/WebRTC and J.A.R.V.I.S.-only UX",
           all(term in portal_doc for term in (
               "Firebase Authentication", "WebRTC", "CloudflareTurnManager.java",
-              "J.A.R.V.I.S.-only", "third Android host", "both Android phones")))
+              "J.A.R.V.I.S.-only", "controller client", "both Android phones")))
 except Exception as exc:
     check("sound and haptic specifications parse", False, str(exc))
 
