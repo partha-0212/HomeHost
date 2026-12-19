@@ -143,12 +143,25 @@ try:
           "CC0 1.0" in sound_register and "freesound.org/people/GameAudio/sounds/" in sound_register)
     check("sound register does not claim pending audition is approved",
           "No audio file has been added" in sound_register and "Listen required" in sound_register)
-    music_tracks = ("Quiet Gears", "Glass Maze", "Last Piece", "Moss Garden", "Rain Window", "Deep Library")
-    check("six games have distinct provisional CC0 BGM candidates",
-          all(track in sound_register for track in music_tracks)
-          and "tiny-puzzle-bgm-vol1" in sound_register
-          and "CC0" in sound_register
-          and "separate **Music** volume control" in sound_register)
+    music_candidates = (
+        ("Quiet Gears", "yema7582.itch.io/tiny-puzzle-bgm-vol1"),
+        ("Moonwell Glade", "sheetwise.itch.io/rune-halls-bgm-loops"),
+        ("Peak Performance", "not-jam.itch.io/not-jam-music-pack-2"),
+        ("Harmony in the Mists", "opengameart.org/content/harmony-in-the-mists"),
+        ("Quiet Hours", "csaf.itch.io/quiet-hours"),
+        ("Dark Woods Loop", "opengameart.org/content/dark-woods-loop"),
+    )
+    music_sources = [source for _, source in music_candidates]
+    check("six games have six distinct provisional BGM sources",
+          all(track in sound_register and source in sound_register
+              for track, source in music_candidates)
+          and len(set(music_sources)) == 6
+          and "different source/creator" in sound_register
+          and "Give Music its own volume control" in sound_register)
+    check("Nerds Only themes have separate touch/loading SFX sources",
+          "lowbitlab-retrofx.itch.io/sci-fi-ui-hologram-sounds" in sound_register
+          and "eightlanesco.itch.io/bubble-mallet-ui-sfx" in sound_register
+          and "J.A.R.V.I.S." in sound_register and "Cute Mode" in sound_register)
     check("haptic specification prefers permission-free View feedback",
           "performHapticFeedback" in haptic_map and "VIBRATE" in haptic_map)
 except Exception as exc:
