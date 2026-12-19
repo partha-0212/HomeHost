@@ -428,7 +428,7 @@ The owner approved the revised direction recorded above:
 
 ## Mochi startup welcome — arcade-shell polish
 
-**Status:** IMPLEMENTED; automated verification pending CI  
+**Status:** COMPLETE — CI passed on the final branch head  
 **Date:** 2026-12-20  
 **Branch:** `feature/mochi-random-welcome`
 
@@ -445,7 +445,7 @@ The owner approved the revised direction recorded above:
 - Mochi's lines are limited to playful welcomes, harmless compliments and optional arcade-game teasing. They do not mention or imply any private comms/control capability or destination.
 
 **Remaining verification**
-- Run the Android unit tests, source validator and debug APK build in CI.
+- CI run [50549116902 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549116902) on final head `4832bc5f066eb6b9b0d5443a044111d7b81e3b90`: source validation, `testDebugUnitTest`, `assembleDebug` and APK artifact upload all passed.
 - Real-device animation timing, TalkBack announcement and the reduced-motion presentation still require owner review after installation.
 
 **Next queued goal remains:** Goal 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
