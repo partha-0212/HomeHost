@@ -419,6 +419,6 @@ The owner approved the revised direction recorded above:
 **Verification**
 - Added JVM coverage for Settings navigation, route/history restoration, game/catalog completeness and preference normalisation.
 - Source validation checks the Settings Activity's non-exported manifest declaration, category catalog, preference store, reset boundary, search/navigation hooks, mascot welcome panel and vector icon assets.
-- CI verification, APK artifact and merge SHA are recorded after the PR checks complete.
+- Final CI passed on corrected PR head `b8762207efc2ae8fa51d465e3925928f9f3c717a`: run [50547287112](https://github.com/partha-0212/HomeHost/actions/runs/50547287112). All 56 source-validation checks passed; `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload completed successfully. PR [#6](https://github.com/partha-0212/HomeHost/pull/6) was squash-merged to `main` as commit `948ae6445ce4a0356576b12f65db6d57926215f3`.
 
 **Next queued goal:** Goal 06 — build and polish the 4096 game module. Await explicit owner **Go**.
