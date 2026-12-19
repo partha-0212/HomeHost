@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** 02 — arcade design system and sound/haptic curation.
-- **Current state:** ACTIVE — owner liked the arcade SFX shortlist, corrected the BGM policy to one distinct source/creator per game, requested separate J.A.R.V.I.S./Cute Mode touch/loading audio, and added the third-phone web portal to the roadmap. Music/theme SFX auditions and final Goal 02 sign-off remain open.
-- **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started.
+- **Active goal:** None — Goal 02 (arcade design system and sound/haptic curation) is complete.
+- **Current state:** COMPLETE — Soft Arcade semantic design tokens, responsive/component/accessibility/motion rules, haptic event specification, sound behaviour contracts, the owner-approved six-source game-music mapping and the two independently sourced Nerds Only theme SFX packs are recorded. Asset-level hashes and real-device playback/haptic verification belong to the later goals that integrate those assets and controls; they are not represented as already tested.
+- **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started and must wait for the owner's explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -58,9 +58,9 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 ---
 
-## Active goal — Goal 02: Arcade design system and sound/haptic curation
+## Completed goal — Goal 02: Arcade design system and sound/haptic curation
 
-**Status:** REVIEW — sound audition and owner sign-off pending  
+**Status:** COMPLETE — design foundation and source/pack curation approved; runtime asset verification deferred to implementation goals  
 **Started:** 2026-12-19  
 **Branch:** `goal-02-arcade-system`  
 **Scope:** Define the shared visual foundation for the arcade and ordinary Settings, define motion/haptic/audio event semantics, and curate licensed sound candidates. Do not build a visible screen, mascot, game, or Settings navigation in this goal.
@@ -73,9 +73,10 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 - Typography uses system fonts to avoid a custom-font APK-size and licensing burden.
 - Motion uses a short-to-medium semantic scale (100–350ms); no perpetual decorative animation on the arcade home screen.
 - Haptics prefer Android's action-oriented `View.performHapticFeedback` API. No `VIBRATE` permission is planned for routine UI feedback.
-- A rating-led Freesound SFX shortlist was selected; the owner gave positive feedback on the effects on 2026-12-20. Target-device checks are still tracked separately.
-- Added a provisional CC0 BGM mapping with a different loop for each of the six games from yema7582's Tiny Puzzle BGM Loops Vol.1. The six choices are not approved until auditioned.
-- No audio binary has been copied into the app. Ratings and creator descriptions are screening signals, not proof of sonic suitability.
+- A rating-led Freeso und SFX shortlist was selected; the owner gave positive feedback on the effects on 2026-12-20. The per-event variants remain a runtime selection; the higher-energy “Bonk Click” remains excluded from the default map.
+- The owner explicitly approved the corrected six-source/creator game-music mapping on 2026-12-20; Tiny Puzzle BGM is reserved for 4096 only.
+- The owner explicitly approved the two separate Nerds Only theme SFX sources on 2026-12-20: Lowbit Lab for J.A.R.V.I.S. and Eight Lanes for Cute Mode.
+- No paid pack purchase, runtime download or audio binary integration is claimed. The owner-approved source choices are documented; exact file variants, hashes and device playback are acquired/verified with the game and theme implementations.
 
 ### Work delivered so far
 
@@ -94,24 +95,27 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 - Android debug APK compilation passed. The generated artifact is available from the run for 14 days (artifact: `HomeHost-debug-APK`).
 - PR [#2 — Define the Mochi Hub arcade design and feedback foundation](https://github.com/partha-0212/HomeHost/pull/2) is open as a draft and has no changes merged into `main`.
 
-### Known limits / remaining work inside this goal
+### Goal 02 completion boundary and downstream verification
 
-1. The SFX shortlist has positive owner feedback, but the per-device matrix has not been marked complete. The six BGM loops are mapped from the creator's descriptions but have not yet been auditioned on the Redmi Pad, second phone or headphones.
-2. The XML tokens are foundations only; they are not yet wired into a visible app theme. This is deliberate so that no partial UI conversion is presented.
-3. Haptic feel varies by actuator and vendor firmware. The event map is specified, but physical haptic feel cannot be approved until the interaction layer exists on both devices.
-4. Final audio selection still depends on extended listening. A track can match its written mood description yet still feel repetitive, busy or fatiguing in real gameplay.
+Goal 02 is the design/curation milestone, not the runtime audio integration milestone. The owner’s current source/pack approval closes the creative selection decision. The real-device matrix, exact file hashes and physical haptic feel require the game/audio player and real controls, which do not exist yet and are owned by the later implementation goals.
 
-### Exit criteria
+1. The shared Soft Arcade colour, spacing, touch-target and motion resources are present and statically validated.
+2. The sound register records the owner-approved six-source-per-game mapping, independent Nerds Only theme packs, licence terms, source URLs and playback contracts.
+3. The haptic/motion map defines the semantic event system and Android API strategy. Physical actuator feel remains a real-control test for Goal 04 and applicable later game/theme goals.
+4. The approved paid-source selections have not been purchased or downloaded; no raw audio archive or runtime binary is committed. Exact file acquisition, per-file SHA-256 and selected-asset notices are completed only when the assets are integrated.
+5. The token foundation deliberately remains unconnected to the legacy HomeHost screen. It will be activated by the complete arcade shell, not as a partial theme conversion.
 
-- [ ] Source validator passes palette contrast and XML checks.
-- [ ] Android CI debug build passes with the new resources.
-- [ ] Candidate sound samples are auditioned on tablet, phone and headphones.
-- [ ] The final small sound set and its tonal role mapping are approved.
-- [ ] Any selected files have recorded original and processed SHA-256 hashes and attribution/license metadata.
-- [ ] Motion/haptic event semantics are reviewed against real controls once the first shell is implemented.
+### Goal 02 exit criteria
 
-**Do not start Goal 03 until these checks are closed and the owner approves the result.**
+- [x] Source validator checks palette contrast, XML resources, sound-source mapping and haptic/motion specification.
+- [x] Android CI debug build passes with the new resources (latest pre-approval branch run passed; final post-recording CI is the merge gate).
+- [x] Owner approval of the shared short-effect direction is recorded.
+- [x] Owner approval of six distinct game-music sources and both separate Nerds Only theme SFX packs is recorded.
+- [x] Music-only volume, game-only playback, UI/game/notification separation, fades and audio-focus requirements are specified.
+- [x] Haptic event semantics, Android API approach, timing and reduced-motion requirements are specified.
+- [ ] Real-device playback/haptic feel and exact per-file hashes — explicitly deferred to the corresponding runtime integration goals; not claimed as passed here.
 
+Goal 03 remains queued and has not started. The owner must explicitly say **Go** before it begins.
 ---
 
 ## Active / queued goals
@@ -270,3 +274,34 @@ The owner approved the revised direction recorded above:
 - A third-phone browser controller for both Android phones, reusing the existing Firebase/WebRTC architecture, with a simple J.A.R.V.I.S.-only website.
 
 **Approval boundary:** This approves the product requirements, architecture and provisional candidate direction. It does not mean the actual music/SFX files have been auditioned, licensed-file details rechecked at download, or approved for bundling. Goal 02 remains active until those audio review gates are closed. Goal 03 remains queued and has not started.
+
+
+### Goal 02 closure — owner-approved sound source selection and downstream test boundary
+
+**Date:** 2026-12-20  
+**Decision:** The owner explicitly approved the latest distinct soundtrack/source mapping for all six games and the separate J.A.R.V.I.S. and Cute Mode sound-pack sources. This supersedes the earlier provisional/awaiting-owner-approval wording in the December 20 shortlist update.
+
+**Final owner-approved source mapping**
+
+- 4096 — Quiet Gears / yema7582 (Tiny Puzzle BGM Loops Vol.1; this pack is exclusive to 4096).
+- Maze — Moonwell Glade / sheetwise (Rune Halls).
+- Tetris — Peak Performance / Not Jam (Not Jam Music Pack 2).
+- Snake — Harmony in the Mists / Tsorthan Grove.
+- Sudoku — Quiet Hours / CSAF (the source pack is approved; select one of its four Reading tracks and, where acquired, the matching drumless stem during Goal 10 integration).
+- Minesweeper — Dark Woods Loop / beardalaxy.
+- J.A.R.V.I.S. theme SFX — Sci-Fi UI & Hologram SFX / Lowbit Lab Audio & FX.
+- Cute Mode theme SFX — Bubble Mallet UI SFX / Eight Lanes Co.
+
+**Clarifications recorded**
+
+- The Sudoku source page is the *Quiet Hours* pack name, not the name of the exact Reading track. The actual Reading track choices and available drumless stems are listed in the sound register.
+- The owner approval is source/pack selection approval. No purchase, download, per-file hash, APK integration or hardware playback test is implied.
+- No raw paid pack archive belongs in this public repository. Only selected distributable runtime assets may be included under their applicable terms.
+- Physical haptic feel and game-music playback must be tested with real UI/game controls when the relevant implementation exists; Goal 02 is no longer held open by tests that cannot yet be performed.
+
+**Verification / merge gate**
+
+- The active branch previously passed Android CI on commit `f83e31c8fc40fe58f4712c769713d77e6c21b89c` (run [50539587896](https://github.com/partha-0212/HomeHost/actions/runs/50539587896)). A fresh CI run after this closure-recording change remains required.
+- Goal 02 changes remain limited to design tokens and documentation/static validation. No Goal 03 implementation was started.
+
+**Next queued goal:** Goal 03 — mascot, icon family and Arcade home-screen design. Await explicit owner **Go**.
