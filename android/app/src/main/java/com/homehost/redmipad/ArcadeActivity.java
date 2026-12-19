@@ -590,11 +590,13 @@ public final class ArcadeActivity extends android.app.Activity {
 
 
     private View build4096GameScreen() {
-        if (game4096Screen == null) {
-            game4096Screen = new Game4096Screen(this,
-                    () -> navigator.goBack(), restored4096State);
-            restored4096State = null;
-        }
+        // Recreate the view on entry so text scaling and other Settings changes
+        // are applied immediately, while retaining the exact in-memory board.
+        String savedGame = game4096Screen != null
+                ? game4096Screen.saveState() : restored4096State;
+        game4096Screen = new Game4096Screen(this,
+                () -> navigator.goBack(), savedGame);
+        restored4096State = null;
         game4096Screen.onShown();
         return game4096Screen;
     }

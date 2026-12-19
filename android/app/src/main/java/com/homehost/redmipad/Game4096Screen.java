@@ -306,10 +306,7 @@ public final class Game4096Screen extends ScrollView {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(52), 1f);
         if (leftMargin > 0) params.leftMargin = dp(leftMargin);
         row.addView(button, params);
-        button.setOnClickListener(view -> {
-            SettingsStore.performTapHaptic(view);
-            performMove(direction);
-        });
+        button.setOnClickListener(view -> performMove(direction));
     }
 
     private void renderBoard(boolean animate) {
