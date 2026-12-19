@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** None — Goals 02 and 03 are complete.
-- **Current state:** COMPLETE — Goal 03 delivered the Mochi mascot, six original game-icon vector sources, portrait and tablet arcade-home compositions, and responsive/accessibility handoff rules. No runtime UI or game logic was changed.
-- **Next queued goal:** 04 — arcade shell and reusable navigation/component foundation. It has not started and requires the owner's explicit **Go**.
+- **Active goal:** None — Goals 02, 03 and 04 are complete.
+- **Current state:** COMPLETE — Goal 04 delivered the live Mochi Hub launcher shell, responsive six-game arcade home, adaptive launcher identity, reusable navigation stack, explicit destination handoffs and route-stack unit tests. The legacy host console remains internal-only.
+- **Next queued goal:** 05 — unified, nested Android-style Settings. It has not started and requires the owner's explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -339,3 +339,41 @@ The owner approved the revised direction recorded above:
 - Goal 04 has not started.
 
 **Next queued goal:** Goal 04 — arcade shell and reusable navigation/component foundation. Await explicit owner **Go**.
+
+
+### Goal 04 — arcade shell and reusable navigation/component foundation
+
+**Status:** COMPLETE  
+**Date:** 2026-12-20  
+**Branch:** `goal-04-arcade-shell`
+
+**Scope delivered**
+- Promoted the Mochi Hub arcade to the Android launcher entry point and changed the installed app label to Mochi Hub.
+- Implemented a responsive, game-first native Android home screen with the six Goal 03 game illustrations, semantic tile colours, consistent card geometry and a single Settings destination.
+- Ported Mochi into Android VectorDrawable artwork and created adaptive launcher resources with a separate monochrome mark. The foreground artwork is scaled into the central 66% safe area.
+- Added `ArcadeNavigator`, a small route/history layer with HOME as an unpoppable root, Settings and six typed game destinations, duplicate-route suppression, back navigation and saved-state restoration.
+- Added honest handoff screens for destinations whose feature goals have not been implemented yet. They state that gameplay or nested Settings is not available; they do not simulate a working feature or expose dead controls.
+- Wired the existing semantic palette into the app theme and set coordinated status/navigation bar colours.
+- Retained the existing Firebase/hosting console source as a non-exported internal Activity. The arcade itself contains no account, camera, files, notifications, calls, host controls or device status.
+- Added unit tests for root/back behaviour, route identity, Settings navigation and duplicate navigation. CI now runs those tests before building the debug APK.
+
+**Design and architecture decisions**
+- The home screen follows the Goal 03 breakpoints: two columns below 600dp; three balanced columns at 600dp and wider; responsive page insets and card spacing; centred content with a bounded width; six tiles remain balanced.
+- Tiles use the shared 18dp standard-card radius from Goal 02, the approved game-specific colour pairs, system rounded typography and vector artwork. Every tile has a single accessible “Open [game]” target, a visible keyboard/DPAD focus outline and a bounded ripple response.
+- Settings remains the only non-game home destination and is represented by one 48dp gear target in the header. There is no bottom navigation or duplicate Settings entry.
+- System Back and the in-screen Back action use the same route stack. The navigation model can be exercised without Android Views and its saved route history survives Activity recreation.
+- The old host console was not deleted or rewritten. It is now non-exported and is reserved for integration behind the protected internal area in later goals.
+
+**Not included**
+- No playable game engine was added. The six game routes are honest milestone handoffs; their dedicated implementations remain Goals 06–11.
+- The Settings application itself, categories, search, persisted preferences and Nerds Only remain out of scope for this goal (Goal 05 and later).
+- No new Firebase, device identity, pairing, web portal, host-service or background capability was implemented.
+- No SFX/music files, haptics or game-specific runtime audio were bundled or claimed as hardware-tested.
+- No visual acceptance on a physical phone/tablet is claimed from CI alone. The debug APK build and automated checks are evidence of source/build correctness, not a substitute for the later multi-device review.
+
+**Verification**
+- Route-stack unit tests are included in `android/app/src/test/` and are executed by the Android CI workflow.
+- Source validation checks the arcade entry point, internal-only legacy console, adaptive icon resources and shell/navigation source files.
+- Final CI verification and merge commit are recorded here after the PR checks complete.
+
+**Next queued goal:** Goal 05 — unified, nested Android-style Settings. Await explicit owner **Go**.
