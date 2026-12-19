@@ -5,7 +5,7 @@ This file is the chronological project record. Add a new dated entry after each 
 ## Current control
 
 - **Active goal:** 02 — arcade design system and sound/haptic curation.
-- **Current state:** REVIEW — design resources, licensed candidate research and automated checks are complete; target-device sound audition and owner sign-off remain open.
+- **Current state:** ACTIVE — owner liked the SFX shortlist; six game-specific CC0 BGM candidates are now mapped. Music audition, device checks and final sign-off remain open.
 - **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -73,8 +73,9 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 - Typography uses system fonts to avoid a custom-font APK-size and licensing burden.
 - Motion uses a short-to-medium semantic scale (100–350ms); no perpetual decorative animation on the arcade home screen.
 - Haptics prefer Android's action-oriented `View.performHapticFeedback` API. No `VIBRATE` permission is planned for routine UI feedback.
-- A rating-led Freesound shortlist was selected for audition. Every candidate is CC0 according to its individual item page; the asset register records the creator, rating snapshot, technical metadata and source URLs.
-- No sound has been copied into the app or labelled approved until a real listening check is complete. Ratings are a filter, not a quality guarantee.
+- A rating-led Freesound SFX shortlist was selected; the owner gave positive feedback on the effects on 2026-12-20. Target-device checks are still tracked separately.
+- Added a provisional CC0 BGM mapping with a different loop for each of the six games from yema7582's Tiny Puzzle BGM Loops Vol.1. The six choices are not approved until auditioned.
+- No audio binary has been copied into the app. Ratings and creator descriptions are screening signals, not proof of sonic suitability.
 
 ### Work delivered so far
 
@@ -82,7 +83,7 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 - `android/app/src/main/res/values/dimens.xml` — spacing, radii, layout and touch-target tokens.
 - `android/app/src/main/res/values/integers.xml` — shared motion-duration tokens.
 - `docs/architecture/ARCADE-DESIGN-SYSTEM.md` — visual direction, responsive rules, components, typography, motion, contrast and accessibility.
-- `docs/audio/SOUND-ASSET-REGISTER.md` — rating-led CC0 candidates, provenance, implementation plan and pending audition table.
+- `docs/audio/SOUND-ASSET-REGISTER.md` — SFX feedback record, six distinct game-BGM candidates, CC0 provenance, playback rules and device audition tables.
 - `docs/audio/HAPTIC-AND-MOTION-MAP.md` — semantic event map and Android haptic/motion rules.
 - Static source validator extended to parse resource XML, check required tokens, verify 48dp minimum touch target and calculate text/game-tile contrast.
 
@@ -95,10 +96,10 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 
 ### Known limits / remaining work inside this goal
 
-1. The listed sound pages are verified for CC0 and metadata, but the samples have not yet been auditioned on the Redmi Pad, second phone or headphones.
+1. The SFX shortlist has positive owner feedback, but the per-device matrix has not been marked complete. The six BGM loops are mapped from the creator's descriptions but have not yet been auditioned on the Redmi Pad, second phone or headphones.
 2. The XML tokens are foundations only; they are not yet wired into a visible app theme. This is deliberate so that no partial UI conversion is presented.
 3. Haptic feel varies by actuator and vendor firmware. The event map is specified, but physical haptic feel cannot be approved until the interaction layer exists on both devices.
-4. The sound shortlist must be narrowed after listening. A highly rated effect can still be too comic, too bright, too long or tiring for repeated use.
+4. Final audio selection still depends on extended listening. A track can match its written mood description yet still feel repetitive, busy or fatiguing in real gameplay.
 
 ### Exit criteria
 
@@ -178,3 +179,39 @@ No new arcade interface, games, themes, Settings redesign, device pairing, messa
 **Next queued goal**
 
 Goal 02 — define the arcade design system and curate/test the sound and haptic library. Research and audition candidate assets; do not begin screen implementation in that job.
+
+
+### Goal 02 update — game-specific background music
+
+**Date:** 2026-12-20  
+**Scope:** Extend the current audio-curation goal only. No next-goal work started.
+
+**Owner direction**
+
+- The owner responded positively to the short sound-effect shortlist.
+- Requested soothing, casual-game-style background music, with a different track for every launch game.
+- The reference is a broad mood/quality target only; no Candy Crush music, melody, branding or arrangement is to be copied.
+
+**Research and decisions**
+
+- Located yema7582's *Tiny Puzzle BGM Loops Vol.1* original itch.io listing: ten calm puzzle/casual loops, eight-bar seamless loop design, OGG and WAV formats, 44.1 kHz/16-bit stereo, and CC0 as stated by the creator.
+- Selected six provisional, non-repeating candidates: Quiet Gears (4096), Glass Maze (Maze), Last Piece (Tetris), Moss Garden (Snake), Rain Window (Sudoku) and Deep Library (Minesweeper).
+- Kept four unused tracks as alternates. Each candidate still needs actual playback review; BPM and creator labels do not prove its sound or fatigue profile.
+- Defined a separate music volume bus and rules for game-only playback, seamless looping, fades, pause/background behaviour and Android audio-focus interruptions.
+
+**Files updated**
+
+- `docs/audio/SOUND-ASSET-REGISTER.md` — added BGM source, CC0 terms, provisional game mapping, playback policy and six-track audition matrix.
+- `scripts/validate-source.py` — extended static validation to require six unique BGM candidates and their source/licence record.
+- `README.md` — documented unique per-game music and the independent music volume control.
+- This progress log — recorded the owner request and remaining review gates.
+
+**Limitations**
+
+- Music is not yet downloaded into the repository or bundled in the APK.
+- No music loop has been auditioned on target hardware, so this is a curated shortlist, not a final soundtrack approval.
+- No game/player implementation has begun; that remains outside Goal 02.
+
+**Next action inside Goal 02**
+
+Listen to the six candidate loops from the original pack, then confirm or revise the mapping. Keep Goal 03 queued.
