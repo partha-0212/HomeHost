@@ -419,10 +419,7 @@ except ImportError:
 welcome_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiWelcomePhrases.java").read_text()
 welcome_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
 welcome_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiWelcomePhrasesTest.java").read_text()
-welcome_phrases = re.findall(r'^\s*"([^"\n]*)",?    print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
-print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")
-sys.exit(1 if failures else 0)
-, welcome_source, re.MULTILINE)
+welcome_phrases = re.findall(r'^\s*"([^"\n]*)",?$', welcome_source, re.MULTILINE)
 private_area_terms = re.compile(
     r'\b(messages?|chats?|calls?|camera|microphones?|devices?|files?|storage|'
     r'notifications?|pair(?:ing)?|connect(?:ion|ed)?|remote|host|network|'
