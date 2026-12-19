@@ -455,7 +455,7 @@ The owner approved the revised direction recorded above:
 
 ## Mochi startup welcome — timing refinement
 
-**Status:** Implemented; automated verification pending CI  
+**Status:** COMPLETE — final pull-request CI passed  
 **Date:** 2026-12-20  
 **Branch:** `feature/mochi-welcome-timing`
 
@@ -467,7 +467,7 @@ The owner approved the revised direction recorded above:
 - Added static validation for the explicit minimum display, wink timing, wink hold and exit fade values.
 
 **Verification**
-- Pending final source validation, JVM unit tests, Android debug build and artifact upload.
+- Final PR CI [50549935846 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549935846): source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload passed on head `ce6a4a0df19abf132fb8b6d201f71edbd446034f`.
 - Real-device confirmation of the longer reading time and wink visibility remains pending installation.
 
 **Scope**
