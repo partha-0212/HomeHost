@@ -1,6 +1,6 @@
 # Mochi Hub
 
-**A polished six-game arcade with a private, two-device control suite.**
+**A polished six-game arcade with a two-phone private control suite and a J.A.R.V.I.S.-only browser portal.**
 
 Mochi Hub is the planned evolution of HomeHost. The repository is source-first and the existing Android/Web application is being evolved one carefully scoped milestone at a time. This is an active project: the roadmap below distinguishes shipped baseline code from planned functionality so that documentation never claims a feature exists before it does.
 
@@ -17,7 +17,7 @@ These requirements govern every implementation decision. A shortcut that breaks 
 3. **One Settings app.** All ordinary app and game settings live in one navigable Settings area. Use real nested screens and meaningful sub-pages, not one long page of headings and toggles. The final destination is **Nerds Only**, after the ordinary settings.
 4. **Nerds Only boundary.** All non-game device systems live exclusively inside this protected area: pairing, device overview, home monitoring, camera and microphone, notifications, file access and transfers, messages, calls, network, storage, security and diagnostics. Do not scatter these controls elsewhere.
 5. **One consistent public-facing arcade design.** The arcade and ordinary Settings share one cohesive game-zone visual language, typography, icon system, spacing, motion and sound rules.
-6. **Two complete Nerds Only themes.** On entering Nerds Only, choose either **J.A.R.V.I.S.** or **Cute Mode**. Each is a complete, meticulously designed theme for the entire internal control suite, not a recoloured screen or a partial skin. Navigation, controls, empty states, errors, dialogs and diagnostics must all be covered.
+6. **Two complete Nerds Only themes.** On entering Nerds Only, choose either **J.A.R.V.I.S.** or **Cute Mode**. Each is a complete, meticulously designed theme for the entire internal control suite, not a recoloured screen or a partial skin. Navigation, controls, empty states, errors, dialogs, diagnostics and theme-specific touch/loading sounds must all be covered. J.A.R.V.I.S. gets restrained high-tech relay sounds and a power-up/charging loading sequence; Cute Mode gets distinct soft pops, mallet/bell notes and a gentle sparkle loading sequence. Never reuse one sound family with pitch changes.
 7. **A cute arcade launcher identity.** The Android application icon is a recognisable, friendly game-zone mascot. The internal J.A.R.V.I.S. theme does not change the launcher identity.
 8. **Two-device, same-account model.** Both devices sign in using the same account credentials but have separate device identities. Each device must be explicitly approved and must grant its own local permissions. Either paired device can initiate an allowed session; neither is permanently the host or viewer.
 9. **Reliable communication.** Chat and notes must be durable across disconnections. Live calls and direct transfers use peer-to-peer connectivity where possible, with a clearly defined relay/fallback path. Do not promise unlimited bandwidth or offline delivery without storage and infrastructure to support it.
@@ -25,7 +25,8 @@ These requirements govern every implementation decision. A shortcut that breaks 
 11. **Permission honesty.** Request every legitimate permission the feature needs, including special settings access where justified. Explain why it is needed and provide a graceful unavailable state when Android or the device manufacturer denies or limits it. No hidden capture, silent permission escalation or misleading “always on” status.
 12. **Source, security and licensing discipline.** Keep the source tree organised, preserve the existing application identity until a planned migration, keep secrets out of Git, audit third-party licenses, and document all adapted assets and code.
 13. **Cross-device quality.** Design and test for different Android screen sizes, densities, orientations, performance levels and audio outputs. Optimise memory, battery, network use and asset size. Do not sacrifice correctness for decorative effects.
-14. **No unfinished release.** A screen is not complete because it compiles or looks acceptable in one screenshot. It must pass functional, visual, accessibility, performance and regression checks in both applicable Nerds Only themes before being marked done.
+14. **Third-phone browser access.** A third phone must be able to open the existing web companion, sign in and access either Android phone from the same page. Extend the existing Firebase/WebRTC core rather than replacing it. The browser portal is J.A.R.V.I.S.-themed only, mobile-first and deliberately simple; it has no Cute Mode selector and cannot bypass phone-local permissions.
+15. **No unfinished release.** A screen is not complete because it compiles or looks acceptable in one screenshot. It must pass functional, visual, accessibility, performance and regression checks in both applicable Nerds Only themes before being marked done.
 
 ## Product structure
 
@@ -38,42 +39,45 @@ Mochi Hub
 │   ├── Snake
 │   ├── Sudoku
 │   └── Minesweeper
-└── Settings
-    ├── Display and appearance
-    ├── Accessibility and input
-    ├── Sound and haptics
-    ├── Game library and individual game settings
-    ├── Saves, statistics, offline play and storage
-    ├── Help, credits, updates and recovery
-    └── Nerds Only [final destination]
-        ├── Mission overview and paired devices
-        ├── Home security and camera monitoring
-        ├── Notifications and storage access
-        ├── Messages, notes and calls
-        ├── P2P networking and transfers
-        ├── Security and permissions
-        └── Reports for Nerds
+├── Settings
+│   ├── Display and appearance
+│   ├── Accessibility and input
+│   ├── Sound and haptics
+│   ├── Game library and individual game settings
+│   ├── Saves, statistics, offline play and storage
+│   ├── Help, credits, updates and recovery
+│   └── Nerds Only [final destination]
+│       ├── Mission overview and paired devices
+│       ├── Home security and camera monitoring
+│       ├── Notifications and storage access
+│       ├── Messages, notes and calls
+│       ├── P2P networking and transfers
+│       ├── Security and permissions
+│       └── Reports for Nerds
+└── Web Control Portal [third-phone browser]
+    └── J.A.R.V.I.S. only — sign in, choose either phone, use its available controls
 ```
 
-Inside Nerds Only, the selected theme applies consistently to every internal destination. Outside that area, the arcade and ordinary Settings retain the shared game-zone design.
+Inside Nerds Only, the selected theme applies consistently to every internal destination. Outside that area, the arcade and ordinary Settings retain the shared game-zone design. The web portal is a separate browser client with J.A.R.V.I.S. styling only; it reuses the existing account, signalling and transport core.
 
 ## Audio and interaction quality standard
 
-Sound is part of the interface design, not an afterthought. We will curate a small, coherent sound library rather than collect random effects. Each of the six games is planned to have its own soothing, seamless background-music loop, with an independent Music volume control; game music starts only after entering a game and does not autoplay on the arcade home screen.
+Sound is part of the interface design, not an afterthought. We will curate distinct sound identities rather than collect random effects. Each game receives a soundtrack from a different source/creator and a genuinely different musical palette; one pack is not spread across the launch library by changing BPM. Music has its own volume control, starts only after entering a game and does not autoplay on the arcade home screen. J.A.R.V.I.S. and Cute Mode also have independently sourced touch and loading sound families.
 
 - Prefer assets from reputable, well-documented sound designers and libraries with clear reuse rights. Prefer CC0 or similarly permissive terms where quality is comparable; record exact source URLs, creator, license, attribution requirements and any edits in an asset register.
 - Evaluate sound on **quality and fit**, not popularity alone: clean transient, natural envelope, no clicks or clipping, appropriate duration, low fatigue, consistent tonal palette and intelligibility on tablet/phone speakers and headphones.
 - Choose coordinated families for tap, selection, navigation, success, failure, notification and game events. J.A.R.V.I.S. may use precise restrained electronic cues; Cute Mode may use warm, soft playful cues. Both should share the same interaction timing and accessibility rules.
 - Keep effects short and lightweight. Avoid repeated loud sounds, unnecessary ambience, overused swooshes and sounds that compete with speech or calls.
-- Give 4096, Maze, Tetris, Snake, Sudoku and Minesweeper six different background-music loops from a coherent casual-game sound palette. Use seamless loops, gentle fades and audio-focus-aware pause/duck behaviour. Keep Music volume separate from short game effects.
+- Give 4096, Maze, Tetris, Snake, Sudoku and Minesweeper six different soundtrack sources and musical identities. The current shortlist assigns one source pack/creator per game; do not reuse one pack across the launch library. Prefer seamless loops, use gentle fades for longer non-looping compositions, and respect audio focus. Keep Music volume separate from short game effects.
+- J.A.R.V.I.S. and Cute Mode must have independent touch and loading sound design. J.A.R.V.I.S. uses crisp, restrained electronic cues and a charging/boot-up sequence. Cute Mode uses warm rounded pops, mallet/music-box notes and a soft sparkle sequence. Never make them the same effects pitch-shifted.
 - Use Android's action-oriented haptic feedback where possible; custom vibration is not the default. Respect system haptic preferences and avoid buzzy or repetitive feedback.
 - Keep a public asset register with source URL, creator, exact licence, rating snapshot, technical metadata, edits and device-audition result. A high rating is a screening signal, not a substitute for listening.
 
-Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), and [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md).
+Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md), and [J.A.R.V.I.S. web control portal architecture](docs/architecture/WEB-CONTROL-PORTAL.md).
 - Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
 - Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
 
-The short SFX shortlist has positive owner feedback. The six per-game BGM choices remain provisional until all loops have been auditioned on target devices and the licence register has been reviewed.
+The short arcade SFX shortlist has positive owner feedback. The corrected six-source music mapping and the two theme-specific SFX packs remain provisional until auditions, exact licence checks and target-device tests are complete.
 
 ## Visual quality standard
 
@@ -110,8 +114,9 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | Queued |
 | 18 | Integrate notifications, storage and bidirectional device capabilities | Queued |
 | 19 | Implement transparent home monitoring within Android's supported lifecycle | Queued |
-| 20 | Security, accessibility, performance, battery, network and regression hardening | Queued |
-| 21 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
+| 20 | Build the third-phone J.A.R.V.I.S. web control portal on the existing Firebase/WebRTC core, with access to both Android phones | Queued |
+| 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
+| 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
 The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goal 02 is the sole active goal. Goal 03 will remain queued until Goal 02 passes its device-audition and owner-review gates.
 
