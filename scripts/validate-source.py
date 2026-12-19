@@ -47,6 +47,7 @@ required_design_docs = [
     "docs/architecture/ARCADE-DESIGN-SYSTEM.md",
     "docs/audio/SOUND-ASSET-REGISTER.md",
     "docs/audio/HAPTIC-AND-MOTION-MAP.md",
+    "docs/architecture/WEB-CONTROL-PORTAL.md",
 ]
 check("arcade design and feedback documents exist",
       all((ROOT / rel).is_file() for rel in required_design_docs))
@@ -164,6 +165,15 @@ try:
           and "J.A.R.V.I.S." in sound_register and "Cute Mode" in sound_register)
     check("haptic specification prefers permission-free View feedback",
           "performHapticFeedback" in haptic_map and "VIBRATE" in haptic_map)
+    check("J.A.R.V.I.S. and Cute Mode have separate loading-sound contracts",
+          "power-core" in haptic_map and "music-box" in haptic_map
+          and "pitch, tempo or volume changes" in haptic_map)
+
+    portal_doc = (ROOT / "docs/architecture/WEB-CONTROL-PORTAL.md").read_text()
+    check("third-phone portal plan preserves Firebase/WebRTC and J.A.R.V.I.S.-only UX",
+          all(term in portal_doc for term in (
+              "Firebase Authentication", "WebRTC", "CloudflareTurnManager.java",
+              "J.A.R.V.I.S.-only", "third Android host", "both Android phones")))
 except Exception as exc:
     check("sound and haptic specifications parse", False, str(exc))
 
