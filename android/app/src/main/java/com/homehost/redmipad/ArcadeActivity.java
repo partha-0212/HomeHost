@@ -373,7 +373,9 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     private GradientDrawable rounded(int fill, int stroke, int radius, int strokeWidth) {
-        return ArcadeComponents.roundedSurface(this, fill, stroke, radius, strokeWidth);
+        float density = getResources().getDisplayMetrics().density;
+        return ArcadeComponents.roundedSurface(this, fill, stroke,
+                Math.round(radius / density), Math.round(strokeWidth / density));
     }
 
     private Drawable ripple(ColorStateList colour, int radius) {
