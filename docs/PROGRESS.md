@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** None — Goal 02 (arcade design system and sound/haptic curation) is complete.
-- **Current state:** COMPLETE — Soft Arcade semantic design tokens, responsive/component/accessibility/motion rules, haptic event specification, sound behaviour contracts, the owner-approved six-source game-music mapping and the two independently sourced Nerds Only theme SFX packs are recorded. Asset-level hashes and real-device playback/haptic verification belong to the later goals that integrate those assets and controls; they are not represented as already tested.
-- **Next queued goal:** 03 — cute arcade mascot, icon family and home-screen visual design. It has not started and must wait for the owner's explicit **Go**.
+- **Active goal:** None — Goals 02 and 03 are complete.
+- **Current state:** COMPLETE — Goal 03 delivered the Mochi mascot, six original game-icon vector sources, portrait and tablet arcade-home compositions, and responsive/accessibility handoff rules. No runtime UI or game logic was changed.
+- **Next queued goal:** 04 — arcade shell and reusable navigation/component foundation. It has not started and requires the owner's explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -124,7 +124,7 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 |---:|---|---|---|
 | 01 | Product charter and progress discipline | **COMPLETE — owner approved by starting Goal 02** | Public README, detailed charter, roadmap and progress log committed and verified |
 | 02 | Arcade visual system + sound/haptic curation | **COMPLETE** | Soft Arcade design tokens, component rules, motion/haptic/audio specifications, owner-approved six-source game soundtrack mapping and separate Nerds Only theme SFX packs; runtime file/device checks deferred to integration goals |
-| 03 | Cute arcade mascot, icon family and home-screen visual design | QUEUED | Approved icon and complete responsive arcade-screen specification |
+| 03 | Cute arcade mascot, icon family and home-screen visual design | **COMPLETE** | Approved icon and complete responsive arcade-screen specification |
 | 04 | Arcade shell and shared navigation foundation | QUEUED | Functional game-first launcher and reusable shared components |
 | 05 | Nested Android-style Settings experience | QUEUED | Full settings hierarchy with final Nerds Only destination |
 | 06 | 4096 game module | QUEUED | Complete gameplay, preferences, save state, animations and tests |
@@ -305,3 +305,36 @@ The owner approved the revised direction recorded above:
 - Goal 02 changes remain limited to design tokens and documentation/static validation. No Goal 03 implementation was started.
 
 **Next queued goal:** Goal 03 — mascot, icon family and Arcade home-screen design. Await explicit owner **Go**.
+
+### Goal 03 — Mochi mascot, icon family and arcade home-screen design
+
+**Status:** COMPLETE  
+**Date:** 2026-12-20  
+**Branch:** `goal-03-mascot-home`
+
+**Scope delivered**
+- Created the original Mochi cloud-foxling mascot as editable vector artwork. The launcher identity is character-only; wordmark text remains separate.
+- Created six original game-icon vectors: 4096, Maze, Tetris, Snake, Sudoku and Minesweeper, plus a Settings gear symbol.
+- Created phone portrait and tablet landscape home-screen compositions.
+- Defined responsive breakpoints, balanced grid geometry, content bounds, tile dimensions, accessibility labels/targets, focus and pressed states.
+- Kept the arcade strictly game-first: six game tiles and one discreet Settings entry; no device controls, account widgets, profile, promotion or secondary navigation.
+- Added validator coverage for the vector artwork and design handoff.
+
+**Design decisions**
+- Mascot: Mochi, a soft ivory cloud-foxling with curled plum tail, rose cheeks and teal forehead spark.
+- Every game illustration reuses the already-approved Goal 02 colour family; artwork remains separate from card background and label.
+- Wordmark uses system rounded sans. Launcher art contains no text and remains unchanged between future Nerds Only themes.
+- Adaptive-icon safe-zone/masking rules are recorded, but the legacy HomeHost launcher metadata was not changed.
+- Editable master vectors are under `docs/assets/arcade/`; Goal 04 will port them into Android VectorDrawable/adaptive-icon resources as part of the complete shell.
+
+**Verification**
+- Both delivered SVG master files parse as XML and expose explicit viewBoxes; the validator checks the required mascot, six icon symbols, Settings symbol and both home compositions.
+- Existing HomeHost runtime screen, manifest label, AppTheme, game logic and navigation remain untouched.
+- Android CI and the revised source validator are the merge gate for this branch.
+
+**Not included**
+- No gameplay, Settings application, Nerds Only UI, device-control surfaces or audio binaries were implemented.
+- The new launcher mark is not activated in the legacy app; it is prepared for the complete Mochi Hub shell.
+- Goal 04 has not started.
+
+**Next queued goal:** Goal 04 — arcade shell and reusable navigation/component foundation. Await explicit owner **Go**.
