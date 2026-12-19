@@ -144,7 +144,7 @@ try:
           "CC0 1.0" in sound_register and "freesound.org/people/GameAudio/sounds/" in sound_register)
     check("sound register distinguishes owner-approved source selection from runtime validation",
           "owner-approved" in sound_register.lower()
-          and "No audio file has been added" in sound_register
+          and "No purchase or download is recorded here" in sound_register
           and "Runtime music acceptance" in sound_register
           and "target-device playback" in sound_register.lower())
     music_candidates = (
