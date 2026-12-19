@@ -1,6 +1,6 @@
 # Mochi Hub — Haptic and Motion Interaction Map
 
-**Status:** Foundation specification; implementation deferred until the arcade shell  
+**Status:** Goal 02 interaction specification complete; physical haptic verification deferred until real controls exist (Goal 04 and applicable game/theme implementation goals)  
 **Applies to:** Arcade and ordinary Settings. Nerds Only may use distinct visual/sound expression but must preserve event semantics.
 
 ## 1. Shared event vocabulary
@@ -40,6 +40,8 @@ Rules:
 - No `VIBRATE` permission is planned for this shared UI foundation. Revisit only if a later feature proves that custom haptic effects are necessary and the owner approves the permission rationale.
 
 These rules follow Android's haptics guidance: use action-oriented constants, keep effects proportional to importance/frequency, and prefer no effect over a buzzy effect.
+
+**Goal 02 boundary:** the semantic events, Android API choice and motion timing are specified here. Physical actuator feel cannot be validated in this documentation/resource-only milestone because no arcade controls exist yet. Verify the shared arcade events on real controls during Goal 04 and game modules; verify the distinct Nerds Only theme expressions when Goals 13–14 create those controls. This is a scheduled downstream test, not an uncompleted Goal 02 design decision.
 
 ## 3. Motion timing and synchronisation
 
