@@ -29,4 +29,5 @@ The phrase bank is a standalone local class with no dependency on the comms or p
 
 - Phrase count, uniqueness, forbidden-topic screening, no-consecutive-repeat selection and first-launch index bounds are covered by JVM tests.
 - The source validator parses both vector resources and repeats the static phrase/privacy checks.
-- Android CI remains the build gate; actual animation timing and visual balance should still be reviewed on the installed phone build.
+- Final Android CI run [50549116902 — success](https://github.com/partha-0212/HomeHost/actions/runs/50549116902) passed source validation, `testDebugUnitTest`, `assembleDebug` and debug APK artifact upload on head `4832bc5f066eb6b9b0d5443a044111d7b81e3b90`.
+- Actual animation timing, visual balance, TalkBack announcement and reduced-motion presentation should still be reviewed on the installed phone build.
