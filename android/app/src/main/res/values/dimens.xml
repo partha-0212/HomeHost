@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Four-point spacing scale. Prefer these tokens over one-off margins. -->
+    <dimen name="arcade_space_1">4dp</dimen>
+    <dimen name="arcade_space_2">8dp</dimen>
+    <dimen name="arcade_space_3">12dp</dimen>
+    <dimen name="arcade_space_4">16dp</dimen>
+    <dimen name="arcade_space_5">20dp</dimen>
+    <dimen name="arcade_space_6">24dp</dimen>
+    <dimen name="arcade_space_8">32dp</dimen>
+    <dimen name="arcade_space_10">40dp</dimen>
+
+    <!-- Surface geometry. -->
+    <dimen name="arcade_radius_control">12dp</dimen>
+    <dimen name="arcade_radius_card">18dp</dimen>
+    <dimen name="arcade_radius_feature">24dp</dimen>
+    <dimen name="arcade_radius_dialog">28dp</dimen>
+
+    <!-- Layout and controls. -->
+    <dimen name="arcade_page_inset">20dp</dimen>
+    <dimen name="arcade_card_padding">16dp</dimen>
+    <dimen name="arcade_grid_gap">12dp</dimen>
+    <dimen name="arcade_list_row_min_height">64dp</dimen>
+    <dimen name="arcade_touch_target_min">48dp</dimen>
+    <dimen name="arcade_icon_small">20dp</dimen>
+    <dimen name="arcade_icon_standard">24dp</dimen>
+    <dimen name="arcade_icon_feature">32dp</dimen>
+</resources>
