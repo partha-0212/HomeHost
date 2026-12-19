@@ -1,0 +1,195 @@
+# Mochi Hub Product Charter
+
+**Status:** Authoritative product requirements  
+**Last updated:** 2026-12-19  
+**Scope:** This document defines the product constraints against which every roadmap goal is reviewed. A roadmap item is not implemented merely because it appears here.
+
+## 1. Product identity and information architecture
+
+Mochi Hub is a game-first Android application with a protected two-device utility suite.
+
+### 1.1 Arcade entry
+
+The first screen after normal app launch is the game arcade. It contains only the game library, game-related summaries that directly help select a game, and a discreet route to the single Settings destination. It must not expose device monitoring, messaging, calls, files, notification access, remote controls or account/device administration.
+
+The Android launcher icon is a cute game-zone mascot. This remains the same regardless of the internal Nerds Only theme.
+
+### 1.2 Game library
+
+The six initial games are:
+
+1. **4096** — sliding and merging number tiles, with 4096 as the target tile.
+2. **Amaze-style Maze** — a polished maze/puzzle game; inspect the intended reference before choosing a source project.
+3. **Tetris** — falling-block puzzle game.
+4. **Snake** — grid-based movement and growth.
+5. **Sudoku** — number-placement puzzles with pencil marks and difficulty options.
+6. **Minesweeper** — grid-based deduction with flags and difficulty options.
+
+Each game is an isolated module with its own engine/state, UI, settings, saved data and test coverage. The shared arcade shell supplies consistent navigation and presentation. Game rules and saved progress must not depend on the selected Nerds Only theme.
+
+### 1.3 One Settings application
+
+There is exactly one Settings entry. It uses a familiar Android-style information hierarchy:
+
+- Landing page with categories, search and concise summaries.
+- Each category opens a separate page.
+- Settings that need finer control open their own sub-pages.
+- Back navigation preserves the user's position.
+- Preferences persist and have sensible defaults.
+- Destructive actions are clearly distinguished and reversible where possible.
+
+Ordinary settings include display, appearance, typography, accessibility, sound, haptics, input, game library and individual games, difficulty, animations, scores, saves, offline play, notifications, performance, assets, game data/storage, support, credits, updates and recovery.
+
+**Nerds Only is the final destination**, below all ordinary settings. No other part of the app may expose its device-system controls.
+
+### 1.4 Nerds Only
+
+Nerds Only is an authenticated/protected internal control area. It contains all non-game systems:
+
+- Mission overview and paired-device status.
+- Device identities, pairing approvals and revocation.
+- Home security and live camera monitoring.
+- Camera/microphone controls and permissions.
+- Notification listener access and history.
+- Shared-storage access, remote file browsing and transfers.
+- Messaging and notes.
+- Audio/video calls.
+- Peer-to-peer connection status, signalling and relay fallback.
+- Storage, message queues and synchronisation.
+- Security settings, sessions and device keys.
+- Reports for Nerds: resource telemetry, network diagnostics, logs and export.
+
+The passcode is a local access gate for this internal console, not a replacement for Android's device lock, encryption or account security. Never store a passcode in plaintext.
+
+## 2. Visual and interaction architecture
+
+### 2.1 Shared arcade and ordinary Settings design
+
+The arcade and ordinary Settings use one coherent visual identity: cute, polished game-zone styling. It must remain consistent across screens and games. Define and reuse semantic design tokens for:
+
+- Colour roles and contrast.
+- Type scale and text hierarchy.
+- Spacing, grid, radii and elevation.
+- Icon style and illustration rules.
+- Focus, pressed, disabled, loading, error and empty states.
+- Motion duration, easing and transition hierarchy.
+- Haptics and sound-event mapping.
+
+Do not invent one-off styling for an individual screen unless the design system is intentionally extended and documented.
+
+### 2.2 Two Nerds Only themes
+
+The theme selector lives inside Nerds Only. It offers:
+
+- **J.A.R.V.I.S.** — sophisticated technical command-centre language: dark materials, precise information hierarchy, restrained cyan/electronic accents and purposeful instrument-like details.
+- **Cute Mode** — warm, playful and carefully composed: teddy/heart motifs, soft colour relationships, friendly illustrations and gentle transitions.
+
+Both themes must be complete across every internal screen. They share behaviour and navigation contracts but may use distinct visual expression. Do not ship a partially themed screen, missing dialog, inconsistent error screen or fallback component that breaks the selected theme.
+
+The theme choice applies to all of Nerds Only, including overview, pairing, camera, chat, calls, files, settings, diagnostics, dialogs, notifications shown in-app and all system states.
+
+### 2.3 Craftsmanship rules
+
+- Visual richness is welcome; decorative clutter is not.
+- Avoid generic generated-looking screens, placeholder copy, meaningless badges, uncoordinated gradients and unnecessary layers.
+- Do not call a screen complete until reviewed at multiple resolutions/densities and in all required theme states.
+- Prefer clear, fast feedback and stable layout over gratuitous motion.
+- Support reduced motion, scalable text, adequate touch targets and readable contrast.
+- Keep animation and rendering costs low enough for mid-range Android hardware.
+
+## 3. Sound and haptics charter
+
+Sound assets must be deliberately selected and audibly tested. Popularity alone is not evidence of quality.
+
+### 3.1 Asset selection
+
+For every sound, record:
+
+- Asset name and intended UI/game event.
+- Direct source URL and creator/source studio.
+- Exact license and required attribution.
+- Original and edited filename, format, duration, channel layout and sample rate.
+- Any trimming, gain adjustment, compression or conversion performed.
+- Audition results on tablet speakers, phone speakers and headphones.
+- Approval status and the commit that introduced it.
+
+Prefer reputable, well-documented libraries and sound designers with clear licensing. CC0 or permissive licenses are preferred when quality and fit are comparable. No asset is approved until its exact license and provenance have been checked.
+
+### 3.2 Quality and consistency
+
+Evaluate:
+
+- Clean onset and decay; no clicks, abrupt cuts or clipping.
+- Tonal character and frequency balance appropriate to the event.
+- Short duration and low fatigue for repeated interaction.
+- Intelligibility on small speakers and headphones.
+- Coherence within a sound family.
+- Appropriate loudness relative to speech, calls and other UI events.
+- Low memory, decode and storage overhead.
+
+Create coordinated sound families for navigation, selection, confirmation, success, failure, alerts and game actions. J.A.R.V.I.S. may use restrained electronic cues; Cute Mode may use warm, gentle playful cues. Both themes must preserve the same event semantics and accessibility behaviour.
+
+Provide global mute plus independent UI, game and notification volume controls. Respect Android audio focus, media/silent settings and call audio. Do not play needless ambience or repeated loud effects.
+
+## 4. Two-device identity, pairing and trust
+
+- Both phones authenticate using the same account credentials.
+- Each physical device has a distinct device identity and cryptographic key material.
+- A device is not trusted merely because it knows the shared account password.
+- Each side must explicitly approve the pairing.
+- Permissions are granted locally on each phone; a remote user cannot grant permissions on its behalf.
+- Pairing can be revoked, and revocation invalidates new access from that device.
+- Either device can initiate an allowed session. No fixed host/viewer role.
+- Show which device is connected, which capabilities it offers and which local permissions are unavailable.
+- Do not expose secrets or private content in logs.
+
+## 5. Messaging, calls and data transport
+
+Use direct peer-to-peer transport for suitable live sessions and large transfers whenever network conditions allow. A relay path such as TURN is required for networks where direct connectivity fails.
+
+P2P does not itself provide offline delivery. Messages and notes need durable local storage and a synchronisation/forwarding strategy. Large offline attachments require retained sender outbox data or encrypted remote storage. Document storage retention, retry, duplicate handling and deletion semantics.
+
+Call and transfer interfaces must expose useful states: connecting, connected, reconnecting, failed, sending, paused, completed and retry available. Never show a success state before the underlying operation succeeds.
+
+## 6. Home-monitoring and Android permission boundary
+
+The intended user experience is persistent, remotely accessible home monitoring after a local owner deliberately arms the feature and grants the required permissions. A paired device should not need a new local confirmation for every viewing session while the monitoring service remains active and the camera is available.
+
+Implementation must stay within Android's foreground-service, camera, microphone, background-start and reboot rules:
+
+- Explain the camera and microphone purpose at setup.
+- Start camera foreground service only through a supported user-visible flow.
+- Maintain the required foreground-service notification and platform privacy indicators.
+- Show truthful armed/available/unavailable states.
+- Handle process death, reboot, permission revocation, thermal constraints, battery restrictions and network loss explicitly.
+- Never hide capture, bypass platform indicators, or claim guaranteed 24/7 access where Android/device firmware does not allow it.
+- Investigate advanced legitimate deployment modes (for example, dedicated-device/device-owner provisioning) as a separate documented decision, not as a supposed runtime permission.
+
+## 7. Engineering, compatibility and security
+
+- Keep source code first-class in Git. Do not store release source archives at repository root.
+- Preserve the existing application ID unless an explicit migration is planned and tested.
+- Prefer modular, testable components with clear boundaries between game logic, shared UI, themes, account/device services and platform capabilities.
+- Inspect source, maintenance, dependencies, licence and transitive dependencies before adapting third-party projects.
+- Store secrets outside the public repository. Review all new files and build outputs before publishing.
+- Validate on multiple Android sizes, orientations, densities and performance classes.
+- Measure memory, battery, CPU/GPU and network behaviour for expensive features.
+- Use automated checks where possible and retain real-device acceptance tests for camera, notifications, permissions, pairing, calls and transfers.
+
+## 8. Definition of done for every goal
+
+A goal is complete only when all applicable items below are true:
+
+1. Scope and explicit exclusions are recorded.
+2. The feature works end-to-end; no dead controls or placeholder interactions remain.
+3. Relevant automated tests and static checks pass.
+4. UI review covers representative screen sizes and states.
+5. Nerds Only screens are checked in both J.A.R.V.I.S. and Cute Mode.
+6. Sound and haptics are checked, muted and accessible where applicable.
+7. Performance and lifecycle behaviour are checked at the level appropriate to the feature.
+8. Regressions against the existing baseline are checked.
+9. Known limitations, decisions and third-party attributions are documented.
+10. README roadmap and progress log are updated with the commit and verification evidence.
+11. The owner is given a clear summary and the next goal is not started until they explicitly say **Go**.
+
+A passing build alone does not satisfy this definition.
