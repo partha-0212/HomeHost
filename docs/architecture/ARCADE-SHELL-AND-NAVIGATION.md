@@ -20,7 +20,7 @@
 - Each game card reuses its Goal 02 semantic background/foreground pair, Goal 03 VectorDrawable artwork, standard 18dp card radius and system rounded type.
 - Game labels are 18sp on narrow phones and 20sp from 600dp upward; all labels remain separate scalable text.
 - A card is one accessible “Open [game]” focus/click target. It has a visible focus stroke and a bounded ripple. The Settings destination uses one 48dp header target with the same visible focus treatment.
-- No profile, stats, account panel, device status, files, messages, calls, camera, notifications or remote controls appear on the arcade surface.
+- No profile, stats, account panel, device status, files, messages, calls, camera, notification history or remote controls appear on the arcade surface. The single Settings entry opens the internal `SettingsActivity`.
 
 ## Shared component foundation
 
@@ -31,6 +31,15 @@
 - `gameTile(...)` for one coherent game-card implementation with artwork, independent text, focus outline, ripple and accessible action label.
 
 Activities own page composition and route decisions; the shared component factory owns common presentation and interaction behaviour. Goal 05 should use these building blocks instead of creating a second card/button visual system.
+
+## Mochi character refinement
+
+The shell includes a modest welcome panel between the wordmark header and game grid:
+- a soft selected-surface panel with the eyebrow “MOCHI'S ARCADE”;
+- the short message “A little play break?” and a restrained supporting line;
+- a larger Mochi illustration inside a warm circular art well, with one small sparkle mark.
+
+This gives the home screen a stronger mascot-led identity while keeping the six game tiles as the dominant choices. There is no idle animation, autoplay, noisy background pattern or extra destination.
 
 ## Launcher identity
 

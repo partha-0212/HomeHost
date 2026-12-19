@@ -264,6 +264,70 @@ try:
 except Exception as exc:
     check("Goal 04 shell source and handoff validate", False, str(exc))
 
+# Goal 05 nested Settings experience and arcade character refinement.
+goal05_required = [
+    "android/app/src/main/java/com/homehost/redmipad/SettingsActivity.java",
+    "android/app/src/main/java/com/homehost/redmipad/SettingsNavigator.java",
+    "android/app/src/main/java/com/homehost/redmipad/SettingsStore.java",
+    "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java",
+    "android/app/src/test/java/com/homehost/redmipad/SettingsNavigatorTest.java",
+    "android/app/src/test/java/com/homehost/redmipad/SettingsStoreTest.java",
+    "android/app/src/test/java/com/homehost/redmipad/SettingsCatalogTest.java",
+    "android/app/src/main/res/drawable/ic_settings_back.xml",
+    "android/app/src/main/res/drawable/ic_settings_display.xml",
+    "android/app/src/main/res/drawable/ic_settings_accessibility.xml",
+    "android/app/src/main/res/drawable/ic_settings_sound.xml",
+    "android/app/src/main/res/drawable/ic_settings_games.xml",
+    "android/app/src/main/res/drawable/ic_settings_saves.xml",
+    "android/app/src/main/res/drawable/ic_settings_notifications.xml",
+    "android/app/src/main/res/drawable/ic_settings_assets.xml",
+    "android/app/src/main/res/drawable/ic_settings_support.xml",
+    "android/app/src/main/res/drawable/ic_settings_lock.xml",
+    "android/app/src/main/res/drawable/ic_mochi_sparkle.xml",
+    "docs/architecture/SETTINGS-EXPERIENCE.md",
+]
+check("Goal 05 nested Settings, preference tests and icon family exist",
+      all((ROOT / rel).is_file() for rel in goal05_required))
+try:
+    settings_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsActivity.java").read_text()
+    settings_nav = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsNavigator.java").read_text()
+    settings_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsStore.java").read_text()
+    settings_catalog = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text()
+    arcade_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    settings_spec = (ROOT / "docs/architecture/SETTINGS-EXPERIENCE.md").read_text()
+    check("Settings catalog includes all eight ordinary categories",
+          all('new Category("' + key + '"' in settings_catalog for key in (
+              "display", "accessibility", "sound", "games", "saves",
+              "notifications", "assets", "support")))
+    check("Settings search, nested detail pages and route restoration are wired",
+          "renderLandingResults" in settings_activity
+          and "SettingsNavigator.Route.detail" in settings_activity
+          and "snapshotHistory" in settings_nav
+          and "restore(" in settings_nav
+          and "saveCurrentPosition" in settings_activity)
+    check("Settings preferences persist in their own local store",
+          '"mochi_hub_settings"' in settings_store
+          and "resetOrdinaryPreferences" in settings_store
+          and "SecretStore" in settings_store)
+    check("live accessibility preferences are applied to the arcade shell",
+          "SettingsStore.textScale(this)" in arcade_activity
+          and "SettingsStore.reducedMotion(this)" in arcade_activity
+          and "SettingsStore.performTapHaptic" in (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text())
+    check("Settings keeps Nerds Only as a separate future protected destination",
+          "buildNerdsHandoff" in settings_activity
+          and "Goal 12" in settings_activity
+          and "No" in settings_activity)
+    check("arcade has a Mochi-led welcome panel without idle animation",
+          "buildMochiWelcomeCard" in arcade_activity
+          and "MOCHI'S ARCADE" in arcade_activity
+          and "ic_mochi_sparkle" in arcade_activity)
+    check("Settings specification records persistence and explicit feature boundaries",
+          all(term in settings_spec for term in (
+              "eight ordinary categories", "mochi_hub_settings", "Goal 12",
+              "audio channel", "search", "scroll position")))
+except Exception as exc:
+    check("Goal 05 Settings source and specification validate", False, str(exc))
+
 # XML and JSON validity.
 try:
     manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
@@ -311,6 +375,11 @@ if manifest is not None:
           app.get(ns + "icon") == "@mipmap/ic_launcher"
           and app.get(ns + "roundIcon") == "@mipmap/ic_launcher_round"
           and app.get(ns + "label") == "Mochi Hub")
+    settings_activity = activities.get(".SettingsActivity")
+    check("ordinary Settings Activity is internal and non-exported",
+          settings_activity is not None
+          and settings_activity.get(ns + "exported") == "false"
+          and settings_activity.find("intent-filter") is None)
 
 # HTML-to-JS selector consistency.
 html = (ROOT / "web/index.html").read_text()

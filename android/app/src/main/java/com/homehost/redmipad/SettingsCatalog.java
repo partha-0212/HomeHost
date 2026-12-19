@@ -1,0 +1,238 @@
+package com.homehost.redmipad;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/** Declarative source for the ordinary Settings hierarchy and game preferences. */
+public final class SettingsCatalog {
+    public enum Kind { TOGGLE, CHOICE, SLIDER, INFO, ACTION, GAME }
+
+    public static final class Category {
+        public final String id;
+        public final String title;
+        public final String summary;
+        public final int icon;
+
+        Category(String id, String title, String summary, int icon) {
+            this.id = id;
+            this.title = title;
+            this.summary = summary;
+            this.icon = icon;
+        }
+    }
+
+    public static final class Entry {
+        public final String id;
+        public final String title;
+        public final String summary;
+        public final Kind kind;
+        public final String storageKey;
+        public final String[] choices;
+        public final int defaultVolume;
+        public final String information;
+
+        Entry(String id, String title, String summary, Kind kind, String storageKey,
+              String[] choices, int defaultVolume, String information) {
+            this.id = id;
+            this.title = title;
+            this.summary = summary;
+            this.kind = kind;
+            this.storageKey = storageKey;
+            this.choices = choices == null ? new String[0] : choices.clone();
+            this.defaultVolume = defaultVolume;
+            this.information = information == null ? "" : information;
+        }
+    }
+
+    private static final List<Category> CATEGORIES = Collections.unmodifiableList(Arrays.asList(
+            new Category("display", "Display & appearance",
+                    "Typography and the Soft Arcade look.", R.drawable.ic_settings_display),
+            new Category("accessibility", "Accessibility & input",
+                    "Motion, haptics, focus and comfortable controls.", R.drawable.ic_settings_accessibility),
+            new Category("sound", "Sound & haptics",
+                    "Independent levels for interface and game audio.", R.drawable.ic_settings_sound),
+            new Category("games", "Game library",
+                    "Individual difficulty, animation and audio preferences.", R.drawable.ic_settings_games),
+            new Category("saves", "Saves & offline play",
+                    "Local progress, autosave and offline preferences.", R.drawable.ic_settings_saves),
+            new Category("notifications", "Notifications & performance",
+                    "Android notification controls and performance notes.", R.drawable.ic_settings_notifications),
+            new Category("assets", "Assets & storage",
+                    "Curated media, installed assets and app storage.", R.drawable.ic_settings_assets),
+            new Category("support", "Support, credits & recovery",
+                    "Version information, project credits and preference recovery.", R.drawable.ic_settings_support)
+    ));
+
+    private SettingsCatalog() { }
+
+    public static List<Category> categories() { return CATEGORIES; }
+
+    public static Category category(String id) {
+        for (Category category : CATEGORIES) if (category.id.equals(id)) return category;
+        return null;
+    }
+
+    public static List<Entry> entries(String categoryId) {
+        switch (categoryId) {
+            case "display":
+                return Arrays.asList(
+                        choice("text_size", "Text size", "Choose the comfortable reading size used across the app.",
+                                SettingsStore.TEXT_SIZE, new String[]{"standard", "large"}, "standard"),
+                        info("arcade_appearance", "Soft Arcade appearance",
+                                "The public arcade and ordinary Settings share one warm visual system.",
+                                "Mochi Hub uses a warm ivory canvas, plum text and six coordinated game colours. The mascot and launcher identity remain the same whichever future Nerds Only theme is selected.")
+                );
+            case "accessibility":
+                return Arrays.asList(
+                        toggle("reduced_motion", "Reduce motion", "Use immediate screen changes instead of page fades.",
+                                SettingsStore.REDUCED_MOTION, false),
+                        toggle("haptics", "Touch haptics", "Use a light Android touch response on supported controls.",
+                                SettingsStore.HAPTICS, true),
+                        info("focus_input", "Keyboard & switch access", "Navigation remains usable with focus and accessible labels.",
+                                "Game tiles, Settings rows and controls expose standard Android focus and accessibility semantics. Use a hardware keyboard, DPAD or switch-access service to move between actions. Game-specific control remapping appears with the individual game modules.")
+                );
+            case "sound":
+                return Arrays.asList(
+                        toggle("master_mute", "Mute all Mochi Hub audio", "Keep all app sound channels silent.",
+                                SettingsStore.MASTER_MUTE, false),
+                        slider("ui_volume", "Interface sounds", "Preferred level for navigation and interface feedback as its audio is integrated.",
+                                SettingsStore.UI_VOLUME, 55),
+                        slider("game_music", "Game music", "Preferred soundtrack level for games as their audio is integrated.",
+                                SettingsStore.GAME_MUSIC, 75),
+                        slider("game_effects", "Game effects", "Preferred gameplay-effect level as each game's audio is integrated.",
+                                SettingsStore.GAME_EFFECTS, 75),
+                        slider("nerds_feedback", "Nerds Only feedback", "Saved level for protected-area feedback when that area is implemented.",
+                                SettingsStore.NERDS_FEEDBACK, 40),
+                        info("sound_status", "Audio asset status", "Approved sound selections are recorded; runtime files are not bundled yet.",
+                                "The six game soundtrack selections and the two Nerds Only sound families are curated in the sound asset register. Actual audio files, licensing-at-download checks, APK integration and device playback acceptance happen in the relevant game/theme milestones. These sliders save your preferred levels now; each channel becomes active as its audio is integrated.")
+                );
+            case "games":
+                return gameEntries();
+            case "saves":
+                return Arrays.asList(
+                        toggle("offline_play", "Allow offline play", "Set the default offline-play preference for games as they are released.",
+                                SettingsStore.OFFLINE_PLAY, true),
+                        toggle("auto_save", "Automatic saves", "Set the default autosave preference for games that support it.",
+                                SettingsStore.AUTO_SAVE, true),
+                        info("save_data", "Saved game data", "Game save slots appear when the game modules are added.",
+                                "Your ordinary Settings preferences are stored locally on this device. Game scores, save slots, backups and export/import become available as the individual games and recovery features are implemented. No cloud sync or backup is claimed by this Settings milestone.")
+                );
+            case "notifications":
+                return Arrays.asList(
+                        action("app_notifications", "Android app notifications", "Open Android's notification controls for Mochi Hub.",
+                                "Choose which notifications Android allows this app to display."),
+                        info("performance", "Performance", "The arcade shell uses lightweight vector artwork and restrained motion.",
+                                "Reduced Motion is available under Accessibility & input. Game-specific frame pacing, battery and rendering options will be added with each game after it can be measured on real devices.")
+                );
+            case "assets":
+                return Arrays.asList(
+                        info("curated_assets", "Curated audio assets", "Source and creator selections are recorded in the project asset register.",
+                                "Each game has a distinct soundtrack source. J.A.R.V.I.S. and Cute Mode have separately selected touch/loading sound families. No paid pack archive or unlicensed audio binary is bundled in this milestone."),
+                        action("app_storage", "App storage details", "Open Android's app information page to inspect storage and permissions.",
+                                "Android owns the app's storage and permission controls. Game cache and downloadable-asset management will appear when those assets exist.")
+                );
+            case "support":
+                return Arrays.asList(
+                        info("about", "About Mochi Hub", "A small game-first arcade with a carefully separated private suite.",
+                                "Mochi Hub is the planned evolution of HomeHost. The public-facing part is a six-game arcade. Device systems belong only inside the protected Nerds Only area."),
+                        info("credits", "Credits", "Original Mochi mascot and icon artwork; selected music and sound creators are documented.",
+                                "Mochi, the mascot and the six arcade icon illustrations are original project artwork. Music and sound creators, source links and license notes are recorded in docs/audio/SOUND-ASSET-REGISTER.md. Third-party credits are shown in-app when a distributable asset is actually included."),
+                        info("updates", "Updates", "Installed version information and Android update guidance.",
+                                "This source build does not have a configured in-app update service or public store listing. Install updates from the project's trusted release channel. The installed version is shown below."),
+                        action("reset_preferences", "Reset ordinary preferences", "Restore the default game-zone preferences on this device.",
+                                "This resets only Mochi Hub's ordinary Settings values. It does not erase Firebase sign-in, encrypted Cloudflare credentials, host-service state or Android permissions.")
+                );
+            default:
+                return Collections.emptyList();
+        }
+    }
+
+    public static List<Entry> gameEntries() {
+        return Arrays.asList(
+                game("4096", "4096", R.drawable.ic_game_4096, "Classic number merging with a 4096 target."),
+                game("maze", "Maze", R.drawable.ic_game_maze, "An Amaze-style route and maze puzzle."),
+                game("tetris", "Tetris", R.drawable.ic_game_tetris, "A falling-block puzzle."),
+                game("snake", "Snake", R.drawable.ic_game_snake, "A grid-based grow-and-avoid game."),
+                game("sudoku", "Sudoku", R.drawable.ic_game_sudoku, "Number-placement puzzles."),
+                game("minesweeper", "Minesweeper", R.drawable.ic_game_minesweeper, "A classic grid deduction puzzle.")
+        );
+    }
+
+    public static List<Entry> gamePreferences(String gameId) {
+        String title = gameTitle(gameId);
+        String prefix = "game." + gameId + ".";
+        String[] difficulty = difficultyChoices(gameId);
+        return Arrays.asList(
+                choice("difficulty", "Difficulty", "Choose the default challenge for " + title + ".",
+                        prefix + "difficulty", difficulty, difficulty[Math.min(1, difficulty.length - 1)]),
+                toggle("animations", "Game animations", "Allow motion and transitions inside " + title + ".",
+                        prefix + "animations", true),
+                slider("music_volume", "Game music", "Preferred soundtrack level for " + title + ".",
+                        prefix + "music_volume", 75),
+                slider("effects_volume", "Game effects", "Preferred gameplay-effect level for " + title + ".",
+                        prefix + "effects_volume", 75),
+                info("scores", "Scores & records", "Your records appear when this game is implemented.",
+                        "The Settings page is ready to retain this game's preferences. Score history, personal records and saved boards are supplied by the dedicated " + title + " game milestone.")
+        );
+    }
+
+    public static String gameTitle(String gameId) {
+        switch (gameId) {
+            case "4096": return "4096";
+            case "maze": return "Maze";
+            case "tetris": return "Tetris";
+            case "snake": return "Snake";
+            case "sudoku": return "Sudoku";
+            case "minesweeper": return "Minesweeper";
+            default: return "Game";
+        }
+    }
+
+    public static String[] difficultyChoices(String gameId) {
+        switch (gameId) {
+            case "4096": return new String[]{"Relaxed", "Classic", "Challenge"};
+            case "maze": return new String[]{"Calm", "Standard", "Tricky"};
+            case "tetris": return new String[]{"Chill", "Standard", "Fast"};
+            case "snake": return new String[]{"Slow", "Standard", "Fast"};
+            case "sudoku": return new String[]{"Easy", "Medium", "Hard", "Expert"};
+            case "minesweeper": return new String[]{"Beginner", "Intermediate", "Expert"};
+            default: return new String[]{"Standard"};
+        }
+    }
+
+    public static Entry findEntry(String categoryId, String itemId) {
+        List<Entry> entries = categoryId.startsWith("game_")
+                ? gamePreferences(categoryId.substring(5))
+                : entries(categoryId);
+        for (Entry entry : entries) if (entry.id.equals(itemId)) return entry;
+        return null;
+    }
+
+    private static Entry game(String id, String title, int icon, String summary) {
+        return new Entry(id, title, summary, Kind.GAME, null, null, 0,
+                "icon:" + icon);
+    }
+
+    private static Entry toggle(String id, String title, String summary, String key, boolean fallback) {
+        return new Entry(id, title, summary, Kind.TOGGLE, key, null, fallback ? 1 : 0, "");
+    }
+
+    private static Entry choice(String id, String title, String summary, String key,
+                                String[] choices, String fallback) {
+        return new Entry(id, title, summary, Kind.CHOICE, key, choices, 0, fallback);
+    }
+
+    private static Entry slider(String id, String title, String summary, String key, int fallback) {
+        return new Entry(id, title, summary, Kind.SLIDER, key, null, fallback, "");
+    }
+
+    private static Entry info(String id, String title, String summary, String information) {
+        return new Entry(id, title, summary, Kind.INFO, null, null, 0, information);
+    }
+
+    private static Entry action(String id, String title, String summary, String information) {
+        return new Entry(id, title, summary, Kind.ACTION, null, null, 0, information);
+    }
+}

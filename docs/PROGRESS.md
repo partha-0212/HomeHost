@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** None — Goals 02, 03 and 04 are complete.
-- **Current state:** COMPLETE — Goal 04 delivered the live Mochi Hub launcher shell, responsive six-game arcade home, adaptive launcher identity, reusable navigation stack, explicit destination handoffs and route-stack unit tests. The legacy host console remains internal-only.
-- **Next queued goal:** 05 — unified, nested Android-style Settings. It has not started and requires the owner's explicit **Go**.
+- **Active goal:** None — Goals 02, 03, 04 and 05 are complete.
+- **Current state:** COMPLETE — Goal 05 delivered the searchable, nested Settings application with locally persisted preferences, individual game preference pages, restored route/search position, scoped recovery and the final Nerds Only handoff. The arcade welcome panel also received its Mochi character refinement. The legacy host console remains internal-only.
+- **Next queued goal:** 06 — 4096 game module. It has not started and requires the owner's explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -380,3 +380,45 @@ The owner approved the revised direction recorded above:
 - Shared-component refinement CI passed on corrected PR head `3f2087fd36279b5be563057bd82138d7eb47b21a`: run [50544836279](https://github.com/partha-0212/HomeHost/actions/runs/50544836279). All 47 source-validation checks passed; `testDebugUnitTest`, `assembleDebug` and APK artifact upload succeeded. PR [#5](https://github.com/partha-0212/HomeHost/pull/5) was squash-merged to `main` as commit `42011467de3cdbcdb92ba3b99ece975141ed5bb9`.
 
 **Next queued goal:** Goal 05 — unified, nested Android-style Settings. Await explicit owner **Go**.
+
+
+### Goal 05 — unified, nested Android-style Settings and Mochi arcade character refinement
+
+**Status:** COMPLETE  
+**Date:** 2026-12-20  
+**Branch:** `goal-05-settings-and-arcade-character`
+
+**Scope delivered**
+- Added a native `SettingsActivity` with a searchable landing page and eight ordinary categories: Display & appearance; Accessibility & input; Sound & haptics; Game library; Saves & offline play; Notifications & performance; Assets & storage; Support, credits & recovery.
+- Added a distinct category page and fine-grained detail page for each configurable setting. No all-in-one settings dump or duplicate Settings entry was added.
+- Added six individual game preference pages. Each stores difficulty, animation, music and effects defaults and has a score/save availability explanation.
+- Added `SettingsNavigator` with a typed route stack, root/back semantics and state restoration. Search text and per-route scroll positions survive drilling into a page and returning.
+- Added `SettingsStore` backed by the dedicated app-private `mochi_hub_settings` preferences file. Reset requires explicit confirmation and clears only this file.
+- Wired text size, reduced motion and haptics to live UI behaviour. Audio levels, game defaults, offline play and autosave are stored now and marked as future-consumer preferences until their corresponding features ship.
+- Android notification controls and app information/storage open their Android system settings pages. No permission is granted by the app on the user's behalf.
+- Kept Nerds Only as the final Settings destination, with a truthful Goal 12 handoff. No legacy host, camera, file, message, call or remote-device surface is exposed.
+- Added the Mochi-led welcome card to the arcade: “MOCHI'S ARCADE”, a short friendly line, a larger mascot art well and one sparkle accent. The six game tiles remain the main choices and there is no idle animation or decorative overload.
+- Added a coherent category icon family, Settings route/model/store/catalog tests, and validator coverage.
+
+**Design decisions**
+- The welcome card adds mascot personality through scale, hierarchy and one decorative sparkle rather than animation, gradients or extra home destinations.
+- Settings follows the familiar Android hierarchy: searchable category landing -> category page -> detail page. Game preferences are grouped under their own game page.
+- Eight categories keep the landing page scannable while including all ordinary settings named in the product charter. Nerds Only is visually separated after the ordinary categories.
+- Every control either persists a real local preference, opens an Android settings page, or shows explanatory information. Features not yet shipped (runtime game audio, game score/save engines, downloadable assets and Nerds Only) are explicitly labelled as future integrations.
+- Search results can open a matching preference directly. Back and Activity recreation restore current route, route history, query and scroll state.
+- The reset action only touches `mochi_hub_settings`; authentication, encrypted Cloudflare credentials and host state remain separate.
+
+**Not included**
+- No playable game engines, game scores, saved boards or game-data export/import.
+- No runtime audio binaries or actual audio playback integration; source/creator curation remains recorded in the sound asset register.
+- No Nerds Only passcode gate, internal navigation, device controls or themes (Goal 12 onward).
+- No notification history access, camera or remote file controls in ordinary Settings.
+- No cloud sync or cross-device preference sync.
+- No real-device visual/accessibility acceptance is claimed by CI. The owner should review the new build on phone/tablet after installation.
+
+**Verification**
+- Added JVM coverage for Settings navigation, route/history restoration, game/catalog completeness and preference normalisation.
+- Source validation checks the Settings Activity's non-exported manifest declaration, category catalog, preference store, reset boundary, search/navigation hooks, mascot welcome panel and vector icon assets.
+- CI verification, APK artifact and merge SHA are recorded after the PR checks complete.
+
+**Next queued goal:** Goal 06 — build and polish the 4096 game module. Await explicit owner **Go**.

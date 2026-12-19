@@ -1,6 +1,7 @@
 package com.homehost.redmipad;
 
 import android.animation.ValueAnimator;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -35,6 +36,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private ArcadeNavigator navigator;
     private ScrollView homeScroll;
     private int homeScrollPosition;
+    private boolean hasResumedOnce;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +55,18 @@ public final class ArcadeActivity extends android.app.Activity {
         } else {
             renderRoute(ArcadeNavigator.Route.home());
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Rebuild the home after returning from Settings so text-size and motion
+        // preferences changed there are reflected immediately.
+        if (hasResumedOnce && navigator != null
+                && navigator.current().destination() == ArcadeNavigator.Destination.HOME) {
+            renderRoute(ArcadeNavigator.Route.home());
+        }
+        hasResumedOnce = true;
     }
 
     @Override
@@ -99,7 +113,7 @@ public final class ArcadeActivity extends android.app.Activity {
         } catch (Exception ignored) {
             // A system setting may be unavailable on a restricted device profile.
         }
-        if (durationScale > 0f) {
+        if (durationScale > 0f && !SettingsStore.reducedMotion(this)) {
             next.setAlpha(0f);
             next.animate().alpha(1f).setDuration(150).setInterpolator(new DecelerateInterpolator()).start();
         } else {
@@ -133,10 +147,15 @@ public final class ArcadeActivity extends android.app.Activity {
         scroll.addView(page, pageParams);
 
         page.addView(buildHomeHeader(), matchWrap());
+
+        LinearLayout.LayoutParams heroParams = matchWrap();
+        heroParams.topMargin = dp(18);
+        page.addView(buildMochiWelcomeCard(), heroParams);
+
         TextView heading = text("Choose a game", 24, true, R.color.arcade_ink);
         heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         LinearLayout.LayoutParams headingParams = matchWrap();
-        headingParams.topMargin = dp(24);
+        headingParams.topMargin = dp(20);
         headingParams.bottomMargin = dp(16);
         page.addView(heading, headingParams);
 
@@ -147,6 +166,59 @@ public final class ArcadeActivity extends android.app.Activity {
         page.addView(grid, gridParams);
 
         return scroll;
+    }
+
+    private View buildMochiWelcomeCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(14), dp(14));
+        card.setBackground(ArcadeComponents.roundedSurface(this,
+                color(R.color.arcade_surface_selected), color(R.color.arcade_outline), 24, 1));
+
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        copyParams.rightMargin = dp(8);
+        card.addView(copy, copyParams);
+
+        TextView eyebrow = text("MOCHI'S ARCADE", 10, true, R.color.arcade_accent_secondary);
+        eyebrow.setLetterSpacing(0.14f);
+        copy.addView(eyebrow, matchWrap());
+
+        TextView heading = text("A little play break?", 20, true, R.color.arcade_ink);
+        heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        LinearLayout.LayoutParams headingParams = matchWrap();
+        headingParams.topMargin = dp(6);
+        copy.addView(heading, headingParams);
+
+        TextView subtitle = text("Mochi has a few favourites.", 13, false, R.color.arcade_ink_muted);
+        LinearLayout.LayoutParams subtitleParams = matchWrap();
+        subtitleParams.topMargin = dp(4);
+        copy.addView(subtitle, subtitleParams);
+
+        FrameLayout mascotDisc = new FrameLayout(this);
+        mascotDisc.setBackground(ArcadeComponents.roundedSurface(this,
+                color(R.color.arcade_tile_4096_background), color(R.color.arcade_surface), 48, 1));
+        ImageView mascot = new ImageView(this);
+        mascot.setImageResource(R.drawable.ic_mochi_mascot);
+        mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        mascot.setContentDescription(null);
+        mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mascotDisc.addView(mascot, new FrameLayout.LayoutParams(dp(78), dp(78), Gravity.CENTER));
+
+        ImageView sparkle = new ImageView(this);
+        sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
+        sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams sparkleParams = new FrameLayout.LayoutParams(
+                dp(24), dp(24), Gravity.TOP | Gravity.END);
+        sparkleParams.rightMargin = dp(-2);
+        sparkleParams.topMargin = dp(-3);
+        mascotDisc.addView(sparkle, sparkleParams);
+        card.addView(mascotDisc, new LinearLayout.LayoutParams(dp(88), dp(88)));
+        return card;
     }
 
     private View buildHomeHeader() {
@@ -182,7 +254,10 @@ public final class ArcadeActivity extends android.app.Activity {
                 this, R.drawable.ic_settings_gear, "Settings",
                 color(R.color.arcade_surface), color(R.color.arcade_outline),
                 color(R.color.arcade_focus_ring), 0x22684A91, 16, 24,
-                v -> navigateFromHome(ArcadeNavigator.Route.settings()));
+                v -> {
+                    if (homeScroll != null) homeScrollPosition = homeScroll.getScrollY();
+                    startActivity(new Intent(this, SettingsActivity.class));
+                });
         header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(48)));
         return header;
     }
@@ -210,7 +285,8 @@ public final class ArcadeActivity extends android.app.Activity {
                 LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
                         0, dp(cardHeightDp), 1f);
                 if (col > 0) tileParams.leftMargin = dp(gapDp);
-                row.addView(buildGameTile(game, artworkDp, widthDp >= 600 ? 20 : 18), tileParams);
+                row.addView(buildGameTile(game, artworkDp,
+                        Math.round((widthDp >= 600 ? 20 : 18) * SettingsStore.textScale(this))), tileParams);
             }
         }
         return grid;

@@ -36,6 +36,12 @@
 
         <!-- Retained for migration into the protected Nerds Only area in a later goal. -->
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Settings"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="false"
             android:label="Legacy host console" />

@@ -70,7 +70,10 @@ public final class ArcadeComponents {
         action.setOnFocusChangeListener((view, focused) -> view.setBackground(
                 roundedSurface(context, background, focused ? focusRing : outline,
                         radiusDp, focused ? 2 : 1)));
-        action.setOnClickListener(listener);
+        action.setOnClickListener(view -> {
+            SettingsStore.performTapHaptic(view);
+            listener.onClick(view);
+        });
 
         ImageView icon = new ImageView(context);
         icon.setImageResource(iconResource);
@@ -104,7 +107,10 @@ public final class ArcadeComponents {
         tile.setOnFocusChangeListener((view, focused) -> view.setBackground(
                 roundedSurface(context, background, focused ? focusRing : outline,
                         radiusDp, focused ? 2 : 1)));
-        tile.setOnClickListener(listener);
+        tile.setOnClickListener(view -> {
+            SettingsStore.performTapHaptic(view);
+            listener.onClick(view);
+        });
 
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
