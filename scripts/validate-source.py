@@ -711,6 +711,46 @@ try:
 except Exception as exc:
     check("Mochi companion and typewriter source validate", False, str(exc))
 
+# Staged audio inventory must remain present, valid and deliberately disconnected from playback.
+audio_root = ROOT / "assets/audio"
+audio_zip = audio_root / "SFX-Library-CC0.zip"
+audio_manifest = audio_root / "manifest.json"
+audio_readme = audio_root / "README.md"
+try:
+    audio_data = json.loads(audio_manifest.read_text())
+    with zipfile.ZipFile(audio_zip) as archive:
+        audio_names = [n for n in archive.namelist() if n.lower().endswith(".wav")]
+        bad_audio = []
+        for name in audio_names:
+            try:
+                with archive.open(name) as stream:
+                    header = stream.read(44)
+                valid = (len(header) == 44 and header[:4] == b"RIFF"
+                         and header[8:12] == b"WAVE" and header[12:16] == b"fmt "
+                         and header[36:40] == b"data"
+                         and int.from_bytes(header[22:24], "little") == 1
+                         and int.from_bytes(header[24:28], "little") == 24000
+                         and int.from_bytes(header[34:36], "little") == 16)
+                if not valid:
+                    bad_audio.append(name)
+            except Exception:
+                bad_audio.append(name)
+        check("staged CC0 SFX archive and provenance documents exist",
+              audio_zip.is_file() and audio_manifest.is_file() and audio_readme.is_file()
+              and (audio_root / "LICENSE-CC0-1.0.md").is_file()
+              and (audio_root / "SOURCES-AND-EXPANSIONS.md").is_file())
+        check("staged sound library manifest matches its valid WAV inventory",
+              len(audio_names) == audio_data.get("soundCount")
+              and len(audio_data.get("sounds", [])) == len(audio_names)
+              and not bad_audio,
+              f"{len(audio_names)} WAV files; invalid: {bad_audio[:6]}")
+        check("staged SFX are explicitly marked as not wired to playback",
+              audio_data.get("status") == "STAGING_ONLY_NOT_WIRED"
+              and "not wired" in audio_readme.read_text().lower())
+except Exception as exc:
+    check("staged audio library validates", False, str(exc))
+
+
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
 print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")

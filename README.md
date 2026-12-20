@@ -73,7 +73,7 @@ Sound is part of the interface design, not an afterthought. We will curate disti
 - Use Android's action-oriented haptic feedback where possible; custom vibration is not the default. Respect system haptic preferences and avoid buzzy or repetitive feedback.
 - Keep a public asset register with source URL, creator, exact licence, rating snapshot, technical metadata, edits and device-audition result. A high rating is a screening signal, not a substitute for listening.
 
-Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [mascot and home-screen design](docs/architecture/ARCADE-MASCOT-AND-HOME.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md), and [J.A.R.V.I.S. web control portal architecture](docs/architecture/WEB-CONTROL-PORTAL.md).
+Current staged SFX files are under [assets/audio](assets/audio/README.md); they are not yet played by the app. Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [mascot and home-screen design](docs/architecture/ARCADE-MASCOT-AND-HOME.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md), and [J.A.R.V.I.S. web control portal architecture](docs/architecture/WEB-CONTROL-PORTAL.md).
 - Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
 - Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
 

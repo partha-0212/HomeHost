@@ -715,3 +715,28 @@ The owner approved the revised direction recorded above:
 - Android CI [50560708821 — success](https://github.com/partha-0212/HomeHost/actions/runs/50560708821) passed all **98/98** source checks, the JVM unit-test task, Android debug APK assembly and artifact upload on PR head `f4caeb8285ff59a91d89f78c2e67995fe14e14ce`.
 - Debug APK artifact SHA-256: `480dd3a0ddfcb663de37628730ce7572e055bd3d3b7b13b458f02903fffa3c25`.
 - Physical phone/tablet visual review remains necessary for icon balance, board scale, touch feel, route cadence and reduced-motion presentation.
+
+
+---
+
+## Staged full-project SFX library
+
+**Status:** STAGED ON FEATURE BRANCH — source validation pending; no playback integration  
+**Date:** 2026-12-20  
+**Branch:** `feature/audio-asset-library`
+
+**Owner request**
+- Gather a comprehensive sound-effects library for startup, Arcade, six games, Cute Mode, J.A.R.V.I.S., notifications and Nerds Only functionality.
+- Keep the library available in the repository for one later coordinated integration pass; do not enable playback now.
+- Include playful, funny/comedic effects alongside functional UI and system cues.
+
+**What was added**
+- Original procedural CC0 WAV library: 70 finite sound effects, grouped under Soft Arcade, Cute Mode, J.A.R.V.I.S., Loading, six game-specific folders and Nerds Only functionality.
+- 24 kHz, mono, 16-bit PCM WAV masters, with a machine-readable manifest and one ZIP for convenient acquisition.
+- CC0 notice, external-source index, exact source/licence links and the downstream audition checklist.
+- External CC0 packs were researched and recorded as optional expansions. Their third-party raw archives are not represented as bundled. Paid Lowbit Lab / Eight Lanes / Quiet Hours packs remain external and are not copied into public Git.
+
+**Boundaries**
+- No Java/Kotlin/website playback code, SoundPool, audio focus, volume settings, notification-channel routing or music player changes.
+- No BGM tracks are contained in this SFX bundle. The existing six-source music map remains documented separately.
+- The procedural sounds are first-pass candidates and are not marked device-auditioned or final-selected.
