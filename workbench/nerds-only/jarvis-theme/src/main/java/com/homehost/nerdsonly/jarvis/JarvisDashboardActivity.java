@@ -1,7 +1,10 @@
 package com.homehost.nerdsonly.jarvis;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -19,6 +22,10 @@ import com.homehost.nerdsonly.jarvis.JarvisPalette;
 import com.homehost.nerdsonly.status.DeviceStatusRegistry;
 import com.homehost.nerdsonly.status.DeviceStatusSnapshot;
 import com.homehost.nerdsonly.status.DeviceStatusSource;
+import com.homehost.nerdsonly.status.NoteEntry;
+import com.homehost.nerdsonly.status.NotesAccessRegistry;
+import com.homehost.nerdsonly.status.NotesSnapshot;
+import com.homehost.nerdsonly.status.NotesSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +33,8 @@ import java.util.function.Function;
 
 /** J.A.R.V.I.S. dashboard. All operational values arrive through the shared read-only status contract. */
 public final class JarvisDashboardActivity extends Activity {
-    private enum Page { CORE, NODES, DATA, COMMS }
+    private enum Page { CORE, NODES, DATA, NOTES, COMMS, SYSTEMS }
+    private static final int REQUEST_NOTE_FOLDER = 4801;
 
     private FrameLayout pageHost;
     private LinearLayout navigation;
@@ -34,6 +42,8 @@ public final class JarvisDashboardActivity extends Activity {
     private JarvisCoreView activeCore;
     private DeviceStatusSnapshot snapshot = DeviceStatusRegistry.currentSnapshot();
     private DeviceStatusSource.Subscription statusSubscription;
+    private NotesSnapshot notesSnapshot = NotesAccessRegistry.currentSnapshot();
+    private NotesSource.Subscription notesSubscription;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -48,7 +58,7 @@ public final class JarvisDashboardActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
 
         TextView previewNotice = JarvisComponents.monoText(
-                this, "LIVE TELEMETRY  /  READ ONLY", 8, JarvisPalette.CYAN);
+                this, "SYSTEMS CONSOLE  /  AUTHENTICATED  /  READ ONLY", 8, JarvisPalette.CYAN);
         previewNotice.setGravity(Gravity.CENTER);
         previewNotice.setLetterSpacing(0.12f);
         previewNotice.setBackgroundColor(0xFF101C28);
@@ -77,6 +87,10 @@ public final class JarvisDashboardActivity extends Activity {
             snapshot = next;
             if (!isFinishing() && pageHost != null) renderPage();
         });
+        notesSubscription = NotesAccessRegistry.observe(this::runOnUiThread, next -> {
+            notesSnapshot = next;
+            if (!isFinishing() && pageHost != null && page == Page.NOTES) renderPage();
+        });
     }
 
     @Override protected void onStop() {
@@ -84,7 +98,31 @@ public final class JarvisDashboardActivity extends Activity {
             statusSubscription.close();
             statusSubscription = null;
         }
+        if (notesSubscription != null) {
+            notesSubscription.close();
+            notesSubscription = null;
+        }
         super.onStop();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_NOTE_FOLDER || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        int flags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        try {
+            NotesAccessRegistry.addFolderGrant(uri.toString(), flags);
+            NotesAccessRegistry.refresh();
+            page = Page.NOTES;
+            renderPage();
+        } catch (Exception error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Folder access not retained")
+                    .setMessage(error.getMessage() == null
+                            ? "Android did not retain read access to that folder." : error.getMessage())
+                    .setPositiveButton("CLOSE", null).show();
+        }
     }
 
     @Override protected void onResume() {
@@ -161,7 +199,9 @@ public final class JarvisDashboardActivity extends Activity {
             case CORE: buildCorePage(content); break;
             case NODES: buildNodesPage(content); break;
             case DATA: buildDataPage(content); break;
+            case NOTES: buildNotesPage(content); break;
             case COMMS: buildCommsPage(content); break;
+            case SYSTEMS: buildSystemsPage(content); break;
         }
         pageHost.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         refreshNavigation();
@@ -169,181 +209,175 @@ public final class JarvisDashboardActivity extends Activity {
 
     private void buildCorePage(LinearLayout content) {
         addPageHeading(content, "SYSTEM OVERVIEW",
-                "One status feed, rendered through the J.A.R.V.I.S. interface.");
-
+                "A measured status picture of HomeHost devices and services that are actually reporting.");
         HudPanel hero = JarvisComponents.panel(this, JarvisPalette.SURFACE_RAISED);
         LinearLayout heroRow = JarvisComponents.row(this);
         hero.addView(heroRow, JarvisComponents.matchWrap());
         LinearLayout copy = JarvisComponents.column(this);
         heroRow.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
-        copy.addView(JarvisComponents.label(this, "CONTROL LAYER"), JarvisComponents.matchWrap());
-        TextView heading = JarvisComponents.displayText(
-                this, "Device\nstatus.", 17, JarvisPalette.ICE);
+        copy.addView(JarvisComponents.label(this, "J.A.R.V.I.S. / CONTROL LAYER"), JarvisComponents.matchWrap());
+        TextView heading = JarvisComponents.displayText(this, "All systems.\nOne console.", 17, JarvisPalette.ICE);
         heading.setLineSpacing(dp(3), 1f);
-        LinearLayout.LayoutParams headingParams = JarvisComponents.matchWrap();
-        headingParams.topMargin = dp(10);
-        copy.addView(heading, headingParams);
-        TextView note = JarvisComponents.bodyText(this,
-                "Telemetry is supplied by the authenticated HomeHost device layer.", 11, JarvisPalette.MUTED);
-        note.setLineSpacing(dp(3), 1f);
-        LinearLayout.LayoutParams noteParams = JarvisComponents.matchWrap();
-        noteParams.topMargin = dp(8);
-        copy.addView(note, noteParams);
-        LinearLayout.LayoutParams chipParams = JarvisComponents.wrapWrap();
-        chipParams.topMargin = dp(12);
-        copy.addView(JarvisComponents.chip(this,
-                availabilityLabel(snapshot.getDevices()), snapshot.getDevices().hasValue()
-                        ? JarvisPalette.CYAN : JarvisPalette.AMBER), chipParams);
+        LinearLayout.LayoutParams hp = JarvisComponents.matchWrap(); hp.topMargin = dp(10);
+        copy.addView(heading, hp);
+        TextView description = JarvisComponents.bodyText(this,
+                "Live device telemetry, secure sessions and read-only data access.", 11, JarvisPalette.MUTED);
+        description.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams dpv = JarvisComponents.matchWrap(); dpv.topMargin = dp(8);
+        copy.addView(description, dpv);
+        LinearLayout.LayoutParams chipParams = JarvisComponents.wrapWrap(); chipParams.topMargin = dp(11);
+        copy.addView(JarvisComponents.chip(this, availabilityLabel(snapshot.getDevices()),
+                snapshot.getDevices().hasValue() ? JarvisPalette.CYAN : JarvisPalette.AMBER), chipParams);
         JarvisCoreView core = new JarvisCoreView(this);
         core.setMotionEnabled(android.animation.ValueAnimator.areAnimatorsEnabled());
         activeCore = core;
-        heroRow.addView(core, new LinearLayout.LayoutParams(dp(126), dp(126)));
+        heroRow.addView(core, new LinearLayout.LayoutParams(dp(122), dp(122)));
         content.addView(hero, JarvisComponents.matchWrap());
 
         addGap(content, 13);
         LinearLayout metrics = JarvisComponents.row(this);
         content.addView(metrics, JarvisComponents.matchWrap());
-        metrics.addView(metricCard("REGISTERED", deviceCount(), availabilityLabel(snapshot.getDevices()),
-                JarvisPalette.CYAN), weighted());
-        metrics.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
-        metrics.addView(metricCard("SESSIONS", activeSessionCount(), sessionCountLabel(),
-                JarvisPalette.BLUE), weighted());
-        metrics.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
-        metrics.addView(metricCard("TRANSFERS", activeTransferCount(), transferCountLabel(),
-                JarvisPalette.AMBER), weighted());
+        metrics.addView(metricCard("NODES", deviceCount(), deviceCountCaption(), JarvisPalette.CYAN), weighted());
+        metrics.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        metrics.addView(metricCard("SESSIONS", activeSessionCount(), sessionCountLabel(), JarvisPalette.BLUE), weighted());
+        metrics.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        metrics.addView(metricCard("TRANSFERS", activeTransferCount(), transferCountLabel(), JarvisPalette.AMBER), weighted());
 
-        addGap(content, 17);
-        addSectionHeader(content, "REGISTERED DEVICES", availabilityLabel(snapshot.getDevices()));
-        addDeviceCards(content);
+        addGap(content, 14);
+        addSectionHeader(content, "FLEET READINESS", fleetSummaryLabel());
+        content.addView(buildFleetReadinessPanel(), JarvisComponents.matchWrap());
 
-        addGap(content, 17);
-        addSectionHeader(content, "OPEN AREAS", "NAVIGATION");
-        LinearLayout quick = JarvisComponents.row(this);
-        content.addView(quick, JarvisComponents.matchWrap());
-        quick.addView(moduleTile(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder, "DATA", "STORAGE",
-                JarvisPalette.BLUE), weighted());
-        quick.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
-        quick.addView(moduleTile(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_camera, "WATCH", "CALL VIDEO",
-                JarvisPalette.AMBER), weighted());
-        quick.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
-        quick.addView(moduleTile(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_phone, "CALLS", "STANDBY",
-                JarvisPalette.CYAN), weighted());
-    }
-
-        private void buildNodesPage(LinearLayout content) {
-        addPageHeading(content, "DEVICE MESH",
-                "Registered HomeHost devices and their last reported state.");
-        addPartialFeedWarning(content);
+        addGap(content, 16);
+        addSectionHeader(content, "REGISTERED NODES", availabilityLabel(snapshot.getDevices()));
         addDeviceCards(content);
 
         addGap(content, 16);
-        addSectionHeader(content, "RELAY FALLBACK", availabilityLabel(snapshot.getDevices()));
-        HudPanel network = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-        if (!snapshot.getDevices().hasValue()) {
-            network.addView(JarvisComponents.bodyText(this,
-                    availabilityDetail(snapshot.getDevices()), 12, JarvisPalette.MUTED),
-                    JarvisComponents.matchWrap());
-        } else if (deviceListIncomplete()) {
-            network.addView(JarvisComponents.bodyText(this,
-                    availabilityDetail(snapshot.getDevices()), 12, JarvisPalette.MUTED),
-                    JarvisComponents.matchWrap());
-        } else if (snapshot.getDevices().getValue().isEmpty()) {
-            network.addView(JarvisComponents.bodyText(this,
-                    "No registered devices have reported relay status.", 12, JarvisPalette.MUTED),
-                    JarvisComponents.matchWrap());
-        } else {
-            for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
-                network.addView(JarvisComponents.bodyText(this, deviceName(device), 12, JarvisPalette.ICE),
-                        JarvisComponents.matchWrap());
-                addFactRow(network, "TURN fallback",
-                        reportText(device.getTurnStatus(), turn -> turn.isEnabled()
-                                ? "ENABLED" : "DISABLED"));
-                addFactRow(network, "Monthly relay egress",
-                        reportText(device.getTurnStatus(), turn -> turn.getMonthEgressBytes() < 0L
-                                ? "USAGE NOT VERIFIED"
-                                : formatBytes(turn.getMonthEgressBytes()) + " / " + formatBytes(turn.getCapBytes())));
-                addFactRow(network, "Relay report",
-                        reportText(device.getTurnStatus(), turn -> turn.getDetail()));
-                addGap(network, 8);
-            }
-        }
-        content.addView(network, JarvisComponents.matchWrap());
+        addSectionHeader(content, "QUICK ACCESS", "LIVE WORKSPACES");
+        LinearLayout first = JarvisComponents.row(this);
+        content.addView(first, JarvisComponents.matchWrap());
+        first.addView(moduleTile(Page.NODES, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_network,
+                "NODES", "DEVICE MESH", JarvisPalette.CYAN), weighted());
+        first.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        first.addView(moduleTile(Page.DATA, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder,
+                "DATA", "FILES / TRANSFER", JarvisPalette.BLUE), weighted());
+        first.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        first.addView(moduleTile(Page.NOTES, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_message,
+                "NOTES", "READ ONLY", JarvisPalette.GREEN), weighted());
+        addGap(content, 8);
+        LinearLayout second = JarvisComponents.row(this);
+        content.addView(second, JarvisComponents.matchWrap());
+        second.addView(moduleTile(Page.COMMS, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_phone,
+                "COMMS", "CALLS / ACCESS", JarvisPalette.AMBER), weighted());
+        second.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        second.addView(moduleTile(Page.SYSTEMS, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_shield,
+                "SYSTEMS", "DIAGNOSTICS", JarvisPalette.CYAN_BRIGHT), weighted());
     }
 
-        private void buildDataPage(LinearLayout content) {
-        addPageHeading(content, "DATA & STORAGE",
-                "Capacity comes from shared storage telemetry. Files load only through an authenticated live session.");
+    private void buildNodesPage(LinearLayout content) {
+        addPageHeading(content, "DEVICE MESH",
+                "Identity, heartbeat freshness, active sessions and permission boundaries for each registered host.");
         addPartialFeedWarning(content);
-
-        addSectionHeader(content, "STORAGE", availabilityLabel(snapshot.getDevices()));
-        if (!snapshot.getDevices().hasValue()) {
-            content.addView(statusPanel("Storage telemetry unavailable",
-                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
-        } else if (deviceListIncomplete()) {
-            content.addView(statusPanel("Device records incomplete",
-                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+        addDeviceCards(content);
+        addGap(content, 16);
+        addSectionHeader(content, "SESSION TOPOLOGY", "REPORTED WEBRTC LINKS");
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            content.addView(statusPanel("Topology not verified", availabilityDetail(snapshot.getDevices())),
+                    JarvisComponents.matchWrap());
+        } else {
+            boolean any = false;
+            for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+                if (device.getActiveSessions().hasValue() && !device.getActiveSessions().getValue().isEmpty()) {
+                    any = true;
+                    HudPanel panel = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+                    panel.addView(JarvisComponents.bodyText(this, deviceName(device), 12, JarvisPalette.ICE),
+                            JarvisComponents.matchWrap());
+                    addSessionRows(panel, device);
+                    content.addView(panel, JarvisComponents.matchWrap());
+                    addGap(content, 8);
+                }
+            }
+            if (!any) content.addView(statusPanel("No active browser sessions reported",
+                    "A session appears only while a real WebRTC browser connection exists."),
+                    JarvisComponents.matchWrap());
+        }
+        addGap(content, 14);
+        addSectionHeader(content, "RELAY FALLBACK", availabilityLabel(snapshot.getDevices()));
+        HudPanel relay = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            relay.addView(JarvisComponents.bodyText(this, availabilityDetail(snapshot.getDevices()),
+                    12, JarvisPalette.MUTED), JarvisComponents.matchWrap());
         } else if (snapshot.getDevices().getValue().isEmpty()) {
-            content.addView(statusPanel("No registered devices",
-                    "There are no device storage reports in this account yet."), JarvisComponents.matchWrap());
+            relay.addView(JarvisComponents.bodyText(this, "No registered device reports relay status.",
+                    12, JarvisPalette.MUTED), JarvisComponents.matchWrap());
         } else {
             for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
-                HudPanel card = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-                card.addView(JarvisComponents.bodyText(this, deviceName(device), 13, JarvisPalette.ICE),
+                relay.addView(JarvisComponents.bodyText(this, deviceName(device), 12, JarvisPalette.ICE),
                         JarvisComponents.matchWrap());
-                addFactRow(card, "Shared storage", reportText(device.getStorage(), storage -> 
-                        formatBytes(storage.getUsedBytes()) + " used / " + formatBytes(storage.getTotalBytes())));
-                addFactRow(card, "Available", reportText(device.getStorage(), storage ->
-                        formatBytes(storage.getAvailableBytes())));
-                addFactRow(card, "File access", reportText(device.getSharedStorageAccess(),
-                        value -> value ? "GRANTED" : "NOT GRANTED"));
-                content.addView(card, JarvisComponents.matchWrap());
+                addFactRow(relay, "TURN fallback", reportText(device.getTurnStatus(),
+                        turn -> turn.isEnabled() ? "ENABLED" : "DISABLED"));
+                addFactRow(relay, "Monthly egress", reportText(device.getTurnStatus(), turn ->
+                        turn.getMonthEgressBytes() < 0L ? "USAGE NOT VERIFIED"
+                                : formatBytes(turn.getMonthEgressBytes()) + " / " + formatBytes(turn.getCapBytes())));
+                addFactRow(relay, "Report", reportText(device.getTurnStatus(), DeviceStatusSnapshot.TurnStatus::getDetail));
+                addGap(relay, 9);
+            }
+        }
+        content.addView(relay, JarvisComponents.matchWrap());
+    }
+
+    private void buildDataPage(LinearLayout content) {
+        addPageHeading(content, "DATA & STORAGE",
+                "Measured shared-storage capacity and actual WebRTC transfer telemetry. No sample file rows.");
+        addPartialFeedWarning(content);
+        addSectionHeader(content, "STORAGE VOLUMES", availabilityLabel(snapshot.getDevices()));
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            content.addView(statusPanel("Storage telemetry unavailable",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+        } else if (snapshot.getDevices().getValue().isEmpty()) {
+            content.addView(statusPanel("No registered devices", "No storage reports exist in this account."),
+                    JarvisComponents.matchWrap());
+        } else {
+            for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+                addStorageCard(content, device);
                 addGap(content, 8);
             }
         }
-
-        addGap(content, 12);
-        addSectionHeader(content, "ACTIVE TRANSFERS", transferCountLabel());
+        addGap(content, 8);
+        addSectionHeader(content, "ACTIVE TRANSFER PIPELINE", transferCountLabel());
         addTransferCards(content);
-
-        addGap(content, 12);
-        addSectionHeader(content, "LAST TRANSFER", "LATEST HOST CONFIRMATION");
-        if (!snapshot.getDevices().hasValue()) {
+        addGap(content, 13);
+        addSectionHeader(content, "LAST CONFIRMED TRANSFER", "HOST ACKNOWLEDGEMENT");
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
             content.addView(statusPanel("Transfer history unavailable",
-                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
-        } else if (deviceListIncomplete()) {
-            content.addView(statusPanel("Transfer history incomplete",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
         } else {
             boolean shown = false;
             for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
                 if (device.getLastTransfer().hasValue()) {
-                    content.addView(transferCard(device.getLastTransfer().getValue(), deviceName(device),
-                            device.getLastTransfer().isStale()), JarvisComponents.matchWrap());
+                    content.addView(transferCard(device.getLastTransfer().getValue(),
+                            deviceName(device), device.getLastTransfer().isStale()), JarvisComponents.matchWrap());
                     shown = true;
                 }
             }
-            if (!shown) content.addView(statusPanel("No transfer confirmation reported",
-                    "A last-transfer card appears only after the host confirms a real transfer."),
+            if (!shown) content.addView(statusPanel("No confirmed transfer",
+                    "This area populates only after the host confirms a real transfer outcome."),
                     JarvisComponents.matchWrap());
         }
-
-        addGap(content, 12);
-        content.addView(statusPanel("Browse files",
-                "A real file list is requested only after an authenticated WebRTC data channel is open. This screen does not invent folder contents."),
+        addGap(content, 13);
+        content.addView(statusPanel("FILE ACCESS BOUNDARY",
+                "The host exposes owner-approved shared storage over the encrypted WebRTC data channel. Android-protected app-private folders such as Android/data and Android/obb remain inaccessible."),
+                JarvisComponents.matchWrap());
+        content.addView(statusPanel("NOTES ARE SEPARATE",
+                "Readable text notes appear in the Notes workspace after a user explicitly grants one or more folders through Android's document picker."),
                 JarvisComponents.matchWrap());
     }
 
-        private void buildCommsPage(LinearLayout content) {
-        addPageHeading(content, "CALLS & ACCESS",
-                "Actual Android permission and call-session reports. No camera or microphone is opened by this dashboard.");
+    private void buildCommsPage(LinearLayout content) {
+        addPageHeading(content, "COMMS & ACCESS",
+                "Actual call readiness, permission state and browser sessions. This page does not silently activate camera or microphone.");
         addPartialFeedWarning(content);
-        if (!snapshot.getDevices().hasValue()) {
-            content.addView(statusPanel("Device access status unavailable",
-                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
-            return;
-        }
-        if (deviceListIncomplete()) {
-            content.addView(statusPanel("Device records incomplete",
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            content.addView(statusPanel("Communication state unavailable",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
             return;
         }
@@ -354,10 +388,13 @@ public final class JarvisDashboardActivity extends Activity {
         }
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
             HudPanel card = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-            card.addView(JarvisComponents.bodyText(this, deviceName(device), 13, JarvisPalette.ICE),
-                    JarvisComponents.matchWrap());
-            addFactRow(card, "Call standby", reportText(device.getCallStandbyEnabled(),
-                    value -> value ? "READY" : "OFF"));
+            LinearLayout title = JarvisComponents.row(this);
+            title.addView(JarvisComponents.bodyText(this, deviceName(device), 13, JarvisPalette.ICE),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            title.addView(JarvisComponents.chip(this, reportText(device.getCallStandbyEnabled(),
+                    value -> value ? "STANDBY READY" : "STANDBY OFF"),
+                    reportAccent(device.getCallStandbyEnabled())), JarvisComponents.wrapWrap());
+            card.addView(title, JarvisComponents.matchWrap());
             addFactRow(card, "Active call", reportText(device.getActiveCall(),
                     value -> value ? "ACTIVE" : "NONE REPORTED"));
             addFactRow(card, "Camera permission", reportText(device.getCameraPermission(),
@@ -366,18 +403,194 @@ public final class JarvisDashboardActivity extends Activity {
                     value -> value ? "GRANTED" : "DENIED"));
             addFactRow(card, "Notification access", reportText(device.getNotificationAccess(),
                     value -> value ? "GRANTED" : "NOT GRANTED"));
-            addFactRow(card, "Active sessions", reportText(device.getActiveSessionCount(),
-                    value -> String.valueOf(value)));
+            addFactRow(card, "Live sessions", reportText(device.getActiveSessionCount(), String::valueOf));
             addSessionRows(card, device);
             content.addView(card, JarvisComponents.matchWrap());
             addGap(content, 8);
         }
-        content.addView(statusPanel("Messages",
-                "No message service or message history is connected to this status source. No message count is displayed."),
+        addSectionHeader(content, "MESSAGE SERVICE", "CAPABILITY STATUS");
+        content.addView(statusPanel("MESSAGES NOT CONNECTED",
+                "The current HomeHost build has notification-history access, but it does not yet have a standalone message database or send/receive messaging service. No message inbox or message count is fabricated."),
+                JarvisComponents.matchWrap());
+        content.addView(statusPanel("NOTIFICATION HISTORY",
+                "When Android Notification Access is enabled, the existing third-device dashboard can retrieve the locally retained notification history from the host. This is notification history, not a full messaging API."),
                 JarvisComponents.matchWrap());
     }
 
-        private void addDeviceCards(LinearLayout content) {
+        private void buildNotesPage(LinearLayout content) {
+        addPageHeading(content, "NOTES INTELLIGENCE",
+                "Read-only text notes from owner-selected folders on this device. The index is shared with the third-device dashboard.");
+        HudPanel access = JarvisComponents.panel(this, JarvisPalette.SURFACE_RAISED);
+        access.addView(JarvisComponents.label(this, "OWNER-SELECTED SOURCES"), JarvisComponents.matchWrap());
+        access.addView(JarvisComponents.displayText(this, "Read only.\nOwner controlled.", 15, JarvisPalette.ICE),
+                JarvisComponents.matchWrap());
+        addFactRow(access, "Selected folders", reportText(notesSnapshot.getSelectedSourceCount(), String::valueOf));
+        addFactRow(access, "Indexed notes", reportText(notesSnapshot.getNotes(), items -> String.valueOf(items.size())));
+        LinearLayout buttons = JarvisComponents.row(this);
+        LinearLayout.LayoutParams bp = JarvisComponents.matchWrap(); bp.topMargin = dp(12);
+        access.addView(buttons, bp);
+        TextView add = JarvisComponents.action(this, "ADD FOLDER", true);
+        add.setClickable(true); add.setFocusable(true);
+        add.setOnClickListener(v -> chooseNotesFolder());
+        buttons.addView(add, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        buttons.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
+        TextView refresh = JarvisComponents.action(this, "REFRESH INDEX", false);
+        refresh.setClickable(true); refresh.setFocusable(true);
+        refresh.setOnClickListener(v -> NotesAccessRegistry.refresh());
+        buttons.addView(refresh, new LinearLayout.LayoutParams(0, dp(48), 1f));
+        content.addView(access, JarvisComponents.matchWrap());
+
+        addGap(content, 13);
+        addSectionHeader(content, "ACCESSIBLE TEXT NOTES", availabilityLabel(notesSnapshot.getNotes()));
+        DeviceStatusSnapshot.Report<List<NoteEntry>> report = notesSnapshot.getNotes();
+        if (!report.hasValue()) {
+            content.addView(statusPanel("NO VERIFIED NOTE INDEX",
+                    report.getDetail().isEmpty()
+                            ? "Choose a folder through Android's document picker. Only readable text notes are indexed."
+                            : report.getDetail()), JarvisComponents.matchWrap());
+        } else {
+            if (report.isStale()) content.addView(statusPanel("PARTIAL NOTE INDEX", report.getDetail()),
+                    JarvisComponents.matchWrap());
+            if (report.getValue().isEmpty()) {
+                content.addView(statusPanel("NO SUPPORTED NOTES FOUND",
+                        "The selected folders were scanned successfully, but no supported text notes were found."),
+                        JarvisComponents.matchWrap());
+            } else {
+                for (NoteEntry note : report.getValue()) {
+                    content.addView(noteCard(note), JarvisComponents.matchWrap());
+                    addGap(content, 8);
+                }
+            }
+        }
+
+        addGap(content, 12);
+        addSectionHeader(content, "SUPPORTED SOURCE BOUNDARY", "ANDROID SAF");
+        content.addView(statusPanel("WHAT CAN BE READ",
+                "Plain text, Markdown, CSV, RTF and similarly exposed text documents inside folders you explicitly select. Built-in or third-party note apps work only when they expose readable documents or let you export/share text."),
+                JarvisComponents.matchWrap());
+        content.addView(statusPanel("WHAT CANNOT BE BYPASSED",
+                "Android app-private databases, encrypted note stores and protected Android/data or Android/obb locations remain private. This feature does not root the device, bypass app sandboxing or decrypt another app's storage."),
+                JarvisComponents.matchWrap());
+        content.addView(statusPanel("NO WRITE PATH",
+                "The Notes interface has no edit, create or delete operation. Opening a note reads its current contents on demand and leaves the original untouched."),
+                JarvisComponents.matchWrap());
+    }
+
+    private View noteCard(NoteEntry note) {
+        HudPanel card = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+        LinearLayout top = JarvisComponents.row(this);
+        LinearLayout copy = JarvisComponents.column(this);
+        top.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
+        copy.addView(JarvisComponents.bodyText(this, note.getTitle(), 12, JarvisPalette.ICE),
+                JarvisComponents.matchWrap());
+        copy.addView(JarvisComponents.monoText(this, note.getSourceLabel(), 7.5f, JarvisPalette.MUTED),
+                JarvisComponents.matchWrap());
+        TextView read = JarvisComponents.action(this, "READ", false);
+        read.setClickable(true); read.setFocusable(true);
+        read.setOnClickListener(v -> openNote(note));
+        top.addView(read, new LinearLayout.LayoutParams(dp(76), dp(44)));
+        card.addView(top, JarvisComponents.matchWrap());
+        String size = note.getSizeBytes() < 0L ? "SIZE UNKNOWN" : formatBytes(note.getSizeBytes());
+        String modified = note.getModifiedAtMillis() > 0L
+                ? relativeTime(note.getModifiedAtMillis()) : "MODIFIED TIME UNKNOWN";
+        addFactRow(card, "Format", note.getMimeType().isEmpty() ? "TEXT" : note.getMimeType());
+        addFactRow(card, "Size / modified", size + " · " + modified);
+        return card;
+    }
+
+    private void chooseNotesFolder() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_NOTE_FOLDER);
+        } catch (Exception error) {
+            new AlertDialog.Builder(this).setTitle("Document picker unavailable")
+                    .setMessage("Android could not open a folder picker on this device.")
+                    .setPositiveButton("CLOSE", null).show();
+        }
+    }
+
+    private void openNote(NoteEntry note) {
+        NotesAccessRegistry.readNote(note.getId(), this::runOnUiThread, new NotesSource.ReadCallback() {
+            @Override public void onRead(NoteEntry opened, String text) {
+                TextView body = JarvisComponents.bodyText(JarvisDashboardActivity.this, text, 12, JarvisPalette.ICE);
+                body.setTextIsSelectable(true);
+                body.setGravity(Gravity.TOP | Gravity.LEFT);
+                body.setPadding(dp(12), dp(12), dp(12), dp(12));
+                ScrollView scroll = new ScrollView(JarvisDashboardActivity.this);
+                scroll.setBackgroundColor(JarvisPalette.SURFACE);
+                scroll.addView(body, JarvisComponents.matchWrap());
+                new AlertDialog.Builder(JarvisDashboardActivity.this).setTitle(opened.getTitle())
+                        .setView(scroll).setPositiveButton("CLOSE", null).show();
+            }
+            @Override public void onError(String detail) {
+                new AlertDialog.Builder(JarvisDashboardActivity.this).setTitle("Could not read note")
+                        .setMessage(detail).setPositiveButton("CLOSE", null).show();
+            }
+        });
+    }
+
+    private void buildSystemsPage(LinearLayout content) {
+        addPageHeading(content, "SYSTEM DIAGNOSTICS",
+                "A capability and permission matrix derived from actual host reports. Unsupported surfaces stay clearly marked.");
+        addPartialFeedWarning(content);
+        addSectionHeader(content, "HOST CAPABILITIES", "REAL REPORTS ONLY");
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            content.addView(statusPanel("Diagnostics unavailable", availabilityDetail(snapshot.getDevices())),
+                    JarvisComponents.matchWrap());
+        } else if (snapshot.getDevices().getValue().isEmpty()) {
+            content.addView(statusPanel("No registered hosts", "There are no host diagnostics to display."),
+                    JarvisComponents.matchWrap());
+        } else {
+            for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+                HudPanel card = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+                card.addView(JarvisComponents.bodyText(this, deviceName(device), 13, JarvisPalette.ICE),
+                        JarvisComponents.matchWrap());
+                addFactRow(card, "Device ID", abbreviateId(device.getId()));
+                addFactRow(card, "Manufacturer / model", joinNonEmpty(device.getManufacturer(), device.getModel()));
+                addFactRow(card, "Android / app", joinNonEmpty(device.getOsVersion(), device.getAppVersion()));
+                addFactRow(card, "Connection", connectionText(device));
+                addFactRow(card, "Last heartbeat", reportText(device.getLastSeenMillis(), this::relativeTime));
+                addFactRow(card, "Battery", batteryText(device));
+                addFactRow(card, "Shared storage", reportText(device.getStorage(), storage ->
+                        formatBytes(storage.getUsedBytes()) + " used / " + formatBytes(storage.getTotalBytes())));
+                addFactRow(card, "File access", reportText(device.getSharedStorageAccess(),
+                        value -> value ? "GRANTED" : "NOT GRANTED"));
+                addFactRow(card, "Camera", reportText(device.getCameraPermission(), value -> value ? "GRANTED" : "DENIED"));
+                addFactRow(card, "Microphone", reportText(device.getMicrophonePermission(), value -> value ? "GRANTED" : "DENIED"));
+                addFactRow(card, "Notifications", reportText(device.getNotificationAccess(),
+                        value -> value ? "GRANTED" : "NOT GRANTED"));
+                addFactRow(card, "Call standby", reportText(device.getCallStandbyEnabled(),
+                        value -> value ? "READY" : "OFF"));
+                addFactRow(card, "TURN fallback", reportText(device.getTurnStatus(),
+                        turn -> turn.isEnabled() ? "ENABLED" : "DISABLED"));
+                addFactRow(card, "Relay egress", reportText(device.getTurnStatus(), turn ->
+                        turn.getMonthEgressBytes() < 0L ? "UNVERIFIED"
+                                : formatBytes(turn.getMonthEgressBytes()) + " / " + formatBytes(turn.getCapBytes())));
+                content.addView(card, JarvisComponents.matchWrap());
+                addGap(content, 9);
+            }
+        }
+
+        addGap(content, 10);
+        addSectionHeader(content, "CAPABILITY SURFACE", "SUPPORTED / REQUIRES ACCESS / NOT BUILT");
+        HudPanel capabilities = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+        addFactRow(capabilities, "File browse / transfer", capabilityForSharedStorage());
+        addFactRow(capabilities, "Live camera / calls", capabilityForCalls());
+        addFactRow(capabilities, "Notification history", capabilityForNotifications());
+        addFactRow(capabilities, "Read-only Notes", notesCapability());
+        addFactRow(capabilities, "Full messaging service", "NOT IMPLEMENTED");
+        addFactRow(capabilities, "Screen sharing", "NOT IMPLEMENTED");
+        addFactRow(capabilities, "Remote input control", "NOT IMPLEMENTED");
+        content.addView(capabilities, JarvisComponents.matchWrap());
+
+        addGap(content, 10);
+        content.addView(statusPanel("SECURITY MODEL",
+                "Firebase authenticates the owner and carries session signalling. File bytes, note text and call media travel through WebRTC. Folder grants and Android permissions remain enforced by the host. The six-digit Nerds Only code is a local convenience gate, not the security boundary."),
+                JarvisComponents.matchWrap());
+    }
+
+    private void addDeviceCards(LinearLayout content) {
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Live device feed unavailable",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
@@ -405,22 +618,23 @@ public final class JarvisDashboardActivity extends Activity {
         LinearLayout heading = JarvisComponents.row(this);
         heading.addView(JarvisComponents.bodyText(this, deviceName(device), 13, JarvisPalette.ICE),
                 new LinearLayout.LayoutParams(0, -2, 1f));
-        heading.addView(JarvisComponents.chip(this, connectionText(device),
-                connectionAccent(device)), JarvisComponents.wrapWrap());
+        heading.addView(JarvisComponents.chip(this, connectionText(device), connectionAccent(device)),
+                JarvisComponents.wrapWrap());
         card.addView(heading, JarvisComponents.matchWrap());
-        String deviceInfo = joinNonEmpty(device.getManufacturer(), device.getModel(),
-                device.getPlatform(), device.getOsVersion(), "HomeHost " + emptyAsDash(device.getAppVersion()));
-        if (!deviceInfo.isEmpty()) {
-            TextView meta = JarvisComponents.monoText(this, deviceInfo, 7.5f, JarvisPalette.MUTED);
-            LinearLayout.LayoutParams metaParams = JarvisComponents.matchWrap();
-            metaParams.topMargin = dp(5);
-            card.addView(meta, metaParams);
+        String meta = joinNonEmpty(device.getManufacturer(), device.getModel(), device.getPlatform(),
+                device.getOsVersion(), "HomeHost " + emptyAsDash(device.getAppVersion()));
+        if (!meta.isEmpty()) {
+            TextView line = JarvisComponents.monoText(this, meta, 7.5f, JarvisPalette.MUTED);
+            LinearLayout.LayoutParams mp = JarvisComponents.matchWrap(); mp.topMargin = dp(5);
+            card.addView(line, mp);
         }
-        addGap(card, 9);
+        addGap(card, 8);
         addFactRow(card, "Last seen", reportText(device.getLastSeenMillis(), this::relativeTime));
         addFactRow(card, "Battery", batteryText(device));
-        addFactRow(card, "Shared storage", reportText(device.getStorage(),
-                storage -> formatBytes(storage.getUsedBytes()) + " / " + formatBytes(storage.getTotalBytes()) + " used"));
+        addBatteryMeter(card, device);
+        addFactRow(card, "Shared storage", reportText(device.getStorage(), storage ->
+                formatBytes(storage.getUsedBytes()) + " / " + formatBytes(storage.getTotalBytes()) + " used"));
+        addStorageMeter(card, device);
         addFactRow(card, "Call standby", reportText(device.getCallStandbyEnabled(),
                 value -> value ? "READY" : "OFF"));
         addFactRow(card, "Camera / microphone",
@@ -432,6 +646,7 @@ public final class JarvisDashboardActivity extends Activity {
         addFactRow(card, "Shared file access", reportText(device.getSharedStorageAccess(),
                 value -> value ? "GRANTED" : "NOT GRANTED"));
         addFactRow(card, "Active sessions", reportText(device.getActiveSessionCount(), String::valueOf));
+        addSessionRows(card, device);
         return card;
     }
 
@@ -450,6 +665,160 @@ public final class JarvisDashboardActivity extends Activity {
                     relativeTime(session.getStartedAtMillis()));
         }
     }
+
+    private HudPanel buildFleetReadinessPanel() {
+        HudPanel panel = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            panel.addView(JarvisComponents.bodyText(this, availabilityDetail(snapshot.getDevices()),
+                    12, JarvisPalette.MUTED), JarvisComponents.matchWrap());
+            return panel;
+        }
+        int online = 0, unknownConnection = 0, callReady = 0, lowBattery = 0;
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            if (device.getConnection().isCurrent()
+                    && device.getConnection().getValue() == DeviceStatusSnapshot.ConnectionState.ONLINE) online++;
+            else if (!device.getConnection().hasValue() || device.getConnection().isStale()) unknownConnection++;
+            if (device.getCallStandbyEnabled().hasValue() && device.getCallStandbyEnabled().getValue()) callReady++;
+            if (device.getBatteryPercent().hasValue() && device.getBatteryPercent().getValue() <= 20) lowBattery++;
+        }
+        LinearLayout row = JarvisComponents.row(this);
+        panel.addView(row, JarvisComponents.matchWrap());
+        row.addView(readinessStat("CONFIRMED ONLINE", String.valueOf(online), JarvisPalette.GREEN), weighted());
+        row.addView(readinessStat("CALL READY", String.valueOf(callReady), JarvisPalette.CYAN), weighted());
+        row.addView(readinessStat("BATTERY ≤20%", String.valueOf(lowBattery),
+                lowBattery > 0 ? JarvisPalette.AMBER : JarvisPalette.MUTED), weighted());
+        addGap(panel, 8);
+        boolean stale = snapshot.getDevices().isStale() || unknownConnection > 0;
+        panel.addView(JarvisComponents.monoText(this,
+                stale ? "INVENTORY PARTIAL / " + unknownConnection + " CONNECTION STATE(S) UNCONFIRMED"
+                        : "DEVICE REPORTS RECONCILED",
+                7.3f, stale ? JarvisPalette.AMBER : JarvisPalette.GREEN), JarvisComponents.matchWrap());
+        return panel;
+    }
+
+    private View readinessStat(String title, String value, int accent) {
+        LinearLayout box = JarvisComponents.column(this);
+        box.addView(JarvisComponents.label(this, title), JarvisComponents.matchWrap());
+        TextView number = JarvisComponents.displayText(this, value, 18, accent);
+        LinearLayout.LayoutParams p = JarvisComponents.matchWrap(); p.topMargin = dp(5);
+        box.addView(number, p);
+        return box;
+    }
+
+    private String fleetSummaryLabel() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "PARTIAL / UNKNOWN";
+        return onlineDeviceCount() + " CONFIRMED ONLINE / " + snapshot.getDevices().getValue().size() + " REGISTERED";
+    }
+
+    private String onlineDeviceCount() {
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) return "—";
+        int count = 0;
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            if (device.getConnection().isCurrent()
+                    && device.getConnection().getValue() == DeviceStatusSnapshot.ConnectionState.ONLINE) count++;
+        }
+        return String.valueOf(count);
+    }
+
+    private String deviceCountCaption() {
+        return snapshot.getDevices().isStale() ? "PARTIAL / STALE INVENTORY" : "ACCOUNT INVENTORY";
+    }
+
+    private void addStorageCard(LinearLayout content, DeviceStatusSnapshot.Device device) {
+        HudPanel card = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+        card.addView(JarvisComponents.bodyText(this, deviceName(device), 12, JarvisPalette.ICE),
+                JarvisComponents.matchWrap());
+        addFactRow(card, "Used", reportText(device.getStorage(), storage -> formatBytes(storage.getUsedBytes())));
+        addFactRow(card, "Available", reportText(device.getStorage(), storage -> formatBytes(storage.getAvailableBytes())));
+        addFactRow(card, "Total", reportText(device.getStorage(), storage -> formatBytes(storage.getTotalBytes())));
+        addStorageMeter(card, device);
+        addFactRow(card, "Access", reportText(device.getSharedStorageAccess(),
+                value -> value ? "GRANTED" : "NOT GRANTED"));
+        content.addView(card, JarvisComponents.matchWrap());
+    }
+
+    private void addStorageMeter(LinearLayout parent, DeviceStatusSnapshot.Device device) {
+        if (!device.getStorage().hasValue()) return;
+        int percent = device.getStorage().getValue().getUsedPercent().getAsInt();
+        TextView label = JarvisComponents.monoText(this, "USED CAPACITY / " + percent + "%",
+                7.5f, percent >= 90 ? JarvisPalette.AMBER : JarvisPalette.CYAN);
+        LinearLayout.LayoutParams lp = JarvisComponents.matchWrap(); lp.topMargin = dp(8);
+        parent.addView(label, lp);
+        JarvisMeterView meter = new JarvisMeterView(this, percent / 100f);
+        meter.setAccent(percent >= 90 ? JarvisPalette.AMBER : JarvisPalette.CYAN);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, dp(6)); mp.topMargin = dp(6);
+        parent.addView(meter, mp);
+        if (device.getStorage().isStale()) parent.addView(JarvisComponents.monoText(this,
+                "STORAGE REPORT STALE", 7, JarvisPalette.AMBER), JarvisComponents.matchWrap());
+    }
+
+    private void addBatteryMeter(LinearLayout parent, DeviceStatusSnapshot.Device device) {
+        if (!device.getBatteryPercent().hasValue()) return;
+        int percent = device.getBatteryPercent().getValue();
+        JarvisMeterView meter = new JarvisMeterView(this, percent / 100f);
+        meter.setAccent(percent <= 20 ? JarvisPalette.AMBER : JarvisPalette.GREEN);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(5)); p.topMargin = dp(5);
+        parent.addView(meter, p);
+        if (device.getBatteryPercent().isStale()) parent.addView(JarvisComponents.monoText(this,
+                "BATTERY REPORT STALE", 7, JarvisPalette.AMBER), JarvisComponents.matchWrap());
+    }
+
+    private int reportAccent(DeviceStatusSnapshot.Report<?> report) {
+        if (!report.hasValue() || report.isStale()) return JarvisPalette.AMBER;
+        if (report.getValue() instanceof Boolean) return (Boolean) report.getValue()
+                ? JarvisPalette.GREEN : JarvisPalette.MUTED;
+        return JarvisPalette.CYAN;
+    }
+
+    private String capabilityForSharedStorage() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "INCOMPLETE";
+        boolean granted = false;
+        for (DeviceStatusSnapshot.Device d : snapshot.getDevices().getValue()) {
+            if (!d.getSharedStorageAccess().hasValue()) return "UNKNOWN / PARTIAL";
+            if (d.getSharedStorageAccess().getValue()) granted = true;
+        }
+        return granted ? "AVAILABLE ON HOST" : "PERMISSION REQUIRED";
+    }
+
+    private String capabilityForCalls() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "INCOMPLETE";
+        boolean ready = false, unknown = false;
+        for (DeviceStatusSnapshot.Device d : snapshot.getDevices().getValue()) {
+            if (!d.getCallStandbyEnabled().hasValue() || !d.getCameraPermission().hasValue()
+                    || !d.getMicrophonePermission().hasValue()) { unknown = true; continue; }
+            if (d.getCallStandbyEnabled().getValue() && d.getCameraPermission().getValue()
+                    && d.getMicrophonePermission().getValue()) ready = true;
+        }
+        if (ready) return "STANDBY READY ON HOST";
+        return unknown ? "PARTIAL / UNKNOWN" : "PERMISSION OR STANDBY REQUIRED";
+    }
+
+    private String capabilityForNotifications() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        boolean unknown = false;
+        for (DeviceStatusSnapshot.Device d : snapshot.getDevices().getValue()) {
+            if (!d.getNotificationAccess().hasValue()) unknown = true;
+            else if (d.getNotificationAccess().getValue()) return "AVAILABLE ON HOST";
+        }
+        return unknown ? "PARTIAL / UNKNOWN" : "NOT ENABLED";
+    }
+
+    private String notesCapability() {
+        if (!notesSnapshot.getSelectedSourceCount().hasValue()) return availabilityLabel(notesSnapshot.getNotes());
+        int count = notesSnapshot.getSelectedSourceCount().getValue();
+        if (count <= 0) return "NO FOLDER GRANTED";
+        return reportText(notesSnapshot.getNotes(), notes -> notes.size() + " READABLE NOTES");
+    }
+
+    private String abbreviateId(String id) {
+        if (id == null || id.isEmpty()) return "UNKNOWN";
+        return id.length() <= 12 ? id : id.substring(0, 6) + "…" + id.substring(id.length() - 4);
+    }
+
+
 
     private void addPartialFeedWarning(LinearLayout content) {
         if (snapshot.getDevices().hasValue() && snapshot.getDevices().isStale()
@@ -558,9 +927,11 @@ public final class JarvisDashboardActivity extends Activity {
     private String activeTransferCount() {
         return countDeviceMetric(device -> {
             DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> report = device.getActiveTransfers();
-            return report.hasValue() ? DeviceStatusSnapshot.Report.current(
-                    report.getValue().size(), report.getObservedAtMillis(), report.getSource())
-                    : DeviceStatusSnapshot.Report.unknown(report.getDetail(), report.getSource());
+            if (!report.hasValue()) return DeviceStatusSnapshot.Report.unknown(report.getDetail(), report.getSource());
+            int size = report.getValue().size();
+            return report.isStale()
+                    ? DeviceStatusSnapshot.Report.stale(size, report.getObservedAtMillis(), report.getSource(), report.getDetail())
+                    : DeviceStatusSnapshot.Report.current(size, report.getObservedAtMillis(), report.getSource());
         });
     }
 
@@ -688,17 +1059,19 @@ public final class JarvisDashboardActivity extends Activity {
         return card;
     }
 
-    private View moduleTile(int icon, String name, String details, int accent) {
+    private View moduleTile(Page target, int icon, String name, String details, int accent) {
         HudPanel tile = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-        tile.setPadding(dp(10), dp(11), dp(9), dp(10));
+        tile.setPadding(dp(10), dp(10), dp(9), dp(10));
         tile.addView(JarvisComponents.icon(this, icon, accent),
                 new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView title = JarvisComponents.monoText(this, name, 9, JarvisPalette.ICE);
-        LinearLayout.LayoutParams titleParams = JarvisComponents.matchWrap();
-        titleParams.topMargin = dp(9);
-        tile.addView(title, titleParams);
-        tile.addView(JarvisComponents.monoText(this, details, 7, JarvisPalette.MUTED),
+        TextView title = JarvisComponents.monoText(this, name, 8.5f, JarvisPalette.ICE);
+        LinearLayout.LayoutParams tp = JarvisComponents.matchWrap(); tp.topMargin = dp(8);
+        tile.addView(title, tp);
+        tile.addView(JarvisComponents.monoText(this, details, 6.8f, JarvisPalette.MUTED),
                 JarvisComponents.matchWrap());
+        tile.setClickable(true); tile.setFocusable(true);
+        tile.setContentDescription("Open " + name + " workspace");
+        tile.setOnClickListener(v -> { page = target; renderPage(); });
         return tile;
     }
 
@@ -728,14 +1101,16 @@ public final class JarvisDashboardActivity extends Activity {
         addNavItem(Page.CORE, "CORE", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_activity);
         addNavItem(Page.NODES, "NODES", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_network);
         addNavItem(Page.DATA, "DATA", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder);
-        addNavItem(Page.COMMS, "COMMS", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_message);
+        addNavItem(Page.NOTES, "NOTES", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_message);
+        addNavItem(Page.COMMS, "COMMS", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_phone);
+        addNavItem(Page.SYSTEMS, "SYS", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_shield);
     }
 
     private void addNavItem(Page target, String label, int icon) {
         boolean selected = page == target;
         LinearLayout item = JarvisComponents.column(this);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(7), dp(5), dp(7), dp(4));
+        item.setPadding(dp(2), dp(4), dp(2), dp(3));
         if (selected) {
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(0x222A99B6);
@@ -745,16 +1120,16 @@ public final class JarvisDashboardActivity extends Activity {
         }
         item.addView(JarvisComponents.icon(this, icon,
                 selected ? JarvisPalette.CYAN_BRIGHT : JarvisPalette.MUTED),
-                new LinearLayout.LayoutParams(dp(19), dp(19)));
-        TextView caption = JarvisComponents.monoText(this, label, 7.5f,
+                new LinearLayout.LayoutParams(dp(17), dp(17)));
+        TextView caption = JarvisComponents.monoText(this, label, 6.8f,
                 selected ? JarvisPalette.CYAN_BRIGHT : JarvisPalette.MUTED);
-        LinearLayout.LayoutParams captionParams = JarvisComponents.wrapWrap();
-        captionParams.topMargin = dp(4);
-        item.addView(caption, captionParams);
+        caption.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams cp = JarvisComponents.wrapWrap(); cp.topMargin = dp(3);
+        item.addView(caption, cp);
         item.setMinimumHeight(dp(48));
-        item.setClickable(true);
-        item.setFocusable(true);
-        item.setOnClickListener(view -> { page = target; renderPage(); });
+        item.setClickable(true); item.setFocusable(true);
+        item.setContentDescription("Open " + label + " workspace");
+        item.setOnClickListener(v -> { page = target; renderPage(); });
         navigation.addView(item, new LinearLayout.LayoutParams(0, -1, 1f));
     }
 

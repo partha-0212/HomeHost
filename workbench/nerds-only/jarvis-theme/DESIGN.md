@@ -4,7 +4,7 @@
 
 A cinematic personal systems console that still behaves like a readable phone interface. It should evoke the engineering instrumentation and spatial interfaces associated with Tony Stark's labs, not reproduce a particular Marvel screen, logo, movie frame, character, proprietary typeface, voice or soundtrack.
 
-This is a presentation-only Android View skin. Real device, file-transfer, camera, message, call, permission and authentication state must be supplied by the existing feature/service layer later. Sample values in the preview are never live device state.
+This is a native Android View skin backed by the shared read-only device-status and Notes access contracts. Device, transfer, call, permission and Notes values are supplied by the host/service layer. The skin never invents live state.
 
 ## Reference study and what was learned
 
@@ -19,7 +19,7 @@ The reference study used published screen-graphics work and interviews/productio
 
 - Engineering language, not fake military clutter: node maps, diagnostics, transfer state, permission boundaries and activity logs each appear only where they explain a real feature.
 - One hero instrument: the home dashboard gets one concentric core visualization; it does not compete with every card.
-- Task-specific pages: Core, Nodes, Data and Comms divide different jobs, so each can have its own appropriate controls later.
+- Task-specific pages: Core, Nodes, Data, Notes, Comms and Systems divide different jobs; the same underlying status and read-only Notes source feed the relevant workspaces.
 - Layered glass-like depth: dark blue surfaces, fine cyan edges, small reticle corners and subtle gradients. No constant scanline overlays or blinking text.
 - Readable at phone scale: hierarchy, 44–48dp control hit areas, 12sp+ body copy and larger primary values. Small monospace labels are metadata only, never the sole communication of status.
 - Motion has a job: the core rotates slowly as a focal visual and stops when detached, paused or system animations are disabled. No animated background loop, no fake activity and no decorative motion that delays an action.
@@ -55,18 +55,20 @@ Do not use cyan glow as the default border for every surface. Accent colour is r
 
 - HudPanel: dark gradient surface, one-pixel perimeter and short corner reticles. No heavy bevel or glow.
 - JarvisCoreView: original concentric rings, ticks and a soft radial centre. Decorative only; never presented as a literal battery, power source or system health reading.
-- JarvisMeterView: segmented track; later callers must pass a real measured value and a textual equivalent.
+- JarvisMeterView: segmented track; callers pass measured storage/battery values and a textual equivalent. The view never supplies a default demonstration percentage.
 - Shared Lucide-derived outline vectors: consistent 24-unit grid, rounded cap/join and tintable white master path.
 - Cards, labels, navigation, meters, dialogs and forms will share the same semantic token and spacing contract. The theme changes visual treatment only, not actions, routes or permission meaning.
 
 ## Current preview routes
 
-1. Core — central instrumentation, node summary, module shortcuts and sample activity log.
-2. Nodes — device identity cards and trust/permission state.
-3. Data — file rows, storage meters and a transfer-progress treatment.
-4. Comms — Home Watch, messages and calls presentation.
+1. Core — live fleet metrics, registered-node summary, service readiness and workspace shortcuts.
+2. Nodes — actual host identity, heartbeat, active browser sessions, permissions and relay reports.
+3. Data — measured storage capacity, real transfer progress and host-confirmed transfer outcomes.
+4. Notes — user-selected SAF folder sources, readable text-document metadata and on-demand read-only contents.
+5. Comms — call standby, active call/session state and notification-access status.
+6. Systems — diagnostics and a capability matrix that distinguishes working features from unavailable or not-yet-built surfaces.
 
-The bottom navigation between these static samples is interactive. Every device, storage, progress, camera and communication value is labelled as preview/mock/sample. Buttons are intentionally inert. No protocol, permission, API or service is called from the theme.
+The standalone workbench preview has no signed-in host or SAF folder grants, so it displays unavailable/unknown states. The production host supplies actual data through shared contracts; the skin never synthesises device names, file rows, note counts or transfer progress.
 
 ## Open-source resource choices
 
@@ -97,13 +99,14 @@ The bottom navigation between these static samples is interactive. Every device,
 
 The future J.A.R.V.I.S. workspace should pass actual feature state to these UI components. Examples:
 
-- Node cards receive real paired-device identity, last-seen time and connection state.
-- Trust panels receive server/account authorisation and Android runtime permission states.
-- Data rows and meters receive file metadata and actual transfer events.
-- Home Watch renders the actual camera permission, consent and stream lifecycle.
-- Messages and calls show the actual session, connection and mute state.
+- Node cards receive real device identity, heartbeat, connection and per-session state.
+- Trust panels receive account-authorisation and Android runtime-permission reports.
+- Data rows and meters receive measured storage capacity and actual transfer events.
+- Notes receive user-granted document-tree access; bodies are read on demand and never stored in Firebase.
+- Calls show actual standby, permissions and active-session state. The dashboard itself does not open the camera.
+- Message history appears only if a real messaging service is added; notification history remains distinct.
 
-A label such as ONLINE, SECURE, CONNECTED or 68% must never be inferred from animation or hard-coded demonstration data in the production app.
+A label such as ONLINE, SECURE, CONNECTED or 68% must never be inferred from animation or hard-coded demonstration data in the production app. Notes are discoverable only through explicitly selected, persisted Android document-tree READ grants; private app databases and encrypted stores are never bypassed.
 
 ## Performance and accessibility
 

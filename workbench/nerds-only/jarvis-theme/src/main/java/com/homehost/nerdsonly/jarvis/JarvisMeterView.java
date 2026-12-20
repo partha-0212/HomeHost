@@ -15,7 +15,7 @@ public final class JarvisMeterView extends View {
     public JarvisMeterView(Context context, float value) {
         super(context);
         setValue(value);
-        setContentDescription("Sample meter " + Math.round(this.value * 100f) + " percent");
+        setContentDescription("Measured value " + Math.round(this.value * 100f) + " percent");
     }
 
     public void setValue(float value) {

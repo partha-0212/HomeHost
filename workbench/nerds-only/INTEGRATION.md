@@ -111,6 +111,18 @@ A process-level `FirebaseAuth.AuthStateListener` installs one authenticated `Fir
 
 The standalone visual preview is intentionally not signed in to Firebase, so it must show status as unavailable. It must not claim that the Galaxy M06 5G, Redmi Pad, or any other remote device is online merely because the design preview can draw a card.
 
+### Read-only Notes access
+
+The shared device-status module also defines `NotesSource`, `NotesSnapshot` and `NotesAccessRegistry`. The production app installs `SafNotesSource` when the authenticated HomeHost runtime starts. J.A.R.V.I.S. and the third-device WebRTC dashboard use that same note index.
+
+The host offers **Add folder** using Android's Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`). Only a folder the owner explicitly selects, for which Android grants and retains `READ` permission, is indexed. The index is limited to supported text documents (plain text, Markdown, CSV, RTF and matching text extensions), with bounded folder depth and result count. The note's metadata is listed first; its UTF-8 body is fetched only after the user opens that note. The preview reader caps a single body at 256 KB.
+
+The note index and note contents are not uploaded to Firebase. The selected tree URI grants remain in app-private preferences and are checked against Android's persisted URI permissions. The third-device dashboard receives the metadata list and requested note body over the existing encrypted WebRTC data channel. The Notes APIs expose no create, edit or delete operation.
+
+This does **not** provide universal access to every notes app's private database. A built-in or third-party notes app can be used only if it exposes a readable document/provider or lets the owner export/share the note into an owner-selected document folder. Android app-private databases, encrypted stores and protected `Android/data` or `Android/obb` locations remain inaccessible. An unsupported source must appear as unavailable rather than being inferred to be empty.
+
+On sign-out or account replacement, `DeviceStatusRuntime` clears both the device-status and Notes registries and closes their source subscriptions. Re-authentication creates a fresh Notes source.
+
 ## 7. Leave this out of the integration
 
 - Do not copy preview/ or its launcher Activity into the HomeHost app.
