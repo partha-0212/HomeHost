@@ -32,7 +32,7 @@ The QR invitation is a one-time, three-minute bearer invitation, not an authoris
 6. Initiator signs the same transcript; responder verifies and returns a final signed acknowledgement.
 7. The two devices persist the versioned trust record only after the proof exchange; pending records remain unusable. The nonce is consumed and revocation deletes trust and closes sessions.
 
-The first runtime integration must implement this as an explicit state machine with idempotent retries. A connection drop during the final acknowledgement must leave a pending record that can safely resume; it must not silently mark one side fully paired.
+The isolated `MutualPairingHandshake` implements the approval/proof/commit phases and rejects out-of-order proof messages. The Firebase transport/persistence adapter must store pending stage and cached proof IDs so a connection drop during final acknowledgement can safely resume; it must not silently mark one side fully paired.
 
 ## 3. Session handshake
 
