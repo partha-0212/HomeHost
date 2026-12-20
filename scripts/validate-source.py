@@ -999,6 +999,8 @@ try:
           and 'startGameMusic(this, "maze")' in activity_audio
           and 'startGameMusic(this, "tetris")' in activity_audio
           and 'startGameMusic(this, "snake")' in activity_audio
+          and 'startGameMusic(this, "sudoku")' in activity_audio
+          and 'startGameMusic(this, "minesweeper")' in activity_audio
           and "pauseForLifecycle(this)" in activity_audio
           and "MochiAudioController.release(this)" in activity_audio
           and "playStartupPuff" in activity_audio)
@@ -1034,8 +1036,13 @@ try:
         "playMinesweeperReveal", "playMinesweeperFlag", "playMinesweeperMineHit",
         "playMinesweeperBoardCleared",
     )
-    check("remaining queued game modules retain their preloaded event-specific audio APIs",
+    check("Sudoku and Minesweeper screens emit their actual event-specific audio cues",
           all(term in audio_controller for term in queued_audio_events)
+          and all(term in sudoku_screen_source for term in (
+              "playSudokuCellSelect", "playSudokuInvalid", "playSudokuSolved"))
+          and all(term in mine_screen_source for term in (
+              "playMinesweeperReveal", "playMinesweeperFlag",
+              "playMinesweeperMineHit", "playMinesweeperBoardCleared"))
           and "float intensityMultiplier, float playbackRate" in audio_controller)
     check("UI sound effects are separate from preference-gated haptics and settings apply live",
           "MochiAudioController.playUiTap" in store_audio and "performHapticOnly" in store_audio
@@ -1047,14 +1054,105 @@ try:
           and "effectivePercent" in audio_test)
     music_manifest = json.loads((audio_root / "music/manifest.json").read_text())
     music_tracks = {track.get("game"): track for track in music_manifest.get("tracks", [])}
-    check("music manifest distinguishes integrated tracks, prepared tracks and Sudoku acquisition blocker",
-          music_manifest.get("status") == "FOUR_GAME_TRACKS_INTEGRATED_ONE_GAME_TRACK_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING"
+    check("music manifest records six distinct integrated CC0 game tracks",
+          music_manifest.get("status") == "SIX_GAME_TRACKS_INTEGRATED"
+          and len(music_tracks) == 6
           and all(music_tracks[name].get("status") == "INTEGRATED_RUNTIME"
-                  for name in ("4096", "maze", "tetris", "snake"))
-          and music_tracks["minesweeper"].get("status") == "RUNTIME_READY"
-          and music_tracks["sudoku"].get("status") == "PENDING_PAID_ACQUISITION")
+                  for name in ("4096", "maze", "tetris", "snake", "sudoku", "minesweeper"))
+          and music_tracks["sudoku"].get("sourceUrl") == "https://opengameart.org/content/slow-stride"
+          and music_tracks["sudoku"].get("license") == "CC0 1.0")
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))
+
+
+# Goals 10–11 — completed native Sudoku and Minesweeper modules.
+try:
+    sudoku_engine_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuEngine.java").read_text()
+    sudoku_store_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuStore.java").read_text()
+    sudoku_screen_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuGameScreen.java").read_text()
+    sudoku_test_source = (ROOT / "android/app/src/test/java/com/homehost/redmipad/SudokuEngineTest.java").read_text()
+    mine_engine_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperEngine.java").read_text()
+    mine_store_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperStore.java").read_text()
+    mine_screen_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperGameScreen.java").read_text()
+    mine_test_source = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MinesweeperEngineTest.java").read_text()
+    arcade_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    game_catalog = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text()
+    colors_root = ET.parse(ROOT / "android/app/src/main/res/values/game_draft_colors.xml").getroot()
+    color_names = {entry.get("name") for entry in colors_root.findall("color")}
+    sudoku_color_refs = set(re.findall(r"R\\.color\\.(sudoku_[a-z0-9_]+)", sudoku_screen_source))
+    mine_color_refs = set(re.findall(r"R\\.color\\.(mine_[a-z0-9_]+)", mine_screen_source))
+    check("Sudoku engine generates unique seeded 9x9 puzzles and supports notes, hints and mistake detection",
+          all(term in sudoku_engine_source for term in (
+              "SIZE = 9", "countSolutions(puzzle, 2) == 1",
+              "candidateMaskAt", "toggleNote", "revealHint",
+              "mistakeCount", "SDK1", "restore(String encoded)")))
+    check("Sudoku local store respects Auto Save and records difficulty best solve times",
+          all(term in sudoku_store_source for term in (
+              "SettingsStore.AUTO_SAVE", "best_seconds.",
+              "loadElapsedSeconds", "recordSolved", "clearActiveGame")))
+    check("Sudoku screen uses the shared companion, accessible board, timer and real game audio",
+          all(term in sudoku_screen_source for term in (
+              "MochiCompanionBrain.Game.SUDOKU", "MochiCompanionView.Placement.LOWER_DOCK",
+              "ACTION_SELECT_CELL_BASE", "checkBoard", "toggleNote",
+              "pauseForLifecycle", "shutdown", "playSudokuSolved")))
+    check("Sudoku JVM tests cover uniqueness, fixed clues, candidate notes, mistakes, hints and saves",
+          all(term in sudoku_test_source for term in (
+              "generatedPuzzleHasAValidUniqueSolutionAndKeepsItsSeed",
+              "fixedCluesCannotBeChangedAndDuplicateEntriesAreRejected",
+              "notesUseOnlyCandidatesAndCanBeToggledOff",
+              "nonConflictingWrongEntryIsAcceptedAndMarkedAsMistake",
+              "hintFillsAnEmptyCellWithItsSolutionValue",
+              "saveRestorePreservesCluesValuesNotesAndRejectsCorruption")))
+    check("Minesweeper engine provides standard presets, safe first-click, flood fill, flags, chording and versioned saves",
+          all(term in mine_engine_source for term in (
+              "rowsForDifficulty", "minesForDifficulty", "initializeBoard",
+              "Math.abs(row - safeRow) <= 1", "ArrayDeque<Integer>",
+              "toggleFlag", "private int chord(", "RESULT_EXPLODED",
+              "RESULT_WON", "MNS1", "restore(String encoded)")))
+    check("Minesweeper local store respects Auto Save and records best clear times and wins",
+          all(term in mine_store_source for term in (
+              "SettingsStore.AUTO_SAVE", "best_seconds.", "wins.",
+              "loadElapsedSeconds", "recordWin", "clearActiveGame")))
+    check("Minesweeper screen integrates reveal/flag modes, pan, accessibility, timer and Mochi",
+          all(term in mine_screen_source for term in (
+              "MochiCompanionBrain.Game.MINESWEEPER",
+              "MochiCompanionView.Placement.LOWER_DOCK",
+              "Mode: Reveal", "Mode: Flag", "HorizontalScrollView",
+              "updateBoardSizeIfNeeded", "ACTION_REVEAL_CELL_BASE",
+              "pauseForLifecycle", "shutdown", "playMinesweeperBoardCleared")))
+    check("Minesweeper JVM tests cover presets, safe opening, flags, flood, chording, loss, win and restore",
+          all(term in mine_test_source for term in (
+              "presetsMatchTheClassicBoardSizesAndMineCounts",
+              "firstRevealAlwaysHasAnEmptySafeThreeByThreeOpening",
+              "flagsCanBePlacedBeforeTheFirstRevealAndPersist",
+              "floodFillRevealsAConnectedEmptyRegion",
+              "correctChordRevealsUnflaggedNeighbours",
+              "mineHitEndsTheRoundRevealsMinesAndCanBeRestored",
+              "clearingEverySafeCellWinsAndCanRestart")))
+    check("Sudoku and Minesweeper are registered, saved and lifecycle-managed in the arcade Activity",
+          all(term in arcade_activity for term in (
+              "new SudokuGameScreen", "new MinesweeperGameScreen",
+              "STATE_SUDOKU_GAME", "STATE_MINESWEEPER_GAME",
+              "pauseForLifecycle()", "saveState()", "shutdown()")))
+    check("Sudoku and Minesweeper have live difficulty and local-record Settings descriptions",
+          all(term in game_catalog for term in (
+              "Beginner", "Fastest solve times are stored locally",
+              "Fastest clear times and total wins are stored locally",
+              "exact active mine layout")))
+    check("new puzzle-game colour tokens parse and all screen colour references are defined",
+          sudoku_color_refs.issubset(color_names)
+          and mine_color_refs.issubset(color_names)
+          and len(sudoku_color_refs) >= 8 and len(mine_color_refs) >= 6,
+          "Missing: " + ", ".join(sorted((sudoku_color_refs | mine_color_refs) - color_names)))
+    resource_manifest = json.loads((ROOT / "assets/games/resource-manifest.json").read_text())
+    check("game resource manifest marks the full six-game library integrated",
+          resource_manifest.get("status") == "SIX_NATIVE_GAME_MODULES_IMPLEMENTED_RUNTIME_AUDIO_CONNECTED"
+          and all(entry.get("implementationStatus", "").endswith("NATIVE_MODULE_IMPLEMENTED")
+                  for entry in resource_manifest.get("games", []))
+          and all(entry.get("audioPlaybackStatus") == "INTEGRATED_RUNTIME"
+                  for entry in resource_manifest.get("games", [])))
+except Exception as exc:
+    check("Goals 10–11 completed puzzle-game source and integration validate", False, str(exc))
 
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
