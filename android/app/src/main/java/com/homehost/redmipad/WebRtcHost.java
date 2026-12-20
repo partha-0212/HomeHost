@@ -546,9 +546,10 @@ public final class WebRtcHost {
         void updateTransferProgress(long bytesTransferred) {
             if (activeTransferRef == null) return;
             long safeBytes = Math.max(0L, Math.min(transferTotalBytes, bytesTransferred));
+            if (safeBytes < transferBytes) return;
+            transferBytes = safeBytes;
             if (safeBytes < transferTotalBytes
                     && safeBytes - transferLastPublishedBytes < 1024L * 1024L) return;
-            transferBytes = safeBytes;
             transferLastPublishedBytes = safeBytes;
             Map<String, Object> update = new HashMap<>();
             update.put("bytesTransferred", transferBytes);
@@ -558,8 +559,10 @@ public final class WebRtcHost {
 
         void finishTransfer(String finalState) {
             if (activeTransferRef == null) return;
-            if ("COMPLETED".equals(finalState)) transferBytes = transferTotalBytes;
-            Map<String, Object> record = transferRecord(finalState.toUpperCase(java.util.Locale.ROOT));
+            String normalizedState = finalState == null ? "FAILED"
+                    : finalState.trim().toUpperCase(java.util.Locale.ROOT);
+            if ("COMPLETED".equals(normalizedState)) transferBytes = transferTotalBytes;
+            Map<String, Object> record = transferRecord(normalizedState);
             record.put("updatedAt", ServerValue.TIMESTAMP);
             deviceStatusRef.child("lastTransfer").setValue(record);
             activeTransferRef.removeValue();
