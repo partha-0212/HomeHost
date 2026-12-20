@@ -134,16 +134,27 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
 
     private DeviceStatusSnapshot parse(DataSnapshot rootSnapshot) {
         long now = System.currentTimeMillis();
-        List<DeviceStatusSnapshot.Device> devices = new ArrayList<>();
-        if (rootSnapshot.exists()) {
-            for (DataSnapshot child : rootSnapshot.getChildren()) {
-                DeviceStatusSnapshot.Device device = parseDevice(child, now);
-                if (device != null) devices.add(device);
-            }
+        if (!rootSnapshot.exists()) {
+            return new DeviceStatusSnapshot(localDeviceId, now,
+                    DeviceStatusSnapshot.Report.unknown(
+                            "No device has published a live status record yet.", SOURCE));
         }
-        return new DeviceStatusSnapshot(localDeviceId, now,
-                DeviceStatusSnapshot.Report.current(
-                        Collections.unmodifiableList(devices), now, SOURCE));
+
+        List<DeviceStatusSnapshot.Device> devices = new ArrayList<>();
+        boolean invalidRecord = false;
+        for (DataSnapshot child : rootSnapshot.getChildren()) {
+            DeviceStatusSnapshot.Device device = parseDevice(child, now);
+            if (device != null) devices.add(device);
+            else invalidRecord = true;
+        }
+
+        DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Device>> report = invalidRecord
+                ? DeviceStatusSnapshot.Report.stale(
+                        Collections.unmodifiableList(devices), now, SOURCE,
+                        "One or more device status records could not be parsed.")
+                : DeviceStatusSnapshot.Report.current(
+                        Collections.unmodifiableList(devices), now, SOURCE);
+        return new DeviceStatusSnapshot(localDeviceId, now, report);
     }
 
     private DeviceStatusSnapshot.Device parseDevice(DataSnapshot node, long now) {
