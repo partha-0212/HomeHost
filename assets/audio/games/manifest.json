@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "STAGED_NOT_INTEGRATED",
+  "status": "PARTIALLY_INTEGRATED_GOALS_06_07",
   "source": "Original procedural WAVs created for Mochi Hub and dedicated under CC0 1.0; source master is assets/audio/SFX-Library-CC0.zip; see assets/audio/LICENSE-CC0-1.0.md.",
   "format": "WAV PCM, mono, 24000 Hz, 16-bit",
   "effects": [
@@ -10,7 +10,8 @@
       "bytes": 41324,
       "sha256": "11715a7d84ca818f75cd9a2a10d48fd7dccd79d72d2fe3e3d2d85982c4ad9b20",
       "id": "maze_goal_reached",
-      "plannedRole": "Reach maze exit"
+      "plannedRole": "Reach maze exit",
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "maze",
@@ -18,7 +19,8 @@
       "bytes": 3644,
       "sha256": "d2f655a526bc556f0b11fec5667876145a818ca264fdea50b6aa3593614a8f0d",
       "id": "maze_step",
-      "plannedRole": "Maze move / meaningful step only"
+      "plannedRole": "Maze move / meaningful step only",
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "tetris",
@@ -26,7 +28,8 @@
       "bytes": 7724,
       "sha256": "bd52f1b105d5c917e089fbe41f8443ab9de372ef9578cd89fa5e5b4a1242a51f",
       "id": "tetris_block_land",
-      "plannedRole": "Tetromino lock / land"
+      "plannedRole": "Tetromino lock / land",
+      "status": "STAGED"
     },
     {
       "game": "tetris",
@@ -34,7 +37,8 @@
       "bytes": 44684,
       "sha256": "61adf355e7f55a7617ff6e1377c4135616c407688694b00b53fa3f98183d07f1",
       "id": "tetris_level_up",
-      "plannedRole": "Level up"
+      "plannedRole": "Level up",
+      "status": "STAGED"
     },
     {
       "game": "tetris",
@@ -42,7 +46,8 @@
       "bytes": 27884,
       "sha256": "d828ada4f894459f3a34238f5323d7a8bb830f02e872b1777bc0a26bbbfbbfbe",
       "id": "tetris_line_clear",
-      "plannedRole": "Line clear"
+      "plannedRole": "Line clear",
+      "status": "STAGED"
     },
     {
       "game": "snake",
@@ -50,7 +55,8 @@
       "bytes": 13484,
       "sha256": "bb12313cf9db94caadbcb90cee9c7616fd16e833d00ada1b8e8bcabc9c20e356",
       "id": "snake_food_pickup",
-      "plannedRole": "Food pickup"
+      "plannedRole": "Food pickup",
+      "status": "STAGED"
     },
     {
       "game": "snake",
@@ -58,7 +64,8 @@
       "bytes": 23084,
       "sha256": "135c9526319bcae008454c1a6c7906d47052856235678f7dffa46c5f0a194c6b",
       "id": "snake_growth",
-      "plannedRole": "Snake grows"
+      "plannedRole": "Snake grows",
+      "status": "STAGED"
     },
     {
       "game": "snake",
@@ -66,7 +73,8 @@
       "bytes": 9644,
       "sha256": "568bcfb26875c29593f989900b874921f1b9d622dd9faed1ad06069242e754c3",
       "id": "snake_wall_bump",
-      "plannedRole": "Wall collision / game hazard"
+      "plannedRole": "Wall collision / game hazard",
+      "status": "STAGED"
     },
     {
       "game": "sudoku",
@@ -74,7 +82,8 @@
       "bytes": 3644,
       "sha256": "bf890fb9bb36770f93eb39b0189d8415615848261f1db1becbeeaea2af4c37d1",
       "id": "sudoku_cell_select",
-      "plannedRole": "Cell selection"
+      "plannedRole": "Cell selection",
+      "status": "STAGED"
     },
     {
       "game": "sudoku",
@@ -82,7 +91,8 @@
       "bytes": 11564,
       "sha256": "085dc8bc90cc7afda3ccff333269ccb42c52dce9f2e23c63dbab765e57f9bf7b",
       "id": "sudoku_entry_invalid",
-      "plannedRole": "Invalid entry"
+      "plannedRole": "Invalid entry",
+      "status": "STAGED"
     },
     {
       "game": "sudoku",
@@ -90,7 +100,8 @@
       "bytes": 52844,
       "sha256": "8e43e18f54c7c095a07e837db023311cedab990c2798bab5a85edd70a30a9f8f",
       "id": "sudoku_puzzle_solved",
-      "plannedRole": "Sudoku solved"
+      "plannedRole": "Sudoku solved",
+      "status": "STAGED"
     },
     {
       "game": "minesweeper",
@@ -98,7 +109,8 @@
       "bytes": 37004,
       "sha256": "9aa7c96cdb3284a521c464aed87fd8bcb773be17f74bd4e1e2b4b478619fa529",
       "id": "minesweeper_board_cleared",
-      "plannedRole": "Board cleared"
+      "plannedRole": "Board cleared",
+      "status": "STAGED"
     },
     {
       "game": "minesweeper",
@@ -106,7 +118,8 @@
       "bytes": 8684,
       "sha256": "771d5412cbc1916e78cb755ac59303891cb29f9fbdfd80f0973e3442af3a0f56",
       "id": "minesweeper_flag_place",
-      "plannedRole": "Place / remove flag"
+      "plannedRole": "Place / remove flag",
+      "status": "STAGED"
     },
     {
       "game": "minesweeper",
@@ -114,7 +127,8 @@
       "bytes": 34604,
       "sha256": "b53d822dd6331068cd391012e87262f93a2c99e7791bf5214d16d2850da33558",
       "id": "minesweeper_mine_hit",
-      "plannedRole": "Mine triggered"
+      "plannedRole": "Mine triggered",
+      "status": "STAGED"
     },
     {
       "game": "minesweeper",
@@ -122,7 +136,8 @@
       "bytes": 3884,
       "sha256": "014cfca4af38b5f3d7af56e8ddbc502384e57fc41531185069fb81ff121ab4bf",
       "id": "minesweeper_reveal",
-      "plannedRole": "Reveal safe tile"
+      "plannedRole": "Reveal safe tile",
+      "status": "STAGED"
     }
   ]
 }

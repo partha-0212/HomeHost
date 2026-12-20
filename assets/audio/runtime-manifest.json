@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "status": "RUNTIME_INTEGRATED_FOR_GOALS_06_AND_07_DEVICE_REVIEW_PENDING",
+  "lastUpdated": "2026-12-20",
+  "runtime": {
+    "uiEffects": "SoundPool with ASSISTANCE_SONIFICATION audio attributes and a four-stream cap; samples are loaded asynchronously.",
+    "gameEffects": "Separate SoundPool with GAME audio attributes and a four-stream cap; samples are loaded asynchronously.",
+    "music": "MediaPlayer with prepareAsync, looping, fade in/out, and AudioFocusRequest.",
+    "homeAutoplay": false,
+    "lifecycle": "Music fades and pauses when the Activity backgrounds. Transient focus loss pauses or ducks; focus gain resumes. Music is released on Activity destruction.",
+    "volumes": "Global mute overrides every app sound. UI effects use Interface sounds. Game music and game effects multiply their global category volume by their per-game level."
+  },
+  "sharedUi": [
+    {
+      "file": "ui_tap_soft.wav",
+      "path": "android/app/src/main/res/raw/ui_tap_soft.wav",
+      "trigger": "Ordinary clickable UI controls; repeated taps within 65ms are coalesced.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_select_plip.wav",
+      "path": "android/app/src/main/res/raw/ui_select_plip.wav",
+      "trigger": "Selecting a Settings choice.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_toggle_on.wav",
+      "path": "android/app/src/main/res/raw/ui_toggle_on.wav",
+      "trigger": "Turning a Settings switch on.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_toggle_off.wav",
+      "path": "android/app/src/main/res/raw/ui_toggle_off.wav",
+      "trigger": "Turning a Settings switch off.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_confirm_chime.wav",
+      "path": "android/app/src/main/res/raw/ui_confirm_chime.wav",
+      "trigger": "Confirming a new board or restart.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_cancel_note.wav",
+      "path": "android/app/src/main/res/raw/ui_cancel_note.wav",
+      "trigger": "Keeping the current board / cancelling a confirmation.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_invalid_soft.wav",
+      "path": "android/app/src/main/res/raw/ui_invalid_soft.wav",
+      "trigger": "Tapping a blocked Maze arrow.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_panel_open.wav",
+      "path": "android/app/src/main/res/raw/ui_panel_open.wav",
+      "trigger": "Entering an implemented game and opening the next Maze puzzle.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_panel_close.wav",
+      "path": "android/app/src/main/res/raw/ui_panel_close.wav",
+      "trigger": "Returning from an implemented game to arcade home.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_swipe_whoosh.wav",
+      "path": "android/app/src/main/res/raw/ui_swipe_whoosh.wav",
+      "trigger": "A directional 4096 swipe above the move threshold.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_success_sparkle.wav",
+      "path": "android/app/src/main/res/raw/ui_success_sparkle.wav",
+      "trigger": "Mochi's startup wink.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_notification_bell.wav",
+      "path": "android/app/src/main/res/raw/ui_notification_bell.wav",
+      "trigger": "Loaded for a future app-owned status surface; not routed to Android OS notifications.",
+      "license": "Original Mochi Hub CC0 1.0"
+    }
+  ],
+  "startup": [
+    {
+      "file": "startup_mochi_puff.wav",
+      "path": "android/app/src/main/res/raw/startup_mochi_puff.wav",
+      "trigger": "Once when the Mochi welcome greeting is revealed.",
+      "license": "Original Mochi Hub CC0 1.0"
+    }
+  ],
+  "games": [
+    {
+      "game": "4096",
+      "music": {
+        "file": "music_4096_quiet_gears.ogg",
+        "path": "android/app/src/main/res/raw/music_4096_quiet_gears.ogg",
+        "track": "Quiet Gears",
+        "source": "yema7582 / Tiny Puzzle BGM Loops Vol.1",
+        "license": "CC0 1.0",
+        "loop": true
+      },
+      "effects": [
+        {
+          "file": "game4096_tile_slide.wav",
+          "trigger": "Successful move without a merge.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/game4096_tile_slide.wav"
+        },
+        {
+          "file": "game4096_merge_small.wav",
+          "trigger": "Successful merge below 256.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/game4096_merge_small.wav"
+        },
+        {
+          "file": "game4096_merge_large.wav",
+          "trigger": "Successful merge of 256 or above.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/game4096_merge_large.wav"
+        },
+        {
+          "file": "game4096_undo.wav",
+          "trigger": "Successful undo.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/game4096_undo.wav"
+        },
+        {
+          "file": "game4096_victory.wav",
+          "trigger": "First reach of 4096.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/game4096_victory.wav"
+        },
+        {
+          "file": "game4096_no_moves.wav",
+          "trigger": "Terminal board with no legal moves.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/game4096_no_moves.wav"
+        }
+      ]
+    },
+    {
+      "game": "Maze",
+      "music": {
+        "file": "music_maze_moonwell_glade.ogg",
+        "path": "android/app/src/main/res/raw/music_maze_moonwell_glade.ogg",
+        "track": "Moonwell Glade",
+        "source": "Sheetwise Studio / Rune Halls",
+        "license": "CC0 1.0",
+        "loop": true
+      },
+      "effects": [
+        {
+          "file": "maze_step.wav",
+          "trigger": "Successful arrow clear before the final arrow.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/maze_step.wav"
+        },
+        {
+          "file": "maze_goal_reached.wav",
+          "trigger": "Puzzle completion.",
+          "license": "Original Mochi Hub CC0 1.0",
+          "path": "android/app/src/main/res/raw/maze_goal_reached.wav"
+        }
+      ]
+    }
+  ],
+  "notActivated": [
+    "Tetris effects and Peak Performance music",
+    "Snake effects and Harmony in the Mists music",
+    "Sudoku effects and paid Quiet Hours music",
+    "Minesweeper effects and Dark Woods Loop music",
+    "J.A.R.V.I.S. and Cute Mode theme/loading sound families"
+  ],
+  "acceptancePending": [
+    "Install and test on Redmi Pad and Samsung Galaxy M06 5G.",
+    "Listen to every effect at low and normal volume.",
+    "Verify both music loop seams, fade timing and restart after audio-focus interruption.",
+    "Check mute, UI/music/effects volume and per-game overrides on device.",
+    "Test speaker and headphone balance."
+  ]
+}

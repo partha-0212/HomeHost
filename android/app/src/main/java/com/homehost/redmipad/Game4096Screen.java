@@ -306,6 +306,7 @@ public final class Game4096Screen extends ScrollView {
         undoButton.setOnClickListener(view -> {
             SettingsStore.performTapHaptic(view);
             if (engine.undo()) {
+                MochiAudioController.play4096Undo(activity);
                 showCompanionReaction(MochiCompanionBrain.Event.UNDO, 0L);
                 persistAndRefresh(false);
             }
@@ -488,7 +489,18 @@ public final class Game4096Screen extends ScrollView {
             return false;
         }
 
-        SettingsStore.performTapHaptic(boardFrame);
+        SettingsStore.performHapticOnly(boardFrame);
+        if (engine.hasWon() && !engine.isKeepingPlaying()) {
+            MochiAudioController.play4096Victory(activity);
+        } else if (engine.isGameOver()) {
+            MochiAudioController.play4096NoMoves(activity);
+        } else if (engine.lastMergedValue() >= 256L) {
+            MochiAudioController.play4096LargeMerge(activity);
+        } else if (engine.lastMergedValue() > 0L) {
+            MochiAudioController.play4096SmallMerge(activity);
+        } else {
+            MochiAudioController.play4096Slide(activity);
+        }
         MochiCompanionBrain.Event event = null;
         long highestAfter = engine.highestTile();
         int emptyAfter = Game4096Engine.SIZE * Game4096Engine.SIZE - engine.occupiedCellCount();
@@ -535,8 +547,14 @@ public final class Game4096Screen extends ScrollView {
         new AlertDialog.Builder(activity)
                 .setTitle("Start a new board?")
                 .setMessage("Your current board will be replaced. Your personal best will stay.")
-                .setNegativeButton("Keep playing", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("New board", (dialog, which) -> startNewGame())
+                .setNegativeButton("Keep playing", (dialog, which) -> {
+                    MochiAudioController.playUiCancel(activity);
+                    dialog.dismiss();
+                })
+                .setPositiveButton("New board", (dialog, which) -> {
+                    MochiAudioController.playUiConfirm(activity);
+                    startNewGame();
+                })
                 .show();
     }
 
@@ -578,6 +596,7 @@ public final class Game4096Screen extends ScrollView {
                 float threshold = dp(26);
                 animateBoardContact(false);
                 if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < threshold) return true;
+                MochiAudioController.playUiSwipe(activity);
                 if (Math.abs(deltaX) > Math.abs(deltaY)) {
                     performMove(deltaX < 0
                             ? Game4096Engine.Direction.LEFT : Game4096Engine.Direction.RIGHT);

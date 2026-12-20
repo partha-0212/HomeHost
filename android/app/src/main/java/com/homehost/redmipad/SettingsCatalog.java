@@ -97,16 +97,16 @@ public final class SettingsCatalog {
                 return Arrays.asList(
                         toggle("master_mute", "Mute all Mochi Hub audio", "Keep all app sound channels silent.",
                                 SettingsStore.MASTER_MUTE, false),
-                        slider("ui_volume", "Interface sounds", "Preferred level for navigation and interface feedback as its audio is integrated.",
+                        slider("ui_volume", "Interface sounds", "Live level for button taps, selection, toggles and navigation feedback.",
                                 SettingsStore.UI_VOLUME, 55),
-                        slider("game_music", "Game music", "Preferred soundtrack level for games as their audio is integrated.",
+                        slider("game_music", "Game music", "Live soundtrack level for 4096 and Maze. Other games activate their tracks with their game goals.",
                                 SettingsStore.GAME_MUSIC, 75),
-                        slider("game_effects", "Game effects", "Preferred gameplay-effect level as each game's audio is integrated.",
+                        slider("game_effects", "Game effects", "Live effect level for 4096 and Maze. Other games activate their effects with their game goals.",
                                 SettingsStore.GAME_EFFECTS, 75),
                         slider("nerds_feedback", "Nerds Only feedback", "Saved level for protected-area feedback when that area is implemented.",
                                 SettingsStore.NERDS_FEEDBACK, 40),
-                        info("sound_status", "Audio asset status", "Approved sound selections are recorded; runtime files are not bundled yet.",
-                                "The six game soundtrack selections and the two Nerds Only sound families are curated in the sound asset register. Actual audio files, licensing-at-download checks, APK integration and device playback acceptance happen in the relevant game/theme milestones. These sliders save your preferred levels now; each channel becomes active as its audio is integrated.")
+                        info("sound_status", "Audio asset status", "Soft Arcade feedback and the 4096 / Maze soundtracks are installed.",
+                                "The shared interface cues, Mochi welcome sound, six 4096 effects and two Maze effects are bundled as app resources. Quiet Gears plays in 4096 and Moonwell Glade plays in Maze. Music and effects respect global mute, separate category volumes, per-game levels, Android audio focus and app backgrounding. Four unbuilt games and the separately sourced Nerds Only themes remain staged for their own goals. Device-speaker and headphone audition is still required.")
                 );
             case "games":
                 return gameEntries();

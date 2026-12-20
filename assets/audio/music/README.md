@@ -1,12 +1,13 @@
 # Selected game background music
 
-**Status:** Four individually selected CC0 tracks staged; Sudoku source remains pending paid acquisition. **Nothing is connected to playback.**
+**Status:** Five individually selected CC0 tracks are recorded. *Quiet Gears* (4096) and *Moonwell Glade* (Maze) have runtime copies and playback integration; Tetris, Snake and Minesweeper tracks remain staged. Sudoku source remains pending paid acquisition.
 
 ## Files
 
 | Game | Track | File | Source / licence |
 |---|---|---|---|
-| Maze | Moonwell Glade | [maze/moonwell_glade.ogg](maze/moonwell_glade.ogg) | [Rune Halls — Sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), CC0 1.0 |
+| 4096 | Quiet Gears | Android `res/raw/music_4096_quiet_gears.ogg` | [Tiny Puzzle BGM Loops Vol.1 — yema7582](https://yema7582.itch.io/tiny-puzzle-bgm-vol1), CC0 1.0 |
+| Maze | Moonwell Glade | [maze/moonwell_glade.ogg](maze/moonwell_glade.ogg); Android `res/raw/music_maze_moonwell_glade.ogg` | [Rune Halls — Sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), CC0 1.0 |
 | Tetris | Peak Performance | [tetris/peak_performance_loopable.mp3](tetris/peak_performance_loopable.mp3) | [Not Jam Music Pack 2](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0 |
 | Snake | Harmony in the Mists | [snake/harmony_in_the_mists_loop.mp3](snake/harmony_in_the_mists_loop.mp3) | [OpenGameArt — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists), CC0 1.0 |
 | Minesweeper | Dark Woods Loop | [minesweeper/dark_woods_in_game.ogg](minesweeper/dark_woods_in_game.ogg) | [OpenGameArt — beardalaxy](https://opengameart.org/content/dark-woods-loop), CC0 1.0 |
@@ -28,5 +29,5 @@ Quiet Hours is the owner-approved source, but it is a paid pack. No purchase was
 
 - Tetris and Snake are 96 kbps stereo MP3 derivatives of the licensed source masters. Their original source formats, byte sizes and SHA-256 values are recorded in the manifest; the complete track durations are retained.
 - Confirm sample metadata, loop boundaries and audible quality on actual target devices before accepting any runtime mapping. No listening/device test is claimed here.
-- Do not autoplay on the arcade home screen. Music should only start inside the relevant game and later receive an independent music-volume control; playback/audio-focus code belongs to the future audio integration task.
+- *Quiet Gears* and *Moonwell Glade* start only inside their respective implemented games; the arcade home never autoplays music. The shared controller applies global mute, category and per-game volume, asynchronous MediaPlayer preparation, looping, fades, audio focus and app lifecycle pause/resume. Other game tracks remain staged until their game modules are authorised.
 - See [manifest.json](manifest.json) for exact byte sizes and SHA-256 hashes, and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for provenance and credit guidance.

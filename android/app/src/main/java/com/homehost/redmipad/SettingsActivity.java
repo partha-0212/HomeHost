@@ -456,9 +456,12 @@ public final class SettingsActivity extends Activity {
         panel.addView(control, controlParams);
         control.setOnCheckedChangeListener((button, checked) -> {
             SettingsStore.putBoolean(this, entry.storageKey, checked);
+            MochiAudioController.playUiToggle(this, checked);
+            if (SettingsStore.MASTER_MUTE.equals(entry.storageKey)) {
+                MochiAudioController.refreshVolumes(this);
+            }
         });
-        if (entry.storageKey.equals(SettingsStore.MASTER_MUTE)
-                || entry.storageKey.equals(SettingsStore.OFFLINE_PLAY)
+        if (entry.storageKey.equals(SettingsStore.OFFLINE_PLAY)
                 || entry.storageKey.equals(SettingsStore.AUTO_SAVE)
                 || entry.storageKey.startsWith("game.")) {
             TextView availability = text(
@@ -498,6 +501,7 @@ public final class SettingsActivity extends Activity {
             RadioButton selected = radioGroup.findViewById(checkedId);
             if (selected != null && selected.getTag() instanceof String) {
                 SettingsStore.putChoice(this, entry.storageKey, (String) selected.getTag());
+                MochiAudioController.playUiSelect(this);
                 if ("text_size".equals(entry.id)) render(navigator.current());
             }
         });
@@ -520,7 +524,7 @@ public final class SettingsActivity extends Activity {
         sliderParams.topMargin = dp(4);
         panel.addView(slider, sliderParams);
         updateVolumeLabel(value, slider.getProgress());
-        TextView savedNote = text("This level is saved now and becomes active when its audio channel is integrated.",
+        TextView savedNote = text("Changes take effect immediately. Music and game effects play only in supported games.",
                 12, false, R.color.arcade_ink_muted);
         LinearLayout.LayoutParams savedNoteParams = matchWrap();
         savedNoteParams.topMargin = dp(10);
@@ -528,7 +532,10 @@ public final class SettingsActivity extends Activity {
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 updateVolumeLabel(value, progress);
-                if (fromUser) SettingsStore.putVolume(SettingsActivity.this, entry.storageKey, progress);
+                if (fromUser) {
+                    SettingsStore.putVolume(SettingsActivity.this, entry.storageKey, progress);
+                    MochiAudioController.refreshVolumes(SettingsActivity.this);
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }

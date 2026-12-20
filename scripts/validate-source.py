@@ -629,10 +629,14 @@ try:
               "reaching4096PausesUntilThePlayerChoosesToContinue",
               "aFullBoardWithoutAdjacentEqualsIsGameOver",
               "difficultyChangesTheFrequencyOfHelpfulFourTiles")))
-    check("4096 specification records the local-save and licensed-audio boundary",
+    check("4096 specification records local saves and integrated licensed audio",
           all(term in game_spec for term in (
-              "mochi_4096_game", "Automatic saves", "audio playback is not claimed",
-              "owner to install and review", "Goal 07")))
+              "mochi_4096_game", "Automatic saves", "Quiet Gears",
+              "MochiAudioController", "owner to install and review", "Goal 07")))
+    check("4096 event audio is routed by the matching gameplay result",
+          all(term in game_screen for term in (
+              "play4096Slide", "play4096SmallMerge", "play4096LargeMerge",
+              "play4096Undo", "play4096Victory", "play4096NoMoves")))
 except Exception as exc:
     check("Goal 06 4096 source and specification validate", False, str(exc))
 
@@ -799,10 +803,13 @@ try:
               "saveAndRestorePreserveTheExactPuzzleAndProgress",
               "restoreRejectsMalformedOrImpossibleStates",
               "restartRestoresTheOriginalLayoutAndNextPuzzleIncrementsLevel")))
-    check("Maze uses the shared Mochi companion and keeps staged audio disconnected",
+    check("Maze uses the shared Mochi companion and integrated event-specific audio",
           "MochiCompanionBrain.Game.MAZE" in maze_screen
           and "MochiCompanionBrain.Event.ARROW_CLEARED" in maze_screen
-          and "audio playback has not been connected" in maze_spec.lower())
+          and "audio playback is integrated for goal 07" in maze_spec.lower()
+          and "playMazeGoalReached" in maze_screen
+          and "playMazeStep" in maze_screen
+          and "playUiInvalid" in maze_screen)
 except Exception as exc:
     check("Goal 07 Maze source and specification validate", False, str(exc))
 
@@ -826,6 +833,81 @@ try:
           and "restoreAndBoardFixturesDoNotConsumeRandomNumbersBeforePlay" in game_engine_tests)
 except Exception as exc:
     check("4096 constructor efficiency source validates", False, str(exc))
+
+# Runtime audio selected for implemented Goals 06 and 07.
+try:
+    audio_controller = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiAudioController.java").read_text()
+    runtime_manifest = json.loads((audio_root / "runtime-manifest.json").read_text())
+    audio_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiAudioControllerTest.java").read_text()
+    raw_dir = ROOT / "android/app/src/main/res/raw"
+    expected_raw = [
+        "ui_tap_soft.wav", "ui_select_plip.wav", "ui_toggle_on.wav", "ui_toggle_off.wav",
+        "ui_confirm_chime.wav", "ui_cancel_note.wav", "ui_invalid_soft.wav", "ui_panel_open.wav",
+        "ui_panel_close.wav", "ui_swipe_whoosh.wav", "ui_notification_bell.wav",
+        "ui_success_sparkle.wav", "startup_mochi_puff.wav",
+        "game4096_tile_slide.wav", "game4096_merge_small.wav", "game4096_merge_large.wav",
+        "game4096_undo.wav", "game4096_victory.wav", "game4096_no_moves.wav",
+        "maze_step.wav", "maze_goal_reached.wav",
+        "music_4096_quiet_gears.ogg", "music_maze_moonwell_glade.ogg",
+    ]
+    missing_raw = [name for name in expected_raw if not (raw_dir / name).is_file()]
+    invalid_wav = []
+    for name in [name for name in expected_raw if name.endswith(".wav")]:
+        data = (raw_dir / name).read_bytes()
+        if len(data) < 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+            invalid_wav.append(name)
+    invalid_ogg = []
+    for name in [name for name in expected_raw if name.endswith(".ogg")]:
+        with (raw_dir / name).open("rb") as stream:
+            if stream.read(4) != b"OggS":
+                invalid_ogg.append(name)
+    check("runtime audio resources contain every selected UI, startup, 4096, Maze and music file",
+          not missing_raw and not invalid_wav and not invalid_ogg,
+          f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}")
+    check("runtime manifest limits playback to implemented games and records future exclusions",
+          runtime_manifest.get("status") == "RUNTIME_INTEGRATED_FOR_GOALS_06_AND_07_DEVICE_REVIEW_PENDING"
+          and {item.get("game") for item in runtime_manifest.get("games", [])} == {"4096", "Maze"}
+          and any("Sudoku" in item and "paid" in item for item in runtime_manifest.get("notActivated", [])))
+    check("audio controller bounds separate SoundPools and streams looped music asynchronously",
+          "setMaxStreams(4)" in audio_controller and "setOnLoadCompleteListener" in audio_controller
+          and "prepareAsync()" in audio_controller and "setLooping(true)" in audio_controller
+          and "AudioFocusRequest.Builder" in audio_controller and "fadeMusicTo" in audio_controller)
+    check("audio applies global mute, category levels and per-game overrides",
+          all(term in audio_controller for term in ("SettingsStore.MASTER_MUTE",
+              "SettingsStore.UI_VOLUME", "SettingsStore.GAME_MUSIC", "SettingsStore.GAME_EFFECTS",
+              'gameKey(gameId, "music_volume")', 'gameKey(gameId, "effects_volume")')))
+    activity_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    store_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsStore.java").read_text()
+    settings_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsActivity.java").read_text()
+    game_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Screen.java").read_text()
+    maze_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MazeGameScreen.java").read_text()
+    check("music is routed only to implemented game routes and released with Activity lifecycle",
+          'startGameMusic(this, "4096")' in activity_audio
+          and 'startGameMusic(this, "maze")' in activity_audio
+          and "pauseForLifecycle(this)" in activity_audio
+          and "MochiAudioController.release(this)" in activity_audio
+          and "playStartupPuff" in activity_audio)
+    check("gameplay event cues do not stack generic UI click sound on board gestures",
+          "performHapticOnly(boardFrame)" in game_audio and "play4096SmallMerge" in game_audio
+          and "play4096LargeMerge" in game_audio and "play4096Victory" in game_audio
+          and "play4096NoMoves" in game_audio and "play4096Undo" in game_audio
+          and "performHapticOnly(boardView)" in maze_audio and "playMazeStep" in maze_audio
+          and "playMazeGoalReached" in maze_audio and "playUiInvalid" in maze_audio)
+    check("UI sound effects are separate from preference-gated haptics and settings apply live",
+          "MochiAudioController.playUiTap" in store_audio and "performHapticOnly" in store_audio
+          and "playUiToggle" in settings_audio and "playUiSelect" in settings_audio
+          and "refreshVolumes" in settings_audio)
+    check("audio volume composition tests cover mute, scaling and clamping",
+          "effectiveVolumeCombinesGlobalAndPerGameLevels" in audio_test
+          and "effectiveVolumeClampsOutOfRangePreferences" in audio_test
+          and "effectivePercent" in audio_test)
+    music_manifest = json.loads((audio_root / "music/manifest.json").read_text())
+    check("music manifest marks only 4096 and Maze runtime-integrated",
+          music_manifest.get("status") == "PARTIALLY_INTEGRATED_GOALS_06_07"
+          and all(track.get("status") == "INTEGRATED_RUNTIME" for track in music_manifest.get("tracks", [])
+                  if track.get("game") in ("4096", "maze")))
+except Exception as exc:
+    check("runtime audio integration and resource manifest validate", False, str(exc))
 
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
