@@ -152,39 +152,39 @@ final class MochiCompanionView extends FrameLayout {
     }
 
     private void buildLowerDock(Context context) {
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
+        // On phones there is no safe side rail. Dock Mochi below the board,
+        // aligned to the far edge, with the speech blob visibly above its head.
+        LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        column.setClipChildren(false);
+        column.setClipToPadding(false);
 
-        LinearLayout bubbleColumn = new LinearLayout(context);
-        bubbleColumn.setOrientation(LinearLayout.VERTICAL);
-        bubbleColumn.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        bubbleParams.rightMargin = dp(context, 10);
-        row.addView(bubbleColumn, bubbleParams);
-
+        speech.setGravity(Gravity.CENTER);
         speech.setMaxLines(3);
-        bubbleColumn.addView(speech, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int bubbleWidth = Math.max(dp(context, 156), Math.min(dp(context, 236),
+                dp(context, avatarSizeDp * 2)));
+        column.addView(speech, new LinearLayout.LayoutParams(
+                bubbleWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ImageView tail = createTail(context);
         LinearLayout.LayoutParams tailParams = new LinearLayout.LayoutParams(
                 dp(context, 17), dp(context, 11));
-        tailParams.gravity = Gravity.RIGHT;
-        tailParams.rightMargin = dp(context, 22);
+        tailParams.gravity = Gravity.CENTER_HORIZONTAL;
         tailParams.topMargin = dp(context, -1);
-        bubbleColumn.addView(tail, tailParams);
+        column.addView(tail, tailParams);
 
         mascotDisc.addView(mascot, new FrameLayout.LayoutParams(
                 dp(context, avatarSizeDp - 10), dp(context, avatarSizeDp - 10), Gravity.CENTER));
-        row.addView(mascotDisc, new LinearLayout.LayoutParams(
-                dp(context, avatarSizeDp), dp(context, avatarSizeDp)));
-        addView(row, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.CENTER_VERTICAL));
+        LinearLayout.LayoutParams mascotParams = new LinearLayout.LayoutParams(
+                dp(context, avatarSizeDp), dp(context, avatarSizeDp));
+        mascotParams.topMargin = dp(context, 1);
+        column.addView(mascotDisc, mascotParams);
+
+        FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        addView(column, columnParams);
     }
 
     private void buildSideRail(Context context) {
