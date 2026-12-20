@@ -50,6 +50,12 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - shared/capabilities.json — canonical capability catalogue.
 - android/RemoteCapabilityPolicy.java — UI-independent receiving-side authorization primitive.
 - android/RemoteCapabilityPolicyTest.java — executable plain-Java tests.
+- android/RemoteDeviceKeyStore.java — Android Keystore P-256 signing identity.
+- android/P256SignatureCodec.java — DER/P1363 cross-platform ECDSA encoding adapter.
+- android/PairingTranscript.java and PairingQrPayload.java — bounded, versioned pairing invitation/transcript primitives.
+- android/PairingTranscriptTest.java and PairingQrPayloadTest.java — executable crypto/QR tests.
+- web/controller-session-crypto.js — ephemeral browser controller signing identity and P1363 proof.
+- web/controller-session-crypto.test.js — Node/WebCrypto interoperability checks.
 - cloudflare/worker — Firebase-token-checked TURN credential issuer and usage guard.
 - tests/run-policy-tests.sh — isolated authorization tests.
 
@@ -57,7 +63,7 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 
 The Worker is source only; it is not deployed and has no secrets configured. The current app still contains the legacy CloudflareTurnManager path. That path must be migrated to Worker-issued credentials before release. Do not use placeholder secrets or commit provider credentials.
 
-Cloudflare currently publishes free/unlimited STUN and 1,000 GB/month of Realtime TURN egress before the published $0.05/GB rate. The Worker stops issuing new relay credentials at 200 GB to preserve a reserve. This is not an instantaneous kill switch for already active TURN allocations; billing alerts and usage monitoring are still required.
+Cloudflare currently publishes free/unlimited STUN and 1,000 GB/month of Realtime TURN egress before the published $0.05/GB rate. The Worker is scoped to the owner's Firebase UID, issues 10-minute TURN credentials and stops new issuance at 200 GB; clients should renew around minute 8 during long sessions. This is a conservative issuance/expiry guard rather than an instantaneous absolute billing cap, so account billing alerts and usage monitoring remain required.
 
 ## Test
 
