@@ -76,4 +76,4 @@ The original staging pass added data files only. Goals 08–11 subsequently adde
 - activate the future Nerds Only theme audio packs;
 - claim that tracks have been auditioned on the Redmi Pad, Samsung Galaxy M06 5G, other phones or headphones.
 
-Before accepting this integration on hardware, audition both tracks and all event cues at normal and low volume on the Redmi Pad, Samsung Galaxy M06 5G and headphones. Check loop seams, transitions, audio-focus interruption/resume, volume sliders, mute and backgrounding. Future-game resources remain staged until each game's implementation is authorised.
+No queued-game music or event-effect assets remain; future Nerds Only theme sound families are separate and remain staged.
