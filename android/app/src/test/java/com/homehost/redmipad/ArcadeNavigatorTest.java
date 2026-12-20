@@ -40,6 +40,30 @@ public class ArcadeNavigatorTest {
     }
 
     @Test
+    public void allSixGameDestinationsKeepDistinctIdentity() {
+        ArcadeNavigator navigator = new ArcadeNavigator(route -> { });
+        ArcadeNavigator.GameId[] games = {
+                ArcadeNavigator.GameId.GAME_4096,
+                ArcadeNavigator.GameId.MAZE,
+                ArcadeNavigator.GameId.TETRIS,
+                ArcadeNavigator.GameId.SNAKE,
+                ArcadeNavigator.GameId.SUDOKU,
+                ArcadeNavigator.GameId.MINESWEEPER
+        };
+        for (ArcadeNavigator.GameId game : games) {
+            navigator.navigate(ArcadeNavigator.Route.game(game));
+            assertEquals(game, navigator.current().game());
+        }
+        for (int index = games.length - 1; index >= 0; index--) {
+            assertTrue(navigator.goBack());
+            if (index > 0) assertEquals(games[index - 1], navigator.current().game());
+            else assertEquals(ArcadeNavigator.Destination.HOME,
+                    navigator.current().destination());
+        }
+        assertFalse(navigator.goBack());
+    }
+
+    @Test
     public void explicitReturnHomeClearsThePreviousStack() {
         ArcadeNavigator navigator = new ArcadeNavigator(route -> { });
         navigator.navigate(ArcadeNavigator.Route.game(ArcadeNavigator.GameId.SNAKE));
