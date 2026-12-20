@@ -1,6 +1,6 @@
 # Minesweeper — native game draft
 
-**Status:** Source draft on `goal-10-11-sudoku-minesweeper-drafts`. Not wired into the arcade route table and not accepted for release.
+**Status:** Native game module integrated on `feature/complete-arcade-layer-current-main`; automated checks are being run. Real-device visual, audio and accessibility acceptance remains pending.
 
 ## Player experience
 
