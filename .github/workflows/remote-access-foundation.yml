@@ -56,7 +56,8 @@ jobs:
             remote-access/android/RemoteDeviceKeyStore.java \
             remote-access/android/PairingTrustStore.java \
             remote-access/android/FileTransferChunkCodec.java \
-            remote-access/android/ResumableFileReceiver.java
+            remote-access/android/ResumableFileReceiver.java \
+            remote-access/android/ResumableFileSender.java
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
