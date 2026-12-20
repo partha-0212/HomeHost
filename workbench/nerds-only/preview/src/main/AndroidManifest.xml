@@ -4,6 +4,9 @@
         android:label="Nerds Only Workbench"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
+            android:name=".JarvisThemePreviewActivity"
+            android:exported="false" />
+        <activity
             android:name=".MochiThemePreviewActivity"
             android:exported="false" />
         <activity
