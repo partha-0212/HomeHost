@@ -228,7 +228,7 @@ public final class MochiDashboardActivity extends Activity {
                 MochiIconView.Kind.MESSAGE), weightedCardParams());
         secondRow.addView(new View(this), new LinearLayout.LayoutParams(dp(12), 1));
         secondRow.addView(buildSpaceCard(Page.COMMS, "Connect", "Calls and device\nreadiness",
-                MochiPalette.SURFACE_PEACH, MochiPalette.PEACH,
+                MochiPalette.SURFACE_PEACH, MochiPalette.COCOA,
                 MochiIconView.Kind.PHONE), weightedCardParams());
 
     }
@@ -811,7 +811,7 @@ public final class MochiDashboardActivity extends Activity {
         TextView read = actionButton("READ", false);
         read.setMinWidth(dp(62));
         read.setOnClickListener(v -> openNote(note));
-        top.addView(read, new LinearLayout.LayoutParams(dp(76), dp(44)));
+        top.addView(read, new LinearLayout.LayoutParams(dp(76), dp(48)));
         card.addView(top, MochiComponents.matchWrap());
         addFactRow(card, "Format", note.getMimeType().isEmpty() ? "Text" : note.getMimeType());
         String size = note.getSizeBytes() < 0L ? "Unknown" : formatBytes(note.getSizeBytes());
