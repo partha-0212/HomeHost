@@ -54,7 +54,9 @@ The repo CI uses Gradle 8.11.1, JDK 17, Android SDK Platform 35 and Build Tools 
     gradle -p workbench/nerds-only --no-daemon \
       :feature:testDebugUnitTest \
       :feature:assembleDebug \
-      :preview:compileDebugJavaWithJavac
+      :cute-theme:assembleDebug \
+      :jarvis-theme:assembleDebug \
+      :preview:assembleDebug
 
 To install the isolated preview on a device:
 
@@ -62,6 +64,10 @@ To install the isolated preview on a device:
 
 Preview APK output:
 workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
+
+CI also uploads this isolated preview APK as the short-lived artifact
+nerds-only-visual-workbench-preview. It is only a visual harness with the
+passcode gate and sample theme screens, not the merged HomeHost production APK.
 
 The preview APK is a disposable UI harness, **not** the merged HomeHost release APK. The separate release/build workflow requested for the eventual combined project is intentionally deferred until the workbench feature is integrated and the rest of the app is ready.
 
