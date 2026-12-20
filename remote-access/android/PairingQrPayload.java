@@ -47,7 +47,7 @@ public final class PairingQrPayload {
         this.issuedAtMillis = issuedAt;
         this.expiresAtMillis = expiresAt;
         try {
-            if (!fingerprint(this.publicKeyEncoded).equals(this.publicKeyFingerprint)) {
+            if (!fingerprintOf(this.publicKeyEncoded).equals(this.publicKeyFingerprint)) {
                 throw new IllegalArgumentException("Pairing QR public-key fingerprint does not match its key.");
             }
             PublicKey decoded = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(this.publicKeyEncoded));
@@ -62,7 +62,7 @@ public final class PairingQrPayload {
     public static PairingQrPayload create(String ownerUid, String deviceId, byte[] publicKeyEncoded,
                                           byte[] nonce, long issuedAtMillis, long expiresAtMillis) throws Exception {
         return new PairingQrPayload(ownerUid, deviceId, publicKeyEncoded,
-                fingerprint(publicKeyEncoded), nonce, issuedAtMillis, expiresAtMillis);
+                fingerprintOf(publicKeyEncoded), nonce, issuedAtMillis, expiresAtMillis);
     }
 
     public String toQrText() {
@@ -133,7 +133,7 @@ public final class PairingQrPayload {
         return nowMillis >= issuedAtMillis - 30_000L && nowMillis < expiresAtMillis;
     }
 
-    private static String fingerprint(byte[] publicKeyEncoded) throws Exception {
+    public static String fingerprintOf(byte[] publicKeyEncoded) throws Exception {
         if (publicKeyEncoded == null) throw new IllegalArgumentException("Public key is required.");
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(publicKeyEncoded);
         StringBuilder value = new StringBuilder(64);
