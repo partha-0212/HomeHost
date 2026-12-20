@@ -9,9 +9,9 @@ Cloudflare's current Realtime TURN instructions explicitly require the permanent
 ## Setup
 
 1. Create a Cloudflare Realtime TURN key in the Cloudflare dashboard. Prefer a newly created key whose secret begins with k1.
-2. Copy worker/wrangler.toml.example to wrangler.toml and set Firebase project ID, Cloudflare account ID and exact deployed web origin.
+2. Copy worker/wrangler.toml.example to wrangler.toml and set Firebase project ID, the exact owner Firebase UID, Cloudflare account ID and exact deployed web origin. The Worker refuses every other valid Firebase account.
 3. Install the worker dependencies from this directory and run the typecheck.
-4. Set these values with Wrangler secrets only:
+4. Set these values as Wrangler secrets. OWNER_UID is an ordinary Worker variable in wrangler.toml; it is an account allowlist, not a credential:
    - TURN_KEY_ID: TURN key UID
    - TURN_KEY_API_TOKEN: TURN key secret
    - TURN_ANALYTICS_TOKEN: read-only Cloudflare Account Analytics token
