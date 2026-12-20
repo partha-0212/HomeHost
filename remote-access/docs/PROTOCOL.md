@@ -109,3 +109,14 @@ The receiving pipeline order is:
 Do not advance replay state for a command that failed signature, payload or capability policy. The replay guard is bounded at 32 active sessions and 4,096 accepted commands per session. It does not evict active session history; when full, a new session is denied until an old one closes. Active sessions are invalidated on process/service restart.
 
 Unknown capability and operation names are rejected. The protocol has no shell/root/arbitrary activity/permission-grant operations.
+
+
+## 9. Resumable file receiver implementation
+
+The isolated Android-independent receiver uses the `MHX1` frame in `FileTransferChunkCodec`: magic, 16-byte transfer ID, 64-bit chunk index, 64-bit byte offset, 32-bit payload length, 32-byte SHA-256 and binary payload. The frame and payload are size-bounded (64 KiB hard maximum; 32 KiB default).
+
+`ResumableFileReceiver` writes only in a caller-supplied destination directory that must already have been resolved through the local approved storage scope. It writes a hidden per-transfer partial file and checkpoint metadata in that same directory. A cumulative ACK is generated only after `FileDescriptor.sync()` on the partial file and an atomic checkpoint update. A normal disconnect calls close/checkpoint and retains state; explicit user cancellation deletes it.
+
+Resume requires exact transfer ID, destination name, declared size, chunk size, source fingerprint and expected SHA-256 manifest. It truncates any tail beyond the last durable ACK and requires complete aligned chunks (except a completed final chunk). Duplicate chunks are accepted only if their bytes exactly match the already written range. Out-of-order chunks and conflicting duplicates are rejected.
+
+Completion requires the exact declared file size and a whole-file SHA-256 match where provided. The receiver then performs a same-directory atomic move into the first free collision-safe filename; if atomic move is not supported, it fails without presenting the partial as complete. The sender should retain its outbox until it receives the final receipt. This isolated implementation does not yet connect to the existing WebRTC DataChannel; the adapter and sender-side resume journal are the next integration work.
