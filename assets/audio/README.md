@@ -40,7 +40,7 @@ The `SOURCES-AND-EXPANSIONS.md` file records additional external CC0 packs and p
 - The bundle is a curated **source/staging library**, not the runtime playback map. Selected effects are installed separately; unused cues remain optional alternatives and are not loaded just because they are present.
 - No automatic looping or autoplay is implied. Incoming calls/OS notifications must use Android notification-channel policies, not an arbitrary app SoundPool loop.
 - Background music is not included in this SFX ZIP. The six-game music source mapping remains in the sound asset register; paid pack archives are not copied into this public repository.
-- The source ZIP is not loaded by the app. Selected runtime copies and event roles are listed in `runtime-manifest.json`. The 13 Kronbits game-effect WAVs are individual CC0 extracts, not the full 98 MB archive. The selected Tallbeard *Puzzle Pieces* OGG replaces Sudoku's previous *Slow Stride* track. Nerds Only theme/functionality sounds remain staged until those goals.
+- The source ZIP is not loaded by the app and is not wired directly to playback. Selected runtime copies and event roles are listed in `runtime-manifest.json`. The 13 Kronbits game-effect WAVs are individual CC0 extracts, not the full 98 MB archive. The selected Tallbeard *Puzzle Pieces* OGG replaces Sudoku's previous *Slow Stride* track. Nerds Only theme/functionality sounds remain staged until those goals.
 
 
 ## Selected game music masters

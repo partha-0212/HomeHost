@@ -39,7 +39,7 @@ def verify_hash(relative: str, expected_bytes: int, expected_sha: str) -> bytes:
     if len(data) != expected_bytes:
         fail(f"{relative}: expected {expected_bytes} bytes, got {len(data)}")
     if actual_sha != expected_sha:
-        fail(f"{relative}: SHA-256 mismatch (expected {expected_sha}, got {actual_sha})")
+        fail(f"{relative}: SHA-256 mismatch ({actual_sha})")
     return data
 
 
