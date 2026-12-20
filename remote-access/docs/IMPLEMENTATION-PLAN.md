@@ -68,11 +68,11 @@
 - Register the third-phone browser as an ephemeral session-scoped controller key; do not persist its private key in localStorage/IndexedDB.
 - Integrate the receiving-side authorizer and monotonic replay guard into `WebRtcHost.PeerSession`.
 - Route every existing command through a compatibility adapter: list, download, upload start/end/cancel, notification history and ACKs.
-- Make local permission, storage scope, call standby, foreground-service state and hardware state come from Android APIs/preferences—not controller claims.
+- Make local permission, storage scope, camera/microphone permission, sensor-capable foreground-service readiness and hardware state come from Android APIs/preferences—not controller claims.
 - Deny unknown command types and unsupported capabilities by default; preserve existing operations only when the receiver authorizes them.
 
 **Tests**
-- Wrong account/target/controller/session, unpaired key, stale expiry, replayed sequence/nonce, forged signature and missing local permission are denied.
+- Wrong account/target/controller/session, unregistered device key, stale expiry, replayed sequence/nonce, forged signature and missing local permission are denied.
 - Each existing operation has a positive compatibility test under a valid signed session.
 - No DataChannel command reaches a file/media API before authorization.
 
