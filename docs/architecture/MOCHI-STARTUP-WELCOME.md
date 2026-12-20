@@ -1,6 +1,6 @@
 # Mochi's randomized startup welcome
 
-**Status:** Shared typewriter refinement implemented on `feature/mochi-cross-game-companion`; CI and owner device review pending.  
+**Status:** Shared typewriter refinement merged to `main` in PR #13; Android CI passed; owner device review pending.  
 **Applies to:** Fresh launcher Activity creation only. Returning from Settings or moving between game routes does not replay it.
 
 ## Choreography · approximately 11.3–12.05 seconds
@@ -49,7 +49,8 @@ Future Android-only startup tasks may be registered only when their own feature 
 - MochiWelcomeTimingTest checks the 3.2s preparation, 25ms-per-character typing slot, 4.8s reading window, 0.8s look pause, 0.9s wink, 0.6s fade and the 11.3–12.05s range in both motion modes.
 - Static validation checks the preparation worker, local-only task boundary, accessibility gating, shared typewriter hookup and phrase-bank privacy rules.
 - PR [#12](https://github.com/partha-0212/HomeHost/pull/12) and post-merge main CI [50554906166 — success](https://github.com/partha-0212/HomeHost/actions/runs/50554906166) passed source validation, JVM tests, debug APK assembly and artifact upload.
-- The verified debug APK SHA-256 is `33f9e14d4ff26a66f9306b5d70c29834cc2acce650614bf883019a196b5bd663`.
+- The verified debug APK SHA-256 for the preceding 10.3-second startup build was `33f9e14d4ff26a66f9306b5d70c29834cc2acce650614bf883019a196b5bd663`.
+- The companion/typewriter refinement CI [50558139277 — success](https://github.com/partha-0212/HomeHost/actions/runs/50558139277) passed all 94 source checks, JVM tests, debug APK assembly and artifact upload. Artifact SHA-256: `6fba41a6e4df19bf5acaa5004ac948f52ed5422b7e70fb6b90ee41e181e5ee87`.
 - Real-device checks remain necessary for actual animation cadence, TalkBack announcement timing and visual balance.
 
 

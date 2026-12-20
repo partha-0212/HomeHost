@@ -4,8 +4,8 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** Cross-game Mochi companion and startup typewriter refinement (**ACTIVE**; isolated feature branch; CI and owner device review pending). This is a bounded companion pass, not the start of Goal 07.
-- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified; owner device acceptance remains pending. The active refinement adds the shared floating companion, game-specific offline phrase banks for all six games, board-relative avatar sizing and a 25ms-per-character typewriter shared with startup. The companion is live in the one playable game (4096); Maze, Tetris, Snake, Sudoku and Minesweeper still require their own game modules and runtime event hooks. No private/device-control functionality is involved.
+- **Active goal:** Cross-game Mochi companion and startup typewriter refinement (**REVIEW**; merged to `main`, CI green, owner phone/tablet review pending). This is a bounded companion pass, not the start of Goal 07.
+- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared floating companion and startup typewriter refinement are merged via PR #13; CI run 50558139277 passed all 94 source checks, JVM tests, Android APK assembly and artifact upload. Owner device acceptance remains pending. Local phrase banks and placement/event contracts cover all six games, with runtime integration in 4096; Maze, Tetris, Snake, Sudoku and Minesweeper still require their own game modules and event producers. No private/device-control functionality is involved.
 - **Next queued roadmap goal:** 07 — Amaze-style Maze module. It must not start until the current companion/startup refinement is accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -614,9 +614,11 @@ The owner approved the revised direction recorded above:
 
 ## Mochi companion — shared six-game design, 4096 integration and startup typewriter
 
-**Status:** IMPLEMENTED ON FEATURE BRANCH — source validation and CI pending; owner device review pending  
+**Status:** MERGED TO `main` — PR #13 and Android CI passed; owner phone/tablet review pending  
 **Date:** 2026-12-20  
-**Branch:** `feature/mochi-cross-game-companion`
+**Branch:** `feature/mochi-cross-game-companion`  
+**Pull request:** [#13 — Add Mochi's floating game companion and live text reveal](https://github.com/partha-0212/HomeHost/pull/13)  
+**Merge commit:** [a34e228](https://github.com/partha-0212/HomeHost/commit/a34e22898b78d0fe17910bae98f3114ae081de36)
 
 **Owner direction**
 - Add a small floating Mochi companion to each game, with a friendly message bubble above its head.
@@ -646,12 +648,14 @@ The owner approved the revised direction recorded above:
 **Remaining integration boundary**
 - Maze, Tetris, Snake, Sudoku and Minesweeper remain queued as game modules. The shared phrase pools and precise placement/event contracts are documented, but no placeholder gameplay or fake event production has been added.
 - Their corresponding game goals must connect their real engine transitions to the common companion events and apply the documented game-specific placement. The companion must not claim to be running in a game that has not yet been built.
-- The shared feature still requires successful GitHub Actions source validation, unit tests and Android debug APK build, followed by physical phone/tablet checks for spacing, typing cadence, swipe/touch non-interference, TalkBack and Reduced Motion.
+- Android CI [50558139277 — success](https://github.com/partha-0212/HomeHost/actions/runs/50558139277) passed all 94 source-validation checks, JVM tests, Android debug APK assembly and artifact upload on PR head `069905e4f93a0f6c743554f6a212c9d9a4f15969`.
+- Debug APK artifact SHA-256: `6fba41a6e4df19bf5acaa5004ac948f52ed5422b7e70fb6b90ee41e181e5ee87`.
+- Physical phone/tablet checks remain for spacing, typing cadence, swipe/touch non-interference, TalkBack and Reduced Motion.
 
 **Problems encountered and resolutions**
-1. The old Goal 06 validator expected a static companion card. The active UI no longer uses that card; the source validator is being updated to check the reusable view, actual event signals and responsive placement instead.
+1. The old Goal 06 validator expected a static companion card. The new source validator checks the reusable view, actual event signals and responsive placement instead.
 2. The first phone-layout pass put the message beside Mochi. The layout was changed to a vertical bubble-above-avatar composition, right-aligned below the board.
 3. Companion event signals could have altered persistent game state if added to serialization. They are transient metadata only; the save format remains `4096v1`.
 4. A live region plus an explicit announcement could duplicate TalkBack output. The typewriter disables per-character live announcements and announces the completed line once.
 
-**Next queued roadmap goal:** 07 — Amaze-style Maze. No work on Goal 07 has started. Wait for the owner's acceptance and separate explicit **Go**.
+**Next queued roadmap goal:** 07 — Amaze-style Maze. No work on Goal 07 has started. Wait for owner device acceptance and separate explicit **Go**.
