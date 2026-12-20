@@ -12,7 +12,7 @@ final class MochiCompanionBrain {
     enum Event {
         GAME_START, PROGRESS, SPAWN_TWO, SPAWN_FOUR, MERGE_SMALL, MERGE_LARGE,
         HIGH_TILE, BOARD_CROWDED, UNDO, NEW_BOARD, WIN, GAME_OVER, CONTINUE,
-        PATH_FOUND, DEAD_END, NEAR_EXIT, EXIT_REACHED,
+        PATH_FOUND, DEAD_END, NEAR_EXIT, EXIT_REACHED, ARROW_CLEARED, ARROW_BLOCKED, BOARD_OPENING,
         PIECE_LANDED, LINE_CLEAR, FOUR_LINE_CLEAR, STACK_HIGH, LEVEL_UP,
         FOOD_EATEN, SNAKE_LONG, WALL_DANGER, SPEED_UP,
         CORRECT_ENTRY, REGION_COMPLETE, FINAL_CELLS, HINT_USED, SOLVED,
@@ -120,14 +120,25 @@ final class MochiCompanionBrain {
             case MAZE:
                 switch (event) {
                     case GAME_START: return new String[]{
-                            "A twisty little maze. I trust your sense of direction.",
-                            "Let's find the way through, one clever turn at a time.",
-                            "I brought courage. You brought the map-brain."
+                            "A whole board of arrows. Let's clear a path together.",
+                            "Only arrows with an open route can leave. Ready, clever one?",
+                            "Let's find the first arrow with a little breathing room."
                     };
+                    case ARROW_BLOCKED:
                     case DEAD_END: return new String[]{
-                            "A dead end is just a clue wearing a disguise.",
-                            "Well, that path had other plans. Try another turn.",
-                            "No harm done. Every wrong turn teaches us the maze."
+                            "That arrow is waiting for the one in front to leave.",
+                            "A little traffic jam. Try the arrow blocking its way.",
+                            "This route is occupied for now. Another arrow may be ready."
+                    };
+                    case ARROW_CLEARED: return new String[]{
+                            "One arrow out. A little more room to think.",
+                            "Nicely spotted. That arrow had a clear way home.",
+                            "Another arrow slipped away. You're reading the board beautifully."
+                    };
+                    case BOARD_OPENING: return new String[]{
+                            "Look at all that space opening up!",
+                            "The board is breathing again. You're doing wonderfully.",
+                            "Half the arrows are gone. This is getting lovely."
                     };
                     case NEAR_EXIT: return new String[]{
                             "I think the exit is getting shy. We're close!",
