@@ -1,6 +1,7 @@
-# Sudoku and Minesweeper — paired source drafts
+# Sudoku and Minesweeper — implementation summary
 
-**Branch:** `feature/complete-arcade-layer-current-main`
+**Canonical branch:** `main`  
+**Implementation state:** Both games are integrated in the six-game arcade and no longer exist only as drafts.
 
 This branch carries the two completed native puzzle modules on top of the newer `main`, preserving the Snake milestone. Both screens are registered with the existing arcade route stack and Activity lifecycle/state handling. The existing six-tile home and route identities are retained.
 
@@ -10,7 +11,7 @@ This branch carries the two completed native puzzle modules on top of the newer 
 | Presets | Beginner / Medium / Hard / Expert | Beginner / Intermediate / Expert |
 | Persistence | Board, notes and elapsed time | Mine layout, reveals, flags and elapsed time |
 | Records | Best solve time by difficulty | Best clear time and win count by difficulty |
-| Audio | Existing staged SFX; music acquisition pending | Existing selected music and staged SFX |
+| Audio | CC0 soundtrack and 3 event SFX integrated | CC0 soundtrack and 4 event SFX integrated |
 | Source screen | `SudokuGameScreen.java` | `MinesweeperGameScreen.java` |
 | Pure model | `SudokuEngine.java` | `MinesweeperEngine.java` |
 | Store | `SudokuStore.java` | `MinesweeperStore.java` |
@@ -23,8 +24,8 @@ This branch carries the two completed native puzzle modules on top of the newer 
 - The staged audio event methods are reused rather than introducing a second sound path.
 - No third-party code, paid music archives, secrets or network dependency were introduced.
 
-## Integration and acceptance
+## Current integration and verification
 
-The source now includes per-game Settings descriptions, a separate Sudoku CC0 soundtrack, updated music/effects manifests, six minimal vector game marks and source-validation coverage. JVM tests, full source/resource validation and target-device review are the remaining verification gates.
+Both engines are pure Java and are registered in `ArcadeActivity` / `ArcadeNavigator`, with Activity saved-state handling, route-exit pause/save/shutdown, per-game Settings, local stores, the shared Mochi companion and dedicated CC0 audio. See [Sudoku](GAME-SUDOKU.md) and [Minesweeper](GAME-MINESWEEPER.md) for the authoritative per-game contracts.
 
-The standard repository CI workflow builds a debug APK on matching pushes and pull requests. This feature branch is outside the workflow's push branch filters. Do not open a pull request until an APK build is intentionally authorised; a pull request would trigger the existing APK workflow.
+Source validation, runtime-resource hash/signature validation, JVM tests, Java compilation and a baseline debug APK build have passed. The final device acceptance gate is touch, layout, TalkBack, saved-state/autosave, reduced motion, audio focus and physical playback on the Galaxy M06 5G and Redmi Pad.
