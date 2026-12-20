@@ -37,7 +37,7 @@ public class MochiCompanionBrainTest {
                 for (String phrase : MochiCompanionBrain.linesForTest(game, event)) all.add(phrase);
             }
         }
-        assertTrue(all.size() >= 70);
+        assertTrue(all.size() >= 75);
         for (String phrase : all) {
             String lower = phrase.toLowerCase();
             assertFalse(phrase, PRIVATE_TOPIC.matcher(phrase).find());
