@@ -49,46 +49,44 @@ public final class JarvisComponents {
     }
 
     public static TextView displayText(Context context, String value, float sizeSp, int color) {
-        TextView text = baseText(value, sizeSp, color);
+        TextView text = baseText(context, value, sizeSp, color);
         text.setTypeface(displayTypeface(context));
         text.setLetterSpacing(0.035f);
         return text;
     }
 
-    public static TextView bodyText(String value, float sizeSp, int color) {
-        TextView text = baseText(value, sizeSp, color);
+    public static TextView bodyText(Context context, String value, float sizeSp, int color) {
+        TextView text = baseText(context, value, sizeSp, color);
         text.setTypeface(bodyTypeface());
         return text;
     }
 
-    public static TextView monoText(String value, float sizeSp, int color) {
-        TextView text = baseText(value, sizeSp, color);
+    public static TextView monoText(Context context, String value, float sizeSp, int color) {
+        TextView text = baseText(context, value, sizeSp, color);
         text.setTypeface(monoTypeface());
         text.setLetterSpacing(0.015f);
         return text;
     }
 
-    public static TextView label(String value) {
-        TextView text = monoText(value.toUpperCase(java.util.Locale.ROOT), 9,
+    public static TextView label(Context context, String value) {
+        TextView text = monoText(context, value.toUpperCase(java.util.Locale.ROOT), 9,
                 JarvisPalette.MUTED);
         text.setLetterSpacing(0.11f);
         return text;
     }
 
-    private static TextView baseText(String value, float sizeSp, int color) {
-        TextView text = new TextViewHolder().make(value, sizeSp, color);
+    private static TextView baseText(Context context, String value, float sizeSp, int color) {
+        TextView text = new TextView(context);
+        text.setText(value);
+        text.setTextSize(sizeSp);
+        text.setTextColor(color);
+        text.setIncludeFontPadding(false);
+        text.setGravity(Gravity.CENTER_VERTICAL);
         return text;
     }
 
-    private static final class TextViewHolder {
-        TextView make(String value, float sizeSp, int color) {
-            android.widget.TextView text = new android.widget.TextViewHolder();
-            return text;
-        }
-    }
-
     public static TextView chip(Context context, String value, int accent) {
-        TextView chip = monoText(value.toUpperCase(java.util.Locale.ROOT), 9, accent);
+        TextView chip = monoText(context, value.toUpperCase(java.util.Locale.ROOT), 9, accent);
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(dp(context, 10), dp(context, 7), dp(context, 10), dp(context, 7));
         GradientDrawable bg = new GradientDrawable();
@@ -99,18 +97,18 @@ public final class JarvisComponents {
         return chip;
     }
 
-    public static TextView action(String value, boolean primary) {
-        TextView button = bodyText(value.toUpperCase(java.util.Locale.ROOT), 11,
+    public static TextView action(Context context, String value, boolean primary) {
+        TextView button = bodyText(context, value.toUpperCase(java.util.Locale.ROOT), 11,
                 primary ? JarvisPalette.CANVAS : JarvisPalette.CYAN_BRIGHT);
         button.setTypeface(Typeface.create(monoTypeface(), Typeface.BOLD));
         button.setGravity(Gravity.CENTER);
-        button.setMinHeight(dp(button.getContext(), 44));
-        button.setPadding(dp(button.getContext(), 16), dp(button.getContext(), 10),
-                dp(button.getContext(), 16), dp(button.getContext(), 10));
+        button.setMinHeight(dp(context, 44));
+        button.setPadding(dp(context, 16), dp(context, 10),
+                dp(context, 16), dp(context, 10));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(primary ? JarvisPalette.CYAN : 0x1A35DDF4);
-        bg.setCornerRadius(dp(button.getContext(), 4));
-        bg.setStroke(dp(button.getContext(), 1), primary
+        bg.setCornerRadius(dp(context, 4));
+        bg.setStroke(dp(context, 1), primary
                 ? JarvisPalette.CYAN : JarvisPalette.OUTLINE_BRIGHT);
         button.setBackground(bg);
         button.setClickable(false);
