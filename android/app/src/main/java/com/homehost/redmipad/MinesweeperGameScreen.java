@@ -23,7 +23,7 @@ import android.widget.TextView;
 import java.util.Locale;
 import java.util.Random;
 
-/** Native Minesweeper screen draft with reveal/flag modes and a scrollable expert board. */
+/** Native Minesweeper gameplay screen with reveal/flag modes and a scrollable expert board. */
 public final class MinesweeperGameScreen extends ScrollView {
     private static final int ACTION_REVEAL_CELL_BASE = 0x00F43000;
     private static final String SCREEN_VERSION = "MNSSCREEN1";
