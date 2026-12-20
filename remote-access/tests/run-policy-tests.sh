@@ -26,7 +26,7 @@ javac -d "$TMP" \
   "$ROOT/remote-access/android/ResumableFileReceiver.java" \
   "$ROOT/remote-access/android/ResumableFileSender.java" \
   "$ROOT/remote-access/android/FileTransferReceipt.java" \
-  "$ROOT/remote-access/android/FileTransferReceiptTest.java"
+  "$ROOT/remote-access/android/FileTransferReceiptTest.java" \
   "$ROOT/remote-access/android/FileTransferChunkCodecTest.java" \
   "$ROOT/remote-access/android/ResumableFileReceiverTest.java" \
   "$ROOT/remote-access/android/ResumableFileSenderTest.java"
