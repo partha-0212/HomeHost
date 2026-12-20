@@ -22,3 +22,5 @@
 The game-first application shell, six independent game modules, nested Android-style settings and protected device-control area will be introduced in separate accepted goals. The two-device account/pairing model, durable message synchronisation, calls and home-monitoring service will remain distinct capabilities rather than being mixed into the launcher or game code. The future third-phone browser portal will reuse the current Firebase authentication/signalling and WebRTC paths, not replace them.
 
 No future capability should be described as implemented until its code, permission flow, automated checks and real-device acceptance tests exist.
+
+- [Queued-game resource handoff](GAME-RESOURCE-HANDOFF.md) — pre-staged icons, per-game effects and selected music for the five queued games; no game code or playback integration.

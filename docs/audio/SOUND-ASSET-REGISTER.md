@@ -193,3 +193,14 @@ These are original procedural sounds created for Mochi Hub from oscillators, pit
 The bundle is an audition/staging library, not a final per-event mix decision. It must be auditioned at normal and low volume on the tablet, both phones and headphones. Match perceived loudness, fatigue, attack and tail before runtime mapping. Do not play every available alternative. Do not loop a finite notification or loading cue.
 
 External CC0 libraries discovered during the same research are indexed in `assets/audio/SOURCES-AND-EXPANSIONS.md`; their third-party raw archives are not claimed as included. The existing six-track BGM mapping and paid theme-pack boundaries remain as recorded above. Background music is not in this SFX bundle. No new runtime playback code, manifest loading, SoundPool or notification-channel changes are included in this staging pass.
+
+
+## 11. Queued-game resource acquisition update — 2026-12-20
+
+Four of the five remaining game-BGM selections are now acquired and staged as individual source-format files under [`assets/audio/music/`](../../assets/audio/music/README.md): Maze / *Moonwell Glade*, Tetris / *Peak Performance*, Snake / *Harmony in the Mists* and Minesweeper / *Dark Woods Loop*. The source archives and unrelated tracks were not committed. Exact source metadata and SHA-256 values are in [`assets/audio/music/manifest.json`](../../assets/audio/music/manifest.json).
+
+The approved Sudoku source, *Quiet Hours* by CSAF, is a paid pack. Its exact Reading-family track/stem is still to be selected and acquired; no purchase or preview copy has been made. See the queued-game [resource handoff](../architecture/GAME-RESOURCE-HANDOFF.md).
+
+Fifteen original CC0 game-specific effect WAVs have also been extracted from the existing 70-effect master archive into `assets/audio/games/<game>/` for Maze, Tetris, Snake, Sudoku and Minesweeper. Their roles and hashes are in `assets/audio/games/manifest.json`.
+
+**No integration has occurred:** no game modules, playback paths, SoundPool/music-player configuration, audio focus, volume settings or Gradle dependencies were changed. Device audition and runtime acceptance remain pending.

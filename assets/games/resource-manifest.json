@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "status": "RESOURCE_PREPARATION_ONLY_NO_GAME_INTEGRATION",
+  "games": [
+    {
+      "game": "maze",
+      "icon": "android/app/src/main/res/drawable/ic_game_maze.xml",
+      "iconStatus": "ALREADY_IN_REPO",
+      "gameEffects": [
+        "assets/audio/games/maze/maze_goal_reached.wav",
+        "assets/audio/games/maze/maze_step.wav"
+      ],
+      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "backgroundMusic": "assets/audio/music/maze/moonwell_glade.ogg",
+      "backgroundMusicStatus": "STAGED",
+      "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
+      "externalRuntimeDependency": "None selected or added."
+    },
+    {
+      "game": "tetris",
+      "icon": "android/app/src/main/res/drawable/ic_game_tetris.xml",
+      "iconStatus": "ALREADY_IN_REPO",
+      "gameEffects": [
+        "assets/audio/games/tetris/tetris_block_land.wav",
+        "assets/audio/games/tetris/tetris_level_up.wav",
+        "assets/audio/games/tetris/tetris_line_clear.wav"
+      ],
+      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "backgroundMusic": "assets/audio/music/tetris/peak_performance_loopable.mp3",
+      "backgroundMusicStatus": "STAGED",
+      "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
+      "externalRuntimeDependency": "None selected or added."
+    },
+    {
+      "game": "snake",
+      "icon": "android/app/src/main/res/drawable/ic_game_snake.xml",
+      "iconStatus": "ALREADY_IN_REPO",
+      "gameEffects": [
+        "assets/audio/games/snake/snake_food_pickup.wav",
+        "assets/audio/games/snake/snake_growth.wav",
+        "assets/audio/games/snake/snake_wall_bump.wav"
+      ],
+      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "backgroundMusic": "assets/audio/music/snake/harmony_in_the_mists_loop.mp3",
+      "backgroundMusicStatus": "STAGED",
+      "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
+      "externalRuntimeDependency": "None selected or added."
+    },
+    {
+      "game": "sudoku",
+      "icon": "android/app/src/main/res/drawable/ic_game_sudoku.xml",
+      "iconStatus": "ALREADY_IN_REPO",
+      "gameEffects": [
+        "assets/audio/games/sudoku/sudoku_cell_select.wav",
+        "assets/audio/games/sudoku/sudoku_entry_invalid.wav",
+        "assets/audio/games/sudoku/sudoku_puzzle_solved.wav"
+      ],
+      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "backgroundMusic": null,
+      "backgroundMusicStatus": "PENDING_PAID_ACQUISITION",
+      "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
+      "externalRuntimeDependency": "None selected or added."
+    },
+    {
+      "game": "minesweeper",
+      "icon": "android/app/src/main/res/drawable/ic_game_minesweeper.xml",
+      "iconStatus": "ALREADY_IN_REPO",
+      "gameEffects": [
+        "assets/audio/games/minesweeper/minesweeper_board_cleared.wav",
+        "assets/audio/games/minesweeper/minesweeper_flag_place.wav",
+        "assets/audio/games/minesweeper/minesweeper_mine_hit.wav",
+        "assets/audio/games/minesweeper/minesweeper_reveal.wav"
+      ],
+      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "backgroundMusic": "assets/audio/music/minesweeper/dark_woods_in_game.ogg",
+      "backgroundMusicStatus": "STAGED",
+      "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
+      "externalRuntimeDependency": "None selected or added."
+    }
+  ],
+  "sharedAudio": "Existing assets/audio/SFX-Library-CC0.zip and its global Soft Arcade/Cute Mode/J.A.R.V.I.S. groups remain available.",
+  "constraints": [
+    "No game logic or module source added.",
+    "No playback routing, player, SoundPool, audio-focus or volume code added.",
+    "No Gradle dependency or engine added.",
+    "Do not begin Goal07 or any queued module until the owner's explicit Go."
+  ]
+}

@@ -740,3 +740,20 @@ The owner approved the revised direction recorded above:
 - No Java/Kotlin/website playback code, SoundPool, audio focus, volume settings, notification-channel routing or music player changes.
 - No BGM tracks are contained in this SFX bundle. The existing six-source music map remains documented separately.
 - The procedural sounds are first-pass candidates and are not marked device-auditioned or final-selected.
+
+
+---
+
+## Cross-game resource staging — 2026-12-20
+
+**Status:** Prepared on `chore/stage-remaining-game-resources`; implementation untouched.
+
+- Reused the five existing vector icons for Maze, Tetris, Snake, Sudoku and Minesweeper.
+- Extracted 15 existing original Mochi Hub CC0 game-effect WAVs from the 70-effect master archive into per-game folders: Maze (2), Tetris (3), Snake (3), Sudoku (3), Minesweeper (4).
+- Staged four individually selected CC0 background-music files: Maze / *Moonwell Glade* (OGG), Tetris / *Peak Performance* (96 kbps MP3), Snake / *Harmony in the Mists* (96 kbps MP3), Minesweeper / *Dark Woods Loop* (OGG). The original source archives and unrelated tracks were not committed.
+- Sudoku's approved source is the paid *Quiet Hours* pack. No purchase was made and no preview was bundled; its Reading-family track/stem remains the only music acquisition gap.
+- Exact byte sizes, sources/licences and SHA-256 hashes are recorded in the audio and game resource manifests.
+
+**Boundary:** No game source, rules, screens, runtime audio code, dependencies, Gradle files or roadmap status changed. The five game goals remain queued; Goal 07 Maze has not started. The staged tracks have not been device-auditioned or wired into playback.
+
+See [Queued-game resource handoff](architecture/GAME-RESOURCE-HANDOFF.md).
