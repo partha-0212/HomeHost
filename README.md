@@ -104,8 +104,8 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 07 | Build and polish the Amaze-style arrow-clearance Maze module | **Implemented and merged (PR #19); CI-verified; owner device review pending** |
 | 08 | Build and polish the Tetris module | **Implemented and CI-verified (PR #22); owner device review pending** |
 | 09 | Build and polish the Snake module | **Implemented and CI-verified in [PR #23](https://github.com/partha-0212/HomeHost/pull/23); owner device review pending** |
-| 10 | Build and polish the Sudoku module | Queued |
-| 11 | Build and polish the Minesweeper module | Queued |
+| 10 | Build and polish the Sudoku module | **Implemented and CI-verified; physical-device review pending** |
+| 11 | Build and polish the Minesweeper module | **Implemented and CI-verified; physical-device review pending** |
 | 12 | Build the Nerds Only entry, access gate and internal navigation | Queued |
 | 13 | Design and finish the complete J.A.R.V.I.S. internal theme | Queued |
 | 14 | Design and finish the complete Cute Mode internal theme | Queued |
@@ -118,7 +118,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The [Mochi cross-game companion spec](docs/architecture/MOCHI-COMPANION.md) defines the shared buddy, contextual line events, board-relative sizing and placement for all six games. The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The cold-start Mochi welcome and its shared 25ms-per-character reveal are documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). The existing 4096 module was merged in [PR #10](https://github.com/partha-0212/HomeHost/pull/10) and passed CI; the companion and startup typewriter refinement was merged in [PR #13](https://github.com/partha-0212/HomeHost/pull/13) and passed CI; the swipe-first artwork/motion refinement was merged in [PR #15](https://github.com/partha-0212/HomeHost/pull/15) and passed CI. Goal 07 is merged in PR #19; its runtime audio follow-up is recorded in the progress log. Asset hashes are recorded in the manifests. Tetris was implemented and CI-verified in PR #22. Snake is implemented on the Goal 09 branch with automated engine/audio/resource coverage being verified now. Owner device acceptance remains the next real-world gate; Sudoku and Minesweeper are still queued.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The [Mochi cross-game companion spec](docs/architecture/MOCHI-COMPANION.md) defines the shared buddy, contextual line events, board-relative sizing and placement for all six games. The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The cold-start Mochi welcome and its shared 25ms-per-character reveal are documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). The 4096 module was merged in [PR #10](https://github.com/partha-0212/HomeHost/pull/10); the companion/startup refinement in [PR #13](https://github.com/partha-0212/HomeHost/pull/13); swipe-first artwork/motion in [PR #15](https://github.com/partha-0212/HomeHost/pull/15); Maze in [PR #19](https://github.com/partha-0212/HomeHost/pull/19); and Tetris in [PR #22](https://github.com/partha-0212/HomeHost/pull/22). Snake and the completed Sudoku/Minesweeper modules are integrated on `main`; source/resource validation and the final debug APK build passed in [run 50588520870](https://github.com/partha-0212/HomeHost/actions/runs/50588520870). Target-device acceptance remains the next real-world gate.
 
 ## One-goal development and acceptance process
 
@@ -138,7 +138,7 @@ The next-goal check happens at the start and close of each development turn. It 
 
 ## Current implementation baseline
 
-The repository contains the reorganised HomeHost 2.1.2 Android and web source, a Mochi arcade launcher and nested Settings experience, plus native playable 4096, Maze and Tetris modules. Snake, Sudoku and Minesweeper, both Nerds Only themes, symmetric two-device pairing, durable chat/calls, bidirectional device access and redesigned home monitoring remain **planned work**, not features of the current installed app.
+The repository contains the reorganised HomeHost 2.1.2 Android and web source, a Mochi arcade launcher and nested Settings experience, plus all six native playable game modules. The Nerds Only themes, symmetric two-device pairing, durable chat/calls, bidirectional device access and redesigned home monitoring remain **planned work**, not features of the current installed app.
 
 See [docs/legacy/](docs/legacy/) for historical 2.1.2 release notes. They describe the old baseline and are not proof that roadmap features exist.
 
