@@ -16,7 +16,8 @@ public final class ResumableFileReceiverTest {
         testDestinationCollisionDoesNotOverwrite();
         testHashMismatchDoesNotCommit();
         testOutOfOrderChunkRejected();
-        System.out.println("ResumableFileReceiverTest: 6/6 checks passed");
+        testMissingFullHashRejected();
+        System.out.println("ResumableFileReceiverTest: 7/7 checks passed");
     }
 
     private static void testPauseResumeAndVerifiedCommit() throws Exception {
@@ -45,8 +46,9 @@ public final class ResumableFileReceiverTest {
         File dir = Files.createTempDirectory("mochi-transfer-duplicate").toFile();
         byte[] data = data(CHUNK * 2);
         byte[] id = transferId();
+        byte[] expectedHash = MessageDigest.getInstance("SHA-256").digest(data);
         ResumableFileReceiver receiver = ResumableFileReceiver.create(dir, "duplicate.bin",
-                id, data.length, CHUNK, "fingerprint", null);
+                id, data.length, CHUNK, "fingerprint", expectedHash);
         byte[] first = chunk(id, 0, 0, data, 0, CHUNK);
         receiver.acceptFrame(first);
         ResumableFileReceiver.Ack duplicate = receiver.acceptFrame(first);
@@ -59,13 +61,15 @@ public final class ResumableFileReceiverTest {
     private static void testChangedSourceFingerprintRejected() throws Exception {
         File dir = Files.createTempDirectory("mochi-transfer-source").toFile();
         byte[] id = transferId();
+        byte[] sourceData = data(CHUNK);
+        byte[] sourceHash = MessageDigest.getInstance("SHA-256").digest(sourceData);
         ResumableFileReceiver receiver = ResumableFileReceiver.create(dir, "source.bin",
-                id, CHUNK, CHUNK, "fingerprint-v1", null);
+                id, CHUNK, CHUNK, "fingerprint-v1", sourceHash);
         receiver.acceptFrame(chunk(id, 0, 0, data(CHUNK), 0, CHUNK));
         receiver.close();
         boolean rejected = false;
         try {
-            ResumableFileReceiver.resume(dir, "source.bin", id, CHUNK, CHUNK, "fingerprint-v2", null);
+            ResumableFileReceiver.resume(dir, "source.bin", id, CHUNK, CHUNK, "fingerprint-v2", sourceHash);
         } catch (SecurityException expected) { rejected = true; }
         check(rejected, "changed source fingerprint rejected");
     }
@@ -76,8 +80,9 @@ public final class ResumableFileReceiverTest {
         Files.write(existing.toPath(), new byte[] { 99 });
         byte[] id = transferId();
         byte[] content = data(1024);
+        byte[] expectedHash = MessageDigest.getInstance("SHA-256").digest(content);
         ResumableFileReceiver receiver = ResumableFileReceiver.create(dir, "same.bin",
-                id, content.length, CHUNK, "fingerprint", null);
+                id, content.length, CHUNK, "fingerprint", expectedHash);
         receiver.acceptFrame(chunk(id, 0, 0, content, 0, content.length));
         ResumableFileReceiver.Receipt receipt = receiver.finish();
         check("same (1).bin".equals(receipt.destination.getName()), "collision-safe suffix allocated");
@@ -103,13 +108,23 @@ public final class ResumableFileReceiverTest {
         File dir = Files.createTempDirectory("mochi-transfer-order").toFile();
         byte[] id = transferId();
         byte[] content = data(CHUNK * 2);
+        byte[] expectedHash = MessageDigest.getInstance("SHA-256").digest(content);
         ResumableFileReceiver receiver = ResumableFileReceiver.create(dir, "order.bin",
-                id, content.length, CHUNK, "fingerprint", null);
+                id, content.length, CHUNK, "fingerprint", expectedHash);
         boolean rejected = false;
         try { receiver.acceptFrame(chunk(id, 1, CHUNK, content, CHUNK, CHUNK)); }
         catch (IllegalStateException expected) { rejected = true; }
         check(rejected, "out-of-order chunk rejected");
         receiver.cancel();
+    }
+
+    private static void testMissingFullHashRejected() throws Exception {
+        File dir = Files.createTempDirectory("mochi-transfer-nohash").toFile();
+        boolean rejected = false;
+        try {
+            ResumableFileReceiver.create(dir, "nohash.bin", transferId(), 100L, CHUNK, "fingerprint", null);
+        } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "resumable transfer requires a whole-file hash");
     }
 
     private static byte[] chunk(byte[] id, long index, long offset, byte[] source, int start, int length) throws Exception {
