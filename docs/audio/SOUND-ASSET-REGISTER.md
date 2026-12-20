@@ -1,6 +1,6 @@
 # Mochi Hub — Sound Asset Register
 
-**Status:** Owner-approved six-source game BGM mapping and separate J.A.R.V.I.S./Cute Mode SFX source packs (2026-12-20); runtime files are not yet acquired or bundled  
+**Status:** Owner-approved six-source game BGM mapping and separate J.A.R.V.I.S./Cute Mode SFX source packs (2026-12-20); original staged CC0 SFX library added 2026-12-20; playback integration remains pending  
 **Last reviewed:** 2026-12-20  
 **Approval boundary:** Creative source/pack selection is approved. Exact runtime files, provenance hashes, integration and real-device playback remain downstream implementation checks.  
 **Policy:** Prefer a small coherent sound family with clear licensing. A high star score is a useful signal, not a substitute for listening and testing.
@@ -171,3 +171,25 @@ The Nerds Only themes use two independently sourced audio identities. The owner 
 - Keep theme-specific sound volume independent from music, ordinary game effects and notifications. Global mute still wins.
 - Select individual files/variants during Goals 13–14 when the actual theme controls and loading states are implemented. At acquisition, recheck the licence, record the exact filenames and hashes, preserve notices, and test the resulting sound on the target devices.
 - Do not add raw paid pack archives to the public source tree. Include only the selected runtime assets that the licence permits the application to ship.
+
+
+## 10. Staged SFX library — original procedural set
+
+**Status:** Staged in source repository; no runtime playback integration has been performed.  
+**Location:** `assets/audio/`  
+**Bundle:** `SFX-Library-CC0.zip`  
+**Inventory:** 70 original, mono 24 kHz / 16-bit PCM WAV effects across 11 categories.
+
+The archive provides first-pass cues for:
+- shared Soft Arcade: tap, select, toggle, confirm, cancel, invalid input, panel open/close, swipe, notification and success
+- Cute Mode: pop, boop, rubber boing, bonk, squeak, slide whistles, sparkle, reward, wink and comic punctuation
+- J.A.R.V.I.S.: relay/focus ticks, access grant/deny, scan, power charge, ready, data and link states
+- startup: Mochi puff/welcome and distinct J.A.R.V.I.S. boot sequence
+- all six games: their common action/result events
+- Nerds Only: pairing, camera/microphone status, message/call, file transfer, reconnection and security attention
+
+These are original procedural sounds created for Mochi Hub from oscillators, pitch envelopes and generated noise. No third-party samples, sound fonts, recordings, voices, copyrighted themes or recognisable copied meme clips are used. They are dedicated under CC0 1.0; see `assets/audio/LICENSE-CC0-1.0.md`.
+
+The bundle is an audition/staging library, not a final per-event mix decision. It must be auditioned at normal and low volume on the tablet, both phones and headphones. Match perceived loudness, fatigue, attack and tail before runtime mapping. Do not play every available alternative. Do not loop a finite notification or loading cue.
+
+External CC0 libraries discovered during the same research are indexed in `assets/audio/SOURCES-AND-EXPANSIONS.md`; their third-party raw archives are not claimed as included. The existing six-track BGM mapping and paid theme-pack boundaries remain as recorded above. Background music is not in this SFX bundle. No new runtime playback code, manifest loading, SoundPool or notification-channel changes are included in this staging pass.

@@ -14,7 +14,7 @@
 - [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) — staged open-eyed greeting, live typewriter reveal, final wink, local warm-up and Android service-start boundaries.
 - [Mochi cross-game companion](MOCHI-COMPANION.md) — shared local reaction bank, floating buddy, board-relative sizing and placement/trigger contract for all six games.
 - Android resource tokens under `android/app/src/main/res/values/` define semantic colours, dimensions and motion durations. They remain inactive until the arcade shell is introduced as a complete UI.
-- [Sound asset register](../audio/SOUND-ASSET-REGISTER.md) and [haptic/motion map](../audio/HAPTIC-AND-MOTION-MAP.md) define interaction-feedback semantics and asset provenance.
+- [Sound asset register](../audio/SOUND-ASSET-REGISTER.md) and [haptic/motion map](../audio/HAPTIC-AND-MOTION-MAP.md) define interaction-feedback semantics and asset provenance. The staged original CC0 SFX bundle lives under [assets/audio](../../assets/audio/README.md); it is not wired into playback.
 - [J.A.R.V.I.S. web control portal](WEB-CONTROL-PORTAL.md) records how the third-phone browser client builds on the existing Firebase/WebRTC architecture.
 
 ## Planned evolution
