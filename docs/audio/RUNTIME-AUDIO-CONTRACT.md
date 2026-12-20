@@ -91,3 +91,10 @@ These theme paths read the existing device-local mochi_hub_settings preferences.
 The entry clips are bundled in the feature module so they can play at the start of the existing animations, before either dashboard Activity is launched. Each theme's touch cues are bundled in its own module. All six files play from local resources without network access. Exact source metadata, byte sizes and Git blob SHA-1 identities are in assets/audio/theme-sfx/manifest.json; courtesy credits and the boot cue's underlying CC-BY attribution are in assets/audio/theme-sfx/THIRD-PARTY-NOTICES.md.
 
 Touch audio is emitted only from actual click listeners, not from view invalidation, status-feed updates or animation callbacks. Repeated rapid taps are throttled. Theme SoundPools stop active streams when their dashboard Activity leaves the foreground. The process-scoped transition pool allows an entry cue to finish naturally across the transition-to-dashboard handoff.
+
+
+### Theme sound output routing (2026-12-21 correction)
+
+The six protected-theme cues use `AudioAttributes.USAGE_GAME` with `CONTENT_TYPE_SONIFICATION`. This intentionally routes the sound-effects path to Android's media/game volume rather than the system-sound stream used by `USAGE_ASSISTANCE_SONIFICATION`. Android's audio-attribute mapping distinguishes those streams; on devices where system sounds are muted or set very low, the prior usage could make theme audio inaudible even while media volume was raised. See the [Android AudioAttributes reference](https://developer.android.com/reference/android/media/AudioAttributes) and [AOSP audio-attribute routing table](https://source.android.com/docs/core/audio/attributes).
+
+The Nerds Only entry point and both theme dashboards set the Activity volume-control stream to `STREAM_MUSIC`, so the hardware volume keys adjust the stream the sounds actually use. The dedicated `nerds_feedback` preference remains the app-level gain control, and global mute remains the master override. Relative sample gains are raised to a more audible mix while retaining the user's own feedback slider.

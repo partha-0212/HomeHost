@@ -29,7 +29,7 @@ final class JarvisThemeAudio {
         app = context.getApplicationContext();
         preferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         pool = new SoundPool.Builder().setMaxStreams(2)
@@ -51,11 +51,11 @@ final class JarvisThemeAudio {
         long now = SystemClock.uptimeMillis();
         if (now - lastTapAt < 55L) return;
         lastTapAt = now;
-        tapStream = play(R.raw.jarvis_tap, 0.25f, tapStream);
+        tapStream = play(R.raw.jarvis_tap, 0.58f, tapStream);
     }
 
     void playSelect() {
-        selectStream = play(R.raw.jarvis_select, 0.24f, selectStream);
+        selectStream = play(R.raw.jarvis_select, 0.62f, selectStream);
     }
 
     private int play(int resourceId, float relativeGain, int previousStream) {

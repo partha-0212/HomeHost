@@ -31,7 +31,7 @@ final class ThemeEntryAudio {
         Context app = context.getApplicationContext();
         preferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         pool = new SoundPool.Builder().setMaxStreams(2)
@@ -56,14 +56,14 @@ final class ThemeEntryAudio {
     }
 
     static void playJarvisStartup(Context context) {
-        get(context).play(R.raw.jarvis_boot, 0.36f);
+        get(context).play(R.raw.jarvis_boot, 0.78f);
     }
 
     static void playMochiStartup(Context context, boolean reducedMotion) {
         ThemeEntryAudio audio = get(context);
-        audio.play(R.raw.mochi_welcome, 0.30f);
+        audio.play(R.raw.mochi_welcome, 0.72f);
         if (audio.sparkleRunnable != null) audio.main.removeCallbacks(audio.sparkleRunnable);
-        audio.sparkleRunnable = () -> audio.play(R.raw.mochi_sparkle, 0.18f);
+        audio.sparkleRunnable = () -> audio.play(R.raw.mochi_sparkle, 0.58f);
         audio.main.postDelayed(audio.sparkleRunnable, reducedMotion ? 110L : 760L);
     }
 

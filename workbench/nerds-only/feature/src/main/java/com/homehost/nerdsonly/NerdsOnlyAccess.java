@@ -1,6 +1,7 @@
 package com.homehost.nerdsonly;
 
 import android.app.Activity;
+import android.media.AudioManager;
 import android.view.View;
 
 /** Entry point for binding Nerds Only access to an ordinary Settings row. */
@@ -38,6 +39,8 @@ public final class NerdsOnlyAccess {
         PinAttemptLimiter limiter = new PinAttemptLimiter(activity);
         settingsRow.setOnClickListener(view -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
+            // Theme UI audio uses the media/game stream; hardware volume keys should control it.
+            activity.setVolumeControlStream(AudioManager.STREAM_MUSIC);
             if (beforeOpen != null) beforeOpen.run();
             AccessCodeDialog gate = new AccessCodeDialog(
                     activity,

@@ -264,3 +264,8 @@ All six exact source pages displayed CC0 1.0 at review. The six files are copied
 - Taps are throttled to prevent repeated rapid-fire sounds. No sound plays from animation redraw, feed refresh or progress percentage changes.
 - Exact paths, sizes, source URLs, CC0 statements, upstream mirrors and Git blob identities are listed in [assets/audio/theme-sfx/manifest.json](../../assets/audio/theme-sfx/manifest.json).
 - The code and resource packaging are CI-verifiable. Physical speaker/headphone audition, perceived loudness and entry timing still require acceptance on the Galaxy M06 5G and Redmi Pad.
+
+
+## 15. Theme SFX output-volume routing correction — 2026-12-21
+
+The first theme-audio build used `USAGE_ASSISTANCE_SONIFICATION`. Android maps that usage to the system-sound volume context, which can be muted independently from media volume. This made theme clips inaudible on configurations where media volume was up but system sounds were muted. The runtime now uses `USAGE_GAME` with sonification content for all six theme clips, aligning them with the app's media/game output path. The Settings-to-Nerds-Only entry and both theme Activities set hardware volume control to `STREAM_MUSIC`. Internal SoundPool gains were increased from the first quiet mix; the `nerds_feedback` setting still multiplies them and global mute still overrides playback. Source-level checks enforce this routing choice.

@@ -2,6 +2,7 @@ package com.homehost.nerdsonly.jarvis;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.media.AudioManager;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -81,6 +82,11 @@ public final class JarvisDashboardActivity extends Activity {
         root.addView(navContainer, JarvisComponents.matchWrap());
         themeAudio = new JarvisThemeAudio(this);
         renderPage();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
     }
 
     @Override protected void onStart() {

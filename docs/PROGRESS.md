@@ -1138,3 +1138,13 @@ This is a requirements/documentation update only. No app code, permission flow, 
 ### Verification boundary
 
 CI source/resource checks and the production APK build are required for this pass. Build success proves packaging and code integration, not subjective audio quality. Physical listening for default/low volume, boot timing, global mute, background interruption and headphone/speaker balance on Samsung Galaxy M06 5G and Redmi Pad remains the device acceptance check.
+
+
+### Theme audio no-output correction — 2026-12-21
+
+- Investigated the report of inaudible theme sounds after the first PR build.
+- Root cause in the source: the three theme SoundPools used `USAGE_ASSISTANCE_SONIFICATION`, which Android routes to the system-sound volume context. This can be silent when the user's system volume is muted/low even if media volume is up.
+- Changed all theme sound pools to `USAGE_GAME` + sonification content type; set the Activity volume-control stream to `STREAM_MUSIC` during Nerds Only entry and both theme dashboards.
+- Raised the relative clip gains so the 40% Nerds Only slider default does not produce the excessively quiet initial mix.
+- Added validator checks to prevent a future regression to the separate system-sound stream.
+- Rebuild and re-test all entry/touch cues on physical devices before closing acceptance. The previous APK is superseded; use the latest PR build after this correction.

@@ -25,7 +25,7 @@ final class MochiThemeAudio {
         Context app = context.getApplicationContext();
         preferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         AudioAttributes attributes = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         pool = new SoundPool.Builder().setMaxStreams(1)
@@ -55,7 +55,7 @@ final class MochiThemeAudio {
                 preferences.getInt(NERDS_FEEDBACK, 40)));
         if (feedback == 0) return;
         if (tapStream != 0) pool.stop(tapStream);
-        float gain = 0.23f * feedback / 100f;
+        float gain = 0.58f * feedback / 100f;
         tapStream = pool.play(tapSample, gain, gain, 1, 0, 1f);
     }
 

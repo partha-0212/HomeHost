@@ -2,6 +2,7 @@ package com.homehost.nerdsonly.mochi;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.media.AudioManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
@@ -80,6 +81,11 @@ public final class MochiDashboardActivity extends Activity {
 
         themeAudio = new MochiThemeAudio(this);
         renderPage();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
     }
 
     @Override protected void onStart() {

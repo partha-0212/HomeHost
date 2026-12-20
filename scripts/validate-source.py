@@ -246,7 +246,10 @@ try:
     check("J.A.R.V.I.S. and Cute Mode use separate SoundPool controllers",
           "R.raw.jarvis_tap" in jarvis_audio and "R.raw.jarvis_select" in jarvis_audio
           and "R.raw.mochi_tap" in mochi_audio
-          and "MochiAudioController" not in jarvis_audio + mochi_audio)
+          and "MochiAudioController" not in jarvis_audio + mochi_audio
+          and "AudioAttributes.USAGE_GAME" in jarvis_audio
+          and "AudioAttributes.USAGE_GAME" in mochi_audio
+          and "AudioAttributes.USAGE_GAME" in entry_audio)
     check("theme SFX obey global mute and the Nerds Only feedback slider",
           all(term in jarvis_audio + mochi_audio + entry_audio
               for term in ('"master_mute"', '"nerds_feedback"', '"mochi_hub_settings"')))
@@ -261,6 +264,11 @@ try:
           and "R.raw.mochi_sparkle" in entry_audio)
     check("Nerds Only feedback setting describes the actual theme audio",
           "Live volume for J.A.R.V.I.S. and Cute Mode touch and entry sounds." in settings_catalog)
+    access_source = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java").read_text()
+    check("theme settings and dashboards expose media-volume hardware control",
+          "setVolumeControlStream(AudioManager.STREAM_MUSIC)" in access_source
+          and "setVolumeControlStream(AudioManager.STREAM_MUSIC)" in jarvis_dashboard
+          and "setVolumeControlStream(AudioManager.STREAM_MUSIC)" in mochi_dashboard)
     notices_text = (ROOT / "assets/audio/theme-sfx/THIRD-PARTY-NOTICES.md").read_text()
     check("third-party theme audio notices retain Freesound, Kenney and CC-BY attribution",
           "KorgStrings001.aif" in notices_text and "CC BY 4.0" in notices_text)
