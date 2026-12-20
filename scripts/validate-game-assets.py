@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify staged, non-integrated assets for the five queued Mochi Hub games."""
+"""Verify staged resources and integrated soundtracks for Mochi Hub games."""
 
 from __future__ import annotations
 
@@ -101,13 +101,32 @@ def main() -> int:
         fail(f"expected 15 individual game effects, found {len(sfx_by_path)}")
 
     staged_music = 0
+    integrated_music = 0
     for track in music_manifest.get("tracks", []):
-        if track.get("status") != "STAGED":
-            if track.get("game") == "sudoku" and track.get("status") == "PENDING_PAID_ACQUISITION":
-                if track.get("path"):
-                    fail("Sudoku pending paid music must not point to a bundled file")
-                continue
-            fail(f"unexpected music acquisition status: {track.get('game')}")
+        status = track.get("status")
+        game = track.get("game")
+        if game == "sudoku" and status == "PENDING_PAID_ACQUISITION":
+            if track.get("path"):
+                fail("Sudoku pending paid music must not point to a bundled file")
+            continue
+
+        if status == "INTEGRATED_RUNTIME":
+            if game not in {"4096", "maze"}:
+                fail(f"unexpected runtime music integration: {game}")
+            source_data = verify_hash(track["path"], track["bytes"], track["sha256"])
+            runtime_path = track.get("runtimePath", track["path"])
+            runtime_bytes = track.get("runtimeBytes", track["bytes"])
+            runtime_sha = track.get("runtimeSha256", track["sha256"])
+            runtime_data = verify_hash(runtime_path, runtime_bytes, runtime_sha)
+            if runtime_data != source_data:
+                fail(f"{game}: runtime soundtrack differs from its selected source file")
+            if not runtime_data.startswith(b"OggS"):
+                fail(f"{runtime_path}: invalid Ogg container signature")
+            integrated_music += 1
+            continue
+
+        if status != "STAGED":
+            fail(f"unexpected music acquisition status: {game}")
         data = verify_hash(track["path"], track["bytes"], track["sha256"])
         suffix = Path(track["path"]).suffix.lower()
         if suffix == ".ogg":
@@ -130,8 +149,11 @@ def main() -> int:
             fail(f"unsupported staged music format: {track['path']}")
         staged_music += 1
 
-    if staged_music != 4 or "sudoku" not in music_by_game:
-        fail(f"expected four staged music tracks plus a Sudoku pending entry; got {staged_music}")
+    if staged_music != 3 or integrated_music != 2 or "sudoku" not in music_by_game:
+        fail(
+            "expected three staged future-game music tracks, two integrated runtime loops "
+            f"and one Sudoku pending entry; got staged={staged_music}, integrated={integrated_music}"
+        )
 
     for game in games:
         icon = ROOT / game["icon"]
@@ -152,10 +174,11 @@ def main() -> int:
             fail(f"{game['game']}: resource and music manifests disagree")
 
     print(
-        "Verified staged assets: "
-        f"{len(sfx_by_path)} game SFX WAVs, {staged_music} music tracks, "
-        f"{len(games)} existing game icons; source ZIP copies, sizes, hashes "
-        "and format signatures all match. Sudoku paid BGM correctly remains pending."
+        "Verified staged and integrated assets: "
+        f"{len(sfx_by_path)} queued-game SFX WAVs, {staged_music} staged tracks, "
+        f"{integrated_music} runtime music tracks, {len(games)} existing game icons; "
+        "source ZIP copies, sizes, hashes and format signatures all match. "
+        "Sudoku paid BGM correctly remains pending."
     )
     return 0
 

@@ -19,7 +19,11 @@
       "channels": 2,
       "bitDepth": 16,
       "seamlessLoop": true,
-      "attribution": "No attribution required; optional courtesy credit."
+      "attribution": "No attribution required; optional courtesy credit.",
+      "sha256": "4f05dd5eb8d7c6c26d2f87c541fa5d53df154f0dcb036a2386c5ae229d2d3842",
+      "runtimePath": "android/app/src/main/res/raw/music_4096_quiet_gears.ogg",
+      "runtimeBytes": 774966,
+      "runtimeSha256": "4f05dd5eb8d7c6c26d2f87c541fa5d53df154f0dcb036a2386c5ae229d2d3842"
     },
     {
       "game": "maze",
@@ -40,7 +44,10 @@
       "sampleRateHz": 44100,
       "channels": 2,
       "seamlessLoop": true,
-      "attribution": "Music: Rune Halls BGM Loops by Sheetwise Studio (optional courtesy credit)."
+      "attribution": "Music: Rune Halls BGM Loops by Sheetwise Studio (optional courtesy credit).",
+      "runtimePath": "android/app/src/main/res/raw/music_maze_moonwell_glade.ogg",
+      "runtimeBytes": 403618,
+      "runtimeSha256": "4b5cbb258cab9adce4ed077a4f6746d289c5653277f9f67103886a436b272eb4"
     },
     {
       "game": "tetris",
