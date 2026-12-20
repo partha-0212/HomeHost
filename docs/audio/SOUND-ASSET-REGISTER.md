@@ -204,3 +204,19 @@ The approved Sudoku source, *Quiet Hours* by CSAF, is a paid pack. Its exact Rea
 Fifteen original CC0 game-specific effect WAVs have also been extracted from the existing 70-effect master archive into `assets/audio/games/<game>/` for Maze, Tetris, Snake, Sudoku and Minesweeper. Their roles and hashes are in `assets/audio/games/manifest.json`.
 
 **Runtime integration record (2026-12-20):** the public audio layer uses `MochiAudioController`. Twelve Soft Arcade UI cues and the Mochi startup puff are installed in Android `res/raw`; the UI pool is capped at four streams. Six 4096 effects, two Maze effects, three Tetris effects and three Snake effects use a separate four-stream game pool. *Quiet Gears*, *Moonwell Glade*, *Peak Performance* and *Harmony in the Mists* loop through asynchronous MediaPlayer preparation only while their corresponding game route is active. Music fades on entry/exit, pauses for app backgrounding/audio-focus loss, and respects global mute, UI volume, global game music/effects levels and per-game volume values. Android OS notification audio remains separate from SoundPool. Sudoku and Minesweeper game audio and Nerds Only theme packs are not activated. No physical-device audition or loop-seam acceptance is claimed yet.
+
+
+## 8. Nerds Only theme sound packs — verified source and acquisition boundary
+
+The owner-approved theme sources are separate from the common Soft Arcade sound shortlist:
+
+| Theme | Source | Current listing / licence | Acquisition state |
+|---|---|---|---|
+| J.A.R.V.I.S. | [Sci-Fi UI & Hologram — Lowbit Lab](https://lowbitlab-retrofx.itch.io/sci-fi-ui-hologram-sounds) | Royalty-free for commercial and non-commercial projects; credit appreciated but not required; no reselling or redistribution as-is. The listing offers a free 9-sound sample; the full 118-sound pack is paid. | Owner-approved source; full pack not purchased; runtime files not acquired |
+| Cute Mode | [Bubble Mallet UI SFX — Eight Lanes Co.](https://eightlanesco.itch.io/bubble-mallet-ui-sfx) | Royalty-free for personal and commercial projects; no credit required; raw files may not be resold or redistributed. The listing offers a free 24-sound sample; the full 364-sound pack is paid. | Owner-approved source; full pack not purchased; runtime files not acquired |
+
+**Current verified listing snapshot (2026-12-20):** Lowbit Lab lists the full pack at USD $4.99 regular (USD $3.49 sale shown at verification) and a 2.4 MB free sample. Eight Lanes lists the full pack at USD $3.99 regular (USD $2.79 sale shown at verification) and a 2.1 MB free sample. Sale prices can change. These are not purchases, and the repository does not contain either full pack.
+
+Do not mark theme sound integration complete on the strength of a source selection. Before adding any sample or paid sound file, acquire it from the creator's page, retain the included licence/readme, verify which sample files are covered by the stated terms, choose only the needed cues, record exact filenames and SHA-256 hashes, then connect independent theme sound controllers with separate volume/focus/lifecycle handling. The two themes must not share one sound family or merely pitch-shift the same files.
+
+Until this acquisition and playback work is complete, only the visual transition sequences are implemented. Theme-specific sound playback remains **pending**, not silently substituted with generic system tones.

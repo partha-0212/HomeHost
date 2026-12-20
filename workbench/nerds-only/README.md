@@ -8,10 +8,10 @@ This is a self-contained Android workbench for the first slice of the future Ner
 2. A centered six-digit passcode dialog. The normal Settings screen remains visible behind a translucent dim layer.
 3. On first use, the user creates a six-digit passcode and confirms it in the same dialog.
 4. On every later use, the dialog asks for the saved passcode. It does not offer a reset or recovery route.
-5. A correct passcode launches a short forward-facing warp-drive animation: a central vanishing point, star trails accelerating outward past the viewer.
-6. The next screen asks the user to choose **J.A.R.V.I.S.** or **Mochi Mode**.
-7. The selection is saved locally. In the workbench preview, choosing a theme opens its own visual-only screen tour.
-8. Both themes are separate Android library modules. The skins consume one shared, read-only device-status snapshot; the live provider is installed by the host app and does not give the UI direct Firebase or device-control access.
+5. A successful passcode opens the theme chooser.
+6. The selected theme is saved locally, then receives its own entry sequence: J.A.R.V.I.S. power-core boot or Mochi's warm sparkle animation.
+7. The production app launches the matching non-exported dashboard Activity. The disposable preview app remains a visual harness only.
+8. Both themes expose the same six workspaces and consume one shared, read-only device-status snapshot and Notes source.
 
 **The visual dashboards are data-driven, not mock dashboards.** They display only reported device, permission, connection, storage, browser-session, TURN and transfer state. They are read-only; file browsing, messages, camera and call actions still require their respective live service flows and authorization.
 
@@ -39,7 +39,7 @@ This is a self-contained Android workbench for the first slice of the future Ner
     ├── preview/                         # disposable Settings-like preview app
     │   └── src/main/java/.../WorkbenchActivity.java
 
-The reusable feature is in feature/; preview/ is only a harness for reviewing the screen flow. The workbench has its own Gradle settings. The plain-Java `:device-status` contract is now also included by the production Android project so the model has one shared definition.
+The reusable feature is in feature/; preview/ is only a harness for reviewing the screen flow. The workbench has its own Gradle settings. Production Android now includes `:nerds-only-access`, `:nerds-only-jarvis`, `:nerds-only-mochi` and `:device-status` from these source folders. The preview app is excluded from production.
 
 ## First-use passcode
 
@@ -80,35 +80,10 @@ This is a **developer/beta convenience gate**, not strong authentication. A six-
 
 The cute option is named **Mochi Mode**. It is original to this product's existing Mochi mascot identity rather than reusing the Bubu & Dudu characters or their brand.
 
-## Integration handoff
+## Production integration status
 
-See INTEGRATION.md for the exact later steps to add the feature library to android/, connect the existing Settings row, and read the selected theme. Do not copy the preview app into the production project.
+The reusable access gate, J.A.R.V.I.S. theme, Mochi theme and shared device-status module are wired into `android/`. The ordinary Settings row launches the local access flow and selected theme. The isolated preview module remains excluded from production.
 
-## Cute theme — Mochi Mode
+See [INTEGRATION.md](INTEGRATION.md) for the exact module graph, security boundary, Notes access limitations and build/verification commands.
 
-The first visual skin is being built as a separate cute-theme Android library, not mixed into the access-gate code. It uses two original mascots only: **Mochi**, a cream mochi companion, and **Pip**, a small cocoa bear. The palette stays warm and pastel, but text remains dark and readable; mascot art is reserved for the welcome hero and selected empty states.
-
-- Fredoka Variable is used for short headings; Nunito Variable for body text and controls.
-- The dashboard includes Home, Devices, Shared Shelf and Connect screens. Device counts, session counts, battery, storage and transfer progress come from the shared status snapshot; missing values are shown as unavailable or unknown.
-- The preview harness is not authenticated to HomeHost and therefore shows an explicit unavailable state. The production theme consumes the same status snapshot as J.A.R.V.I.S.; it never draws sample folders, fake file rows or invented progress.
-- Future feature screens should supply real state and actions to these presentation components. The skin must never determine whether an underlying service or permission is available.
-
-See cute-theme/DESIGN.md for the visual rules and cute-theme/ for the reusable library.
-
-
-## J.A.R.V.I.S. theme
-
-The J.A.R.V.I.S. skin lives in the separate jarvis-theme/ Android library. Its direction is a compact mobile control room: midnight surfaces, electric cyan and ice-blue instrumentation, restrained amber state accents, thin corner-reticle panels, an original concentric core visualisation, segmented meters and a consistent technical icon language.
-
-- Core: live fleet metrics, readiness, device inventory and shortcuts to the other workspaces.
-- Nodes: registered devices, heartbeat freshness, browser-session topology, permissions and relay status.
-- Data: measured shared-storage capacity, actual transfer progress and confirmed transfer outcomes.
-- Notes: user-selected Android document-tree folders; accessible text notes are listed as metadata and opened read-only on demand.
-- Comms: actual call/permission/session state. Notification history is distinct from a full messaging service.
-- Systems: per-device diagnostics and a clear supported / permission-required / not-implemented capability matrix.
-
-The dashboard consumes the shared device-status snapshot and the read-only Notes source; it does not create a parallel source of truth. Device cards, session counts, storage, transfers and note metadata/content are supplied by host reports or explicit Android folder grants. The isolated preview APK has no account session or folder grant, so live telemetry and note contents remain unavailable. No camera is opened, no device is paired, no messages are sent and no files are transferred by the preview.
-
-The module includes the unchanged Orbitron Variable font under SIL Open Font License 1.1 and Lucide-derived Android vector icons under the ISC license. Their notices and source provenance are kept with the module. It does not include Marvel film stills, logos, character artwork, copied movie UI, proprietary soundtrack or dialogue.
-
-See jarvis-theme/DESIGN.md for the reference study, the implementation choices and asset provenance.
+**Remaining acceptance:** physical review on the Samsung Galaxy M06 5G and Redmi Pad, plus owner acquisition/provenance approval for the two separately licensed theme sound packs. No real-device result or paid-asset acquisition is claimed.

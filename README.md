@@ -106,9 +106,9 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 09 | Build and polish the Snake module | **Implemented and CI-verified in [PR #23](https://github.com/partha-0212/HomeHost/pull/23); owner device review pending** |
 | 10 | Build and polish the Sudoku module | Queued |
 | 11 | Build and polish the Minesweeper module | Queued |
-| 12 | Build the Nerds Only entry, access gate and internal navigation | Queued |
-| 13 | Design and finish the complete J.A.R.V.I.S. internal theme | Queued |
-| 14 | Design and finish the complete Cute Mode internal theme | Queued |
+| 12 | Build the Nerds Only entry, access gate and internal navigation | **Implemented — CI/device acceptance recorded in progress log** |
+| 13 | Design and finish the complete J.A.R.V.I.S. internal theme | **Implemented — six workspaces; device visual review and theme SFX acceptance pending** |
+| 14 | Design and finish the complete Cute Mode internal theme | **Implemented — six workspaces and Notes parity; device visual review and theme SFX acceptance pending** |
 | 15 | Implement account/device identity, mutual pairing and permission state | Queued |
 | 16 | Implement durable messages and notes with reconnect synchronisation | Queued |
 | 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | Queued |
@@ -138,7 +138,7 @@ The next-goal check happens at the start and close of each development turn. It 
 
 ## Current implementation baseline
 
-The repository contains the reorganised HomeHost 2.1.2 Android and web source, a Mochi arcade launcher and nested Settings experience, plus native playable 4096, Maze and Tetris modules. Snake, Sudoku and Minesweeper, both Nerds Only themes, symmetric two-device pairing, durable chat/calls, bidirectional device access and redesigned home monitoring remain **planned work**, not features of the current installed app.
+The repository contains the reorganised HomeHost 2.1.2 Android and web source, the Mochi arcade launcher and nested Settings experience, plus native playable 4096, Maze, Tetris and Snake modules. The protected Nerds Only gate and both six-workspace themes are integrated into the production Android source. Their live device state comes from the shared status contract; read-only Notes use owner-selected SAF folders. Physical review on the target phone and tablet, plus acquisition/playback acceptance for the two paid theme SFX packs, remains outstanding. Symmetric device pairing, durable full messaging, screen sharing, remote input and redesigned home monitoring remain later planned work.
 
 See [docs/legacy/](docs/legacy/) for historical 2.1.2 release notes. They describe the old baseline and are not proof that roadmap features exist.
 

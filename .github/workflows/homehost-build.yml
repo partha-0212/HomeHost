@@ -63,7 +63,7 @@ jobs:
         run: python3 scripts/validate-game-assets.py
 
       - name: Build debug APK
-        run: gradle -p android --no-daemon testDebugUnitTest assembleDebug
+        run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

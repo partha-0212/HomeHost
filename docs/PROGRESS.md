@@ -4,10 +4,10 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Goal 08 — Tetris is implemented and CI-verified in [PR #22](https://github.com/partha-0212/HomeHost/pull/22); owner device review is pending. CI run [50580942338](https://github.com/partha-0212/HomeHost/actions/runs/50580942338) passed 135/135 source checks, game-resource hash/signature validation, JVM tests, Java compilation and debug APK assembly. No Goal 09 work has started.
-- **Current state:** Goals 02–05 are complete; Goals 06–07 are merged and CI-verified; Goal 08 Tetris gameplay is implemented on this review branch. The three implemented games have dedicated music and SFX routed through the shared audio controller. Tetris uses its existing CC0 *Peak Performance* MP3; Snake and Minesweeper music remain prepared for later goals. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
+- **Current milestone:** Goals 12–14 — Nerds Only gate, J.A.R.V.I.S. and Mochi Mode are implemented on the stacked Nerds Only integration branch; CI and physical acceptance are being completed. Production wiring is in the HomeHost Android project; the preview APK is not the production app.
+- **Current state:** Goals 02–05 are complete; Goals 06–09 have their previously recorded implementation/merge status; Goals 12–14 now have a production gate, six-route J.A.R.V.I.S. dashboard and six-route Mochi dashboard. Shared telemetry and the SAF-backed read-only Notes source feed both skins. Later Goals 15–20 remain separate. Theme-specific sound packs remain unacquired; the approved full packs are paid, and no purchase is assumed.
 - **Verification:** PR CI run [50577985778](https://github.com/partha-0212/HomeHost/actions/runs/50577985778) passed 124/124 source checks, staged/runtime resource hash and signature validation (15 game SFX WAVs and five soundtrack masters), JVM tests, Java compilation and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
-- **Current acceptance gate:** Tetris branch CI and physical-device review. Goal 09 — Snake remains queued until this goal is accepted and the owner gives explicit **Go**.
+- **Current acceptance gate:** CI on the combined Android app, followed by owner visual/device review on Samsung Galaxy M06 5G and Redmi Pad. Full theme SFX acquisition and playback remain a separate external asset acceptance item.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -134,9 +134,9 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | 09 | Snake module | QUEUED | Complete gameplay, settings and tests |
 | 10 | Sudoku module | QUEUED | Puzzle logic, notes, difficulty, validation and tests |
 | 11 | Minesweeper module | QUEUED | Board generation, flags, difficulty, state and tests |
-| 12 | Nerds Only gate and navigation | QUEUED | Protected entry and complete internal route map |
-| 13 | J.A.R.V.I.S. internal theme | QUEUED | All internal views/states polished and visually verified |
-| 14 | Cute Mode internal theme | QUEUED | All internal views/states polished and visually verified |
+| 12 | Nerds Only gate and navigation | **IMPLEMENTED — CI verification pending; device review pending** | Local passcode gate, theme chooser, protected Settings entry, non-exported theme routes |
+| 13 | J.A.R.V.I.S. internal theme | **IMPLEMENTED — CI verification pending; device review and theme SFX pending** | Six workspaces, honest telemetry states, notes, diagnostics, HUD styling and J.A.R.V.I.S.-specific entry sequence |
+| 14 | Cute Mode internal theme | **IMPLEMENTED — CI verification pending; device review and theme SFX pending** | Same six workspaces, Notes/diagnostics parity, responsive navigation, warm styling and Mochi-specific entry sequence |
 | 15 | Shared-account device identity and mutual pairing | QUEUED | Independent device identities, bilateral approval, revocation and permission checks |
 | 16 | Durable chat and notes | QUEUED | Local persistence, offline queue, sync, delivery/read states and tests |
 | 17 | Calls, P2P and resumable file transport | QUEUED | Direct negotiation, TURN fallback, lifecycle, retry and tests |
@@ -946,3 +946,48 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Audition the *Harmony in the Mists* loop and all three event effects, including global mute and per-game levels, on both devices and headphones.
 
 **Unchanged scope:** Sudoku, Minesweeper, Nerds Only themes, device pairing, messaging/calls, home monitoring and the third-phone browser portal remain future goals. No physical-device or audible acceptance is claimed by CI.
+
+
+---
+
+## Goals 12–14 — Nerds Only gate and both internal themes
+
+**Date:** 2026-12-20  
+**Branch:** `feature/device-status-contract` (stacked behind PRs #25, #27 and #29)  
+**Status:** Production integration implemented; CI and owner device acceptance are the remaining checks.
+
+### Goal 12 — protected entry and navigation
+
+- Wired the final Nerds Only row in the real `SettingsActivity` to the six-digit local gate.
+- Connected the gate library, J.A.R.V.I.S. library, Mochi library and shared device-status module to the production `android/app` Gradle project.
+- Successful passcode verification opens the theme chooser; it no longer plays a J.A.R.V.I.S.-only transition before the user has chosen a theme.
+- Theme selection is stored in app-private preferences and launches the selected non-exported Activity.
+- The existing PBKDF2-HMAC-SHA256 verifier, per-install salt and five-failure/30-second local throttle are retained. The passcode is a local convenience gate, not strong authentication or a substitute for Firebase/Android permission enforcement.
+- The preview app remains separate and is not declared or packaged by the production app.
+
+### Goal 13 — J.A.R.V.I.S. internal theme
+
+- Kept the approved midnight-blue/cyan/ice/amber HUD, Orbitron typography, animated core, segmented meters, node map and fine reticle panels.
+- Connected the six common workspaces: Core, Nodes, Data, Notes, Comms and Systems.
+- The status header now marks only a current report as live; stale or unavailable feeds use the warning state.
+- Notes list metadata comes from the shared SAF source and note bodies are opened on demand, read-only.
+- The J.A.R.V.I.S. power-core entry animation runs after theme selection and respects reduced motion.
+
+### Goal 14 — Mochi Mode internal theme
+
+- Expanded the theme from its initial four-page visual slice to the same six workspaces and route order as J.A.R.V.I.S.
+- Added shared read-only Notes folder selection, metadata list, selectable on-demand reader, empty/stale states and Android storage/privacy boundary copy.
+- Added a Systems diagnostics and capability matrix that labels full messaging, screen sharing and remote input as not implemented.
+- Added real, clickable Core workspace cards, consistent six-item navigation and a telemetry status header that distinguishes current from stale/unavailable reports.
+- Added a separate, reduced-motion-aware animated sparkle entry instead of reusing the J.A.R.V.I.S. warp sequence.
+- Device cards expose reported manufacturer/model and Android/app version where available.
+
+### Integration and verification boundary
+
+- Both skins use the same immutable device-status snapshot and the same process-scoped Notes registry; neither has a separate Firebase source.
+- Notes use only owner-selected Storage Access Framework folder grants. App-private/encrypted Notes databases and protected Android/data or Android/obb paths are not bypassed.
+- Full messaging, screen sharing, remote input and later pairing/monitoring services remain explicitly outside Goals 12–14.
+- The approved Lowbit Lab and Eight Lanes theme sound packs are paid. No purchase or raw-pack redistribution has occurred. The visual entry transitions are present, but the theme-specific sound-effects requirement is still a documented external-asset gate.
+- Physical UI review on Samsung Galaxy M06 5G and Redmi Pad has not been performed in this environment. CI/build success must not be recorded as device visual acceptance.
+
+**Implementation commits:** `d379dfa` (production module wiring and Settings gate), `1b4c12f` / `ce54875` (Mochi six-route/Notes/Systems parity and UI polish), `64f7138` (J.A.R.V.I.S. stale-feed header), `837179e` (theme-specific entry animations). Follow-up validation and final merge commits are recorded after CI completes.

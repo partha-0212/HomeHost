@@ -335,10 +335,11 @@ try:
           "SettingsStore.textScale(this)" in arcade_activity
           and "SettingsStore.reducedMotion(this)" in arcade_activity
           and "SettingsStore.performTapHaptic" in (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text())
-    check("Settings keeps Nerds Only as a separate future protected destination",
-          "buildNerdsHandoff" in settings_activity
-          and "Goal 12" in settings_activity
-          and "No" in settings_activity)
+    check("Settings launches the protected Nerds Only gate rather than a handoff placeholder",
+          "bindNerdsAccess" in settings_activity
+          and "NerdsOnlyAccess.bindToSettingsRow" in settings_activity
+          and "launchNerdsTheme" in settings_activity
+          and "implemented in a later milestone" not in settings_activity)
     check("arcade has a Mochi-led welcome panel without idle animation",
           "buildMochiWelcomeCard" in arcade_activity
           and "MOCHI'S ARCADE" in arcade_activity
@@ -349,6 +350,87 @@ try:
               "audio channel", "search", "scroll position")))
 except Exception as exc:
     check("Goal 05 Settings source and specification validate", False, str(exc))
+
+# Goals 12–14: production Nerds Only gate and the two complete theme routes.
+goal12_required = [
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java",
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/PasscodeStore.java",
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/PinVerifier.java",
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/PinAttemptLimiter.java",
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/ThemeChoiceDialog.java",
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/WarpDriveDialog.java",
+    "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/MochiEntryDialog.java",
+    "workbench/nerds-only/device-status/src/main/java/com/homehost/nerdsonly/status/DeviceStatusRegistry.java",
+    "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java",
+    "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiDashboardActivity.java",
+    "workbench/nerds-only/jarvis-theme/src/main/AndroidManifest.xml",
+    "workbench/nerds-only/cute-theme/src/main/AndroidManifest.xml",
+]
+check("Goals 12–14 access and theme source files exist",
+      all((ROOT / rel).is_file() for rel in goal12_required))
+try:
+    settings_gradle = (ROOT / "android/settings.gradle.kts").read_text()
+    app_gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+    settings_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsActivity.java").read_text()
+    gate = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java").read_text()
+    pin = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/PinVerifier.java").read_text()
+    jarvis = (ROOT / "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java").read_text()
+    mochi = (ROOT / "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiDashboardActivity.java").read_text()
+    mochi_entry = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/MochiEntryDialog.java").read_text()
+    feature_manifest = (ROOT / "workbench/nerds-only/feature/src/main/AndroidManifest.xml").read_text()
+    jarvis_manifest = (ROOT / "workbench/nerds-only/jarvis-theme/src/main/AndroidManifest.xml").read_text()
+    mochi_manifest = (ROOT / "workbench/nerds-only/cute-theme/src/main/AndroidManifest.xml").read_text()
+
+    check("production Android includes all Nerds Only modules",
+          all(f'"{module}"' in settings_gradle for module in (
+              ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status"))
+          and all(f'implementation(project("{module}"))' in app_gradle for module in (
+              ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status")))
+    check("real Settings row opens the passcode gate and selected dashboard",
+          "NerdsOnlyAccess.bindToSettingsRow" in settings_activity
+          and "JarvisDashboardActivity.class" in settings_activity
+          and "MochiDashboardActivity.class" in settings_activity
+          and "implemented in a later milestone" not in settings_activity)
+    check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
+          "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
+          and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
+    check("theme choice runs before a theme-specific entry transition",
+          gate.index("ThemeChoiceDialog chooser") < gate.index("new WarpDriveDialog")
+          and gate.index("new WarpDriveDialog") < gate.index("new MochiEntryDialog"))
+    check("both theme Activities are non-exported",
+          'android:exported="false"' in jarvis_manifest
+          and 'android:exported="false"' in mochi_manifest)
+    check("J.A.R.V.I.S. provides the same six workspaces",
+          all(f"Page.{name}" in jarvis for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS")))
+    check("Mochi provides the same six workspaces in the same route order",
+          all(f"Page.{name}" in mochi for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"))
+          and "addNavItem(Page.CORE" in mochi
+          and "addNavItem(Page.SYSTEMS" in mochi)
+    check("Mochi Notes are folder-granted, read-only and on-demand",
+          "ACTION_OPEN_DOCUMENT_TREE" in mochi
+          and "NotesAccessRegistry.addFolderGrant" in mochi
+          and "NotesAccessRegistry.readNote" in mochi
+          and "setTextIsSelectable(true)" in mochi
+          and "no create, edit or delete path" in mochi.lower())
+    check("Mochi diagnostics explicitly distinguish unavailable features",
+          "buildSystems" in mochi
+          and "Full messaging" in mochi
+          and "Screen sharing" in mochi
+          and "Remote input" in mochi
+          and "Not implemented" in mochi)
+    check("Mochi has an independent reduced-motion sparkle entrance",
+          "new MochiEntryDialog" in gate and "reducedMotion ? 140L" in mochi_entry
+          and "drawSparkle" in mochi_entry)
+    check("both dashboards mark stale device reports as not live",
+          "snapshot.getDevices().isCurrent()" in jarvis
+          and "snapshot.getDevices().isCurrent()" in mochi)
+    check("Nerds Only module manifests do not export dashboard Activities",
+          'android:exported="false"' in jarvis_manifest
+          and 'android:exported="false"' in mochi_manifest)
+    check("preview app is not included in production app module graph",
+          ":preview" not in settings_gradle and "project(\"preview\")" not in app_gradle)
+except Exception as exc:
+    check("Goals 12–14 production integration and parity validate", False, str(exc))
 
 # XML and JSON validity.
 try:
