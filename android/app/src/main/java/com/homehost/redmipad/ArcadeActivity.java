@@ -317,8 +317,6 @@ public final class ArcadeActivity extends android.app.Activity {
         composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
 
         String phrase = MochiWelcomePhrases.next(this);
-        speech.setText(phrase);
-        speech.setContentDescription("Mochi says: " + phrase);
         tagline.setText("a little world of games");
         preparation.setVisibility(View.GONE);
 
@@ -346,11 +344,16 @@ public final class ArcadeActivity extends android.app.Activity {
                     .setInterpolator(new DecelerateInterpolator()).start();
         }
 
-        // Once the line has had its reading window, clear it and let the player
-        // look at Mochi's open eyes for a distinct, quiet beat before the wink.
-        overlay.postDelayed(() -> beginMochiLookPause(
-                overlay, speech, speechTail, mascotDisc, mascot, sparkle, tagline),
-                MochiWelcomeTiming.GREETING_HOLD_MS);
+        // The same local typewriter used by the game companion reveals the greeting
+        // character-by-character. The full 4.8-second reading window starts after the last glyph.
+        MochiTypewriter typewriter = new MochiTypewriter();
+        typewriter.reveal(speech, phrase, shouldAnimateWelcome(), () -> {
+            if (overlay.getParent() == contentHost) {
+                overlay.postDelayed(() -> beginMochiLookPause(
+                        overlay, speech, speechTail, mascotDisc, mascot, sparkle, tagline),
+                        MochiWelcomeTiming.GREETING_HOLD_MS);
+            }
+        });
     }
 
     private void beginMochiLookPause(
