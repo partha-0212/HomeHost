@@ -385,6 +385,17 @@ public final class MochiDashboardActivity extends Activity {
                     value -> value ? "Granted" : "Not granted"));
             addFactRow(card, "Notification access", reportText(device.getNotificationAccess(),
                     value -> value ? "Granted" : "Not granted"));
+            addFactRow(card, "Active browser sessions", reportText(device.getActiveSessions(),
+                    sessions -> String.valueOf(sessions.size())));
+            if (device.getActiveSessions().hasValue()) {
+                for (DeviceStatusSnapshot.ActiveSession session : device.getActiveSessions().getValue()) {
+                    String client = session.getClientLabel();
+                    String type = session.getKind().isEmpty() ? "Session" : session.getKind();
+                    addFactRow(card, type + " · " + client,
+                            session.getConnectionState().isEmpty()
+                                    ? "Unknown" : session.getConnectionState());
+                }
+            }
             content.addView(card, MochiComponents.matchWrap());
             content.addView(MochiComponents.gap(this, 10));
         }

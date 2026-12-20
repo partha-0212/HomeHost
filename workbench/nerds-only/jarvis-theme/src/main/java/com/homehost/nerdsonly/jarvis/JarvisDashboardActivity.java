@@ -171,7 +171,7 @@ public final class JarvisDashboardActivity extends Activity {
         heroRow.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
         copy.addView(JarvisComponents.label(this, "CONTROL LAYER"), JarvisComponents.matchWrap());
         TextView heading = JarvisComponents.displayText(
-                this, "Systems in\nsync.", 17, JarvisPalette.ICE);
+                this, "Device\nstatus.", 17, JarvisPalette.ICE);
         heading.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams headingParams = JarvisComponents.matchWrap();
         headingParams.topMargin = dp(10);
@@ -343,6 +343,7 @@ public final class JarvisDashboardActivity extends Activity {
                     value -> value ? "GRANTED" : "NOT GRANTED"));
             addFactRow(card, "Active sessions", reportText(device.getActiveSessionCount(),
                     value -> String.valueOf(value)));
+            addSessionRows(card, device);
             content.addView(card, JarvisComponents.matchWrap());
             addGap(content, 8);
         }
@@ -402,6 +403,19 @@ public final class JarvisDashboardActivity extends Activity {
                 value -> value ? "GRANTED" : "NOT GRANTED"));
         addFactRow(card, "Active sessions", reportText(device.getActiveSessionCount(), String::valueOf));
         return card;
+    }
+
+    private void addSessionRows(LinearLayout parent, DeviceStatusSnapshot.Device device) {
+        addFactRow(parent, "Browser sessions", reportText(device.getActiveSessions(),
+                sessions -> String.valueOf(sessions.size())));
+        if (!device.getActiveSessions().hasValue()) return;
+        for (DeviceStatusSnapshot.ActiveSession session : device.getActiveSessions().getValue()) {
+            String client = session.getClientLabel();
+            String kind = session.getKind().isEmpty() ? "SESSION" : session.getKind();
+            String state = session.getConnectionState().isEmpty()
+                    ? "UNKNOWN" : session.getConnectionState();
+            addFactRow(parent, kind + " · " + client, state);
+        }
     }
 
     private HudPanel transferCard(DeviceStatusSnapshot.Transfer transfer, String deviceLabel) {

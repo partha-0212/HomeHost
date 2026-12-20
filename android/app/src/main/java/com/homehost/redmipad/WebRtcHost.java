@@ -110,7 +110,9 @@ public final class WebRtcHost {
         deviceStatusRef.child("activeTransferCount").onDisconnect().setValue(0);
         deviceStatusRef.child("activeCall").onDisconnect().setValue(false);
         deviceStatusRef.child("activeSessionCount").onDisconnect().setValue(0);
+        deviceStatusRef.child("activeSessions").onDisconnect().removeValue();
         deviceStatusRef.child("activeTransfers").removeValue();
+        deviceStatusRef.child("activeSessions").removeValue();
         publishDeviceStatusSafe();
         statusHeartbeat.scheduleWithFixedDelay(
                 this::publishDeviceStatusSafe, 30L, 30L, TimeUnit.SECONDS);
@@ -150,6 +152,7 @@ public final class WebRtcHost {
         deviceRef.updateChildren(offline);
         deviceStatusRef.updateChildren(offline);
         deviceStatusRef.child("activeTransfers").removeValue();
+        deviceStatusRef.child("activeSessions").removeValue();
         if (factory != null) {
             try { factory.dispose(); } catch (Exception ignored) { }
             factory = null;
@@ -453,8 +456,31 @@ public final class WebRtcHost {
         }
         PeerSession peer = new PeerSession(sessionId, sessionRef, callSession);
         peers.put(sessionId, peer);
+        publishActiveSession(snapshot, peer, callSession);
         publishDeviceStatusSafe();
         peer.begin(type, sdp);
+    }
+
+    private void publishActiveSession(DataSnapshot browserSession, PeerSession peer, boolean callSession) {
+        long now = System.currentTimeMillis();
+        Long createdAt = browserSession.child("createdAt").getValue(Long.class);
+        if (createdAt == null || createdAt <= 0L) createdAt = now;
+        DataSnapshot clientInfo = browserSession.child("clientInfo");
+        Map<String, Object> session = new HashMap<>();
+        session.put("kind", callSession ? "CALL" : "FILE");
+        session.put("platform", cleanClientValue(clientInfo.child("platform").getValue(String.class)));
+        session.put("model", cleanClientValue(clientInfo.child("model").getValue(String.class)));
+        session.put("userAgent", cleanClientValue(clientInfo.child("userAgent").getValue(String.class)));
+        session.put("connectionState", "CONNECTING");
+        session.put("startedAt", createdAt);
+        session.put("updatedAt", ServerValue.TIMESTAMP);
+        peer.statusRef.setValue(session);
+    }
+
+    private static String cleanClientValue(String value) {
+        if (value == null) return "";
+        String cleaned = value.trim();
+        return cleaned.length() > 256 ? cleaned.substring(0, 256) : cleaned;
     }
 
     private final class PeerSession {
@@ -487,7 +513,8 @@ public final class WebRtcHost {
         AudioManager audioManager;
         int previousAudioMode = AudioManager.MODE_NORMAL;
         boolean previousSpeakerphone = false;
-        DatabaseReference activeTransferRef;
+        final DatabaseReference statusRef;
+        volatile DatabaseReference activeTransferRef;
         String transferName = "";
         String transferDirection = "";
         long transferBytes = 0L;
@@ -496,7 +523,10 @@ public final class WebRtcHost {
         long transferLastPublishedBytes = 0L;
 
         PeerSession(String id, DatabaseReference ref, boolean callSession) {
-            this.id = id; this.ref = ref; this.callSession = callSession;
+            this.id = id;
+            this.ref = ref;
+            this.callSession = callSession;
+            this.statusRef = deviceStatusRef.child("activeSessions").child(id);
         }
 
         void beginTransfer(String direction, String fileName, long totalBytes, long initialBytes) {
@@ -567,6 +597,10 @@ public final class WebRtcHost {
                 @Override public void onSignalingChange(PeerConnection.SignalingState state) { }
                 @Override public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
                     ref.child("connectionState").setValue(state.toString());
+                    Map<String, Object> telemetry = new HashMap<>();
+                    telemetry.put("connectionState", state.toString());
+                    telemetry.put("updatedAt", ServerValue.TIMESTAMP);
+                    statusRef.updateChildren(telemetry);
                 }
                 @Override public void onStandardizedIceConnectionChange(PeerConnection.IceConnectionState state) { }
                 @Override public void onConnectionChange(PeerConnection.PeerConnectionState state) { }
@@ -861,7 +895,7 @@ public final class WebRtcHost {
         }
 
         void cancelUpload() {
-            if (activeTransferRef != null) finishTransfer("cancelled");
+            if (activeTransferRef != null) finishTransfer(uploadFailed ? "failed" : "cancelled");
             try { if (uploadStream != null) uploadStream.close(); } catch (Exception ignored) { }
             uploadStream = null;
             if (uploadFile != null && uploadFile.exists()) uploadFile.delete();
@@ -982,6 +1016,7 @@ public final class WebRtcHost {
                 ref.child("status").setValue("closed");
             } catch (Exception ex) { android.util.Log.w(TAG, "Peer cleanup failed", ex); }
             if (callSession) callActive.set(false);
+            statusRef.removeValue();
             peers.remove(id);
             publishDeviceStatusSafe();
             io.shutdownNow();

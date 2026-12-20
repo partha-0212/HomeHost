@@ -57,6 +57,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        DeviceStatusRuntime.startIfAuthenticated(this);
         applySystemChrome();
 
         contentHost = new FrameLayout(this);
@@ -86,6 +87,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        DeviceStatusRuntime.startIfAuthenticated(this);
         // Rebuild the home after returning from Settings so text-size and motion
         // preferences changed there are reflected immediately.
         if (hasResumedOnce && navigator != null
