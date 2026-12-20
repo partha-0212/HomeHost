@@ -987,3 +987,30 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Audition six music loops and all six event-effect families on both device speakers and headphones; verify focus interruption/resume and per-game volume levels.
 
 **Scope boundary:** This goal completes the public game/arcade layer only. The protected Nerds Only device systems, J.A.R.V.I.S./Cute Mode full themes and third-phone portal are separate roadmap work and are not represented as completed here.
+
+
+---
+
+## Minesweeper board rendering follow-up
+
+**Date:** 2026-12-20  
+**Branch:** `main`  
+**Status:** Rendering fix committed and CI-verified. Owner recheck on the physical Redmi Pad remains pending.
+
+### Report and fix
+
+- The owner reported that the Minesweeper screen controls and footer rendered, but the entire playfield appeared as a blank gap on the Redmi Pad.
+- Hardened `MineBoardView`: its measured dimensions now explicitly follow the selected grid size, drawing is explicitly enabled, and the closed-cell tone is the view background so the playfield has a visible base.
+- Isolated a software-rendering compatibility fallback to the Minesweeper board view only. The other five game screens retain the hardware-accelerated Canvas path. Game rules, board data, hit testing, difficulty, saves, controls, Mochi and audio were not changed.
+- Updated source validation to enforce the scoped exception rather than incorrectly requiring software rendering to be absent from every screen.
+
+### Verification
+
+- [x] `scripts/validate-source.py`: **155/155 checks passed**.
+- [x] CC0 source/runtime asset validation passed.
+- [x] `gradle -p android --no-daemon testDebugUnitTest assembleDebug`: **BUILD SUCCESSFUL**.
+- [x] Updated debug APK uploaded as [workflow artifact 17351206822](https://github.com/partha-0212/HomeHost/actions/runs/50590011672/artifacts/17351206822); CI run: [50590011672](https://github.com/partha-0212/HomeHost/actions/runs/50590011672).
+- [x] Downloaded APK archive integrity checked locally. APK SHA-256: `afa9269742a700521772377d7ff5068e22a4160bb07d54ee5959e75b0e96e6e0`.
+- [ ] Install the new APK and confirm the 16×16 Intermediate grid is visible and tappable on the physical Redmi Pad; also spot-check Beginner and Expert and the Samsung Galaxy M06 5G.
+
+**Acceptance boundary:** The code and APK build are verified, but I cannot confirm the visual fix on the physical tablet from CI alone.
