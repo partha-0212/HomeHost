@@ -12,12 +12,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.homehost.nerdsonly.NerdsOnlyAccess;
-import com.homehost.nerdsonly.NerdsOnlyTheme;
 
-/**
- * Standalone visual harness. It deliberately resembles an ordinary Settings
- * screen so the gate can be reviewed without wiring it into HomeHost.
- */
+/** Standalone Settings-like visual harness for the Nerds Only gate. */
 public final class WorkbenchActivity extends Activity {
     private LinearLayout content;
     private View nerdsRow;
@@ -42,13 +38,11 @@ public final class WorkbenchActivity extends Activity {
 
         buildScreen();
         bindGate();
-
     }
 
     private void buildScreen() {
         TextView title = text("Settings", 29, 0xFF302936, true);
         content.addView(title, matchWrap());
-
         TextView subtitle = text("Make Mochi Hub feel right at home.", 14, 0xFF625A67, false);
         LinearLayout.LayoutParams subtitleParams = matchWrap();
         subtitleParams.topMargin = dp(5);
@@ -80,25 +74,17 @@ public final class WorkbenchActivity extends Activity {
         View bottomGap = new View(this);
         content.addView(bottomGap, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(10)));
-
         nerdsRow = createNerdsRow();
         LinearLayout.LayoutParams rowParams = matchWrap();
         rowParams.bottomMargin = dp(10);
         content.addView(nerdsRow, rowParams);
-
     }
 
     private void bindGate() {
         boolean reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled();
-        NerdsOnlyAccess.bindToSettingsRow(
-                this,
-                nerdsRow,
-                BuildConfig.NERDS_ONLY_PIN_SALT,
-                BuildConfig.NERDS_ONLY_PIN_HASH,
-                reducedMotion,
-                theme -> {
-                    Toast.makeText(this, theme.displayName() + " selected", Toast.LENGTH_SHORT).show();
-                });
+        NerdsOnlyAccess.bindToSettingsRow(this, nerdsRow, reducedMotion,
+                theme -> Toast.makeText(this,
+                        theme.displayName() + " selected", Toast.LENGTH_SHORT).show());
     }
 
     private View createNerdsRow() {
@@ -114,19 +100,14 @@ public final class WorkbenchActivity extends Activity {
         TextView icon = text("⚙", 23, 0xFF684A91, true);
         icon.setGravity(Gravity.CENTER);
         row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
-
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         copyParams.leftMargin = dp(12);
         row.addView(copy, copyParams);
-
         copy.addView(text("Nerds Only", 15, 0xFF302936, true), matchWrap());
-        TextView summary = text("Device information and settings", 12,
-                0xFF625A67, false);
-        copy.addView(summary, matchWrap());
-
+        copy.addView(text("Device information and settings", 12, 0xFF625A67, false), matchWrap());
         TextView chevron = text("›", 25, 0xFF887D8B, false);
         row.addView(chevron, new LinearLayout.LayoutParams(
                 dp(24), LinearLayout.LayoutParams.WRAP_CONTENT));
