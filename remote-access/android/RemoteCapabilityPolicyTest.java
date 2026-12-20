@@ -36,7 +36,7 @@ public final class RemoteCapabilityPolicyTest {
                 req("device-A", RemoteCapabilityPolicy.Capability.FILES_READ,
                         RemoteCapabilityPolicy.Operation.DOWNLOAD, 1, NOW),
                 context(false, true, true, true, true, true, true, true, true, 0), NOW);
-        equal(RemoteCapabilityPolicy.Denial.PAIRING_NOT_APPROVED, d.reason, "unpaired");
+        equal(RemoteCapabilityPolicy.Denial.CONTROLLER_NOT_AUTHORIZED, d.reason, "unauthorized controller");
     }
 
     private static void testReplayDenied() {
