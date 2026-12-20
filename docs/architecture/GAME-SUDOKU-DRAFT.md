@@ -1,6 +1,6 @@
-# Sudoku — native game draft
+# Sudoku — native game module
 
-**Status:** Native game module integrated on `feature/complete-arcade-layer-current-main`; automated checks are being run. Real-device visual, audio and accessibility acceptance remains pending.
+**Status:** Implemented on `main`; source/resource/JVM validation and debug APK assembly pass. Physical-device visual, audio and accessibility acceptance remains pending.
 
 ## Player experience
 
@@ -19,18 +19,17 @@ Save format: `SDK1|difficulty|seed|solution81|givens81|values81|notesHex243`. Th
 
 `SudokuStore` holds the active game and elapsed seconds in a game-specific SharedPreferences file and records best completion times by difficulty. Disabling Auto Save clears the resume record; it does not delete best times.
 
-## Screen draft
+## Native screen and integration
 
 `SudokuGameScreen` contains the board renderer, numeric pad, notes toggle, Erase, Hint, Check and new-puzzle flow. It pauses the timer on lifecycle/route changes and exposes save/restore entry points for the future activity integration.
 
-The game uses the dedicated CC0 *Slow Stride* loop by isaiah658 (OpenGameArt). Its source and byte-identical Android runtime copies are listed in `assets/audio/music/manifest.json`. The three original Mochi Hub CC0 Sudoku SFX are used for cell selection, invalid input and puzzle completion.
+The screen is registered in `ArcadeActivity` and `ArcadeNavigator`, with Activity saved-state restoration, route-exit save/pause/shutdown, timer lifecycle handling and the shared Mochi companion. The game uses the dedicated CC0 *Slow Stride* loop by isaiah658 (OpenGameArt), plus three original Mochi Hub CC0 SFX for cell selection, invalid input and puzzle completion.
 
-## Remaining acceptance work
+## Remaining physical-device acceptance
 
-1. Run the Sudoku JVM test suite and the full source/resource validators in CI.
-2. Review puzzle-generation time and worst-case clue counts on low-memory Android devices; move expensive generation off the UI thread if profiling justifies it.
-3. Complete device visual/accessibility review on phone and tablet, including large text and TalkBack.
-4. Audition the selected track and three gameplay effects on target devices.
-5. Verify lifecycle, saved-instance restoration, Auto Save on/off, timer accuracy and best-time persistence on device.
+- Verify puzzle generation responsiveness across all four presets on both target devices.
+- Review board scaling, large text, TalkBack cell selection and number-pad focus.
+- Verify timer accuracy, lifecycle restoration, Auto Save on/off, app backgrounding and process recreation.
+- Audition *Slow Stride* and all three event effects at normal/low volume, including audio-focus interruption and route exit.
 
-This draft does not modify the home launcher, game navigation, settings catalog or build workflow.
+The implementation, launcher route, per-game Settings and shared audio integration are already present on `main`.
