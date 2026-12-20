@@ -70,7 +70,7 @@ def main() -> int:
     games = game_manifest.get("games", [])
     game_names = {entry.get("game") for entry in games}
     if game_names != expected_games or len(games) != len(expected_games):
-        fail(f"expected exactly five queued games, got {sorted(game_names)}")
+        fail(f"expected five non-4096 game modules, got {sorted(game_names)}")
 
     if not SFX_ARCHIVE.is_file():
         fail("missing original SFX master archive")
@@ -139,7 +139,7 @@ def main() -> int:
             continue
 
         if status == "INTEGRATED_RUNTIME":
-            if game not in {"4096", "maze", "tetris", "snake"}:
+            if game not in {"4096", "maze", "tetris", "snake", "sudoku", "minesweeper"}:
                 fail(f"unexpected runtime music integration: {game}")
             source_data = verify_hash(track["path"], track["bytes"], track["sha256"])
             runtime_path = track.get("runtimePath", track["path"])
@@ -189,9 +189,9 @@ def main() -> int:
             fail(f"unsupported staged music format: {track['path']}")
         staged_music += 1
 
-    if staged_music != 0 or integrated_music != 4 or runtime_ready_music != 1 or "sudoku" not in music_by_game:
+    if staged_music != 0 or integrated_music != 6 or runtime_ready_music != 0:
         fail(
-            "expected four integrated tracks, one runtime-ready track and one Sudoku pending entry; "
+            "expected six integrated game tracks and no staged/runtime-ready-only entries; "
             f"got runtime_ready={runtime_ready_music}, staged={staged_music}, integrated={integrated_music}"
         )
 
@@ -207,18 +207,17 @@ def main() -> int:
                 fail(f"{game['game']}: effect absent from SFX manifest: {relative}")
         music_path = game.get("backgroundMusic")
         status = game.get("backgroundMusicStatus")
-        if game["game"] == "sudoku":
-            if music_path is not None or status != "PENDING_PAID_ACQUISITION":
-                fail("Sudoku must remain explicitly pending its paid music source")
-        elif not music_path or music_by_game[game["game"]].get("path") != music_path:
+        if not music_path or music_by_game[game["game"]].get("path") != music_path:
             fail(f"{game['game']}: resource and music manifests disagree")
+        if status != "INTEGRATED_RUNTIME" or music_by_game[game["game"]].get("status") != status:
+            fail(f"{game['game']}: background music is not marked as integrated runtime")
 
     print(
         "Verified staged and runtime-ready assets: "
-        f"{len(sfx_by_path)} game SFX WAVs, {integrated_music} integrated music tracks, {runtime_ready_music} future-game runtime-ready music masters, "
-        f"{len(games)} existing game icons; "
+        f"{len(sfx_by_path)} game SFX WAVs, {integrated_music} integrated music tracks, "
+        f"{len(games)} non-4096 game icons; "
         "source ZIP copies, sizes, hashes and format signatures all match. "
-        "Sudoku paid BGM correctly remains pending."
+        "All six game soundtracks are integrated."
     )
     return 0
 
