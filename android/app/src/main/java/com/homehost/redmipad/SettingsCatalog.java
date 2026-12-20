@@ -172,7 +172,11 @@ public final class SettingsCatalog {
                         ? "High score and cleared-line records are stored locally for each difficulty."
                         : "snake".equals(gameId)
                             ? "Best score and longest-snake records are stored locally for each difficulty."
-                            : "Your records appear when this game is implemented.";
+                            : "sudoku".equals(gameId)
+                                ? "Fastest solve times are stored locally for each difficulty."
+                                : "minesweeper".equals(gameId)
+                                    ? "Fastest clear times and total wins are stored locally for each difficulty."
+                                    : "Your records are stored locally on this device.";
         String scoreInformation = "4096".equals(gameId)
                 ? "The live score, best score and one-step undo are available in the 4096 game. The current board follows the global Automatic saves preference; the best score remains on this device."
                 : "maze".equals(gameId)
@@ -181,7 +185,11 @@ public final class SettingsCatalog {
                         ? "Tetris stores the highest score locally for Chill, Standard and Fast. The exact active board, hold piece and next queue follow the global Automatic saves preference; best scores remain on this device."
                         : "snake".equals(gameId)
                             ? "Snake stores the best score and longest length locally for Slow, Standard and Fast. The exact active run follows the global Automatic saves preference; personal records remain on this device."
-                            : "The Settings page is ready to retain this game's preferences. Score history, personal records and saved boards are supplied by the dedicated " + title + " game milestone.";
+                            : "sudoku".equals(gameId)
+                                ? "Sudoku stores the fastest solve time for Beginner, Medium, Hard and Expert. The active grid, pencil notes and elapsed time follow the global Automatic saves preference; best times remain on this device."
+                                : "minesweeper".equals(gameId)
+                                    ? "Minesweeper stores the fastest clear time and total wins for each difficulty. The exact mine layout, flags, revealed cells and timer follow the global Automatic saves preference; records remain on this device."
+                                    : "Scores, personal records and saved boards are stored locally on this device.";
         return Arrays.asList(
                 choice("difficulty", "Difficulty", "Choose the default challenge for " + title + ".",
                         prefix + "difficulty", difficulty, difficulty[Math.min(1, difficulty.length - 1)]),
@@ -213,7 +221,7 @@ public final class SettingsCatalog {
             case "maze": return new String[]{"Calm", "Standard", "Tricky"};
             case "tetris": return new String[]{"Chill", "Standard", "Fast"};
             case "snake": return new String[]{"Slow", "Standard", "Fast"};
-            case "sudoku": return new String[]{"Easy", "Medium", "Hard", "Expert"};
+            case "sudoku": return new String[]{"Beginner", "Medium", "Hard", "Expert"};
             case "minesweeper": return new String[]{"Beginner", "Intermediate", "Expert"};
             default: return new String[]{"Standard"};
         }
