@@ -161,7 +161,7 @@ final class MochiCompanionView extends FrameLayout {
         column.setClipToPadding(false);
 
         speech.setGravity(Gravity.CENTER);
-        speech.setMaxLines(3);
+        speech.setMaxLines(5);
         int bubbleWidth = Math.max(dp(context, 156), Math.min(dp(context, 236),
                 dp(context, avatarSizeDp * 2)));
         column.addView(speech, new LinearLayout.LayoutParams(
