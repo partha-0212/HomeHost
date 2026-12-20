@@ -1,6 +1,6 @@
-# Minesweeper — native game draft
+# Minesweeper — native game module
 
-**Status:** Native game module integrated on `feature/complete-arcade-layer-current-main`; automated checks are being run. Real-device visual, audio and accessibility acceptance remains pending.
+**Status:** Implemented on `main`; source/resource/JVM validation and debug APK assembly pass. Physical-device visual, audio and accessibility acceptance remains pending.
 
 ## Player experience
 
@@ -9,7 +9,7 @@
 - Reveal and Flag are explicit modes, so the same touch interaction is discoverable and works without relying on long-press timing.
 - Revealed numbers support chording when the number of adjacent flags matches the clue. Incorrect flags can still cause a mine hit, as in classic Minesweeper.
 - Empty regions expand through iterative flood fill. Mine hit reveals the mine layout; opening all safe cells wins.
-- The expert board is horizontally scrollable and each cell is 40dp; narrow displays can pan horizontally. Accessibility actions describe row/column and covered/revealed/flagged state.
+- The Expert 16×30 board is horizontally scrollable and uses 42dp cells to maintain a usable hit area; phones pan horizontally, while larger tablets expose more columns at once. Accessibility actions describe row/column and covered/revealed/flagged state.
 - The clock starts with the first reveal. Best times and win counts are stored locally; Auto Save controls active-board persistence.
 
 ## Engine contract
@@ -24,12 +24,11 @@ Save format: `MNS1|difficulty|seed|rows|columns|mines|initialized|gameOver|won|f
 
 The game uses the dedicated CC0 *Dark Woods Loop* by beardalaxy (OpenGameArt), plus its four original Mochi Hub CC0 event effects for reveal, flag, mine-hit and board-cleared feedback. Music and effects are routed through the shared `MochiAudioController` and obey global/per-game levels.
 
-## Remaining acceptance work
+## Remaining physical-device acceptance
 
-1. Run the Minesweeper JVM test suite and the full source/resource validators in CI.
-2. Test all presets and first-click positions, including edges/corners; confirm the safe-opening constraint and flood fill on real devices.
-3. Review expert board panning, small screens, accessibility focus/actions and larger text.
-4. Check touch-target comfort, visual density, timer accuracy and audio levels on supported phones/tablets.
-5. Verify lifecycle, saved-instance restoration, Auto Save on/off, and best-time/win persistence on device.
+- Test all presets and first-click positions, including edges/corners; confirm the 3×3 safe-opening rule and flood fill on both devices.
+- Review Expert-board horizontal panning, screen density, large text, TalkBack actions and focus order.
+- Verify timer, Auto Save on/off, saved-instance restoration and best-time/win records.
+- Audition *Dark Woods Loop* and all four event effects at normal/low volume, including audio-focus and route transitions.
 
-This draft does not modify the home launcher, game navigation, settings catalog or build workflow.
+The implementation, launcher route, per-game Settings and shared audio integration are already present on `main`.
