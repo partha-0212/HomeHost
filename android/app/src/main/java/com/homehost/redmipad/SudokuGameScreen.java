@@ -24,7 +24,7 @@ import java.util.Random;
 /** Native, touch-first Sudoku screen draft. It is intentionally not launcher-wired yet. */
 public final class SudokuGameScreen extends ScrollView {
     private static final int ACTION_SELECT_CELL_BASE = 0x00F42000;
-    private static final String SCREEN_VERSION = "SDKSCREEN1";
+    private static final String SCREEN_VERSION = "SDKSCREEN2";
     private static final String[] DIFFICULTIES = {"Beginner", "Medium", "Hard", "Expert"};
 
     private final Activity activity;
@@ -92,6 +92,7 @@ public final class SudokuGameScreen extends ScrollView {
 
     public String saveState() {
         return engine == null ? null : SCREEN_VERSION + "|" + elapsedSeconds
+                + "|" + selectedIndex + "|" + (notesEnabled ? "1" : "0")
                 + "|" + engine.serialize();
     }
 
@@ -115,8 +116,19 @@ public final class SudokuGameScreen extends ScrollView {
         if (encoded == null || encoded.isEmpty()) return;
         try {
             if (encoded.startsWith(SCREEN_VERSION + "|")) {
+                String[] fields = encoded.split("\\|", 5);
+                if (fields.length != 5) throw new IllegalArgumentException("Invalid Sudoku screen state.");
+                elapsedSeconds = Math.max(0L, Long.parseLong(fields[1]));
+                int restoredSelection = Integer.parseInt(fields[2]);
+                selectedIndex = restoredSelection >= 0 && restoredSelection < SudokuEngine.CELL_COUNT
+                        ? restoredSelection : 40;
+                notesEnabled = "1".equals(fields[3]);
+                engine = SudokuEngine.restore(fields[4]);
+            } else if (encoded.startsWith("SDKSCREEN1|")) {
                 String[] fields = encoded.split("\\|", 3);
                 elapsedSeconds = Math.max(0L, Long.parseLong(fields[1]));
+                selectedIndex = 40;
+                notesEnabled = false;
                 engine = SudokuEngine.restore(fields[2]);
             } else {
                 engine = SudokuEngine.restore(encoded);
