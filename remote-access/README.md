@@ -29,6 +29,7 @@ Browser: web/app.js, web/index.html and web/styles.css.
 Firebase Authentication and Realtime Database remain the identity/signalling base. Existing tested feature paths are the compatibility baseline, not code to discard.
 
 ## Architecture decisions
+13. The native in-app remote-control surface is the already-merged Nerds Only area: the same six workspaces in the J.A.R.V.I.S. and Mochi dashboard Activities. Extend those Activities through one shared action gateway; do not create a new dashboard or wrap the browser portal in a WebView.
 
 1. Firebase Authentication remains the only account identity.
 2. Firebase Realtime Database carries identity metadata, presence, device metadata and WebRTC signalling only. No file bytes, audio or video go through Firebase.
