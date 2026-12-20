@@ -2,9 +2,9 @@
 
 **Status:** staged delivery plan defined; current security primitives remain isolated and runtime integration is pending.
 
-**Delivery sequence:** Stage 0 baseline inventory is complete. Stage 1 (real device identity, mutual pairing and revocation) is next. Each stage has a separate implementation and acceptance gate in [IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md).
+**Delivery sequence:** Stage 0 baseline inventory is complete. Stage 1 is same-account sign-in and automatic device enrolment; QR pairing and mutual approval are not part of the product flow. Each stage has a separate implementation and acceptance gate in [IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md).
 
-This folder is the separately maintained foundation for Goals 15–20: device identity and pairing, symmetric two-phone access, browser control, direct P2P, Cloudflare TURN fallback, file streaming/resume, camera and calls, durable messages/notes, permission-aware device capabilities.
+This folder is the separately maintained foundation for Goals 15–20: automatic same-account device enrolment, symmetric two-phone access, browser and native theme control, direct P2P, Cloudflare TURN fallback, file streaming/resume, camera and calls, durable messages/notes, permission-aware device capabilities.
 
 ## Non-negotiable outcome
 
@@ -13,7 +13,7 @@ No intended user capability is removed to make security easier:
 - Either paired phone can initiate an allowed session.
 - A third phone's browser can sign in once, see both phones, select either and switch between them.
 - User-approved broad shared-storage access within Android's actual platform limits, with bidirectional large-file streaming and resumable transfers.
-- Live camera/microphone and calls after local owner arming; no new local prompt for every view while the foreground monitoring service is alive and permissions remain available.
+- Camera/microphone and calls are first-class remote-access capabilities after one-time Android permission grants and foreground-service setup; sensors open only on an authenticated remote action, with Android privacy indicators visible. There is no separate eight-hour call-standby toggle.
 - Durable messages and notes that synchronise after reconnect.
 - WebRTC direct P2P first, with Cloudflare TURN relay fallback when direct routes cannot connect.
 - No extra end-user account, VPS, paid networking vendor, SFU or separate signalling service.
@@ -36,11 +36,11 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 4. If initial ICE fails, preserve transfer state, fetch fresh TURN credentials and perform one bounded relay-only ICE restart. Do not retry forever or silently use an unknown paid relay.
 5. A Cloudflare Worker verifies Firebase ID tokens and issues short-lived TURN credentials. Permanent TURN key and Analytics token stay in Worker secrets, never in APK or browser code.
 6. The Worker checks monthly TURN egress and stops issuing new relay credentials at a conservative threshold. Analytics failure is fail-closed for TURN issuance; direct P2P/STUN remains available.
-7. Each Android device has a stable ID and non-exportable P-256 signing key in Android Keystore. Android phones are paired by a one-time QR/code exchange with explicit approval on both phones and pinned public keys.
+7. Each Android device has a stable installation ID and may use a non-exportable P-256 signing key in Android Keystore. It enrols automatically beneath the authenticated Firebase UID; no QR scan or mutual pairing ceremony is required. The shared account is the owner boundary.
 8. The browser is a session-scoped controller, not a third paired Android device. It uses Firebase browser-session persistence and an ephemeral WebCrypto signing key. The browser cannot grant local Android permissions.
 9. Every remote operation is a signed, replay-resistant capability request. The receiver intersects requested capabilities with pairing/session grants, implemented features, local permissions, local arming and service/hardware availability.
 10. File transfers use bounded binary chunks, backpressure, chunk hashes, durable ACKs, resumable checkpoints, final SHA-256 verification and atomic destination commit.
-11. Camera/microphone monitoring is explicitly armed on the Android device from a visible owner interaction. While the foreground service is active and permissions remain valid, remote views do not require a new prompt each time. Android notifications and privacy indicators remain visible. Process death, reboot, permission revocation or OS restrictions may require local re-arming.
+11. Camera/microphone are part of the normal remote-access capability after one-time OS permission grants. Start the sensor-capable foreground service while HomeHost is visibly open. A remote action opens sensors only for that session; notification and privacy indicators remain visible. Android 12+/14+ background-start restrictions mean process death/reboot may require the owner to reopen HomeHost before sensor access is available again.
 12. Keep all new files here until automated tests and integration gates pass. Then integrate in a dedicated branch without mixing in UI redesign or game work.
 
 ## Contents
@@ -49,6 +49,7 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - docs/THREAT-MODEL.md — trust boundaries, attacks and controls.
 - docs/PROTOCOL.md — signed session envelope, capabilities and file transfer protocol.
 - docs/IMPLEMENTATION-PLAN.md — ordered implementation and acceptance gates.
+- docs/THEME-INTEGRATION-CONTRACT.md — maps the existing Nerds Only, Mochi, J.A.R.V.I.S. and device-status workbenches onto the shared remote service layer.
 - shared/capabilities.json — canonical capability catalogue.
 - android/RemoteCapabilityPolicy.java — UI-independent receiving-side authorization primitive.
 - android/RemoteCapabilityPolicyTest.java — executable plain-Java tests.
