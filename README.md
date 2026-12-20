@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goals 06–09 (4096, Maze, Tetris and Snake) are implemented on the Goal 09 branch and undergoing CI verification. Snake adds a deterministic 20×22 rules engine, tail-safe collision handling, food/score/length and level progression, a custom Canvas garden, swipe/D-pad/keyboard/TalkBack controls, local records and optional exact-run autosave. It uses the approved CC0 *Harmony in the Mists* soundtrack and its three dedicated gameplay effects; Mochi reacts to real food, growth, speed and danger events. The 4096/Maze/Tetris/Snake hardware and audio reviews remain pending. Sudoku and Minesweeper remain queued; Sudoku's approved *Quiet Hours* pack remains unacquired.
+> **Current status:** Goals 06–09 (4096, Maze, Tetris and Snake) are implemented; Goal 09 CI passed in [PR #23](https://github.com/partha-0212/HomeHost/pull/23) (137/137 source checks, game-resource validation, JVM tests, Java compilation and debug APK assembly). Snake adds a deterministic 20×22 rules engine, tail-safe collision handling, food/score/length and level progression, a custom Canvas garden, swipe/D-pad/keyboard/TalkBack controls, local records and optional exact-run autosave. It uses the approved CC0 *Harmony in the Mists* soundtrack and its three dedicated gameplay effects; Mochi reacts to real food, growth, speed and danger events. The 4096/Maze/Tetris/Snake hardware and audio reviews remain pending. Sudoku and Minesweeper remain queued; Sudoku's approved *Quiet Hours* pack remains unacquired.
 
 ## Non-negotiable product requirements
 
@@ -103,7 +103,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 06 | Build and polish the 4096 game module | **Core game and swipe-first visual refinement implemented and CI-verified; owner device review pending** |
 | 07 | Build and polish the Amaze-style arrow-clearance Maze module | **Implemented and merged (PR #19); CI-verified; owner device review pending** |
 | 08 | Build and polish the Tetris module | **Implemented and CI-verified (PR #22); owner device review pending** |
-| 09 | Build and polish the Snake module | **Implemented on `feature/goal-09-snake`; CI and owner device review pending** |
+| 09 | Build and polish the Snake module | **Implemented and CI-verified in [PR #23](https://github.com/partha-0212/HomeHost/pull/23); owner device review pending** |
 | 10 | Build and polish the Sudoku module | Queued |
 | 11 | Build and polish the Minesweeper module | Queued |
 | 12 | Build the Nerds Only entry, access gate and internal navigation | Queued |

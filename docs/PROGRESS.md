@@ -916,7 +916,7 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 **Date:** 2026-12-20  
 **Branch:** `feature/goal-09-snake`  
-**Status:** Native implementation and automated acceptance coverage added; CI verification and owner device review pending.
+**Status:** Native implementation and automated acceptance coverage added; CI passed in [run 50583473350](https://github.com/partha-0212/HomeHost/actions/runs/50583473350). Owner device review pending.
 
 ### Delivered in this goal
 
@@ -939,7 +939,7 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 ### Verification
 
-- [ ] Source validator, game-asset validator, JVM unit tests, Java compilation and debug APK build pass in CI.
+- [x] [PR #23 CI run 50583473350](https://github.com/partha-0212/HomeHost/actions/runs/50583473350): 137/137 source checks passed; game-asset validation confirmed 15 game SFX WAVs, four integrated music tracks and one future-game runtime-ready master with exact source/archive hashes and format signatures; JVM unit tests, Java compilation, debug APK assembly and artifact upload passed. [Debug APK artifact](https://github.com/partha-0212/HomeHost/actions/runs/50583473350/artifacts/17348995047).
 - [ ] Confirm actual touch feel and edge-turn fairness on the Redmi Pad and Samsung Galaxy M06 5G.
 - [ ] Check difficulty pacing, growth milestones, wall/self collision, full-board win and keyboard/TalkBack steering.
 - [ ] Check save/resume with Automatic saves both on and off, route exit/re-entry, Activity recreation and app background/foreground.
