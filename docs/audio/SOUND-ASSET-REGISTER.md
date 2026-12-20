@@ -199,6 +199,23 @@ External CC0 libraries discovered during the same research are indexed in `asset
 
 Six CC0 game-BGM selections are recorded under [`assets/audio/music/`](../../assets/audio/music/README.md), including *Slow Stride* by isaiah658 for Sudoku. All six tracks are included as Android runtime resources and mapped to their own playable game routes. Exact source metadata, byte sizes and SHA-256 values are in [`assets/audio/music/manifest.json`](../../assets/audio/music/manifest.json).
 
-Fifteen original CC0 game-specific effect WAVs are extracted from the existing 70-effect master archive into `assets/audio/games/<game>/` for Maze, Tetris, Snake, Sudoku and Minesweeper. The separate 4096 event family is also wired. Their roles and hashes are in `assets/audio/games/manifest.json`.
+Fifteen original CC0 game-specific effect WAVs remain preserved in `assets/audio/games/<game>/` as the first-pass reference set. The Android runtime now uses 33 individually selected PlinkFX CC0 OGG effects across the shared UI and all six games. Exact source paths, creator, licence, duration, byte count and SHA-256 are recorded in `assets/audio/runtime-sfx/manifest.json`.
 
-**Runtime integration record (2026-12-20):** the public audio layer uses `MochiAudioController`. Twelve Soft Arcade UI cues and the Mochi startup puff are installed in Android `res/raw`; the UI pool is capped at four streams. Dedicated 4096, Maze, Tetris, Snake, Sudoku and Minesweeper effects use a separate four-stream game pool. All six tracks loop through asynchronous MediaPlayer preparation only while their corresponding game route is active. Music fades on entry/exit, pauses for app backgrounding/audio-focus loss, and respects global mute, UI volume, global game music/effects levels and per-game volume values. Android OS notification audio remains separate from SoundPool. No physical-device audition or loop-seam acceptance is claimed yet.
+**Runtime integration record (2026-12-20):** `MochiAudioController` keeps the existing four-stream UI and game SoundPools, event methods, gain controls, per-game volume settings and six independent soundtrack routes. Thirty-three selected PlinkFX CC0 OGG files replace the first-pass WAV payloads for the shared Soft Arcade and all six games. The original Mochi startup puff remains in place; J.A.R.V.I.S. and Cute Mode retain their separate future theme-pack requirements. All six tracks loop through asynchronous MediaPlayer preparation only while their corresponding game route is active. Music fades on entry/exit, pauses for app backgrounding/audio-focus loss, and respects global mute, UI volume, global game music/effects levels and per-game volume values. Android OS notification audio remains separate from SoundPool. The selected OGGs are 48 kHz mono and validated by upstream content hashes. Physical-device audition, perceived-loudness and loop-seam acceptance remain pending.
+
+
+## 12. Curated PlinkFX runtime SFX refresh — 2026-12-20
+
+**Status:** Integrated on `main`; 33 individual CC0 OGG files now occupy the existing Android raw-resource IDs. The app does not include the entire 2,192-file PlinkFX set or the 7,863-file mirror collection.
+
+- Shared Soft Arcade UI: 12 cues for tap, select, toggles, confirm/cancel, invalid action, panel open/close, swipe, notification and success.
+- 4096: six cues for tile movement, ordinary and higher-tier merge, undo, victory and terminal board state. The value-aware merge profile is unchanged.
+- Maze: step and goal.
+- Tetris: piece lock, line clear and level up.
+- Snake: food pickup, growth and collision.
+- Sudoku: cell select, invalid entry and puzzle solved.
+- Minesweeper: reveal, flag, mine hit and board cleared.
+
+**Source and terms:** PlinkFX sounds by Maximilian Feix, obtained from the curated Free SFX Library mirror at revision `813cc8a0956de622a273504a2d173e1462894e3b`. The mirrored source includes the PlinkFX sound licence, which dedicates rendered sound files under CC0 1.0, permits use in commercial and non-commercial projects, and requires no credit. The licence text is copied to `assets/audio/licenses/plinkfx/LICENSE-SOUNDS.txt`. Every selected file is recorded with its upstream path, SHA-256, Git blob checksum, byte length, duration and technical format in `assets/audio/runtime-sfx/manifest.json`.
+
+The OGG files replace the earlier WAV resources under the same Android resource IDs, so no parallel audio system or event API was introduced. The separate Mochi startup puff and all six already-integrated CC0 music tracks are unchanged. No device playback/loop-seam acceptance is claimed until tested on the Redmi Pad and Samsung Galaxy M06 5G.

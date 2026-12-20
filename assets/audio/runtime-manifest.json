@@ -287,5 +287,13 @@
       "playMinesweeperMineHit",
       "playMinesweeperBoardCleared"
     ]
+  },
+  "runtimeSoundEffects": {
+    "manifest": "assets/audio/runtime-sfx/manifest.json",
+    "status": "INTEGRATED_RUNTIME",
+    "source": "PlinkFX by Maximilian Feix, CC0-1.0; 33 selected OGG files only, not the full asset pack.",
+    "resourceFormat": "Ogg Vorbis, mono, 48 kHz",
+    "integration": "Existing MochiAudioController UI/game resource IDs and four-stream SoundPools are unchanged; existing game events and volume routing continue to control the new payloads.",
+    "startup": "startup_mochi_puff.wav remains unchanged; separate theme sound-pack work remains separate."
   }
 }

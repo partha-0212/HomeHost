@@ -42,6 +42,23 @@ def verify_hash(relative: str, expected_bytes: int, expected_sha: str) -> bytes:
     return data
 
 
+
+def verify_git_blob(relative: str, expected_bytes: int, expected_git_sha: str) -> bytes:
+    """Verify an imported runtime file against its upstream Git blob identity."""
+    path = ROOT / relative
+    if not path.is_file():
+        fail(f"missing runtime SFX: {relative}")
+    data = path.read_bytes()
+    if len(data) != expected_bytes:
+        fail(f"{relative}: expected {expected_bytes} bytes, got {len(data)}")
+    header = b"blob " + str(len(data)).encode("ascii") + bytes((0,))
+    actual_git_sha = hashlib.sha1(header + data).hexdigest()
+    if actual_git_sha != expected_git_sha:
+        fail(f"{relative}: upstream Git blob checksum mismatch ({actual_git_sha})")
+    if not data.startswith(b"OggS"):
+        fail(f"{relative}: invalid OGG container signature")
+    return data
+
 def verify_wave(relative: str, data: bytes, *, game_sfx: bool = False) -> None:
     if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         fail(f"{relative}: not a RIFF/WAVE file")
@@ -65,6 +82,7 @@ def main() -> int:
     game_manifest = read_json("assets/games/resource-manifest.json")
     sfx_manifest = read_json("assets/audio/games/manifest.json")
     music_manifest = read_json("assets/audio/music/manifest.json")
+    runtime_sfx_manifest = read_json("assets/audio/runtime-sfx/manifest.json")
 
     expected_games = {"maze", "tetris", "snake", "sudoku", "minesweeper"}
     games = game_manifest.get("games", [])
@@ -99,6 +117,39 @@ def main() -> int:
     }
     if len(sfx_by_path) != 15:
         fail(f"expected 15 individual game effects, found {len(sfx_by_path)}")
+
+    runtime_effects = runtime_sfx_manifest.get("effects", [])
+    if len(runtime_effects) != 33:
+        fail(f"expected 33 curated runtime OGG effects, found {len(runtime_effects)}")
+    expected_runtime_groups = {
+        "ui": 12, "4096": 6, "maze": 2, "tetris": 3,
+        "snake": 3, "sudoku": 3, "minesweeper": 4,
+    }
+    observed_groups: dict[str, int] = {}
+    seen_resources: set[str] = set()
+    for effect in runtime_effects:
+        resource_name = effect.get("resourceName", "")
+        relative = effect.get("path", "")
+        game = effect.get("game", "")
+        if not resource_name or resource_name in seen_resources:
+            fail(f"duplicate or missing runtime SFX resource name: {resource_name!r}")
+        seen_resources.add(resource_name)
+        if game not in expected_runtime_groups:
+            fail(f"{resource_name}: unexpected runtime SFX group {game!r}")
+        observed_groups[game] = observed_groups.get(game, 0) + 1
+        if relative != f"android/app/src/main/res/raw/{resource_name}.ogg":
+            fail(f"{resource_name}: runtime resource path/name mismatch")
+        if effect.get("license") != "CC0-1.0":
+            fail(f"{resource_name}: expected CC0-1.0 licence")
+        if not effect.get("sourcePath", "").startswith("sounds/plinkfx/"):
+            fail(f"{resource_name}: source is not from the selected PlinkFX sound set")
+        data = verify_git_blob(relative, effect["bytes"], effect["gitBlobSha"])
+        if hashlib.sha256(data).hexdigest() != effect.get("sha256"):
+            fail(f"{relative}: SHA-256 mismatch")
+        if effect.get("sampleRate") != 48000 or effect.get("channels") != 1:
+            fail(f"{relative}: expected mono 48 kHz source audio")
+    if observed_groups != expected_runtime_groups:
+        fail(f"runtime SFX group coverage mismatch: {observed_groups}")
 
     staged_music = 0
     integrated_music = 0
@@ -214,7 +265,8 @@ def main() -> int:
 
     print(
         "Verified staged and runtime-ready assets: "
-        f"{len(sfx_by_path)} game SFX WAVs, {integrated_music} integrated music tracks, "
+        f"{len(sfx_by_path)} reference game SFX WAVs, {len(runtime_effects)} curated runtime OGG effects, "
+        f"{integrated_music} integrated music tracks, "
         f"{len(games)} non-4096 game icons; "
         "source ZIP copies, sizes, hashes and format signatures all match. "
         "All six game soundtracks are integrated."
