@@ -56,7 +56,7 @@ public final class JarvisComponents {
     }
 
     public static TextView bodyText(Context context, String value, float sizeSp, int color) {
-        TextView text = baseText(context, value, sizeSp, color);
+        TextView text = baseText(context, value, Math.max(sizeSp, 12f), color);
         text.setTypeface(bodyTypeface());
         return text;
     }
@@ -102,7 +102,7 @@ public final class JarvisComponents {
                 primary ? JarvisPalette.CANVAS : JarvisPalette.CYAN_BRIGHT);
         button.setTypeface(Typeface.create(monoTypeface(), Typeface.BOLD));
         button.setGravity(Gravity.CENTER);
-        button.setMinHeight(dp(context, 44));
+        button.setMinHeight(dp(context, 48));
         button.setPadding(dp(context, 16), dp(context, 10),
                 dp(context, 16), dp(context, 10));
         GradientDrawable bg = new GradientDrawable();
