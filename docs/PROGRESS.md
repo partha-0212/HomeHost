@@ -1169,3 +1169,13 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Adapt WebRTC DataChannel binary messages to MHX1 and current browser file APIs.
 - [ ] Preserve existing directory listing/upload/download operations behind a compatibility adapter.
 - [ ] Exercise multi-GB transfers, low storage, permission revocation and Android process death on both target phones.
+
+
+---
+
+## Remote-access foundation — authenticated transfer completion receipt
+
+- Added `FileTransferReceipt.java`: receiver-signed P-256 receipt binds owner, sender/receiver device IDs, session, transfer ID, final name, exact size, whole-file SHA-256 and completion time.
+- The verifier checks the pinned target public key, expected session/device/account/transfer/size/hash and a bounded receipt age. It returns an immutable `Verified` type only after signature verification.
+- `ResumableFileSender.verifyFinalReceipt` now requires that immutable verified receipt. Raw byte counts or hash strings cannot clear the sender outbox.
+- Added tests for valid receipt, altered signature, wrong session, wrong content digest and expiry.
