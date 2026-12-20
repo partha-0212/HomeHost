@@ -184,11 +184,11 @@
 
 **Goal:** finish the two existing Nerds Only theme workbenches as real control surfaces over one shared backend. The native app contains this as a separate Nerds Only feature; the existing browser portal remains available as a third-device client.
 
-**Existing theme structure to preserve**
+**Existing merged theme structure to preserve**
 - PR #25 feature/nerds-only-access-gate: NerdsOnlyAccess, six-digit local passcode, five-failure cooldown, warp-drive transition, NerdsOnlyTheme and persistent theme choice.
-- PR #27 feature/mochi-cute-theme: Mochi Mode with Home, Devices, Shared Shelf and Connect pages; Mochi/Pip art, cream/oat/blush/lilac/mint surfaces, Fredoka headings, Nunito body typography and restrained rounded cards.
-- PR #29 feature/jarvis-theme: J.A.R.V.I.S. with Core, Nodes, Data and Comms pages; original cyan/ice/amber HUD, Orbitron display type, mono telemetry, node map, segmented meters and diagnostic panels.
-- PR #30 feature/device-status-contract: shared immutable DeviceStatusSnapshot, DeviceStatusRegistry and DeviceStatusSource; both themes subscribe to the same lifecycle-scoped feed. Preserve explicit CURRENT/STALE/UNAVAILABLE/NOT_AUTHORIZED/UNKNOWN/ERROR states and never substitute sample values.
+- PR #27 (merged into main): Mochi Mode with the same six semantic workspaces—CORE/Home, NODES/Devices, DATA/Shared Shelf, NOTES, COMMS/Connect and SYSTEMS—using Mochi/Pip art, cream/oat/blush/lilac/mint surfaces, Fredoka headings, Nunito body typography and restrained rounded cards.
+- PR #29 (merged into main): J.A.R.V.I.S. with the same six semantic workspaces—CORE, NODES, DATA, NOTES, COMMS and SYSTEMS—using the original cyan/ice/amber HUD, Orbitron display type, mono telemetry, node map, segmented meters and diagnostic panels.
+- PR #30 (merged into main): shared immutable DeviceStatusSnapshot, DeviceStatusRegistry and DeviceStatusSource; both dashboards subscribe to the same lifecycle-scoped feed. Preserve explicit CURRENT/STALE/UNAVAILABLE/NOT_AUTHORIZED/UNKNOWN/ERROR states and never substitute sample values.
 
 **Shared service architecture**
 - Implement a UI-neutral RemoteAccessRuntime / RemoteAccessController layer. It owns Firebase Auth, device discovery, session negotiation, WebRTC/DataChannels, TURN renewal, authorization, file operations, media lifecycle, messages/notes and command outcomes.
@@ -201,14 +201,14 @@
 **Page-to-service contract**
 | Theme | Page | Real capabilities/data |
 |---|---|---|
-| Mochi | Home | Friendly overview, both device summaries, current connection/transfer/call alerts and quick destinations from the shared status source |
-| Mochi | Devices | Real enrolled device list, live/offline/stale states, target selection, connection and per-device capability readiness |
-| Mochi | Shared Shelf | Authenticated folder browse, file metadata, bidirectional upload/download, transfer queue, pause/resume/cancel and verified completion |
-| Mochi | Connect | Home Watch, live camera/microphone, two-way calls, durable messages and notes; unavailable services remain honestly unavailable until their backend stage exists |
-| J.A.R.V.I.S. | Core | System overview, live health, alerts, network route and active work |
-| J.A.R.V.I.S. | Nodes | Both phone nodes, connection/session state, actual hardware/permission state, target switching and node-level actions |
-| J.A.R.V.I.S. | Data | Real shared-storage usage, live file browser, transfer queue/history, checksums and resume outcomes |
-| J.A.R.V.I.S. | Comms | Camera, microphone, calls, Home Watch, messages and notes with real availability and active-use state |
+| Mochi | CORE / Home | Friendly overview, both device summaries, current connection/transfer/call alerts and quick destinations from the shared status source |
+| Mochi | NODES / Devices | Real account-enrolled device list, live/offline/stale states, target selection, connection and per-device capability readiness |
+| Mochi | DATA / Shared Shelf | Authenticated folder browse, file metadata, bidirectional upload/download, transfer queue, pause/resume/cancel and verified completion |
+| Mochi | COMMS / Connect | Home Watch, live camera/microphone, two-way calls, durable messages and notes; unavailable services remain honestly unavailable until their backend stage exists |
+| J.A.R.V.I.S. | CORE | System overview, live health, alerts, network route and active work |
+| J.A.R.V.I.S. | NODES | Both phone nodes, connection/session state, actual hardware/permission state, target switching and node-level actions |
+| J.A.R.V.I.S. | DATA | Real shared-storage usage, live file browser, transfer queue/history, checksums and resume outcomes |
+| J.A.R.V.I.S. | COMMS | Camera, microphone, calls, Home Watch, messages and notes with real availability and active-use state |
 
 **Interaction and truth rules**
 - Dashboard opening is not sensor consent: it may observe status but must not start camera/microphone. The explicit View camera, Listen, or Call operation starts a session if the receiver is eligible.
@@ -229,7 +229,7 @@
 - Both themes are integrated as selectable native Nerds Only workspaces and display real device facts.
 - Every advertised action either works end-to-end or is explicitly unavailable and not presented as functional.
 - The same account, device/session model and authorization rules power both skins and the browser; there are no theme-specific backends or fake preview services.
-- All eight pages (four per theme) pass action, lifecycle, telemetry-freshness and accessibility checks.
+- All six shared workspaces in both themes pass action, lifecycle, telemetry-freshness and accessibility checks.
 
 ## Stage 8 — Firebase/browser security audit and release acceptance
 
