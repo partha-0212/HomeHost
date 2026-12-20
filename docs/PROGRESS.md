@@ -1118,3 +1118,23 @@ This is a requirements/documentation update only. No app code, permission flow, 
 - Full messaging, screen sharing, remote input and later pairing/monitoring services remain outside Goals 12–14.
 - The selected theme sound packs are paid sources and have not been purchased or bundled. The visual entry transitions are implemented; theme-specific sound playback remains pending.
 - Physical UI review on Samsung Galaxy M06 5G and Redmi Pad has not been performed. CI/build success is not device visual acceptance.
+
+
+---
+
+## Nerds Only theme UI audio — 2026-12-21
+
+**Status:** Implemented and packaged in source for both protected themes. The earlier paid Lowbit Lab / Eight Lanes packs remain unpurchased; the runtime uses six individually selected CC0 files instead.
+
+### Delivered
+
+- **J.A.R.V.I.S.:** a short Jummit sci-fi click, a Kenney Digital Audio two-tone navigation response, and Pizzaiolo's 4.02-second boot phrase.
+- **Cute Mode:** benzix2's 0.12-second rounded pop, followed by Qvantor's music-box Item Get welcome and Sparkle Burst finish.
+- The boot/welcome cues start from the actual Warp Drive / Mochi entry transition. Dashboard redraws and feed refreshes remain silent.
+- Both dashboards emit feedback only from actual touch listeners. Each theme owns a separate SoundPool; the entry transition cues are held in the feature module to span the Activity hand-off.
+- Both themes obey global mute and the existing Nerds Only feedback slider (default 40%). Public arcade/game music and effects remain isolated.
+- Only six selected OGG/MP3 files are bundled, not any full third-party pack. The manifest records each source page, licence, byte count, path, upstream mirror and Git blob SHA-1. Courtesy credits and the boot sound's underlying CC-BY attribution are retained in the notices.
+
+### Verification boundary
+
+CI source/resource checks and the production APK build are required for this pass. Build success proves packaging and code integration, not subjective audio quality. Physical listening for default/low volume, boot timing, global mute, background interruption and headphone/speaker balance on Samsung Galaxy M06 5G and Redmi Pad remains the device acceptance check.

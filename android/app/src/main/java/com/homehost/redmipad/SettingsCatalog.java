@@ -103,10 +103,10 @@ public final class SettingsCatalog {
                                 SettingsStore.GAME_MUSIC, 75),
                         slider("game_effects", "Game effects", "Live effect level for 4096 and Maze. Other games activate their effects with their game goals.",
                                 SettingsStore.GAME_EFFECTS, 75),
-                        slider("nerds_feedback", "Nerds Only feedback", "Saved level for protected-area feedback when that area is implemented.",
+                        slider("nerds_feedback", "Nerds Only feedback", "Live volume for J.A.R.V.I.S. and Cute Mode touch and entry sounds.",
                                 SettingsStore.NERDS_FEEDBACK, 40),
                         info("sound_status", "Audio asset status", "Soft Arcade feedback and the 4096 / Maze soundtracks are installed.",
-                                "The shared interface cues, Mochi welcome sound, six 4096 effects and two Maze effects are bundled as app resources. Quiet Gears plays in 4096 and Moonwell Glade plays in Maze. Music and effects respect global mute, separate category volumes, per-game levels, Android audio focus and app backgrounding. Four unbuilt games and the separately sourced Nerds Only themes remain staged for their own goals. Device-speaker and headphone audition is still required.")
+                                "The public arcade cues, six game tracks and game events are bundled as app resources. J.A.R.V.I.S. and Cute Mode also ship their own separate touch and entry cues in the protected theme modules. The Nerds Only feedback slider controls those theme sounds; global mute still overrides them. Device-speaker and headphone audition is still required.")
                 );
             case "games":
                 return gameEntries();
@@ -129,7 +129,7 @@ public final class SettingsCatalog {
             case "assets":
                 return Arrays.asList(
                         info("curated_assets", "Curated audio assets", "Source and creator selections are recorded in the project asset register.",
-                                "Each game has a distinct soundtrack source. J.A.R.V.I.S. and Cute Mode have separately selected touch/loading sound families. No paid pack archive or unlicensed audio binary is bundled in this milestone."),
+                                "Each game has a distinct soundtrack source. J.A.R.V.I.S. and Cute Mode have separately sourced CC0 touch and loading sounds, bundled as individual offline resources. No paid pack archive is bundled."),
                         action("app_storage", "App storage details", "Open Android's app information page to inspect storage and permissions.",
                                 "Android owns the app's storage and permission controls. Game cache and downloadable-asset management will appear when those assets exist.")
                 );

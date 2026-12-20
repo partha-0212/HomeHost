@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline static checks for the HomeHost Release 2 source tree."""
 from pathlib import Path
+import hashlib
 import json
 import re
 import sys
@@ -201,6 +202,70 @@ try:
               "J.A.R.V.I.S.-only", "controller client", "both Android phones")))
 except Exception as exc:
     check("sound and haptic specifications parse", False, str(exc))
+
+# Protected Nerds Only themes must have their own CC0 touch and entry resources.
+try:
+    theme_manifest = json.loads((ROOT / "assets/audio/theme-sfx/manifest.json").read_text())
+    theme_assets = theme_manifest.get("assets", [])
+    expected_theme_ids = {
+        "jarvis_tap", "jarvis_select", "jarvis_boot",
+        "mochi_tap", "mochi_welcome", "mochi_sparkle",
+    }
+    theme_by_id = {item.get("id"): item for item in theme_assets}
+    check("theme SFX manifest has exactly six unique independent assets",
+          len(theme_assets) == 6 and set(theme_by_id) == expected_theme_ids)
+    for asset in theme_assets:
+        asset_path = ROOT / asset["path"]
+        data = asset_path.read_bytes()
+        git_blob_sha1 = hashlib.sha1(
+            b"blob " + str(len(data)).encode("ascii") + b"\\0" + data
+        ).hexdigest()
+        check(f"theme SFX bytes and Git blob identity validate: {asset['id']}",
+              len(data) == asset["bytes"]
+              and git_blob_sha1 == asset["git_blob_sha1"]
+              and asset["license"] == "CC0 1.0"
+              and asset["source_url"].startswith("https://"))
+        if asset["format"] == "ogg":
+            signature_ok = data.startswith(b"OggS")
+        elif asset["format"] == "mp3":
+            signature_ok = data.startswith(b"ID3") or (
+                len(data) > 1 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
+            )
+        else:
+            signature_ok = False
+        check(f"theme SFX media signature validates: {asset['id']}", signature_ok)
+
+    jarvis_audio = (ROOT / "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisThemeAudio.java").read_text()
+    mochi_audio = (ROOT / "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiThemeAudio.java").read_text()
+    entry_audio = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/ThemeEntryAudio.java").read_text()
+    jarvis_dashboard = (ROOT / "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java").read_text()
+    mochi_dashboard = (ROOT / "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiDashboardActivity.java").read_text()
+    warp_dialog = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/WarpDriveDialog.java").read_text()
+    mochi_entry = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/MochiEntryDialog.java").read_text()
+    settings_catalog = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text()
+    check("J.A.R.V.I.S. and Cute Mode use separate SoundPool controllers",
+          "R.raw.jarvis_tap" in jarvis_audio and "R.raw.jarvis_select" in jarvis_audio
+          and "R.raw.mochi_tap" in mochi_audio
+          and "MochiAudioController" not in jarvis_audio + mochi_audio)
+    check("theme SFX obey global mute and the Nerds Only feedback slider",
+          all(term in jarvis_audio + mochi_audio + entry_audio
+              for term in ('"master_mute"', '"nerds_feedback"', '"mochi_hub_settings"')))
+    check("theme touches and navigation have live click feedback",
+          all(term in jarvis_dashboard for term in ("playThemeTap()", "playThemeSelect()"))
+          and "playThemeTap()" in mochi_dashboard)
+    check("theme boot and cute welcome sequences start from their entry transitions",
+          "ThemeEntryAudio.playJarvisStartup(activity)" in warp_dialog
+          and "ThemeEntryAudio.playMochiStartup(activity, reducedMotion)" in mochi_entry
+          and "R.raw.jarvis_boot" in entry_audio
+          and "R.raw.mochi_welcome" in entry_audio
+          and "R.raw.mochi_sparkle" in entry_audio)
+    check("Nerds Only feedback setting describes the actual theme audio",
+          "Live volume for J.A.R.V.I.S. and Cute Mode touch and entry sounds." in settings_catalog)
+    notices_text = (ROOT / "assets/audio/theme-sfx/THIRD-PARTY-NOTICES.md").read_text()
+    check("third-party theme audio notices retain Freesound, Kenney and CC-BY attribution",
+          "KorgStrings001.aif" in notices_text and "CC BY 4.0" in notices_text)
+except Exception as exc:
+    check("Nerds Only theme audio resources validate", False, str(exc))
 
 
 # Goal 03 vector artwork and home composition checks.

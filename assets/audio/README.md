@@ -21,12 +21,19 @@ The first-pass 15 game-specific procedural WAV extracts under [games/](games/) r
 ## Sound identity boundaries
 
 - **Soft Arcade:** short, restrained everyday taps, selects, toggles, navigation, confirmation and success.
-- **Cute Mode:** a separate warm, rounded sound identity for the later Nerds Only theme.
-- **J.A.R.V.I.S.:** a separate restrained electronic sound identity for the later Nerds Only theme.
-- **Startup:** Mochi's original finite welcome accent; future J.A.R.V.I.S. boot remains distinct.
+- **Cute Mode:** a live, rounded touch pop plus a two-part music-box welcome and sparkle finish.
+- **J.A.R.V.I.S.:** live restrained digital touch feedback, a two-tone navigation response and a dedicated boot phrase.
+- **Startup:** the two separate theme entry sequences begin from their matching visual transition dialogs.
 - **Nerds Only:** future pairing, camera/microphone, messaging, calls, transfers, connection and security event sounds.
 
 The two Nerds Only theme packs are not wired into the public arcade. No theme pack is represented as complete by these arcade assets.
+
+
+## Nerds Only theme runtime audio
+
+Six individual CC0 cues are now packaged offline for the protected themes. J.A.R.V.I.S. uses Jummit's soft sci-fi click, Kenney's Digital Audio two-tone select, and Pizzaiolo's dedicated boot phrase. Cute Mode uses benzix2's tiny rounded pop, followed by Qvantor's music-box Item Get and Sparkle Burst at entry. Their exact source records and Git blob identities are in [theme-sfx/manifest.json](theme-sfx/manifest.json); courtesy credits and the additional CC-BY attribution in the boot sound's source chain are in [theme-sfx/THIRD-PARTY-NOTICES.md](theme-sfx/THIRD-PARTY-NOTICES.md).
+
+Each theme has its own short-effect controller and local raw resources. Both obey the global mute and the dedicated Nerds Only feedback slider. Entry cues are launched from the matching transition dialog, not from dashboard redraws. They remain independent from public arcade/game sound.
 
 ## Music and licensing
 
