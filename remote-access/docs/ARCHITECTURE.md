@@ -155,3 +155,25 @@ The old path is not removed until the replacement has equivalent tests and real-
 After the mutual pairing state machine reaches PAIRED, each device may persist the immutable `VerifiedPairing` it produces. `PairingTrustStore` stores peer device ID, P-256 public key, public-key fingerprint, transcript ID, paired time and revocation time in an app-private AtomicFile encrypted with AES-256-GCM using a separate Android Keystore key. AAD binds the ciphertext to the Firebase UID and local device ID. It rejects malformed, over-sized, wrong-account, wrong-device and invalid-key records.
 
 A Firebase `paired=true` field is never sufficient. The session receiver loads local trust, checks the pinned public key and revocation state, and verifies the fresh session challenge. Revoking a peer records a local tombstone and the integration layer must close active sessions immediately. Android Auto Backup is disabled in the current manifest; the store also fails closed if it cannot decrypt/validate.
+
+
+## 13. Signed command transport and receiving-side verification
+
+The DataChannel command path uses a signed fixed-binary envelope. The sender signs the SHA-256 digest of the exact payload bytes, rather than signing JSON after parser-specific re-serialization. This binds the exact file path/options/command payload while leaving the schema-specific parser free to reject invalid arguments.
+
+The envelope binds:
+- protocol version and a domain separator;
+- account UID, controller ID and exact target device ID;
+- active session ID and unique operation ID;
+- capability and operation names;
+- monotonic sequence, issued-at time and expiry;
+- a 256-bit nonce; and
+- SHA-256 of the exact payload bytes.
+
+The binary string encoding is a 4-byte big-endian UTF-8 byte length followed by UTF-8 bytes. Integers are fixed-width big-endian. The signature is 64-byte P-256 P1363 `r || s`. The web helper and Java verifier use the same order and field formats.
+
+The Android receiver authorizer checks the exact local account/device, the controller and session IDs from the active verified session, signature, payload digest, command lifetime, sequence, local capability policy and replay guard before returning an allow decision. Only then may the operation-specific adapter parse/execute the payload. A connected DataChannel is not itself permission to issue commands.
+
+The replay guard is scoped to active sessions. It permits at most 32 active session windows and 4,096 accepted commands per session. It never evicts a live replay window to admit another session; at capacity, new commands/sessions fail closed until an active session is closed. A process/service restart invalidates active sessions, so the peers must establish a new signed session before issuing commands again.
+
+The current command pipeline is an isolated, tested building block. The existing `WebRtcHost` and browser `app.js` are not yet wired to it; their current legacy command handler remains the live prototype until the dedicated integration stage.
