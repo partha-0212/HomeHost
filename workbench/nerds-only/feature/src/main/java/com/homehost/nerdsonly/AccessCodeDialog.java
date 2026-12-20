@@ -7,47 +7,54 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Centered six-digit prompt; the underlying Settings screen remains visible. */
+/** Translucent first-use setup and returning-user passcode prompt. */
 final class AccessCodeDialog {
+    private enum Step { CREATE, CONFIRM, UNLOCK }
+
     private final Activity activity;
-    private final PinVerifier verifier;
+    private final PasscodeStore passcodeStore;
     private final PinAttemptLimiter limiter;
     private final Runnable accepted;
     private final Dialog dialog;
 
+    private Step step;
+    private char[] firstPasscode;
+    private TextView heading;
+    private TextView explanation;
     private EditText pinInput;
     private TextView errorText;
 
     AccessCodeDialog(
             Activity activity,
-            PinVerifier verifier,
+            PasscodeStore passcodeStore,
             PinAttemptLimiter limiter,
             Runnable accepted) {
         this.activity = activity;
-        this.verifier = verifier;
+        this.passcodeStore = passcodeStore;
         this.limiter = limiter;
         this.accepted = accepted;
         this.dialog = new Dialog(activity);
     }
 
     void show() {
+        step = passcodeStore.isConfigured() ? Step.UNLOCK : Step.CREATE;
+
         LinearLayout panel = Ui.column(activity);
         panel.setPadding(Ui.dp(activity, 24), Ui.dp(activity, 24),
                 Ui.dp(activity, 24), Ui.dp(activity, 22));
         panel.setBackground(Ui.rounded(Ui.WHITE, Ui.OUTLINE, 24, activity));
 
-        TextView heading = Ui.text(activity, "Developer access", 21, Ui.INK, true);
+        heading = Ui.text(activity, "", 21, Ui.INK, true);
         panel.addView(heading, matchWrap());
 
-        TextView explanation = Ui.text(activity,
-                "This area is reserved for developers and beta testers. Enter the 6-digit access code to continue.",
-                14, Ui.MUTED, false);
+        explanation = Ui.text(activity, "", 14, Ui.MUTED, false);
         explanation.setGravity(Gravity.TOP);
         explanation.setLineSpacing(Ui.dp(activity, 4), 1f);
         LinearLayout.LayoutParams explanationParams = matchWrap();
@@ -68,7 +75,7 @@ final class AccessCodeDialog {
         pinInput.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 14),
                 Ui.dp(activity, 12), Ui.dp(activity, 14));
         pinInput.setBackground(Ui.rounded(0xFFFAF7FA, Ui.OUTLINE, 14, activity));
-        pinInput.setContentDescription("Six-digit developer access code");
+        pinInput.setContentDescription("Six-digit passcode");
         LinearLayout.LayoutParams inputParams = matchWrap();
         inputParams.topMargin = Ui.dp(activity, 20);
         panel.addView(pinInput, inputParams);
@@ -99,6 +106,7 @@ final class AccessCodeDialog {
         dialog.setContentView(panel);
         dialog.setCancelable(true);
         dialog.setCanceledOnTouchOutside(true);
+        dialog.setOnDismissListener(ignored -> clearPendingPasscode());
         dialog.show();
 
         Window window = dialog.getWindow();
@@ -115,49 +123,140 @@ final class AccessCodeDialog {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+        updateStep();
         pinInput.requestFocus();
     }
 
+    private void updateStep() {
+        String title;
+        String message;
+        switch (step) {
+            case CREATE:
+                title = "Create a passcode";
+                message = "This area is reserved for developers and beta testers. Choose a 6-digit passcode to protect access.";
+                break;
+            case CONFIRM:
+                title = "Confirm passcode";
+                message = "Enter the same six digits again to save your passcode.";
+                break;
+            case UNLOCK:
+            default:
+                title = "Enter passcode";
+                message = "This area is reserved for developers and beta testers. Enter your passcode to continue.";
+                break;
+        }
+        heading.setText(title);
+        explanation.setText(message);
+        pinInput.setText("");
+        errorText.setText("");
+        errorText.setVisibility(View.GONE);
+    }
+
     private void submit() {
-        CharSequence candidate = pinInput.getText();
-        if (candidate == null || candidate.length() != PinVerifier.PIN_LENGTH) {
+        if (pinInput.getText() == null
+                || pinInput.getText().length() != PinVerifier.PIN_LENGTH) {
             showError("Enter all 6 digits to continue.");
+            return;
+        }
+
+        if (step == Step.CREATE) {
+            firstPasscode = readPasscode();
+            if (firstPasscode == null) {
+                showError("Use six numbers for your passcode.");
+                return;
+            }
+            step = Step.CONFIRM;
+            updateStep();
+            pinInput.requestFocus();
+            return;
+        }
+
+        if (step == Step.CONFIRM) {
+            char[] confirmation = readPasscode();
+            if (confirmation == null) {
+                showError("Use six numbers for your passcode.");
+                return;
+            }
+            boolean matches = firstPasscode != null
+                    && java.util.Arrays.equals(firstPasscode, confirmation);
+            java.util.Arrays.fill(confirmation, (char) 0);
+            if (!matches) {
+                clearPendingPasscode();
+                step = Step.CREATE;
+                updateStep();
+                showError("Those digits didn't match. Please start again.");
+                pinInput.requestFocus();
+                return;
+            }
+
+            boolean saved = passcodeStore.setPasscode(firstPasscode);
+            firstPasscode = null; // setPasscode consumes and clears the array.
+            pinInput.setText("");
+            if (!saved) {
+                step = Step.CREATE;
+                updateStep();
+                showError("Couldn't save the passcode. Please try again.");
+                pinInput.requestFocus();
+                return;
+            }
+            unlockAccepted();
             return;
         }
 
         long remaining = limiter.remainingMs();
         if (remaining > 0L) {
-            showError("Too many attempts. Try again in " + ((remaining + 999L) / 1000L) + " seconds.");
+            showError("Too many attempts. Try again in "
+                    + ((remaining + 999L) / 1000L) + " seconds.");
             return;
         }
 
-        if (!verifier.isConfigured()) {
-            showError("An access code has not been provisioned for this build.");
-            return;
-        }
-
-        if (verifier.verify(candidate)) {
+        if (passcodeStore.verify(pinInput.getText())) {
             limiter.clear();
-            pinInput.setText("");
-            dialog.dismiss();
-            if (accepted != null) accepted.run();
+            unlockAccepted();
             return;
         }
 
-        limiter.recordFailure();
         pinInput.setText("");
+        limiter.recordFailure();
         long lockRemaining = limiter.remainingMs();
         if (lockRemaining > 0L) {
-            showError("That code didn't match. Try again in 30 seconds.");
+            showError("That passcode didn't match. Try again in 30 seconds.");
         } else {
-            showError("That code didn't match. Please try again.");
+            showError("That passcode didn't match. Please try again.");
+        }
+    }
+
+    private char[] readPasscode() {
+        CharSequence value = pinInput.getText();
+        if (value == null || value.length() != PinVerifier.PIN_LENGTH) return null;
+        char[] result = new char[value.length()];
+        for (int i = 0; i < value.length(); i++) {
+            char digit = value.charAt(i);
+            if (digit < '0' || digit > '9') {
+                java.util.Arrays.fill(result, (char) 0);
+                return null;
+            }
+            result[i] = digit;
+        }
+        return result;
+    }
+
+    private void unlockAccepted() {
+        pinInput.setText("");
+        dialog.dismiss();
+        if (accepted != null) accepted.run();
+    }
+
+    private void clearPendingPasscode() {
+        if (firstPasscode != null) {
+            java.util.Arrays.fill(firstPasscode, (char) 0);
+            firstPasscode = null;
         }
     }
 
     private void showError(String message) {
         errorText.setText(message);
-        errorText.setVisibility(TextUtils.isEmpty(message)
-                ? android.view.View.GONE : android.view.View.VISIBLE);
+        errorText.setVisibility(TextUtils.isEmpty(message) ? View.GONE : View.VISIBLE);
     }
 
     private LinearLayout.LayoutParams matchWrap() {
