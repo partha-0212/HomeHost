@@ -646,11 +646,6 @@ public final class JarvisDashboardActivity extends Activity {
         return (age / 86_400_000L) + " days ago";
     }
 
-    private String turnValue(DeviceStatusSnapshot.TurnStatus turn) {
-        if (!turn.isEnabled()) return "DISABLED";
-        return "ENABLED";
-    }
-
     private String joinNonEmpty(String... values) {
         StringBuilder result = new StringBuilder();
         for (String value : values) {
@@ -690,121 +685,6 @@ public final class JarvisDashboardActivity extends Activity {
         tile.addView(JarvisComponents.monoText(this, details, 7, JarvisPalette.MUTED),
                 JarvisComponents.matchWrap());
         return tile;
-    }
-
-    private View nodeRow(int icon, String name, String role, String status, int accent) {
-        LinearLayout row = JarvisComponents.row(this);
-        row.setPadding(0, dp(10), 0, dp(10));
-        row.addView(JarvisComponents.iconTile(this, icon, accent, 0xFF10273A, 23),
-                new LinearLayout.LayoutParams(dp(42), dp(42)));
-        LinearLayout copy = JarvisComponents.column(this);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        copyParams.leftMargin = dp(10);
-        row.addView(copy, copyParams);
-        copy.addView(JarvisComponents.bodyText(this, name, 12, JarvisPalette.ICE),
-                JarvisComponents.matchWrap());
-        copy.addView(JarvisComponents.label(this, role), JarvisComponents.matchWrap());
-        TextView state = JarvisComponents.monoText(this, status, 7.5f, accent);
-        state.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        row.addView(state, JarvisComponents.wrapWrap());
-        return row;
-    }
-
-    private View deviceCard(String name, String role, String type, String status,
-                            int samplePercent, int accent) {
-        HudPanel panel = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-        LinearLayout top = JarvisComponents.row(this);
-        panel.addView(top, JarvisComponents.matchWrap());
-        top.addView(JarvisComponents.iconTile(this, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_smartphone,
-                accent, 0xFF10273A, 28), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        LinearLayout copy = JarvisComponents.column(this);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        copyParams.leftMargin = dp(11);
-        top.addView(copy, copyParams);
-        copy.addView(JarvisComponents.bodyText(this, name, 14, JarvisPalette.ICE),
-                JarvisComponents.matchWrap());
-        copy.addView(JarvisComponents.label(this, role), JarvisComponents.matchWrap());
-        top.addView(JarvisComponents.chip(this, "SAMPLE", accent), JarvisComponents.wrapWrap());
-        addGap(panel, 10);
-        panel.addView(JarvisComponents.monoText(this, type, 8, JarvisPalette.MUTED),
-                JarvisComponents.matchWrap());
-        panel.addView(JarvisComponents.monoText(this, status, 8, accent),
-                JarvisComponents.matchWrap());
-        addGap(panel, 10);
-        JarvisMeterView meter = new JarvisMeterView(this, samplePercent / 100f);
-        meter.setAccent(accent);
-        panel.addView(meter, new LinearLayout.LayoutParams(-1, dp(5)));
-        return panel;
-    }
-
-    private View statusLine(int icon, String title, String state, int accent) {
-        LinearLayout row = JarvisComponents.row(this);
-        row.setPadding(0, dp(9), 0, dp(9));
-        row.addView(JarvisComponents.icon(this, icon, accent),
-                new LinearLayout.LayoutParams(dp(22), dp(22)));
-        LinearLayout copy = JarvisComponents.column(this);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        copyParams.leftMargin = dp(11);
-        row.addView(copy, copyParams);
-        copy.addView(JarvisComponents.bodyText(this, title, 11, JarvisPalette.ICE),
-                JarvisComponents.matchWrap());
-        copy.addView(JarvisComponents.monoText(this, state, 7.5f, accent),
-                JarvisComponents.matchWrap());
-        return row;
-    }
-
-    private View storageRow(String label, String values, float value, int accent) {
-        LinearLayout group = JarvisComponents.column(this);
-        LinearLayout top = JarvisComponents.row(this);
-        group.addView(top, JarvisComponents.matchWrap());
-        top.addView(JarvisComponents.label(this, label),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        top.addView(JarvisComponents.monoText(this, values, 8, JarvisPalette.ICE),
-                JarvisComponents.wrapWrap());
-        JarvisMeterView meter = new JarvisMeterView(this, value);
-        meter.setAccent(accent);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(5));
-        params.topMargin = dp(8);
-        group.addView(meter, params);
-        return group;
-    }
-
-    private View fileRow(String name, String details) {
-        LinearLayout row = JarvisComponents.row(this);
-        row.setPadding(0, dp(9), 0, dp(9));
-        row.addView(JarvisComponents.iconTile(this, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder,
-                JarvisPalette.BLUE, 0xFF10273A, 21),
-                new LinearLayout.LayoutParams(dp(38), dp(38)));
-        LinearLayout copy = JarvisComponents.column(this);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        copyParams.leftMargin = dp(10);
-        row.addView(copy, copyParams);
-        copy.addView(JarvisComponents.bodyText(this, name, 11, JarvisPalette.ICE),
-                JarvisComponents.matchWrap());
-        copy.addView(JarvisComponents.monoText(this, details, 7.5f, JarvisPalette.MUTED),
-                JarvisComponents.matchWrap());
-        row.addView(JarvisComponents.monoText(this, "›", 19, JarvisPalette.CYAN),
-                JarvisComponents.wrapWrap());
-        return row;
-    }
-
-    private View logRow(String time, String message, int accent) {
-        LinearLayout row = JarvisComponents.row(this);
-        View dot = new View(this);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(accent);
-        dot.setBackground(bg);
-        row.addView(dot, new LinearLayout.LayoutParams(dp(5), dp(5)));
-        TextView timestamp = JarvisComponents.monoText(this, time, 7.5f, JarvisPalette.MUTED);
-        LinearLayout.LayoutParams timeParams = JarvisComponents.wrapWrap();
-        timeParams.leftMargin = dp(8);
-        row.addView(timestamp, timeParams);
-        TextView text = JarvisComponents.bodyText(this, message, 10, JarvisPalette.ICE);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        textParams.leftMargin = dp(9);
-        row.addView(text, textParams);
-        return row;
     }
 
     private void addPageHeading(LinearLayout content, String title, String subtitle) {

@@ -411,46 +411,6 @@ public final class MochiDashboardActivity extends Activity {
                 MochiComponents.matchWrap());
     }
 
-        private View buildFolderCard(String title, String subtitle, int fill) {
-        LinearLayout card = MochiComponents.column(this);
-        card.setPadding(dp(12), dp(13), dp(10), dp(13));
-        card.setBackground(MochiComponents.surface(this, fill, 20));
-        MochiIconView icon = new MochiIconView(
-                this, MochiIconView.Kind.SHELF, MochiPalette.COCOA);
-        card.addView(icon, new LinearLayout.LayoutParams(dp(25), dp(25)));
-        TextView name = MochiComponents.displayText(this, title, 15, MochiPalette.INK);
-        LinearLayout.LayoutParams nameParams = MochiComponents.matchWrap();
-        nameParams.topMargin = dp(11);
-        card.addView(name, nameParams);
-        TextView items = MochiComponents.bodyText(this, subtitle, 10, MochiPalette.MUTED);
-        LinearLayout.LayoutParams itemsParams = MochiComponents.matchWrap();
-        itemsParams.topMargin = dp(3);
-        card.addView(items, itemsParams);
-        return card;
-    }
-
-    private View buildFileRow(String title, String subtitle, int iconFill) {
-        LinearLayout row = MochiComponents.row(this);
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
-        row.setBackground(MochiComponents.surface(this, MochiPalette.SURFACE, 17));
-        FrameLayout tile = new FrameLayout(this);
-        tile.setBackground(MochiComponents.surface(this, iconFill, 13));
-        MochiIconView icon = new MochiIconView(
-                this, MochiIconView.Kind.SHELF, MochiPalette.COCOA);
-        tile.addView(icon, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        row.addView(tile, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        LinearLayout copy = MochiComponents.column(this);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        copyParams.leftMargin = dp(10);
-        row.addView(copy, copyParams);
-        copy.addView(MochiComponents.label(this, title, 13, MochiPalette.INK),
-                MochiComponents.matchWrap());
-        copy.addView(MochiComponents.bodyText(this, subtitle, 10, MochiPalette.MUTED),
-                MochiComponents.matchWrap());
-        return row;
-    }
-
     private void buildConnect(LinearLayout content) {
         addPageHeading(content, "Stay close, softly",
                 "Permission and call readiness reported by each device. No camera or microphone starts here.");

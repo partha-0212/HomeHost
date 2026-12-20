@@ -100,10 +100,10 @@ See cute-theme/DESIGN.md for the visual rules and cute-theme/ for the reusable l
 
 The J.A.R.V.I.S. skin lives in the separate jarvis-theme/ Android library. Its direction is a compact mobile control room: midnight surfaces, electric cyan and ice-blue instrumentation, restrained amber state accents, thin corner-reticle panels, an original concentric core visualisation, segmented meters and a consistent technical icon language.
 
-- Core: overview, node summary, quick modules and a short system event strip.
-- Nodes: device cards and a trust/permission state layout.
-- Data: transfer queue, storage meters and recent file rows.
-- Comms: Home Watch, messages and calling presentation.
+- Core: live device, session and transfer counts with shortcuts to the live feature areas.
+- Nodes: registered devices, heartbeat freshness, permissions and reported relay status.
+- Data: measured shared-storage capacity, actual transfer progress and last confirmed transfer. File rows appear only after a live authenticated file-list response.
+- Comms: real call/permission/session state. Message history is explicitly absent until a real messaging service supplies it.
 
 The dashboard consumes the shared device-status snapshot and does not create a parallel source of truth. Device cards, session counts, storage and transfer state are derived from real host reports. The isolated preview APK has no account session, so all live telemetry is displayed as unavailable. No camera is opened, no device is paired, no messages are sent and no files are transferred by the preview.
 
