@@ -1,9 +1,11 @@
 {
   "schemaVersion": 1,
-  "status": "RESOURCE_PREPARATION_ONLY_NO_GAME_INTEGRATION",
+  "status": "MAZE_IMPLEMENTED_OTHER_GAME_RESOURCES_STAGED",
   "games": [
     {
       "game": "maze",
+      "implementationStatus": "GOAL_07_NATIVE_MODULE_IMPLEMENTED",
+      "audioPlaybackStatus": "STAGED_NOT_CONNECTED",
       "icon": "android/app/src/main/res/drawable/ic_game_maze.xml",
       "iconStatus": "ALREADY_IN_REPO",
       "gameEffects": [
@@ -13,7 +15,7 @@
       "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
       "backgroundMusic": "assets/audio/music/maze/moonwell_glade.ogg",
       "backgroundMusicStatus": "STAGED",
-      "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
+      "visualAssets": "Maze uses a native Canvas arrow grid; no third-party sprite/board pack is required.",
       "externalRuntimeDependency": "None selected or added."
     },
     {
@@ -80,9 +82,9 @@
   ],
   "sharedAudio": "Existing assets/audio/SFX-Library-CC0.zip and its global Soft Arcade/Cute Mode/J.A.R.V.I.S. groups remain available.",
   "constraints": [
-    "No game logic or module source added.",
-    "No playback routing, player, SoundPool, audio-focus or volume code added.",
-    "No Gradle dependency or engine added.",
-    "Do not begin Goal07 or any queued module until the owner's explicit Go."
+    "Goal 07 Maze is implemented as an isolated native Java module; the other four modules remain unimplemented.",
+    "Maze audio files remain staged only; playback routing, SoundPool, music player and audio-focus code are not connected.",
+    "No external game engine or Gradle dependency was added.",
+    "Tetris, Snake, Sudoku and Minesweeper remain separate queued goals."
   ]
 }

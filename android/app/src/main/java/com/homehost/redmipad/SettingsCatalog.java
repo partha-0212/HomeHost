@@ -166,10 +166,14 @@ public final class SettingsCatalog {
         String[] difficulty = difficultyChoices(gameId);
         String scoreSummary = "4096".equals(gameId)
                 ? "Current score and local best score appear in the game."
-                : "Your records appear when this game is implemented.";
+                : "maze".equals(gameId)
+                    ? "Best clear-count records are stored locally for each difficulty."
+                    : "Your records appear when this game is implemented.";
         String scoreInformation = "4096".equals(gameId)
                 ? "The live score, best score and one-step undo are available in the 4096 game. The current board follows the global Automatic saves preference; the best score remains on this device."
-                : "The Settings page is ready to retain this game's preferences. Score history, personal records and saved boards are supplied by the dedicated " + title + " game milestone.";
+                : "maze".equals(gameId)
+                    ? "Maze tracks the fewest successful arrow clears for Calm, Standard and Tricky. The active puzzle follows the global Automatic saves preference; best-move records remain on this device."
+                    : "The Settings page is ready to retain this game's preferences. Score history, personal records and saved boards are supplied by the dedicated " + title + " game milestone.";
         return Arrays.asList(
                 choice("difficulty", "Difficulty", "Choose the default challenge for " + title + ".",
                         prefix + "difficulty", difficulty, difficulty[Math.min(1, difficulty.length - 1)]),

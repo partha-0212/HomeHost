@@ -1,7 +1,7 @@
 # Queued-game resource handoff
 
 **Date:** 2026-12-20  
-**Status:** Resource staging only — no game integration  
+**Status:** Resource staging complete; Goal 07 Maze implementation is now in progress. Remaining four game modules stay queued.  
 **Branch:** `chore/stage-remaining-game-resources`
 
 This handoff prepares the resource files needed by the five unbuilt games while preserving the project rule that a queued game is not started until the owner explicitly says **Go**.
@@ -10,7 +10,7 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 
 | Game | Icon | Individual game effects | Music | Remaining acquisition |
 |---|---|---|---|---|
-| Maze | Existing vector drawable | 2 WAVs staged | *Moonwell Glade* OGG staged | None |
+| Maze | Existing vector drawable | 2 WAVs staged | *Moonwell Glade* OGG staged | Module implemented in Goal 07; playback/device audition pending |
 | Tetris | Existing vector drawable | 3 WAVs staged | *Peak Performance* 96 kbps MP3 staged | No source file pending; audio-format/size review remains |
 | Snake | Existing vector drawable | 3 WAVs staged | *Harmony in the Mists* 96 kbps MP3 staged | No source file pending; audio-format/size review remains |
 | Sudoku | Existing vector drawable | 3 WAVs staged | *Quiet Hours* source approved, not acquired | Paid pack purchase and choice of a Reading variant/drumless stem |
@@ -63,12 +63,12 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 - The selected third-party music files are separate from the SFX archive and have individual hashes in `assets/audio/music/manifest.json`.
 - No external runtime engine, Gradle dependency, level/puzzle data pack or bitmap/sprite pack is required for these rule systems. Game geometry and generated puzzles/boards remain implementation work, not downloaded assets.
 
-## Strict non-integration boundary
+## Resource and implementation boundary
 
-This staging pass adds data files and documentation only. It does **not**:
-- create or modify any game module, rules engine, game screen, input handler or persistence layer;
+The original staging pass added data files only. Goal 07 subsequently added the standalone native Maze engine, screen, local store and tests. It does **not**:
+- add any implementation for Tetris, Snake, Sudoku or Minesweeper;
 - add a music player, SoundPool mapping, audio focus/volume policy, manifest loading or playback/autoplay;
-- change the roadmap or claim Goal 07 Maze has started;
+- claim that the tracks have been auditioned on the Redmi Pad, Samsung Galaxy M06 5G, other phones or headphones.
 - claim that the tracks have been auditioned on the Redmi Pad, Samsung Galaxy M06 5G, other phones or headphones.
 
-When a game's own implementation goal begins, its owner-accepted resources should first be decoded and metadata-checked, listened to at normal/low volume, loop-tested, and then converted/trimmed only when the actual runtime player is chosen. Device acceptance remains outstanding.
+When each game's audio integration is authorised, its owner-accepted resources should first be decoded and metadata-checked, listened to at normal/low volume, loop-tested, and then converted/trimmed only when the actual runtime player is chosen. Maze's playback and device acceptance remain outstanding.
