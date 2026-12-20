@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "research_snapshot": "2026-12-20",
+  "purpose": "Offline, licence-tracked source-master reserve and provenance reference for the implemented J.A.R.V.I.S. and Mochi Mode Nerds Only themes. Files in assets/themes are not Android runtime resources; identical font copies are packaged from the theme modules.",
+  "staging_policy": "The source reserve itself is not referenced by Android Gradle source sets. Runtime adoption is recorded per asset; do not package duplicate reserve files or unselected source masters.",
+  "sources": {
+    "google_fonts": {
+      "repository": "google/fonts",
+      "commit": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+      "license_family": "SIL Open Font License 1.1"
+    },
+    "lucide": {
+      "repository": "lucide-icons/lucide",
+      "commit": "800d7ece06c5849706e449a2de95437cdc769bf8",
+      "license": "ISC"
+    }
+  },
+  "staged_assets": [
+    {
+      "id": "font-orbitron-variable",
+      "kind": "font",
+      "family": "Orbitron",
+      "theme": "J.A.R.V.I.S.",
+      "intended_role": "Short headings and selected telemetry values only",
+      "local_path": "fonts/orbitron/Orbitron[wght].ttf",
+      "license": "SIL Open Font License 1.1",
+      "license_path": "fonts/orbitron/OFL.txt",
+      "upstream": {
+        "repository": "google/fonts",
+        "commit": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+        "path": "ofl/orbitron/Orbitron[wght].ttf",
+        "git_blob_sha1": "1fc54ce7116a6ec549f37358466bcc92f9a72c33"
+      },
+      "restrictions": "Original file is kept unchanged. The OFL notice declares Reserved Font Name Orbitron; do not modify and continue using that name.",
+      "status": "source-master-unpackaged; byte-identical runtime copy packaged from theme module"
+    },
+    {
+      "id": "font-fredoka-variable",
+      "kind": "font",
+      "family": "Fredoka",
+      "theme": "Cute Mode",
+      "intended_role": "Page titles and short expressive headings",
+      "local_path": "fonts/fredoka/Fredoka[wdth,wght].ttf",
+      "license": "SIL Open Font License 1.1",
+      "license_path": "fonts/fredoka/OFL.txt",
+      "upstream": {
+        "repository": "google/fonts",
+        "commit": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+        "path": "ofl/fredoka/Fredoka[wdth,wght].ttf",
+        "git_blob_sha1": "349b6ecef8a358ede29b7bf74a08196be5d71b25"
+      },
+      "status": "source-master-unpackaged; byte-identical runtime copy packaged from theme module"
+    },
+    {
+      "id": "font-nunito-variable",
+      "kind": "font",
+      "family": "Nunito",
+      "theme": "Cute Mode",
+      "intended_role": "Body copy, form labels, support and readable interface text",
+      "local_path": "fonts/nunito/Nunito[wght].ttf",
+      "license": "SIL Open Font License 1.1",
+      "license_path": "fonts/nunito/OFL.txt",
+      "upstream": {
+        "repository": "google/fonts",
+        "commit": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+        "path": "ofl/nunito/Nunito[wght].ttf",
+        "git_blob_sha1": "2ec1f4b0676c83ef33049db87b311171699e9192"
+      },
+      "status": "source-master-unpackaged; byte-identical runtime copy packaged from theme module"
+    },
+    {
+      "id": "lucide-core-ui-icons",
+      "kind": "svg-icon-set",
+      "theme": "Both themes",
+      "intended_role": "Shared semantic pictograms; theme tokens alter surrounding surfaces and colour",
+      "local_directory": "icons/lucide/",
+      "license": "ISC",
+      "license_path": "icons/lucide/LICENSE",
+      "upstream": {
+        "repository": "lucide-icons/lucide",
+        "commit": "800d7ece06c5849706e449a2de95437cdc769bf8",
+        "license_blob_sha1": "718bb3f0e44153809972abed31839375804bf652"
+      },
+      "files": [
+        {
+          "name": "activity.svg",
+          "git_blob_sha1": "629b81c9fd020f3afec659daa5c9c7e5a1d07445"
+        },
+        {
+          "name": "bell.svg",
+          "git_blob_sha1": "0345ca35bc8cead87cf05857545e24de031e7779"
+        },
+        {
+          "name": "camera.svg",
+          "git_blob_sha1": "1e82bf45f3c522db0e22f16e0a5fc8fd00b79b7e"
+        },
+        {
+          "name": "camera-off.svg",
+          "git_blob_sha1": "83526b930217fc2791e082b3a0c944a23e5c6f06"
+        },
+        {
+          "name": "database.svg",
+          "git_blob_sha1": "b4afbb0372ae1764d9e49a089fe5bd903ee2b68d"
+        },
+        {
+          "name": "file-lock.svg",
+          "git_blob_sha1": "daa287f6d87a8e8fdadedddcda6d2a0029a878ae"
+        },
+        {
+          "name": "folder-open.svg",
+          "git_blob_sha1": "b01f60fcb51848a9b3a7380d4566c4de7534745c"
+        },
+        {
+          "name": "hard-drive.svg",
+          "git_blob_sha1": "4a99fab39de0ee52378ed314c415ea2188223768"
+        },
+        {
+          "name": "key-round.svg",
+          "git_blob_sha1": "c8f0e66556d9f12c4f22ef571902e4272bcbe0d4"
+        },
+        {
+          "name": "lock-keyhole.svg",
+          "git_blob_sha1": "97fcbd189d5f5d855d26bb1698680367cf3d9391"
+        },
+        {
+          "name": "message-square.svg",
+          "git_blob_sha1": "5044bc7eff0567b1a3aee3242b8f628f88559ff1"
+        },
+        {
+          "name": "mic.svg",
+          "git_blob_sha1": "2a1698d75fb786209ce79b44dd050b9e1e33f62a"
+        },
+        {
+          "name": "monitor-smartphone.svg",
+          "git_blob_sha1": "00b4ee241a4e859cc0f54d23b69075fee9ffe9db"
+        },
+        {
+          "name": "network.svg",
+          "git_blob_sha1": "e166b3535ca33f9ceee49d2215dd78374689865e"
+        },
+        {
+          "name": "phone-call.svg",
+          "git_blob_sha1": "0ac9c808a194dcbc51e064d90bc501ff6e31265b"
+        },
+        {
+          "name": "server.svg",
+          "git_blob_sha1": "a8b6ad92b3cc90688bfaa4d259dce75b26c81d2e"
+        },
+        {
+          "name": "shield-check.svg",
+          "git_blob_sha1": "da48f664e51be4ceb800dbe4f6c10c5e7cfa800e"
+        },
+        {
+          "name": "smartphone.svg",
+          "git_blob_sha1": "f60fac676920edf6bcab17aa9ea737783bb7db67"
+        },
+        {
+          "name": "video.svg",
+          "git_blob_sha1": "c198f49510f9d0c5af8c5533c32bab607d81abba"
+        },
+        {
+          "name": "wifi.svg",
+          "git_blob_sha1": "e46d6d32cc10ba91fddfe0fe130109fa3a0c44f0"
+        }
+      ],
+      "status": "source-masters-staged; selected native icon resources maintained in theme module; raw SVG set not packaged"
+    }
+  ],
+  "external_candidates": [
+    {
+      "id": "kenney-ui-pack",
+      "kind": "ui-asset-pack",
+      "title": "Kenney UI Pack",
+      "url": "https://kenney-assets.itch.io/ui-pack",
+      "license": "CC0 1.0 Universal",
+      "publisher_claimed_contents": "400+ sprites, five colour variants, separate sprites and vector source files; source page lists 1.1 MB archive.",
+      "price_note": "Name-your-own-price page; confirm that a zero-price download is available at acquisition time.",
+      "intended_role": "Optional prototype/reference kit, not the finished app's visual identity.",
+      "status": "source-only-not-downloaded"
+    },
+    {
+      "id": "ambientcg",
+      "kind": "texture-source",
+      "title": "ambientCG",
+      "url": "https://ambientcg.com/",
+      "license": "CC0 1.0 Universal",
+      "license_url": "https://docs.ambientcg.com/license/",
+      "intended_role": "Optional low-resolution surface grain for mockups only; native vector/drawable surfaces are preferred.",
+      "status": "source-only-no-texture-acquired"
+    },
+    {
+      "id": "lottie-android",
+      "kind": "optional-animation-library",
+      "title": "Lottie for Android",
+      "url": "https://github.com/airbnb/lottie-android",
+      "license": "Apache-2.0",
+      "inspected_version": "6.7.1",
+      "intended_role": "Only if a later theme needs a complex authored vector/JSON animation that is not economical as a native AnimatedVectorDrawable.",
+      "status": "evaluated-not-added-as-dependency",
+      "note": "Each animation JSON has its own creator/license; the library license does not grant rights to downloaded animation files."
+    },
+    {
+      "id": "androidx-motionlayout",
+      "kind": "optional-animation-library",
+      "title": "AndroidX ConstraintLayout / MotionLayout",
+      "url": "https://github.com/androidx/constraintlayout",
+      "license": "Apache-2.0",
+      "inspected_dependency_reference": "androidx.constraintlayout:constraintlayout:2.2.2",
+      "intended_role": "Optional XML-defined transitions between related View states; add only if native property animators are insufficient.",
+      "status": "evaluated-not-added-as-dependency"
+    }
+  ],
+  "excluded_or_guarded": [
+    "Material Components for Android (Views) is in maintenance mode according to its upstream project notice dated 2026; do not make it a new foundation for future theme work.",
+    "Jetpack Compose is not currently used by this Java View-based app; do not migrate the entire project just to implement two themes.",
+    "Do not accept generic free UI packs, animation files, fonts, SVGs, or sound packs without checking the individual license and preserving its notice.",
+    "Do not use copyrighted J.A.R.V.I.S./Iron Man film interfaces, logos, voice lines, soundtrack, screenshots, or proprietary artwork."
+  ]
+}
