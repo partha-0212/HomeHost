@@ -485,6 +485,7 @@ public final class MazeGameScreen extends ScrollView {
         private static final int ACCESSIBILITY_ACTION_BASE = 0x00F40B00;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
+        private final Path arrowHeadPath = new Path();
         private MazeEngine engine;
         private Listener listener;
         private float downX;
@@ -658,18 +659,18 @@ public final class MazeGameScreen extends ScrollView {
             paint.setStrokeJoin(Paint.Join.ROUND);
             canvas.drawLine(tailX, tailY, headX, headY, paint);
 
-            Path head = new Path();
             float tipX = centerX + dx * cell * 0.31f;
             float tipY = centerY + dy * cell * 0.31f;
             float baseX = centerX + dx * cell * 0.06f;
             float baseY = centerY + dy * cell * 0.06f;
             float wing = cell * 0.16f;
-            head.moveTo(tipX, tipY);
-            head.lineTo(baseX + perpendicularX * wing, baseY + perpendicularY * wing);
-            head.lineTo(baseX - perpendicularX * wing, baseY - perpendicularY * wing);
-            head.close();
+            arrowHeadPath.reset();
+            arrowHeadPath.moveTo(tipX, tipY);
+            arrowHeadPath.lineTo(baseX + perpendicularX * wing, baseY + perpendicularY * wing);
+            arrowHeadPath.lineTo(baseX - perpendicularX * wing, baseY - perpendicularY * wing);
+            arrowHeadPath.close();
             paint.setStyle(Paint.Style.FILL);
-            canvas.drawPath(head, paint);
+            canvas.drawPath(arrowHeadPath, paint);
             paint.setAlpha(255);
         }
 
