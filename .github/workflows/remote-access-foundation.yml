@@ -35,10 +35,12 @@ jobs:
         run: sh remote-access/tests/run-policy-tests.sh
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android API 35 platform
-        run: sdkmanager "platforms;android-35"
+        run: sdkmanager --install 'platforms;android-35'
 
       - name: Compile Android Keystore adapter against Android API
         run: |
