@@ -1,6 +1,8 @@
 # Mochi Hub Remote Access Foundation
 
-**Status:** isolated architecture and first security primitives; not integrated into the app runtime yet.
+**Status:** staged delivery plan defined; current security primitives remain isolated and runtime integration is pending.
+
+**Delivery sequence:** Stage 0 baseline inventory is complete. Stage 1 (real device identity, mutual pairing and revocation) is next. Each stage has a separate implementation and acceptance gate in [IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md).
 
 This folder is the separately maintained foundation for Goals 15–20: device identity and pairing, symmetric two-phone access, browser control, direct P2P, Cloudflare TURN fallback, file streaming/resume, camera and calls, durable messages/notes, permission-aware device capabilities.
 
