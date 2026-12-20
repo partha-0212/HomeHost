@@ -289,7 +289,7 @@ public final class MazeGameScreen extends ScrollView {
                         + row + ", column " + column + ". Clear it first.");
             }
             SettingsStore.performHapticOnly(boardView);
-            MochiAudioController.playUiInvalid(activity);
+            MochiAudioController.playMazeBlocked(activity);
             if (companion != null) companion.say(
                     MochiCompanionBrain.Event.ARROW_BLOCKED, engine.remainingArrows());
             return;

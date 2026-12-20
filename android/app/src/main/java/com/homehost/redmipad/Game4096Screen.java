@@ -494,10 +494,8 @@ public final class Game4096Screen extends ScrollView {
             MochiAudioController.play4096Victory(activity);
         } else if (engine.isGameOver()) {
             MochiAudioController.play4096NoMoves(activity);
-        } else if (engine.lastMergedValue() >= 256L) {
-            MochiAudioController.play4096LargeMerge(activity);
         } else if (engine.lastMergedValue() > 0L) {
-            MochiAudioController.play4096SmallMerge(activity);
+            MochiAudioController.play4096Merge(activity, engine.lastMergedValue());
         } else {
             MochiAudioController.play4096Slide(activity);
         }

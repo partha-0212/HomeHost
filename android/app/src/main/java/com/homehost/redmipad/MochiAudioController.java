@@ -16,7 +16,7 @@ import android.util.SparseIntArray;
 
 import java.io.IOException;
 
-/** Runtime audio for the implemented public arcade goals 06 and 07. */
+/** Shared Soft Arcade audio engine for all six game modules. */
 public final class MochiAudioController {
     private static MochiAudioController shared;
 
@@ -87,6 +87,23 @@ public final class MochiAudioController {
         load(gamePool, gameSamples, R.raw.game4096_no_moves);
         load(gamePool, gameSamples, R.raw.maze_step);
         load(gamePool, gameSamples, R.raw.maze_goal_reached);
+        load(gamePool, gameSamples, R.raw.ui_invalid_soft);
+
+        // Preload selected effects for the remaining modules. Their game screens
+        // will emit these events when those modules are implemented.
+        load(gamePool, gameSamples, R.raw.tetris_block_land);
+        load(gamePool, gameSamples, R.raw.tetris_line_clear);
+        load(gamePool, gameSamples, R.raw.tetris_level_up);
+        load(gamePool, gameSamples, R.raw.snake_food_pickup);
+        load(gamePool, gameSamples, R.raw.snake_growth);
+        load(gamePool, gameSamples, R.raw.snake_wall_bump);
+        load(gamePool, gameSamples, R.raw.sudoku_cell_select);
+        load(gamePool, gameSamples, R.raw.sudoku_entry_invalid);
+        load(gamePool, gameSamples, R.raw.sudoku_puzzle_solved);
+        load(gamePool, gameSamples, R.raw.minesweeper_reveal);
+        load(gamePool, gameSamples, R.raw.minesweeper_flag_place);
+        load(gamePool, gameSamples, R.raw.minesweeper_mine_hit);
+        load(gamePool, gameSamples, R.raw.minesweeper_board_cleared);
     }
 
     static synchronized MochiAudioController get(Context context) {
@@ -119,14 +136,52 @@ public final class MochiAudioController {
     static void playUiNotification(Context context) { get(context).playUi(R.raw.ui_notification_bell); }
     static void playStartupPuff(Context context) { get(context).playUi(R.raw.startup_mochi_puff); }
 
-    static void play4096Slide(Context context) { get(context).playGame("4096", R.raw.game4096_tile_slide); }
-    static void play4096SmallMerge(Context context) { get(context).playGame("4096", R.raw.game4096_merge_small); }
-    static void play4096LargeMerge(Context context) { get(context).playGame("4096", R.raw.game4096_merge_large); }
-    static void play4096Undo(Context context) { get(context).playGame("4096", R.raw.game4096_undo); }
-    static void play4096Victory(Context context) { get(context).playGame("4096", R.raw.game4096_victory); }
-    static void play4096NoMoves(Context context) { get(context).playGame("4096", R.raw.game4096_no_moves); }
-    static void playMazeStep(Context context) { get(context).playGame("maze", R.raw.maze_step); }
-    static void playMazeGoalReached(Context context) { get(context).playGame("maze", R.raw.maze_goal_reached); }
+    static void play4096Slide(Context context) {
+        get(context).playGame("4096", R.raw.game4096_tile_slide);
+    }
+    static void play4096Merge(Context context, long highestMergedValue) {
+        MergeAudioProfile profile = MergeAudioProfile.forHighestMergedValue(highestMergedValue);
+        if (profile == null) return;
+        int sampleId = profile.usesLargeSample()
+                ? R.raw.game4096_merge_large : R.raw.game4096_merge_small;
+        get(context).playGame("4096", sampleId,
+                profile.intensityMultiplier(), profile.playbackRate());
+    }
+    static void play4096Undo(Context context) {
+        get(context).playGame("4096", R.raw.game4096_undo);
+    }
+    static void play4096Victory(Context context) {
+        get(context).playGame("4096", R.raw.game4096_victory);
+    }
+    static void play4096NoMoves(Context context) {
+        get(context).playGame("4096", R.raw.game4096_no_moves);
+    }
+
+    static void playMazeBlocked(Context context) {
+        get(context).playGame("maze", R.raw.ui_invalid_soft);
+    }
+    static void playMazeStep(Context context) {
+        get(context).playGame("maze", R.raw.maze_step);
+    }
+    static void playMazeGoalReached(Context context) {
+        get(context).playGame("maze", R.raw.maze_goal_reached);
+    }
+
+    // Stable event API for the queued modules; no events fire until their
+    // corresponding game screens exist.
+    static void playTetrisBlockLand(Context c) { get(c).playGame("tetris", R.raw.tetris_block_land); }
+    static void playTetrisLineClear(Context c) { get(c).playGame("tetris", R.raw.tetris_line_clear); }
+    static void playTetrisLevelUp(Context c) { get(c).playGame("tetris", R.raw.tetris_level_up); }
+    static void playSnakeFoodPickup(Context c) { get(c).playGame("snake", R.raw.snake_food_pickup); }
+    static void playSnakeGrowth(Context c) { get(c).playGame("snake", R.raw.snake_growth); }
+    static void playSnakeWallBump(Context c) { get(c).playGame("snake", R.raw.snake_wall_bump); }
+    static void playSudokuCellSelect(Context c) { get(c).playGame("sudoku", R.raw.sudoku_cell_select); }
+    static void playSudokuInvalid(Context c) { get(c).playGame("sudoku", R.raw.sudoku_entry_invalid); }
+    static void playSudokuSolved(Context c) { get(c).playGame("sudoku", R.raw.sudoku_puzzle_solved); }
+    static void playMinesweeperReveal(Context c) { get(c).playGame("minesweeper", R.raw.minesweeper_reveal); }
+    static void playMinesweeperFlag(Context c) { get(c).playGame("minesweeper", R.raw.minesweeper_flag_place); }
+    static void playMinesweeperMineHit(Context c) { get(c).playGame("minesweeper", R.raw.minesweeper_mine_hit); }
+    static void playMinesweeperBoardCleared(Context c) { get(c).playGame("minesweeper", R.raw.minesweeper_board_cleared); }
 
     static void startGameMusic(Context context, String gameId) { get(context).startMusic(gameId); }
     static void stopMusic(Context context) { get(context).stopMusic(); }
@@ -154,14 +209,22 @@ public final class MochiAudioController {
     }
 
     private void playGame(String gameId, int resourceId) {
+        playGame(gameId, resourceId, 1f, 1f);
+    }
+
+    private void playGame(String gameId, int resourceId,
+                          float intensityMultiplier, float playbackRate) {
         if (isMuted()) return;
         int sampleId = gameSamples.get(resourceId, 0);
         if (sampleId == 0 || !gameReady.get(sampleId, false)) return;
         int global = SettingsStore.getVolume(app, SettingsStore.GAME_EFFECTS, 75);
         int perGame = SettingsStore.getVolume(app,
                 SettingsStore.gameKey(gameId, "effects_volume"), 75);
-        float volume = effectivePercent(false, global, perGame) / 100f;
-        if (volume > 0f) gamePool.play(sampleId, volume, volume, 1, 0, 1f);
+        float baseVolume = effectivePercent(false, global, perGame) / 100f;
+        float intensity = Math.max(0f, Math.min(1f, intensityMultiplier));
+        float volume = baseVolume * intensity;
+        float rate = Math.max(0.5f, Math.min(2f, playbackRate));
+        if (volume > 0f) gamePool.play(sampleId, volume, volume, 1, 0, rate);
     }
 
     private boolean isMuted() {
@@ -183,10 +246,11 @@ public final class MochiAudioController {
     }
 
     private void startMusic(String gameId) {
-        int resourceId;
-        if ("4096".equals(gameId)) resourceId = R.raw.music_4096_quiet_gears;
-        else if ("maze".equals(gameId)) resourceId = R.raw.music_maze_moonwell_glade;
-        else { stopMusic(); return; }
+        int resourceId = musicResourceForGame(gameId);
+        if (resourceId == 0) {
+            stopMusic();
+            return;
+        }
 
         if (gameId.equals(activeTrack)) {
             refreshVolumes();
@@ -201,6 +265,17 @@ public final class MochiAudioController {
         if (musicPlayer != null && musicPrepared && musicPlayer.isPlaying()) {
             fadeMusicTo(0f, 220L, replace);
         } else replace.run();
+    }
+
+    /** Shared lookup for start/resume/volume refresh; 0 means not acquired. */
+    static int musicResourceForGame(String gameId) {
+        if ("4096".equals(gameId)) return R.raw.music_4096_quiet_gears;
+        if ("maze".equals(gameId)) return R.raw.music_maze_moonwell_glade;
+        if ("tetris".equals(gameId)) return R.raw.music_tetris_peak_performance;
+        if ("snake".equals(gameId)) return R.raw.music_snake_harmony_in_the_mists;
+        if ("minesweeper".equals(gameId)) return R.raw.music_minesweeper_dark_woods;
+        // Sudoku's owner-approved candidate is paid and has not been acquired.
+        return 0;
     }
 
     private void prepareMusic(String gameId, int resourceId) {
@@ -290,8 +365,11 @@ public final class MochiAudioController {
         }
         if (lifecyclePaused || !requestAudioFocus()) return;
         if (musicPlayer == null) {
-            int resourceId = "4096".equals(activeTrack)
-                    ? R.raw.music_4096_quiet_gears : R.raw.music_maze_moonwell_glade;
+            int resourceId = musicResourceForGame(activeTrack);
+            if (resourceId == 0) {
+                stopMusic();
+                return;
+            }
             prepareMusic(activeTrack, resourceId);
         } else if (musicPrepared) {
             if (!musicPlayer.isPlaying()) musicPlayer.start();

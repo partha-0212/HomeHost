@@ -635,8 +635,9 @@ try:
               "MochiAudioController", "owner to install and review", "Goal 07")))
     check("4096 event audio is routed by the matching gameplay result",
           all(term in game_screen for term in (
-              "play4096Slide", "play4096SmallMerge", "play4096LargeMerge",
-              "play4096Undo", "play4096Victory", "play4096NoMoves")))
+              "play4096Slide", "play4096Merge", "play4096Undo",
+              "play4096Victory", "play4096NoMoves"))
+          and "engine.lastMergedValue()" in game_screen)
 except Exception as exc:
     check("Goal 06 4096 source and specification validate", False, str(exc))
 
@@ -809,7 +810,7 @@ try:
           and "audio playback is integrated for goal 07" in maze_spec.lower()
           and "playMazeGoalReached" in maze_screen
           and "playMazeStep" in maze_screen
-          and "playUiInvalid" in maze_screen)
+          and "playMazeBlocked" in maze_screen)
 except Exception as exc:
     check("Goal 07 Maze source and specification validate", False, str(exc))
 
@@ -848,7 +849,14 @@ try:
         "game4096_tile_slide.wav", "game4096_merge_small.wav", "game4096_merge_large.wav",
         "game4096_undo.wav", "game4096_victory.wav", "game4096_no_moves.wav",
         "maze_step.wav", "maze_goal_reached.wav",
+        "tetris_block_land.wav", "tetris_line_clear.wav", "tetris_level_up.wav",
+        "snake_food_pickup.wav", "snake_growth.wav", "snake_wall_bump.wav",
+        "sudoku_cell_select.wav", "sudoku_entry_invalid.wav", "sudoku_puzzle_solved.wav",
+        "minesweeper_reveal.wav", "minesweeper_flag_place.wav",
+        "minesweeper_mine_hit.wav", "minesweeper_board_cleared.wav",
         "music_4096_quiet_gears.ogg", "music_maze_moonwell_glade.ogg",
+        "music_tetris_peak_performance.mp3", "music_snake_harmony_in_the_mists.mp3",
+        "music_minesweeper_dark_woods.ogg",
     ]
     missing_raw = [name for name in expected_raw if not (raw_dir / name).is_file()]
     invalid_wav = []
@@ -861,17 +869,39 @@ try:
         with (raw_dir / name).open("rb") as stream:
             if stream.read(4) != b"OggS":
                 invalid_ogg.append(name)
-    check("runtime audio resources contain every selected UI, startup, 4096, Maze and music file",
-          not missing_raw and not invalid_wav and not invalid_ogg,
-          f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}")
-    check("runtime manifest limits playback to implemented games and records future exclusions",
-          runtime_manifest.get("status") == "RUNTIME_INTEGRATED_FOR_GOALS_06_AND_07_DEVICE_REVIEW_PENDING"
-          and {item.get("game") for item in runtime_manifest.get("games", [])} == {"4096", "Maze"}
+    invalid_mp3 = []
+    for name in [name for name in expected_raw if name.endswith(".mp3")]:
+        with (raw_dir / name).open("rb") as stream:
+            prefix = stream.read(3)
+            valid_frame = len(prefix) >= 2 and prefix[0] == 0xFF and (prefix[1] & 0xE0) == 0xE0
+            if prefix != b"ID3" and not valid_frame:
+                invalid_mp3.append(name)
+    check("runtime audio resources include shared UI, all-game effects and every acquired soundtrack",
+          not missing_raw and not invalid_wav and not invalid_ogg and not invalid_mp3,
+          f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}; invalid MP3={invalid_mp3}")
+    runtime_games = {item.get("game"): item for item in runtime_manifest.get("games", [])}
+    check("runtime manifest distinguishes active gameplay from preloaded future modules",
+          runtime_manifest.get("status") == "VALUE_AWARE_AUDIO_PRELOADED_FOR_ALL_GAMES_DEVICE_REVIEW_PENDING"
+          and set(runtime_games) == {"4096", "Maze", "Tetris", "Snake", "Sudoku", "Minesweeper"}
+          and runtime_games["4096"].get("status") == "INTEGRATED_GAMEPLAY"
+          and runtime_games["Maze"].get("status") == "INTEGRATED_GAMEPLAY"
+          and all(runtime_games[name].get("status") == "PRELOADED_AWAITING_GAME_MODULE"
+                  for name in ("Tetris", "Snake", "Sudoku", "Minesweeper"))
           and any("Sudoku" in item and "paid" in item for item in runtime_manifest.get("notActivated", [])))
     check("audio controller bounds separate SoundPools and streams looped music asynchronously",
           "setMaxStreams(4)" in audio_controller and "setOnLoadCompleteListener" in audio_controller
           and "prepareAsync()" in audio_controller and "setLooping(true)" in audio_controller
           and "AudioFocusRequest.Builder" in audio_controller and "fadeMusicTo" in audio_controller)
+    merge_profile = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MergeAudioProfile.java").read_text()
+    merge_profile_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MergeAudioProfileTest.java").read_text()
+    check("4096 merge voice rises for each doubling and saturates safely",
+          all(term in merge_profile for term in (
+              "BASE_RATE", "RATE_PER_DOUBLING", "BASE_INTENSITY",
+              "INTENSITY_PER_DOUBLING", "MAX_RATE", "usesLargeSample"))
+          and all(term in merge_profile_test for term in (
+              "everyDoublingValueReceivesItsOwnRisingPitchAndIntensity",
+              "highValuesSaturateWithinSoundPoolLimits",
+              "invalidAndNonMergeValuesDoNotCreateProfiles")))
     check("audio applies global mute, category levels and per-game overrides",
           all(term in audio_controller for term in ("SettingsStore.MASTER_MUTE",
               "SettingsStore.UI_VOLUME", "SettingsStore.GAME_MUSIC", "SettingsStore.GAME_EFFECTS",
@@ -887,12 +917,22 @@ try:
           and "pauseForLifecycle(this)" in activity_audio
           and "MochiAudioController.release(this)" in activity_audio
           and "playStartupPuff" in activity_audio)
-    check("gameplay event cues do not stack generic UI click sound on board gestures",
-          "performHapticOnly(boardFrame)" in game_audio and "play4096SmallMerge" in game_audio
-          and "play4096LargeMerge" in game_audio and "play4096Victory" in game_audio
-          and "play4096NoMoves" in game_audio and "play4096Undo" in game_audio
+    check("4096 and Maze gameplay cues use the game-effects bus without generic UI stacking",
+          "performHapticOnly(boardFrame)" in game_audio and "play4096Merge" in game_audio
+          and "play4096Victory" in game_audio and "play4096NoMoves" in game_audio
+          and "play4096Undo" in game_audio
           and "performHapticOnly(boardView)" in maze_audio and "playMazeStep" in maze_audio
-          and "playMazeGoalReached" in maze_audio and "playUiInvalid" in maze_audio)
+          and "playMazeGoalReached" in maze_audio and "playMazeBlocked" in maze_audio)
+    queued_audio_events = (
+        "playTetrisBlockLand", "playTetrisLineClear", "playTetrisLevelUp",
+        "playSnakeFoodPickup", "playSnakeGrowth", "playSnakeWallBump",
+        "playSudokuCellSelect", "playSudokuInvalid", "playSudokuSolved",
+        "playMinesweeperReveal", "playMinesweeperFlag", "playMinesweeperMineHit",
+        "playMinesweeperBoardCleared",
+    )
+    check("queued game modules have preloaded event-specific audio APIs",
+          all(term in audio_controller for term in queued_audio_events)
+          and "float intensityMultiplier, float playbackRate" in audio_controller)
     check("UI sound effects are separate from preference-gated haptics and settings apply live",
           "MochiAudioController.playUiTap" in store_audio and "performHapticOnly" in store_audio
           and "playUiToggle" in settings_audio and "playUiSelect" in settings_audio
@@ -902,10 +942,12 @@ try:
           and "effectiveVolumeClampsOutOfRangePreferences" in audio_test
           and "effectivePercent" in audio_test)
     music_manifest = json.loads((audio_root / "music/manifest.json").read_text())
-    check("music manifest marks only 4096 and Maze runtime-integrated",
-          music_manifest.get("status") == "PARTIALLY_INTEGRATED_GOALS_06_07"
-          and all(track.get("status") == "INTEGRATED_RUNTIME" for track in music_manifest.get("tracks", [])
-                  if track.get("game") in ("4096", "maze")))
+    music_tracks = {track.get("game"): track for track in music_manifest.get("tracks", [])}
+    check("music manifest lists five acquired unique tracks and preserves Sudoku acquisition blocker",
+          music_manifest.get("status") == "FIVE_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING"
+          and all(music_tracks[name].get("status") == "RUNTIME_READY"
+                  for name in ("4096", "maze", "tetris", "snake", "minesweeper"))
+          and music_tracks["sudoku"].get("status") == "PENDING_PAID_ACQUISITION")
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))
 
