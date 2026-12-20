@@ -8,8 +8,11 @@ javac -d "$TMP" \
   "$ROOT/remote-access/android/P256SignatureCodec.java" \
   "$ROOT/remote-access/android/PairingTranscript.java" \
   "$ROOT/remote-access/android/PairingTranscriptTest.java" \
+  "$ROOT/remote-access/android/PairingQrPayload.java" \
+  "$ROOT/remote-access/android/PairingQrPayloadTest.java" \
   "$ROOT/remote-access/android/RemoteCapabilityPolicy.java" \
   "$ROOT/remote-access/android/RemoteCapabilityPolicyTest.java"
 
 java -cp "$TMP" com.mochihub.remote.PairingTranscriptTest
+java -cp "$TMP" com.mochihub.remote.PairingQrPayloadTest
 java -cp "$TMP" com.mochihub.remote.RemoteCapabilityPolicyTest
