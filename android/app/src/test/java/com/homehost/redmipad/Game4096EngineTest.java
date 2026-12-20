@@ -202,6 +202,43 @@ public class Game4096EngineTest {
         assertEquals(0L, game.lastSpawnedValue());
     }
 
+    @Test
+    public void restoreAndBoardFixturesDoNotConsumeRandomNumbersBeforePlay() {
+        long[][] initial = {
+                {2, 0, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0}
+        };
+        Game4096Engine source = Game4096Engine.fromBoard(
+                initial, 0L, new Random(7L), 10);
+        String saved = source.serialize();
+
+        CountingRandom restoreRandom = new CountingRandom();
+        Game4096Engine restored = Game4096Engine.restore(saved, restoreRandom, 10);
+        assertEquals(0, restoreRandom.calls);
+
+        CountingRandom fixtureRandom = new CountingRandom();
+        Game4096Engine fixture = Game4096Engine.fromBoard(
+                initial, 0L, fixtureRandom, 10);
+        assertEquals(0, fixtureRandom.calls);
+
+        assertTrue(restored.move(Game4096Engine.Direction.RIGHT));
+        assertTrue(fixture.move(Game4096Engine.Direction.RIGHT));
+        assertTrue(restoreRandom.calls > 0);
+        assertTrue(fixtureRandom.calls > 0);
+    }
+
+    private static final class CountingRandom extends Random {
+        int calls;
+
+        @Override
+        public int nextInt(int bound) {
+            calls++;
+            return 0;
+        }
+    }
+
     private static Game4096Engine board(long[][] values) {
         return Game4096Engine.fromBoard(values, 0L, new Random(123L), 10);
     }

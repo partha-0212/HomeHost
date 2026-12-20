@@ -752,6 +752,27 @@ except Exception as exc:
     check("staged audio library validates", False, str(exc))
 
 
+# Shared press feedback must honour the live Reduced Motion preference.
+try:
+    arcade_components = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text()
+    check("shared press motion respects the live Reduced Motion preference",
+          "SettingsStore.reducedMotion(context)" in arcade_components
+          and "target.setScaleX(1f)" in arcade_components
+          and "target.setTranslationY(0f)" in arcade_components)
+except Exception as exc:
+    check("shared press motion source validates", False, str(exc))
+
+# Restored/synthetic 4096 boards must not generate and discard a random starting board.
+try:
+    game_engine_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Engine.java").read_text()
+    game_engine_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/Game4096EngineTest.java").read_text()
+    check("4096 restore and board fixtures do not consume discarded random spawns",
+          "private Game4096Engine(Random random, int fourTileChancePercent, boolean initializeNewGame)" in game_engine_source
+          and "new Game4096Engine(random, fourTileChancePercent, false)" in game_engine_source
+          and "restoreAndBoardFixturesDoNotConsumeRandomNumbersBeforePlay" in game_engine_tests)
+except Exception as exc:
+    check("4096 constructor efficiency source validates", False, str(exc))
+
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
 print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")

@@ -28,9 +28,18 @@ public final class Game4096Engine {
     private long lastMergedValue;
 
     public Game4096Engine(Random random, int fourTileChancePercent) {
+        this(random, fourTileChancePercent, true);
+    }
+
+    /**
+     * Internal constructor for restore/test fixtures. It avoids generating a
+     * disposable starting board and consuming random values before the loaded
+     * state is installed.
+     */
+    private Game4096Engine(Random random, int fourTileChancePercent, boolean initializeNewGame) {
         this.random = random == null ? new Random() : random;
         setFourTileChancePercent(fourTileChancePercent);
-        newGame();
+        if (initializeNewGame) newGame();
     }
 
     public void setFourTileChancePercent(int percent) {
@@ -198,7 +207,7 @@ public final class Game4096Engine {
             throw new IllegalArgumentException("Unsupported 4096 save format.");
         }
 
-        Game4096Engine restored = new Game4096Engine(random, fourTileChancePercent);
+        Game4096Engine restored = new Game4096Engine(random, fourTileChancePercent, false);
         restored.score = parseNonNegativeLong(fields[1], "score");
         restored.won = parseBoolean(fields[2]);
         restored.keepPlaying = parseBoolean(fields[3]);
@@ -231,7 +240,7 @@ public final class Game4096Engine {
     static Game4096Engine fromBoard(long[][] board, long score, Random random,
                                     int fourTileChancePercent) {
         if (score < 0L) throw new IllegalArgumentException("Score cannot be negative.");
-        Game4096Engine engine = new Game4096Engine(random, fourTileChancePercent);
+        Game4096Engine engine = new Game4096Engine(random, fourTileChancePercent, false);
         engine.board = copyAndValidateBoard(board);
         engine.score = score;
         engine.won = contains(engine.board, TARGET);
