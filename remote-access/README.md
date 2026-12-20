@@ -1,0 +1,68 @@
+# Mochi Hub Remote Access Foundation
+
+**Status:** isolated architecture and first security primitives; not integrated into the app runtime yet.
+
+This folder is the separately maintained foundation for Goals 15–20: device identity and pairing, symmetric two-phone access, browser control, direct P2P, Cloudflare TURN fallback, file streaming/resume, camera and calls, durable messages/notes, permission-aware device capabilities.
+
+## Non-negotiable outcome
+
+No intended user capability is removed to make security easier:
+- Two separately identified Android phones under one existing Firebase account.
+- Either paired phone can initiate an allowed session.
+- A third phone's browser can sign in once, see both phones, select either and switch between them.
+- User-approved broad shared-storage access within Android's actual platform limits, with bidirectional large-file streaming and resumable transfers.
+- Live camera/microphone and calls after local owner arming; no new local prompt for every view while the foreground monitoring service is alive and permissions remain available.
+- Durable messages and notes that synchronise after reconnect.
+- WebRTC direct P2P first, with Cloudflare TURN relay fallback when direct routes cannot connect.
+- No extra end-user account, VPS, paid networking vendor, SFU or separate signalling service.
+
+Security is enforced by the receiving Android device. Firebase sign-in or a visible browser control never grants camera, microphone, file-write/delete or device-control operations by itself.
+
+## Existing prototype to preserve
+
+Android: HostService.java, WebRtcHost.java, CloudflareTurnManager.java, FileTreeAccess.java, FirebaseRuntime.java and SecretStore.java.
+
+Browser: web/app.js, web/index.html and web/styles.css.
+
+Firebase Authentication and Realtime Database remain the identity/signalling base. Existing tested feature paths are the compatibility baseline, not code to discard.
+
+## Architecture decisions
+
+1. Firebase Authentication remains the only account identity.
+2. Firebase Realtime Database carries identity metadata, presence, pairing metadata and WebRTC signalling only. No file bytes, audio or video go through Firebase.
+3. Existing WebRTC PeerConnections and DataChannels remain the transport. Use ICE policy all with STUN and short-lived TURN credentials available in the first negotiation. ICE selects the best viable direct route; TURN is there when NAT/firewall conditions block direct connectivity.
+4. If initial ICE fails, preserve transfer state, fetch fresh TURN credentials and perform one bounded relay-only ICE restart. Do not retry forever or silently use an unknown paid relay.
+5. A Cloudflare Worker verifies Firebase ID tokens and issues short-lived TURN credentials. Permanent TURN key and Analytics token stay in Worker secrets, never in APK or browser code.
+6. The Worker checks monthly TURN egress and stops issuing new relay credentials at a conservative threshold. Analytics failure is fail-closed for TURN issuance; direct P2P/STUN remains available.
+7. Each Android device has a stable ID and non-exportable P-256 signing key in Android Keystore. Android phones are paired by a one-time QR/code exchange with explicit approval on both phones and pinned public keys.
+8. The browser is a session-scoped controller, not a third paired Android device. It uses Firebase browser-session persistence and an ephemeral WebCrypto signing key. The browser cannot grant local Android permissions.
+9. Every remote operation is a signed, replay-resistant capability request. The receiver intersects requested capabilities with pairing/session grants, implemented features, local permissions, local arming and service/hardware availability.
+10. File transfers use bounded binary chunks, backpressure, chunk hashes, durable ACKs, resumable checkpoints, final SHA-256 verification and atomic destination commit.
+11. Camera/microphone monitoring is explicitly armed on the Android device from a visible owner interaction. While the foreground service is active and permissions remain valid, remote views do not require a new prompt each time. Android notifications and privacy indicators remain visible. Process death, reboot, permission revocation or OS restrictions may require local re-arming.
+12. Keep all new files here until automated tests and integration gates pass. Then integrate in a dedicated branch without mixing in UI redesign or game work.
+
+## Contents
+
+- docs/ARCHITECTURE.md — end-to-end topology, connection and fallback lifecycle.
+- docs/THREAT-MODEL.md — trust boundaries, attacks and controls.
+- docs/PROTOCOL.md — signed session envelope, capabilities and file transfer protocol.
+- docs/IMPLEMENTATION-PLAN.md — ordered implementation and acceptance gates.
+- shared/capabilities.json — canonical capability catalogue.
+- android/RemoteCapabilityPolicy.java — UI-independent receiving-side authorization primitive.
+- android/RemoteCapabilityPolicyTest.java — executable plain-Java tests.
+- cloudflare/worker — Firebase-token-checked TURN credential issuer and usage guard.
+- tests/run-policy-tests.sh — isolated authorization tests.
+
+## Deployment truth
+
+The Worker is source only; it is not deployed and has no secrets configured. The current app still contains the legacy CloudflareTurnManager path. That path must be migrated to Worker-issued credentials before release. Do not use placeholder secrets or commit provider credentials.
+
+Cloudflare currently publishes free/unlimited STUN and 1,000 GB/month of Realtime TURN egress before the published $0.05/GB rate. The Worker stops issuing new relay credentials at 200 GB to preserve a reserve. This is not an instantaneous kill switch for already active TURN allocations; billing alerts and usage monitoring are still required.
+
+## Test
+
+Run from repository root:
+
+    sh remote-access/tests/run-policy-tests.sh
+
+These isolated tests do not yet prove end-to-end Android/WebRTC behaviour. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
