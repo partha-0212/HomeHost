@@ -45,11 +45,21 @@ public final class RemoteCommandAuthorizer {
                 controllerKey, payloadBytes, nowMillis, replayGuard.lastSequence(envelope.sessionId));
         if (!verified.valid) return Result.deny(verified.reason);
 
+        long lastSequence = replayGuard.lastSequence(envelope.sessionId);
+        RemoteCapabilityPolicy.Context currentSessionContext = new RemoteCapabilityPolicy.Context(
+                localContext.ownerUid, localContext.localDeviceId, localContext.accountAuthenticated,
+                localContext.sessionVerified, localContext.controllerApproved, localContext.sessionRevoked,
+                localContext.sessionExpiresAtMillis, lastSequence, localContext.storageScopeGranted,
+                localContext.notificationAccessGranted, localContext.cameraPermissionGranted,
+                localContext.microphonePermissionGranted, localContext.monitoringArmed,
+                localContext.cameraForegroundServiceActive, localContext.microphoneForegroundServiceActive,
+                localContext.cameraAvailable, localContext.microphoneAvailable, localContext.callStandbyEnabled,
+                localContext.explicitConfirmationSatisfied, localContext.grantedCapabilities);
         RemoteCapabilityPolicy.Request request = new RemoteCapabilityPolicy.Request(
                 envelope.ownerUid, envelope.targetDeviceId,
                 envelope.capability, envelope.operation, envelope.sequence,
                 envelope.issuedAtMillis, true, true);
-        RemoteCapabilityPolicy.Decision policy = RemoteCapabilityPolicy.evaluate(request, localContext, nowMillis);
+        RemoteCapabilityPolicy.Decision policy = RemoteCapabilityPolicy.evaluate(request, currentSessionContext, nowMillis);
         if (!policy.allowed) return Result.deny(policy.reason.name().toLowerCase(java.util.Locale.ROOT));
 
         // Atomic replay commit happens only after all account/session/signature/payload/policy checks.
