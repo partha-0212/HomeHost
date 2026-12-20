@@ -63,7 +63,7 @@ Pairing flow:
 
 The wire signature is fixed as 64-byte P-256 IEEE P1363 `r || s`. Java's Android/JCA provider commonly emits ASN.1 DER; `P256SignatureCodec` converts it to/from the same P1363 form emitted by browser WebCrypto. The protocol must never compare or forward provider-native signature bytes without this conversion.
 
-A short visual comparison code may help the owner check the QR exchange, but it is not the cryptographic key. Never store a permanent six-digit pairing secret. The state-machine/Firebase exchange and durable trust-store adapter are the next integration step; the code currently provides Keystore identity, QR encoding/validation, transcript encoding and signature codec primitives.
+A short visual comparison code may help the owner check the QR exchange, but it is not the cryptographic key. Never store a permanent six-digit pairing secret. The isolated code now includes a transport-independent mutual handshake state machine. It rejects out-of-order messages, wrong-account invites, expired QR payloads, tampered signatures and either device's refusal. It does not yet persist trust records or exchange these messages through Firebase; those adapters are the next integration step.
 
 ## 4. Third-phone controller
 
