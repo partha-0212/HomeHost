@@ -24,6 +24,7 @@ public final class ResumableFileSender implements AutoCloseable {
     private final File sourceFile;
     private final String sourceCanonicalPath;
     private final File journalFile;
+    private final Binding binding;
     private final byte[] transferId;
     private final String transferIdHex;
     private final String sourceFingerprint;
@@ -39,8 +40,9 @@ public final class ResumableFileSender implements AutoCloseable {
     private boolean completed;
 
     public static ResumableFileSender create(File source, File appPrivateJournalDirectory,
-            byte[] transferId, int chunkSize) throws Exception {
-        return new ResumableFileSender(source, appPrivateJournalDirectory, transferId, chunkSize, false, 0L);
+            byte[] transferId, int chunkSize, Binding binding) throws Exception {
+        return new ResumableFileSender(source, appPrivateJournalDirectory, transferId,
+                chunkSize, binding, false, 0L);
     }
 
     /**
@@ -48,13 +50,13 @@ public final class ResumableFileSender implements AutoCloseable {
      * not from a controller-supplied local value.
      */
     public static ResumableFileSender resume(File source, File appPrivateJournalDirectory,
-            byte[] transferId, int chunkSize, long remoteDurableOffset) throws Exception {
+            byte[] transferId, int chunkSize, Binding binding, long remoteDurableOffset) throws Exception {
         return new ResumableFileSender(source, appPrivateJournalDirectory, transferId,
-                chunkSize, true, remoteDurableOffset);
+                chunkSize, binding, true, remoteDurableOffset);
     }
 
     private ResumableFileSender(File source, File journalDirectory, byte[] transferId,
-            int chunkSize, boolean resume, long remoteDurableOffset) throws Exception {
+            int chunkSize, Binding binding, boolean resume, long remoteDurableOffset) throws Exception {
         FileTransferChunkCodec.validateTransferId(transferId);
         if (source == null || journalDirectory == null) throw new IllegalArgumentException("Source and journal directory are required.");
         this.sourceFile = source.getCanonicalFile();
@@ -67,6 +69,8 @@ public final class ResumableFileSender implements AutoCloseable {
         this.expectedSize = sourceFile.length();
         this.sourceModifiedAt = sourceFile.lastModified();
         this.chunkSize = chunkSize;
+        if (binding == null) throw new IllegalArgumentException("Authenticated transfer binding is required.");
+        this.binding = binding;
         this.transferId = transferId.clone();
         this.transferIdHex = toHex(transferId);
         File journalDir = journalDirectory.getCanonicalFile();
@@ -146,6 +150,10 @@ public final class ResumableFileSender implements AutoCloseable {
     public synchronized void verifyFinalReceipt(FileTransferReceipt.Verified receipt) throws Exception {
         ensureOpen();
         if (receipt == null || acknowledgedBytes != expectedSize
+                || !binding.ownerUid.equals(receipt.ownerUid())
+                || !binding.senderDeviceId.equals(receipt.senderDeviceId())
+                || !binding.receiverDeviceId.equals(receipt.receiverDeviceId())
+                || !binding.sessionId.equals(receipt.sessionId())
                 || receipt.sizeBytes() != expectedSize
                 || !MessageDigest.isEqual(transferId, receipt.transferId())
                 || !MessageDigest.isEqual(expectedSha256, receipt.sha256())) {
@@ -209,6 +217,10 @@ public final class ResumableFileSender implements AutoCloseable {
                 || !Integer.toString(chunkSize).equals(properties.getProperty("chunkSize"))
                 || !sourceFingerprint.equals(properties.getProperty("sourceFingerprint"))
                 || !fileName.equals(properties.getProperty("fileName"))
+                || !binding.ownerUid.equals(properties.getProperty("ownerUid"))
+                || !binding.senderDeviceId.equals(properties.getProperty("senderDeviceId"))
+                || !binding.receiverDeviceId.equals(properties.getProperty("receiverDeviceId"))
+                || !binding.sessionId.equals(properties.getProperty("sessionId"))
                 || !toHex(expectedSha256).equals(properties.getProperty("expectedSha256"))) {
             throw new SecurityException("Source file or transfer manifest changed; resume is unsafe.");
         }
@@ -227,6 +239,10 @@ public final class ResumableFileSender implements AutoCloseable {
         properties.setProperty("version", "1");
         properties.setProperty("transferId", transferIdHex);
         properties.setProperty("fileName", fileName);
+        properties.setProperty("ownerUid", binding.ownerUid);
+        properties.setProperty("senderDeviceId", binding.senderDeviceId);
+        properties.setProperty("receiverDeviceId", binding.receiverDeviceId);
+        properties.setProperty("sessionId", binding.sessionId);
         properties.setProperty("expectedSize", Long.toString(expectedSize));
         properties.setProperty("sourceFingerprint", sourceFingerprint);
         properties.setProperty("expectedSha256", toHex(expectedSha256));
@@ -283,6 +299,42 @@ public final class ResumableFileSender implements AutoCloseable {
 
     private void ensureOpen() {
         if (closed || completed || input == null) throw new IllegalStateException("File sender is closed.");
+    }
+
+    public static final class Binding {
+        public final String ownerUid;
+        public final String senderDeviceId;
+        public final String receiverDeviceId;
+        public final String sessionId;
+
+        public Binding(String ownerUid, String senderDeviceId, String receiverDeviceId, String sessionId) {
+            this.ownerUid = required(ownerUid, 128, "owner UID");
+            this.senderDeviceId = deviceId(senderDeviceId);
+            this.receiverDeviceId = deviceId(receiverDeviceId);
+            this.sessionId = identifier(sessionId, "session ID");
+            if (this.senderDeviceId.equals(this.receiverDeviceId)) {
+                throw new IllegalArgumentException("Transfer sender and receiver must differ.");
+            }
+        }
+
+        private static String required(String value, int max, String label) {
+            if (value == null || value.trim().isEmpty() || value.length() > max) {
+                throw new IllegalArgumentException("Invalid " + label + ".");
+            }
+            return value.trim();
+        }
+
+        private static String deviceId(String value) {
+            String id = required(value, 64, "device ID");
+            if (!id.matches("[A-Za-z0-9_-]{16,64}")) throw new IllegalArgumentException("Invalid device ID.");
+            return id;
+        }
+
+        private static String identifier(String value, String label) {
+            String id = required(value, 128, label);
+            if (!id.matches("[A-Za-z0-9_-]{16,128}")) throw new IllegalArgumentException("Invalid " + label + ".");
+            return id;
+        }
     }
 
     private static String toHex(byte[] data) {
