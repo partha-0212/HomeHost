@@ -25,6 +25,10 @@ Save format: `SDK1|difficulty|seed|solution81|givens81|values81|notesHex243`. Re
 
 The game uses the CC0 *Slow Stride* loop by isaiah658 (OpenGameArt), plus three original Mochi Hub CC0 effects for cell selection, invalid input and puzzle completion. The shared audio controller handles game-only playback, global/per-game volume, audio focus and lifecycle transitions.
 
+## Generation and low-end-device responsiveness
+
+Puzzle construction and uniqueness checks run on a single cancellable background worker with Android background thread priority. The UI displays a preparation state rather than running backtracking on the main thread. When a player requests a replacement puzzle, the existing board remains in memory and in local storage until the new puzzle is successfully generated. Leaving the route, rotating/backgrounding the Activity or shutting down the screen cancels the in-flight search; a pending request is safely resumed when the screen is shown again. The solver checks interruption during recursive search so a cancelled request does not continue consuming CPU.
+
 ## Physical-device acceptance
 
 - Check all four generation presets for responsiveness and layout on both target devices.
