@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -688,19 +687,21 @@ public final class TetrisGameScreen extends ScrollView {
     private void drawBlock(Canvas canvas, Paint paint, float x, float y,
                            float cell, int fill, boolean ghost) {
         float inset = cell * 0.075f;
-        RectF block = new RectF(x + inset, y + inset,
-                x + cell - inset, y + cell - inset);
+        float left = x + inset;
+        float top = y + inset;
+        float right = x + cell - inset;
+        float bottom = y + cell - inset;
         paint.setColor(fill);
         paint.setStyle(ghost ? Paint.Style.STROKE : Paint.Style.FILL);
         paint.setStrokeWidth(Math.max(1.5f, cell * 0.085f));
         paint.setAlpha(ghost ? 155 : 255);
-        canvas.drawRoundRect(block, cell * 0.18f, cell * 0.18f, paint);
+        canvas.drawRoundRect(left, top, right, bottom,
+                cell * 0.18f, cell * 0.18f, paint);
         if (!ghost) {
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0x3CFFFFFF);
-            canvas.drawRoundRect(new RectF(block.left + cell * 0.12f,
-                            block.top + cell * 0.10f, block.right - cell * 0.12f,
-                            block.top + cell * 0.22f),
+            canvas.drawRoundRect(left + cell * 0.12f, top + cell * 0.10f,
+                    right - cell * 0.12f, top + cell * 0.22f,
                     cell * 0.08f, cell * 0.08f, paint);
         }
         paint.setAlpha(255);
@@ -757,7 +758,7 @@ public final class TetrisGameScreen extends ScrollView {
 
         BoardView() {
             super(activity);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            // Keep the default HWUI path; forcing a software layer slows low-end GPUs/CPUs.
         }
 
         void setEngine(TetrisEngine engine) {
