@@ -7,7 +7,7 @@
     "files.read": {"risk":"medium","requires":["account","signed_session","local_storage_scope"],"operations":["download"]},
     "files.write": {"risk":"high","requires":["account","signed_session","local_storage_scope"],"operations":["upload","mkdir","rename"]},
     "files.delete": {"risk":"high","requires":["account","signed_session","local_storage_scope","explicit_operation_confirmation"],"operations":["delete"]},
-    "notifications.read": {"risk":"high","requires":["account","signed_session","notification_listener_access"],"operations":["read_history"]},
+    "notifications.read": {"risk":"high","requires":["account","signed_session","notification_listener_access"],"operations":["read"]},
     "camera.view": {"risk":"high","requires":["account","signed_session","camera_permission","monitoring_armed","camera_foreground_service_active","camera_available"],"operations":["open","close"]},
     "microphone.stream": {"risk":"high","requires":["account","signed_session","microphone_permission","monitoring_armed","microphone_foreground_service_active","microphone_available"],"operations":["open","close"]},
     "calls.manage": {"risk":"high","requires":["account","signed_session","call_standby_enabled","camera_and_microphone_policy"],"operations":["start","end"]},
