@@ -184,6 +184,10 @@ public final class MazeEngine {
             throw new IllegalArgumentException("Unsupported Maze save format.");
         }
 
+        if (!"Calm".equals(fields[1]) && !"Standard".equals(fields[1])
+                && !"Tricky".equals(fields[1])) {
+            throw new IllegalArgumentException("Invalid Maze difficulty.");
+        }
         String difficulty = normalizeDifficulty(fields[1]);
         int level = parseInt(fields[2], "level");
         int size = parseInt(fields[3], "size");
@@ -239,7 +243,7 @@ public final class MazeEngine {
         int cellCount = size * size;
         Direction[] best = new Direction[cellCount];
         int bestCount = -1;
-        int desiredCount = Math.max(8, Math.round(cellCount * 0.40f));
+        int desiredCount = Math.max(12, Math.round(cellCount * 0.78f));
 
         for (int attempt = 0; attempt < GENERATION_ATTEMPTS; attempt++) {
             Random random = new Random(seed + (attempt * 0x9E3779B97F4A7C15L));
@@ -254,13 +258,12 @@ public final class MazeEngine {
 
             Direction[] candidate = new Direction[cellCount];
             boolean[] occupied = new boolean[cellCount];
-            boolean[] reservedByLaterArrow = new boolean[cellCount];
 
             // Insert later-to-be-cleared arrows first. Each new (earlier) arrow
-            // must be outside every existing arrow's ray and must itself have
-            // a clear ray through the arrows already placed.
+            // must have a clear ray through the arrows already placed. It may
+            // block those later arrows temporarily: they are removed only after
+            // this new arrow has left the board.
             for (int cell : order) {
-                if (reservedByLaterArrow[cell]) continue;
                 List<Direction> clearDirections = new ArrayList<>(4);
                 for (Direction direction : Direction.values()) {
                     if (rayHasNoArrows(cell, direction, occupied, size)) {
@@ -272,7 +275,6 @@ public final class MazeEngine {
                 Direction chosen = clearDirections.get(random.nextInt(clearDirections.size()));
                 candidate[cell] = chosen;
                 occupied[cell] = true;
-                reserveRay(cell, chosen, reservedByLaterArrow, size);
             }
 
             int count = 0;
@@ -313,17 +315,6 @@ public final class MazeEngine {
             column += direction.columnStep;
         }
         return true;
-    }
-
-    private static void reserveRay(int index, Direction direction,
-                                   boolean[] reserved, int size) {
-        int row = index / size + direction.rowStep;
-        int column = index % size + direction.columnStep;
-        while (row >= 0 && row < size && column >= 0 && column < size) {
-            reserved[row * size + column] = true;
-            row += direction.rowStep;
-            column += direction.columnStep;
-        }
     }
 
     private static int firstBlocker(int index, boolean[] active,
