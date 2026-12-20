@@ -3,42 +3,55 @@ package com.homehost.nerdsonly;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-/** Public test vector only; this is not a configured access PIN for any build. */
+/** Tests local passcode hashing and verification. */
 public class PinVerifierTest {
-    private static final String TEST_SALT = "00112233445566778899aabbccddeeff";
-    private static final String TEST_HASH =
-            "350b9b484ec82eecf4413c3c70414645611617eecff56b27ded83c9bf206ce2f";
-
     @Test
-    public void acceptsCorrectSixDigitCode() {
-        PinVerifier verifier = new PinVerifier(TEST_SALT, TEST_HASH);
+    public void newlyCreatedCredentialAcceptsChosenSixDigits() {
+        PinVerifier.Credential credential =
+                PinVerifier.createCredential("739164".toCharArray());
+        assertNotNull(credential);
+        PinVerifier verifier = new PinVerifier(credential.saltHex(), credential.hashHex());
         assertTrue(verifier.isConfigured());
         assertTrue(verifier.verify("739164"));
     }
 
     @Test
-    public void rejectsIncorrectSixDigitCode() {
-        PinVerifier verifier = new PinVerifier(TEST_SALT, TEST_HASH);
+    public void rejectsIncorrectPasscode() {
+        PinVerifier.Credential credential =
+                PinVerifier.createCredential("739164".toCharArray());
+        assertNotNull(credential);
+        PinVerifier verifier = new PinVerifier(credential.saltHex(), credential.hashHex());
         assertFalse(verifier.verify("739165"));
     }
 
     @Test
-    public void rejectsWrongLengthAndNonNumericInput() {
-        PinVerifier verifier = new PinVerifier(TEST_SALT, TEST_HASH);
-        assertFalse(verifier.verify("73916"));
-        assertFalse(verifier.verify("73916x"));
-        assertFalse(verifier.verify(null));
+    public void createsFreshSaltEveryTime() {
+        PinVerifier.Credential first =
+                PinVerifier.createCredential("739164".toCharArray());
+        PinVerifier.Credential second =
+                PinVerifier.createCredential("739164".toCharArray());
+        assertNotNull(first);
+        assertNotNull(second);
+        assertNotEquals(first.saltHex(), second.saltHex());
+        assertNotEquals(first.hashHex(), second.hashHex());
     }
 
     @Test
-    public void missingOrMalformedBuildCredentialsFailClosed() {
-        PinVerifier missing = new PinVerifier("", "");
-        PinVerifier malformed = new PinVerifier("xyz", "1234");
-        assertFalse(missing.isConfigured());
-        assertFalse(missing.verify("739164"));
-        assertFalse(malformed.isConfigured());
-        assertFalse(malformed.verify("739164"));
+    public void rejectsWrongLengthNonNumericAndMissingCredentials() {
+        PinVerifier.Credential credential =
+                PinVerifier.createCredential("739164".toCharArray());
+        assertNotNull(credential);
+        PinVerifier verifier = new PinVerifier(credential.saltHex(), credential.hashHex());
+        assertFalse(verifier.verify("73916"));
+        assertFalse(verifier.verify("73916x"));
+        assertFalse(verifier.verify(null));
+        assertFalse(new PinVerifier("", "").isConfigured());
+        assertFalse(new PinVerifier("xyz", "1234").isConfigured());
+        assertFalse(PinVerifier.createCredential("12345".toCharArray()) != null);
+        assertFalse(PinVerifier.createCredential("12a456".toCharArray()) != null);
     }
 }
