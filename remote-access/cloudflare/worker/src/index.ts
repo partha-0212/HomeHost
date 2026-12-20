@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 interface Env {
   FIREBASE_PROJECT_ID: string;
+  OWNER_UID: string;
   CF_ACCOUNT_ID: string;
   ALLOWED_WEB_ORIGIN: string;
   TURN_KEY_ID: string;
@@ -24,7 +25,7 @@ const firebaseKeys = createRemoteJWKSet(
 );
 
 const STOP_ISSUING_AT_BYTES = 200_000_000_000;
-const CREDENTIAL_TTL_SECONDS = 3_600;
+const CREDENTIAL_TTL_SECONDS = 600;
 const TURN_API_ROOT = "https://rtc.live.cloudflare.com/v1/turn/keys";
 const ANALYTICS_API = "https://api.cloudflare.com/client/v4/graphql";
 let turnLookupCookie: string | undefined;
@@ -196,12 +197,17 @@ export default {
     }
 
     try {
-      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN || !env.TURN_ANALYTICS_TOKEN) {
-        throw new Error("Worker secret missing.");
+      if (!env.OWNER_UID || !env.FIREBASE_PROJECT_ID || !env.CF_ACCOUNT_ID
+          || !env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN || !env.TURN_ANALYTICS_TOKEN) {
+        throw new Error("Worker configuration missing.");
       }
 
       // Fail closed for relay: if Analytics cannot verify current use, issue no new TURN
       // credentials. This does not block direct STUN/P2P negotiation.
+      if (uid !== env.OWNER_UID) {
+        return responseJson({ error: "owner_account_required" }, 403, headers);
+      }
+
       const usedBytes = await monthlyTurnEgressBytes(env);
       if (usedBytes >= STOP_ISSUING_AT_BYTES) {
         return responseJson({
