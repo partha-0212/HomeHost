@@ -1,6 +1,6 @@
 # Mochi Hub — staged sound-effects library
 
-**Status:** Created and staged only. No runtime playback, SoundPool, notification channel or music player has been wired to these files.
+**Status:** Created and staged only. This library is not wired to playback: no runtime playback, SoundPool, notification channel or music player uses these files.
 
 ## Included
 
