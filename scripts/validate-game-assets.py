@@ -102,6 +102,7 @@ def main() -> int:
 
     staged_music = 0
     integrated_music = 0
+    ready_music = 0
     for track in music_manifest.get("tracks", []):
         status = track.get("status")
         game = track.get("game")
@@ -110,9 +111,11 @@ def main() -> int:
                 fail("Sudoku pending paid music must not point to a bundled file")
             continue
 
-        if status == "INTEGRATED_RUNTIME":
-            if game not in {"4096", "maze"}:
-                fail(f"unexpected runtime music integration: {game}")
+        if status in {"INTEGRATED_RUNTIME", "RUNTIME_READY_GAMEPLAY_PENDING"}:
+            if status == "INTEGRATED_RUNTIME" and game not in {"4096", "maze", "tetris"}:
+                fail(f"unexpected active runtime music integration: {game}")
+            if status == "RUNTIME_READY_GAMEPLAY_PENDING" and game not in {"snake", "minesweeper"}:
+                fail(f"unexpected future-game runtime music readiness: {game}")
             source_data = verify_hash(track["path"], track["bytes"], track["sha256"])
             runtime_path = track.get("runtimePath", track["path"])
             runtime_bytes = track.get("runtimeBytes", track["bytes"])
@@ -120,9 +123,24 @@ def main() -> int:
             runtime_data = verify_hash(runtime_path, runtime_bytes, runtime_sha)
             if runtime_data != source_data:
                 fail(f"{game}: runtime soundtrack differs from its selected source file")
-            if not runtime_data.startswith(b"OggS"):
-                fail(f"{runtime_path}: invalid Ogg container signature")
-            integrated_music += 1
+            suffix = Path(runtime_path).suffix.lower()
+            if suffix == ".ogg":
+                if not runtime_data.startswith(b"OggS"):
+                    fail(f"{runtime_path}: invalid Ogg container signature")
+            elif suffix == ".mp3":
+                is_mpeg_frame = (
+                    len(runtime_data) >= 2
+                    and runtime_data[0] == 0xFF
+                    and (runtime_data[1] & 0xE0) == 0xE0
+                )
+                if not runtime_data.startswith(b"ID3") and not is_mpeg_frame:
+                    fail(f"{runtime_path}: invalid MP3 frame signature")
+            else:
+                fail(f"unsupported runtime music format: {runtime_path}")
+            if status == "INTEGRATED_RUNTIME":
+                integrated_music += 1
+            else:
+                ready_music += 1
             continue
 
         if status != "STAGED":
@@ -149,10 +167,16 @@ def main() -> int:
             fail(f"unsupported staged music format: {track['path']}")
         staged_music += 1
 
-    if staged_music != 3 or integrated_music != 2 or "sudoku" not in music_by_game:
+    if (
+        staged_music != 0
+        or integrated_music != 3
+        or ready_music != 2
+        or music_by_game.get("sudoku", {}).get("status") != "PENDING_PAID_ACQUISITION"
+    ):
         fail(
-            "expected three staged future-game music tracks, two integrated runtime loops "
-            f"and one Sudoku pending entry; got staged={staged_music}, integrated={integrated_music}"
+            "expected three active soundtracks, two bundled future-game-ready tracks, "
+            f"zero staged tracks and one Sudoku paid-pending entry; "
+            f"got active={integrated_music}, ready={ready_music}, staged={staged_music}"
         )
 
     for game in games:
@@ -175,10 +199,10 @@ def main() -> int:
 
     print(
         "Verified staged and integrated assets: "
-        f"{len(sfx_by_path)} queued-game SFX WAVs, {staged_music} staged tracks, "
-        f"{integrated_music} runtime music tracks, {len(games)} existing game icons; "
-        "source ZIP copies, sizes, hashes and format signatures all match. "
-        "Sudoku paid BGM correctly remains pending."
+        f"{len(sfx_by_path)} source game SFX WAVs, {integrated_music} active music tracks, "
+        f"{ready_music} future-game-ready music tracks, {staged_music} staged tracks, "
+        f"{len(games)} existing game icons; source ZIP copies, runtime sizes, hashes "
+        "and format signatures all match. Sudoku paid BGM correctly remains pending."
     )
     return 0
 
