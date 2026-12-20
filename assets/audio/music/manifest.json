@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "status": "FOUR_GAME_TRACKS_INTEGRATED_ONE_GAME_TRACK_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING",
-  "note": "4096, Maze, Tetris and Snake are active in playable modules. Minesweeper's master is copied into Android raw resources and mapped for its future module. Sudoku remains silent: the owner-approved Quiet Hours pack is paid and has not been acquired.",
+  "status": "SIX_GAME_TRACKS_INTEGRATED",
+  "note": "All six playable arcade games use different music sources and sound identities. Sudoku uses the CC0 Slow Stride loop by isaiah658; no paid soundtrack is required. All source tracks and runtime copies are recorded with licence and hashes.",
   "tracks": [
     {
       "game": "4096",
@@ -108,19 +108,22 @@
     },
     {
       "game": "sudoku",
-      "status": "PENDING_PAID_ACQUISITION",
-      "source": "Quiet Hours — CSAF / Core Systems Asset Factory",
-      "sourceUrl": "https://csaf.itch.io/quiet-hours",
-      "license": "Royalty-free for commercial games; no credit required; raw music asset resale prohibited.",
-      "trackFamily": "Reading",
-      "candidateVariants": [
-        "Homework on the Porch (morning)",
-        "Library Hours (afternoon)",
-        "Letters to Answer (evening)",
-        "One More Chapter (night)"
-      ],
-      "selection": "Select one Reading variant and preferably its drumless stem at acquisition.",
-      "reason": "Pack is paid; purchase has not been authorised. No pack archive or preview has been copied into this public repository."
+      "status": "INTEGRATED_RUNTIME",
+      "path": "assets/audio/music/sudoku/slow_stride_loop.ogg",
+      "format": "OGG Vorbis",
+      "bytes": 1980087,
+      "sha256": "0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946",
+      "source": "Slow Stride — isaiah658",
+      "sourceUrl": "https://opengameart.org/content/slow-stride",
+      "track": "Slow Stride",
+      "originalFilename": "Slow Stride Loop.ogg",
+      "license": "CC0 1.0",
+      "description": "A slow, smooth, chill song loop. Selected for Sudoku's quiet, concentration-focused board.",
+      "loop": true,
+      "attribution": "Credit appreciated but not required: isaiah658.",
+      "runtimePath": "android/app/src/main/res/raw/music_sudoku_slow_stride.ogg",
+      "runtimeBytes": 1980087,
+      "runtimeSha256": "0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946"
     }
   ]
 }
