@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "research_snapshot": "2026-12-20",
-  "purpose": "Offline, license-tracked source reserve for the future J.A.R.V.I.S. and Cute Mode Nerds Only themes. Staged assets are not Android runtime resources.",
-  "staging_policy": "No theme implementation, dependency change, APK build, or existing UI change is part of this reserve.",
+  "purpose": "Offline, licence-tracked source-master reserve and provenance reference for the implemented J.A.R.V.I.S. and Mochi Mode Nerds Only themes. Files in assets/themes are not Android runtime resources; identical font copies are packaged from the theme modules.",
+  "staging_policy": "The source reserve itself is not referenced by Android Gradle source sets. Runtime adoption is recorded per asset; do not package duplicate reserve files or unselected source masters.",
   "sources": {
     "google_fonts": {
       "repository": "google/fonts",
@@ -32,7 +32,7 @@
         "git_blob_sha1": "1fc54ce7116a6ec549f37358466bcc92f9a72c33"
       },
       "restrictions": "Original file is kept unchanged. The OFL notice declares Reserved Font Name Orbitron; do not modify and continue using that name.",
-      "status": "staged-not-packaged"
+      "status": "source-master-unpackaged; byte-identical runtime copy packaged from theme module"
     },
     {
       "id": "font-fredoka-variable",
@@ -49,7 +49,7 @@
         "path": "ofl/fredoka/Fredoka[wdth,wght].ttf",
         "git_blob_sha1": "349b6ecef8a358ede29b7bf74a08196be5d71b25"
       },
-      "status": "staged-not-packaged"
+      "status": "source-master-unpackaged; byte-identical runtime copy packaged from theme module"
     },
     {
       "id": "font-nunito-variable",
@@ -66,7 +66,7 @@
         "path": "ofl/nunito/Nunito[wght].ttf",
         "git_blob_sha1": "2ec1f4b0676c83ef33049db87b311171699e9192"
       },
-      "status": "staged-not-packaged"
+      "status": "source-master-unpackaged; byte-identical runtime copy packaged from theme module"
     },
     {
       "id": "lucide-core-ui-icons",
@@ -163,7 +163,7 @@
           "git_blob_sha1": "e46d6d32cc10ba91fddfe0fe130109fa3a0c44f0"
         }
       ],
-      "status": "staged-not-converted-to-Android-VectorDrawable"
+      "status": "source-masters-staged; selected native icon resources maintained in theme module; raw SVG set not packaged"
     }
   ],
   "external_candidates": [

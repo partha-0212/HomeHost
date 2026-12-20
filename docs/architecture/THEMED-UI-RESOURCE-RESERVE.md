@@ -1,6 +1,6 @@
 # Nerds Only — J.A.R.V.I.S. and Cute Mode theme resource reserve
 
-**Status:** Research and source-reservation handoff only (2026-12-20). No visible UI, theme selector, app dependency, game code, or runtime behaviour is changed by this work.
+**Status:** Source/licence reserve retained as provenance for the implemented themes (2026-12-20). The protected gate and both six-workspace themes were implemented and merged into `main` through PRs #25, #27, #29 and #30. This reserve remains outside Android Gradle source sets; adopted fonts are copied byte-for-byte into the theme modules.
 
 ## 1. Product boundary — preserve the existing decision
 
@@ -12,7 +12,7 @@ The two complete themes belong only inside the protected **Nerds Only** area, wh
 - The third-phone browser portal remains J.A.R.V.I.S.-only. It has no Cute Mode selector and continues to reuse the existing Firebase Authentication, Realtime Database signalling and WebRTC core.
 - The themes are different visual identities with the same information architecture, security rules, controls, accessibility meaning, and event semantics. A disabled camera means the same thing in both themes; only the visual and sound expression changes.
 
-The theme chooser must not appear in the arcade or ordinary Settings. This work only prepares resources and an implementation handoff; the already queued theme goals remain queued.
+The theme chooser appears only after the owner opens the protected Nerds Only entry in ordinary Settings and passes the local gate. Goals 12–14 are now implemented and merged. The J.A.R.V.I.S. and Mochi dashboards expose the same Core, Nodes, Data, Notes, Comms and Systems workspaces; later pairing, durable messaging, screen sharing, remote input and home-monitoring services remain outside these goals.
 
 ## 2. Current Android architecture — build for what exists
 
@@ -44,7 +44,7 @@ References:
 
 ## 3. Visual direction
 
-These are design directions, not final locked hex palettes. The final colour, shape, texture and animation tokens should be reviewed in the theme implementation goals rather than silently imposed by this research branch.
+The implemented palettes live in the two theme modules. These directions record the design rationale; the runtime source of truth is `JarvisPalette` for J.A.R.V.I.S. and `MochiPalette` for Mochi Mode.
 
 ### J.A.R.V.I.S. — precise, technical, restrained
 
@@ -65,7 +65,7 @@ These are design directions, not final locked hex palettes. The final colour, sh
 
 ## 4. Shared semantic component system
 
-The themes should not fork the app's functionality or build two separate versions of every screen. Define semantic roles once and resolve their appearance through the selected theme.
+The themes share one information architecture and the same read-only device-status and Notes contracts. Their presentation components remain theme-specific: J.A.R.V.I.S. uses the HUD/Orbitron language, while Mochi uses its own warm surfaces, Fredoka/Nunito typography and original Mochi/Pip drawings.
 
 Suggested token roles:
 
@@ -93,19 +93,19 @@ A component must have coherent default, pressed, focused, selected, disabled, lo
 
 ## 5. Resource reserve — what is actually in Git
 
-The staged resources live under `assets/themes/`, outside `android/app/src/main/res/`; therefore the Android build does not automatically package them.
+The reserve files live under `assets/themes/`, outside Android Gradle source sets. The three font source masters are copied byte-for-byte into the respective theme module's `res/font/` directories and are packaged from there with their notices. The Lucide SVG collection remains a source reserve; selected native theme vector resources are maintained in the module.
 
-### Fonts — staged with notices
+### Fonts — adopted from pinned source masters
 
 - **Orbitron Variable** — J.A.R.V.I.S. display only.
 - **Fredoka Variable** — Cute Mode headings.
 - **Nunito Variable** — Cute Mode body and form text.
 
-The original SIL Open Font License 1.1 files are stored beside each font. Orbitron's license states a Reserved Font Name, so the font is kept unchanged. The Google Fonts source commit, paths and Git blob IDs are in `assets/themes/resource-manifest.json`.
+The original SIL Open Font License 1.1 files are stored beside each source master and copied into the matching theme module's third-party notices. Orbitron's licence states a Reserved Font Name, so its file remains unchanged. The three module font files were confirmed to have the same Git blob IDs as the reserve masters. The Google Fonts source commit and upstream blob IDs are in `assets/themes/resource-manifest.json`.
 
 ### Icons — staged with license
 
-Twenty original Lucide SVG icons are staged under `assets/themes/icons/lucide/`, with the full ISC license and a README. The source revision and individual upstream blob IDs are recorded. The icons cover device, security, camera, microphone, storage, network, calls, messaging, notifications and diagnostics. They are source masters for later selected conversion to Android VectorDrawable; the entire icon set should not be shipped in the app.
+Twenty original Lucide SVG icons are staged under `assets/themes/icons/lucide/`, with the full ISC license and a README. The source revision and individual upstream blob IDs are recorded. The icons cover device, security, camera, microphone, storage, network, calls, messaging, notifications and diagnostics. They remain source masters; the entire icon set is not shipped. The J.A.R.V.I.S. module contains selected native vector assets, while Mochi uses its own original Canvas-drawn icon language and illustrations.
 
 ### Optional visual references — links only, not downloaded
 
@@ -121,7 +121,7 @@ Twenty original Lucide SVG icons are staged under `assets/themes/icons/lucide/`,
 
 ### Free sound references — candidates only
 
-`assets/themes/audio/README.md` records individually checked CC0 Freesound candidates for both theme identities. No sound binaries have been copied and none have been approved for runtime use. Existing owner-approved J.A.R.V.I.S. and Cute Mode audio-source decisions remain untouched; these links are a no-cost alternative pool only.
+`assets/themes/audio/README.md` records individually checked CC0 Freesound candidates for both theme identities. No sound binaries have been copied and none have been approved for runtime use. The current preferred theme-specific sources are Lowbit Lab's Sci-Fi UI & Hologram pack for J.A.R.V.I.S. and Eight Lanes' Bubble Mallet UI SFX for Mochi; both full packs are paid and have not been acquired. The CC0 links are a separate no-cost fallback pool only. Runtime sound integration and playback testing remain pending.
 
 ## 6. Licensing and reproducibility rules
 
@@ -139,30 +139,33 @@ For every asset eventually used:
 
 The reserve does not include paid content, film/game screenshots, trademark logos, proprietary soundtracks, or copied movie dialogue.
 
-## 7. Implementation sequence after the game layer
+## 7. Implementation status and remaining work
 
-The current project roadmap still governs when implementation begins:
+Goals 12–14 have been implemented and merged into production Android source:
 
-1. Finish the remaining queued game modules and their applicable acceptance checks.
-2. Build the protected Nerds Only entry, gate and internal navigation.
-3. Implement the complete J.A.R.V.I.S. Android theme as its own goal.
-4. Implement the complete Cute Mode Android theme as its own goal.
-5. Test both themes across every internal route and state, then complete the cross-device/security/accessibility/performance hardening that the roadmap assigns later.
-6. Redesign the third-phone browser portal separately as J.A.R.V.I.S.-only, retaining the existing Firebase/WebRTC architecture.
+1. **Goal 12 — gate/navigation:** ordinary Settings opens the six-digit local passcode gate; successful verification opens the theme chooser; the selected, non-exported theme Activity launches.
+2. **Goal 13 — J.A.R.V.I.S.:** the midnight-blue/cyan/ice/amber HUD and Orbitron visual language cover Core, Nodes, Data, Notes, Comms and Systems.
+3. **Goal 14 — Mochi Mode:** the warm cream/rose/mint/lilac visual system, Fredoka/Nunito type and original Mochi/Pip illustrations cover the same six workspaces.
+4. Both themes consume the same live device-status and owner-granted, read-only Notes contracts. The third-device dashboard also receives Notes through the authenticated WebRTC data channel.
+5. Production Android CI and the separate Nerds Only module CI pass on the merged main branch.
 
-Do not start theme implementation as part of this research reserve or quietly mix it into a game milestone.
+The remaining acceptance is deliberately separate from implementation: review both themes on the physical Samsung Galaxy M06 5G and Redmi Pad, including TalkBack/focus, responsive layouts, text scaling, reduced motion, battery/memory/frame timing and audio. Theme-specific UI sound effects are not yet bundled: the two preferred full packs are paid and no purchase is assumed; the free CC0 list remains an alternate audition pool.
+
+The third-phone portal expansion, mutual pairing, durable messaging, screen sharing, remote input and home-monitoring service belong to later roadmap goals. Do not silently claim these services are implemented merely because the themes expose a Comms or Systems workspace.
 
 ## 8. Theme acceptance checklist
 
-- [ ] Theme chooser is only inside Nerds Only.
-- [ ] No J.A.R.V.I.S./Cute Mode styling leaks into the arcade, ordinary Settings, launcher icon or game surfaces.
-- [ ] Every internal destination and every state has both theme variants.
-- [ ] Both themes preserve the same actions, route stack, permission boundaries, data, status meaning and error handling.
-- [ ] No camera, microphone, storage, notification, network or remote-device capability appears available unless the real device-side permission/service state supports it.
-- [ ] TalkBack labels/state descriptions, keyboard/DPAD focus, 48dp minimum touch targets, text scaling and contrast are checked.
-- [ ] Reduced-motion settings suppress nonessential theme animation; animation never delays or misrepresents an operation.
-- [ ] UI sound, game sound, notifications and global mute remain separate; theme sound does not compete with calls.
-- [ ] No asset is added to the APK without exact license, attribution/notice, source and checksum.
-- [ ] Device tests cover narrow phones and larger screens, with battery/memory/frame-time checks for decorative effects.
-- [ ] The web portal is J.A.R.V.I.S.-only and still works with both Android phones.
+- [x] Theme chooser is reachable only through the protected Nerds Only entry in ordinary Settings.
+- [x] The J.A.R.V.I.S. and Mochi themes do not recolour the public arcade, ordinary Settings, launcher icon or game surfaces.
+- [x] Both themes expose the same six workspaces in the same order: Core, Nodes, Data, Notes, Comms and Systems.
+- [x] Both themes use the same device-status and Notes sources and preserve current/stale/unknown/denied/unavailable distinctions.
+- [x] Camera, microphone, storage and notification states are shown only from host reports/Android permissions; missing values are not treated as granted or zero.
+- [x] Reduced-motion preference is respected by both theme-entry animations.
+- [x] Read-only Notes use owner-selected Storage Access Framework folders; private/encrypted app databases and protected Android/data or Android/obb paths are not bypassed.
+- [x] Third-party font and icon licences/notices are retained with the packaged module assets; the reserve records exact upstream provenance.
+- [ ] Physical-device review of TalkBack labels/state descriptions, DPAD/focus, 48dp touch targets, text scaling and contrast on both target devices.
+- [ ] Physical-device review of narrow/large layouts, battery/memory/frame timing and animation smoothness.
+- [ ] Theme UI sound selection, licence verification at acquisition, independent theme sound controller, volume/focus/lifecycle behaviour and phone/tablet/headphone playback.
+- [ ] Any wider third-phone portal redesign remains a separate later goal; the current Notes reader integration does not claim full bidirectional control of both phones.
 
+Full messaging, screen sharing and remote input are explicitly marked **not implemented** in the current capability matrix.

@@ -1,21 +1,21 @@
-# Reserved theme fonts
+# Theme font source masters
 
-All three font files are copied unchanged from the Google Fonts repository at the exact source commit listed in `../resource-manifest.json`. The original `OFL.txt` for each family is stored beside the font.
+All three font files are copied unchanged from the Google Fonts repository at the exact source commit listed in `../resource-manifest.json`. The original `OFL.txt` for each family is stored beside the source master.
 
-| Theme | Family | Intended role | Guidance |
+| Theme | Family | Intended role | Runtime adoption |
 |---|---|---|---|
-| J.A.R.V.I.S. | Orbitron Variable | Short screen headings, key telemetry values, boot/ready titles | Display use only. Do not set paragraphs, long labels, or tiny text in Orbitron. The license reserves the font name "Orbitron"; keep this copy unmodified. |
-| Cute Mode | Fredoka Variable | Page titles, friendly section headings, selected emphasis | Use selectively; its rounded shape should add warmth without making every label look playful. |
-| Cute Mode | Nunito Variable | Body copy, supporting labels, form/help text | Primary readable text face for Cute Mode. Use weights, not artificial outlines or shadows. |
+| J.A.R.V.I.S. | Orbitron Variable | Short screen headings, key telemetry values and boot/ready titles | Byte-identical copy in `jarvis-theme/src/main/res/font/orbitron_variable.ttf` |
+| Mochi Mode | Fredoka Variable | Page titles and selected expressive headings | Byte-identical copy in `cute-theme/src/main/res/font/fredoka_variable.ttf` |
+| Mochi Mode | Nunito Variable | Body copy, supporting labels and readable text | Byte-identical copy in `cute-theme/src/main/res/font/nunito_variable.ttf` |
 
-The current arcade/ordinary Settings typography remains unchanged. These files are only reserved for the later Nerds Only themes.
+The three runtime font blobs were compared with these source masters and match exactly. Their corresponding OFL notices are retained in each theme module's `src/main/assets/third_party/` directory. The public arcade and ordinary Settings keep their own typography.
 
-## Packaging notes
+## Packaging and maintenance notes
 
-- The files remain here until a theme implementation explicitly adopts them.
-- When adopted, copy only the chosen font files to Android's `res/font/` and keep the matching OFL notice in the app's third-party notices.
+- The files in this reserve remain outside Gradle source sets; they are provenance masters, not duplicate APK payload.
+- Runtime copies are packaged from the corresponding theme module's `res/font/` directory.
 - Do not modify the font files. The Orbitron OFL includes the Reserved Font Name "Orbitron"; a modified font cannot retain that name.
-- Test variable-font loading and text scaling on the app's minimum supported Android version (API 26) before approval.
-- Do not sell a font file by itself. OFL permits embedding and redistribution with software when the license conditions and notices are retained.
+- The font modules target API 26+. Variable-font loading and text scaling still need physical-device visual review.
+- Do not sell a font file by itself. OFL permits embedding and redistribution with software when the licence conditions and notices are retained.
 
-Licenses: see each family folder's `OFL.txt`.
+Licences: see each family folder's `OFL.txt`.
