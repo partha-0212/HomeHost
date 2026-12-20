@@ -73,8 +73,8 @@ public final class ResumableFileReceiver implements AutoCloseable {
         if (sourceFingerprint == null || sourceFingerprint.trim().isEmpty() || sourceFingerprint.length() > 256) {
             throw new IllegalArgumentException("Source fingerprint is required.");
         }
-        if (expectedSha256 != null && expectedSha256.length != 32) {
-            throw new IllegalArgumentException("Expected file SHA-256 must be 32 bytes.");
+        if (expectedSha256 == null || expectedSha256.length != 32) {
+            throw new IllegalArgumentException("A whole-file SHA-256 manifest is required for resumable transfer v1.");
         }
 
         this.transferId = transferId.clone();
@@ -169,7 +169,7 @@ public final class ResumableFileReceiver implements AutoCloseable {
         output = null;
 
         byte[] actualHash = sha256(partFile);
-        if (expectedSha256 != null && !MessageDigest.isEqual(expectedSha256, actualHash)) {
+        if (!MessageDigest.isEqual(expectedSha256, actualHash)) {
             throw new SecurityException("Completed file SHA-256 does not match the sender's manifest.");
         }
 
@@ -241,7 +241,7 @@ public final class ResumableFileReceiver implements AutoCloseable {
             throw new SecurityException("Transfer resume manifest does not match its checkpoint.");
         }
         String checkpointHash = properties.getProperty("expectedSha256", "");
-        String expectedHash = expectedSha256 == null ? "" : Base64.getUrlEncoder().withoutPadding().encodeToString(expectedSha256);
+        String expectedHash = Base64.getUrlEncoder().withoutPadding().encodeToString(expectedSha256);
         if (!expectedHash.equals(checkpointHash)) throw new SecurityException("Transfer resume SHA-256 manifest changed.");
         durableBytes = Long.parseLong(properties.getProperty("durableBytes", "-1"));
         if (durableBytes < 0L || durableBytes > expectedSize
@@ -259,8 +259,8 @@ public final class ResumableFileReceiver implements AutoCloseable {
         properties.setProperty("sourceFingerprint", sourceFingerprint);
         properties.setProperty("requestedFileName", requestedFileName);
         properties.setProperty("durableBytes", Long.toString(durableBytes));
-        properties.setProperty("expectedSha256", expectedSha256 == null ? ""
-                : Base64.getUrlEncoder().withoutPadding().encodeToString(expectedSha256));
+        properties.setProperty("expectedSha256",
+                Base64.getUrlEncoder().withoutPadding().encodeToString(expectedSha256));
 
         File temporary = checkedChild(checkpointFile.getName() + ".tmp");
         try (FileOutputStream stream = new FileOutputStream(temporary, false)) {
