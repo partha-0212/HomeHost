@@ -46,14 +46,16 @@ public final class PairingQrPayload {
         }
         this.issuedAtMillis = issuedAt;
         this.expiresAtMillis = expiresAt;
-        if (!fingerprint(this.publicKeyEncoded).equals(this.publicKeyFingerprint)) {
-            throw new IllegalArgumentException("Pairing QR public-key fingerprint does not match its key.");
-        }
         try {
+            if (!fingerprint(this.publicKeyEncoded).equals(this.publicKeyFingerprint)) {
+                throw new IllegalArgumentException("Pairing QR public-key fingerprint does not match its key.");
+            }
             PublicKey decoded = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(this.publicKeyEncoded));
             if (!"EC".equalsIgnoreCase(decoded.getAlgorithm())) throw new IllegalArgumentException("Pairing key is not EC.");
+        } catch (IllegalArgumentException ex) {
+            throw ex;
         } catch (Exception ex) {
-            throw new IllegalArgumentException("Pairing QR contains an invalid EC public key.", ex);
+            throw new IllegalArgumentException("Pairing QR public-key validation failed.", ex);
         }
     }
 
