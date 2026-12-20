@@ -1,8 +1,8 @@
 # Mochi Hub — Sound Asset Register
 
-**Status:** Owner-approved six-source game BGM mapping and separate J.A.R.V.I.S./Cute Mode SFX source packs (2026-12-20); original staged CC0 SFX library added 2026-12-20; playback integration remains pending  
+**Status:** Six distinct CC0 game soundtracks and game-specific CC0 effects are integrated through the shared runtime audio controller; J.A.R.V.I.S./Cute Mode theme packs remain staged for their separate future milestone.  
 **Last reviewed:** 2026-12-20  
-**Approval boundary:** Creative source/pack selection is approved. Exact runtime files, provenance hashes, integration and real-device playback remain downstream implementation checks.  
+**Verification boundary:** Runtime files, provenance hashes and shared-controller integration are recorded. Real-device loudness, loop-seam and speaker/headphone playback acceptance remains pending.  
 **Policy:** Prefer a small coherent sound family with clear licensing. A high star score is a useful signal, not a substitute for listening and testing.
 
 ## 1. Sound system rules
