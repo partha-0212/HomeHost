@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.CancellationException;
 
 /**
  * Pure-Java Sudoku rules, deterministic puzzle generation and versioned saves.
@@ -57,6 +58,7 @@ public final class SudokuEngine {
 
     /** Deterministic factory used by tests and reproducible save recovery. */
     public static SudokuEngine create(String difficulty, long seed) {
+        checkGenerationCancelled();
         String normalized = normalizeDifficulty(difficulty);
         Random random = new Random(seed);
         int[] solution = new int[CELL_COUNT];
@@ -72,6 +74,7 @@ public final class SudokuEngine {
         int target = targetClueCount(normalized);
         int clues = CELL_COUNT;
         for (int index : order) {
+            checkGenerationCancelled();
             if (clues <= target) break;
             int previous = puzzle[index];
             puzzle[index] = 0;
@@ -89,6 +92,7 @@ public final class SudokuEngine {
     }
 
     private static boolean fillSolution(int[] board, Random random) {
+        checkGenerationCancelled();
         int bestIndex = -1;
         int bestMask = 0;
         int bestCount = 10;
@@ -116,6 +120,7 @@ public final class SudokuEngine {
     }
 
     static int countSolutions(int[] board, int limit) {
+        checkGenerationCancelled();
         if (limit <= 0) return 0;
         int bestIndex = -1;
         int bestMask = 0;
@@ -142,6 +147,12 @@ public final class SudokuEngine {
             if (solutions >= limit) return solutions;
         }
         return solutions;
+    }
+
+    private static void checkGenerationCancelled() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException("Sudoku puzzle generation was cancelled.");
+        }
     }
 
     private static int[] digits(int mask) {
