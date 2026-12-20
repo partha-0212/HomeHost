@@ -21,7 +21,7 @@ import android.widget.TextView;
 import java.util.Locale;
 import java.util.Random;
 
-/** Native, touch-first Sudoku screen draft. It is intentionally not launcher-wired yet. */
+/** Native, touch-first Sudoku gameplay screen registered in the six-game arcade. */
 public final class SudokuGameScreen extends ScrollView {
     private static final int ACTION_SELECT_CELL_BASE = 0x00F42000;
     private static final String SCREEN_VERSION = "SDKSCREEN2";
