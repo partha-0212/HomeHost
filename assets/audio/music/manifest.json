@@ -92,7 +92,7 @@
     },
     {
       "game": "minesweeper",
-      "status": "RUNTIME_READY",
+      "status": "INTEGRATED_RUNTIME",
       "path": "assets/audio/music/minesweeper/dark_woods_in_game.ogg",
       "format": "OGG Vorbis",
       "bytes": 686746,
@@ -117,13 +117,13 @@
       "sourceUrl": "https://opengameart.org/content/slow-stride",
       "track": "Slow Stride",
       "originalFilename": "Slow Stride Loop.ogg",
-      "license": "CC0 1.0",
       "description": "A slow, smooth, chill song loop. Selected for Sudoku's quiet, concentration-focused board.",
       "loop": true,
       "attribution": "Credit appreciated but not required: isaiah658.",
       "runtimePath": "android/app/src/main/res/raw/music_sudoku_slow_stride.ogg",
       "runtimeBytes": 1980087,
-      "runtimeSha256": "0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946"
+      "runtimeSha256": "0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946",
+      "licence": "CC0 1.0"
     }
   ]
 }
