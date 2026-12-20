@@ -5,12 +5,11 @@ This file is the chronological project record. Add a new dated entry after each 
 ## Current control
 
 - **Current milestone:** Six-game public arcade implementation and optimized debug APK build are complete on `main`. The six games are 4096, Maze, Tetris, Snake, Sudoku and Minesweeper.
-- **Current state:** All six have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, distinct CC0 soundtracks and dedicated effects. The renderer hardening keeps custom boards on hardware-accelerated Canvas, avoids per-cell `RectF` allocations in Tetris/Snake and reuses the Maze arrow `Path`. Four regression checks protect the performance baseline.
-- **Final verification:** [Android CI run 50588520870](https://github.com/partha-0212/HomeHost/actions/runs/50588520870) passed **153/153 source checks**, CC0 source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Debug APK artifact: [HomeHost-debug-APK #17350621977](https://github.com/partha-0212/HomeHost/actions/runs/50588520870/artifacts/17350621977). APK SHA-256: `30b356271e646c0139bb05e22a09d7814c0240d7469b27c7747bdd8f3524b999`.
+- **Current state:** All six have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, distinct CC0 soundtracks and dedicated effects. The renderer hardening keeps game boards on hardware-accelerated Canvas, avoids per-cell `RectF` allocations in Tetris/Snake and reuses the Maze arrow `Path`. Sudoku puzzle generation runs on a cancellable background worker, leaving the main thread free for UI and touch input.
+- **Final verification:** [Android CI run 50589016779](https://github.com/partha-0212/HomeHost/actions/runs/50589016779) passed **154/154 source checks**, CC0 source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Final debug APK artifact: [HomeHost-debug-APK #17350862693](https://github.com/partha-0212/HomeHost/actions/runs/50589016779/artifacts/17350862693). APK SHA-256: `398d4b8c8c44e00a85b7c51db8cdac2e7602a6fbc7c45720f36c69c19e391909`.
 - **Remaining physical acceptance:** Touch latency/accuracy, board layout, TalkBack/focus, save/resume and process recreation, reduced motion, thermal/battery behaviour, audio focus and real speaker/headphone playback must be checked on the Galaxy M06 5G and original Redmi Pad. CI does not claim measurements on either physical device.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
-
 ## Status legend
 
 - `QUEUED` — not started.
