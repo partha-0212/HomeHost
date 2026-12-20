@@ -110,10 +110,12 @@ def main() -> int:
             fail(f"unexpected music acquisition status: {track.get('game')}")
         data = verify_hash(track["path"], track["bytes"], track["sha256"])
         suffix = Path(track["path"]).suffix.lower()
-        if suffix == ".ogg" and not data.startswith(b"OggS"):
-            fail(f"{track['path']}: invalid Ogg container signature")
-        elif suffix == ".flac" and not data.startswith(b"fLaC"):
-            fail(f"{track['path']}: invalid FLAC signature")
+        if suffix == ".ogg":
+            if not data.startswith(b"OggS"):
+                fail(f"{track['path']}: invalid Ogg container signature")
+        elif suffix == ".flac":
+            if not data.startswith(b"fLaC"):
+                fail(f"{track['path']}: invalid FLAC signature")
         elif suffix == ".wav":
             verify_wave(track["path"], data)
         else:
