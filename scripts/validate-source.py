@@ -591,10 +591,11 @@ try:
           and "buildBoardAccessibilityDescription" in game_screen
           and "Move tiles up" in game_screen
           and "Move tiles right" in game_screen)
+    arcade_components = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text()
     check("Arcade tiles and icon actions install the shared tactile press motion",
-          "installPressMotion(tile, context)" in components
-          and "installPressMotion(action, context)" in components
-          and "PathInterpolator(0.2f, 0f, 0f, 1f)" in components)
+          "installPressMotion(tile, context)" in arcade_components
+          and "installPressMotion(action, context)" in arcade_components
+          and "PathInterpolator(0.2f, 0f, 0f, 1f)" in arcade_components)
     check("Route transitions use a fluid enter/exit transform and respect Reduced Motion",
           "PathInterpolator(0.2f, 0f, 0f, 1f)" in game_activity
           and "setTranslationY(dp(10))" in game_activity
