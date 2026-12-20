@@ -16,7 +16,7 @@ Every message includes:
 - bounded type-specific payload;
 - P-256 ECDSA signature over deterministic canonical serialization of all preceding fields.
 
-Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Device pairing transcripts are encoded as a domain-separated, fixed-order, length-prefixed binary record that includes both device IDs, both key fingerprints, the one-time nonce and invitation times. Do not sign a parsed and re-serialized object with unspecified property order.
+Only secp256r1/P-256 keys are accepted. Curve parameters are checked rather than trusting a caller-supplied algorithm label. Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Device pairing transcripts are encoded as a domain-separated, fixed-order, length-prefixed binary record that includes both device IDs, both key fingerprints, the one-time nonce and invitation times. Do not sign a parsed and re-serialized object with unspecified property order.
 
 For JSON control envelopes use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
 
