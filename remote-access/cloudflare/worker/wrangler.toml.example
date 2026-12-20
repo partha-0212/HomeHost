@@ -1,0 +1,13 @@
+name = "mochi-hub-turn-issuer"
+main = "src/index.ts"
+compatibility_date = "2026-12-20"
+
+[vars]
+FIREBASE_PROJECT_ID = "replace-with-firebase-project-id"
+CF_ACCOUNT_ID = "replace-with-cloudflare-account-id"
+ALLOWED_WEB_ORIGIN = "https://replace-with-your-pages-domain"
+
+# Use: npx wrangler secret put TURN_KEY_ID
+# Use: npx wrangler secret put TURN_KEY_API_TOKEN
+# Use: npx wrangler secret put TURN_ANALYTICS_TOKEN
+# These are server-side secrets only; never commit their values.
