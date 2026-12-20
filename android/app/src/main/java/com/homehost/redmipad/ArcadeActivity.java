@@ -104,15 +104,9 @@ public final class ArcadeActivity extends android.app.Activity {
         if (navigator == null || navigator.current().destination() != ArcadeNavigator.Destination.GAME) {
             return null;
         }
-        switch (navigator.current().game()) {
-            case GAME_4096: return "4096";
-            case MAZE: return "maze";
-            case TETRIS: return "tetris";
-            case SNAKE: return "snake";
-            case SUDOKU: return "sudoku";
-            case MINESWEEPER: return "minesweeper";
-            default: return null;
-        }
+        if (navigator.current().game() == ArcadeNavigator.GameId.GAME_4096) return "4096";
+        if (navigator.current().game() == ArcadeNavigator.GameId.MAZE) return "maze";
+        return null;
     }
 
     @Override
@@ -152,18 +146,6 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.MAZE) {
             MochiAudioController.startGameMusic(this, "maze");
-        } else if (route.destination() == ArcadeNavigator.Destination.GAME
-                && route.game() == ArcadeNavigator.GameId.TETRIS) {
-            MochiAudioController.startGameMusic(this, "tetris");
-        } else if (route.destination() == ArcadeNavigator.Destination.GAME
-                && route.game() == ArcadeNavigator.GameId.SNAKE) {
-            MochiAudioController.startGameMusic(this, "snake");
-        } else if (route.destination() == ArcadeNavigator.Destination.GAME
-                && route.game() == ArcadeNavigator.GameId.SUDOKU) {
-            MochiAudioController.startGameMusic(this, "sudoku");
-        } else if (route.destination() == ArcadeNavigator.Destination.GAME
-                && route.game() == ArcadeNavigator.GameId.MINESWEEPER) {
-            MochiAudioController.startGameMusic(this, "minesweeper");
         } else {
             MochiAudioController.stopMusic(this);
         }
