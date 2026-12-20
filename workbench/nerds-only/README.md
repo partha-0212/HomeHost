@@ -100,26 +100,15 @@ See cute-theme/DESIGN.md for the visual rules and cute-theme/ for the reusable l
 
 The J.A.R.V.I.S. skin lives in the separate jarvis-theme/ Android library. Its direction is a compact mobile control room: midnight surfaces, electric cyan and ice-blue instrumentation, restrained amber state accents, thin corner-reticle panels, an original concentric core visualisation, segmented meters and a consistent technical icon language.
 
-- Core: live device, session and transfer counts with shortcuts to the live feature areas.
-- Nodes: registered devices, heartbeat freshness, permissions and reported relay status.
-- Data: measured shared-storage capacity, actual transfer progress and last confirmed transfer. File rows appear only after a live authenticated file-list response.
-- Comms: real call/permission/session state. Message history is explicitly absent until a real messaging service supplies it.
+- Core: live fleet metrics, readiness, device inventory and shortcuts to the other workspaces.
+- Nodes: registered devices, heartbeat freshness, browser-session topology, permissions and relay status.
+- Data: measured shared-storage capacity, actual transfer progress and confirmed transfer outcomes.
+- Notes: user-selected Android document-tree folders; accessible text notes are listed as metadata and opened read-only on demand.
+- Comms: actual call/permission/session state. Notification history is distinct from a full messaging service.
+- Systems: per-device diagnostics and a clear supported / permission-required / not-implemented capability matrix.
 
-The dashboard consumes the shared device-status snapshot and does not create a parallel source of truth. Device cards, session counts, storage and transfer state are derived from real host reports. The isolated preview APK has no account session, so all live telemetry is displayed as unavailable. No camera is opened, no device is paired, no messages are sent and no files are transferred by the preview.
+The dashboard consumes the shared device-status snapshot and the read-only Notes source; it does not create a parallel source of truth. Device cards, session counts, storage, transfers and note metadata/content are supplied by host reports or explicit Android folder grants. The isolated preview APK has no account session or folder grant, so live telemetry and note contents remain unavailable. No camera is opened, no device is paired, no messages are sent and no files are transferred by the preview.
 
 The module includes the unchanged Orbitron Variable font under SIL Open Font License 1.1 and Lucide-derived Android vector icons under the ISC license. Their notices and source provenance are kept with the module. It does not include Marvel film stills, logos, character artwork, copied movie UI, proprietary soundtrack or dialogue.
 
 See jarvis-theme/DESIGN.md for the reference study, the implementation choices and asset provenance.
-
-
-### Notes access boundary
-
-The shared device-status module also defines `NotesSource`, `NotesSnapshot` and `NotesAccessRegistry`. The production app installs `SafNotesSource` when the authenticated HomeHost runtime starts. J.A.R.V.I.S. and the third-device WebRTC dashboard use that same note index.
-
-The host offers **Add folder** using Android's Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`). Only a folder the owner explicitly selects, for which Android grants and retains `READ` permission, is indexed. The index is limited to supported text documents (plain text, Markdown, CSV, RTF and matching text extensions), with bounded folder depth and result count. The note's metadata is listed first; its UTF-8 body is fetched only after the user opens that note. The preview reader caps a single body at 256 KB.
-
-The note index and note contents are not uploaded to Firebase. The selected tree URI grants remain in app-private preferences and are checked against Android's persisted URI permissions. The third-device dashboard receives the metadata list and requested note body over the existing encrypted WebRTC data channel. The Notes APIs expose no create, edit or delete operation.
-
-This does **not** provide universal access to every notes app's private database. A built-in or third-party notes app can be used only if it exposes a readable document/provider or lets the owner export/share the note into an owner-selected document folder. Android app-private databases, encrypted stores and protected `Android/data` or `Android/obb` locations remain inaccessible. An unsupported source must appear as unavailable rather than being inferred to be empty.
-
-On sign-out or account replacement, `DeviceStatusRuntime` clears both the device-status and Notes registries and closes their source subscriptions. Re-authentication creates a fresh Notes source.

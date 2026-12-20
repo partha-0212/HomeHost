@@ -673,13 +673,22 @@ public final class JarvisDashboardActivity extends Activity {
                     12, JarvisPalette.MUTED), JarvisComponents.matchWrap());
             return panel;
         }
-        int online = 0, unknownConnection = 0, callReady = 0, lowBattery = 0;
+        int online = 0, callReady = 0, lowBattery = 0;
+        int stale = snapshot.getDevices().isStale() ? 1 : 0;
+        int unverified = 0;
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
             if (device.getConnection().isCurrent()
                     && device.getConnection().getValue() == DeviceStatusSnapshot.ConnectionState.ONLINE) online++;
-            else if (!device.getConnection().hasValue() || device.getConnection().isStale()) unknownConnection++;
-            if (device.getCallStandbyEnabled().hasValue() && device.getCallStandbyEnabled().getValue()) callReady++;
-            if (device.getBatteryPercent().hasValue() && device.getBatteryPercent().getValue() <= 20) lowBattery++;
+            else if (!device.getConnection().hasValue() || device.getConnection().isStale()) unverified++;
+
+            if (device.getCallStandbyEnabled().isCurrent() && device.getCallStandbyEnabled().getValue()) callReady++;
+            else if (!device.getCallStandbyEnabled().hasValue() || device.getCallStandbyEnabled().isStale()) unverified++;
+
+            if (device.getBatteryPercent().isCurrent() && device.getBatteryPercent().getValue() <= 20) lowBattery++;
+            else if (!device.getBatteryPercent().hasValue() || device.getBatteryPercent().isStale()) unverified++;
+
+            if (device.getConnection().isStale() || device.getCallStandbyEnabled().isStale()
+                    || device.getBatteryPercent().isStale()) stale++;
         }
         LinearLayout row = JarvisComponents.row(this);
         panel.addView(row, JarvisComponents.matchWrap());
@@ -688,11 +697,12 @@ public final class JarvisDashboardActivity extends Activity {
         row.addView(readinessStat("BATTERY ≤20%", String.valueOf(lowBattery),
                 lowBattery > 0 ? JarvisPalette.AMBER : JarvisPalette.MUTED), weighted());
         addGap(panel, 8);
-        boolean stale = snapshot.getDevices().isStale() || unknownConnection > 0;
-        panel.addView(JarvisComponents.monoText(this,
-                stale ? "INVENTORY PARTIAL / " + unknownConnection + " CONNECTION STATE(S) UNCONFIRMED"
-                        : "DEVICE REPORTS RECONCILED",
-                7.3f, stale ? JarvisPalette.AMBER : JarvisPalette.GREEN), JarvisComponents.matchWrap());
+        boolean partial = snapshot.getDevices().isStale() || unverified > 0 || stale > 0;
+        String freshness = partial
+                ? "STALE / UNVERIFIED REPORTS PRESENT"
+                : "DEVICE REPORTS RECONCILED";
+        panel.addView(JarvisComponents.monoText(this, freshness, 7.3f,
+                partial ? JarvisPalette.AMBER : JarvisPalette.GREEN), JarvisComponents.matchWrap());
         return panel;
     }
 
@@ -774,36 +784,44 @@ public final class JarvisDashboardActivity extends Activity {
     private String capabilityForSharedStorage() {
         if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
         if (deviceListIncomplete()) return "INCOMPLETE";
-        boolean granted = false;
+        boolean granted = false, uncertain = false;
         for (DeviceStatusSnapshot.Device d : snapshot.getDevices().getValue()) {
-            if (!d.getSharedStorageAccess().hasValue()) return "UNKNOWN / PARTIAL";
-            if (d.getSharedStorageAccess().getValue()) granted = true;
+            DeviceStatusSnapshot.Report<Boolean> report = d.getSharedStorageAccess();
+            if (!report.hasValue() || report.isStale()) { uncertain = true; continue; }
+            if (report.getValue()) granted = true;
         }
+        if (uncertain) return granted ? "GRANTED ON SOME / PARTIAL" : "STALE / UNKNOWN";
         return granted ? "AVAILABLE ON HOST" : "PERMISSION REQUIRED";
     }
 
     private String capabilityForCalls() {
         if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
         if (deviceListIncomplete()) return "INCOMPLETE";
-        boolean ready = false, unknown = false;
+        boolean ready = false, uncertain = false;
         for (DeviceStatusSnapshot.Device d : snapshot.getDevices().getValue()) {
-            if (!d.getCallStandbyEnabled().hasValue() || !d.getCameraPermission().hasValue()
-                    || !d.getMicrophonePermission().hasValue()) { unknown = true; continue; }
-            if (d.getCallStandbyEnabled().getValue() && d.getCameraPermission().getValue()
-                    && d.getMicrophonePermission().getValue()) ready = true;
+            DeviceStatusSnapshot.Report<Boolean> standby = d.getCallStandbyEnabled();
+            DeviceStatusSnapshot.Report<Boolean> camera = d.getCameraPermission();
+            DeviceStatusSnapshot.Report<Boolean> microphone = d.getMicrophonePermission();
+            if (!standby.isCurrent() || !camera.isCurrent() || !microphone.isCurrent()) {
+                uncertain = true;
+                continue;
+            }
+            if (standby.getValue() && camera.getValue() && microphone.getValue()) ready = true;
         }
+        if (ready && uncertain) return "READY ON SOME HOSTS / PARTIAL";
         if (ready) return "STANDBY READY ON HOST";
-        return unknown ? "PARTIAL / UNKNOWN" : "PERMISSION OR STANDBY REQUIRED";
+        return uncertain ? "STALE / UNKNOWN" : "PERMISSION OR STANDBY REQUIRED";
     }
 
     private String capabilityForNotifications() {
         if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
         boolean unknown = false;
         for (DeviceStatusSnapshot.Device d : snapshot.getDevices().getValue()) {
-            if (!d.getNotificationAccess().hasValue()) unknown = true;
-            else if (d.getNotificationAccess().getValue()) return "AVAILABLE ON HOST";
+            DeviceStatusSnapshot.Report<Boolean> report = d.getNotificationAccess();
+            if (!report.isCurrent()) { unknown = true; continue; }
+            if (report.getValue()) return "AVAILABLE ON HOST";
         }
-        return unknown ? "PARTIAL / UNKNOWN" : "NOT ENABLED";
+        return unknown ? "STALE / UNKNOWN" : "NOT ENABLED";
     }
 
     private String notesCapability() {
