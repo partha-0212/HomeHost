@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "CURRENT_GAMEPLAY_INTEGRATED_FUTURE_GAME_SFX_PRELOADED",
+  "status": "THREE_GAME_MODULES_INTEGRATED_FUTURE_GAME_SFX_PRELOADED",
   "source": "Original procedural WAVs created for Mochi Hub and dedicated under CC0 1.0; source master is assets/audio/SFX-Library-CC0.zip; see assets/audio/LICENSE-CC0-1.0.md.",
   "format": "WAV PCM, mono, 24000 Hz, 16-bit",
   "effects": [
@@ -29,7 +29,7 @@
       "sha256": "bd52f1b105d5c917e089fbe41f8443ab9de372ef9578cd89fa5e5b4a1242a51f",
       "id": "tetris_block_land",
       "plannedRole": "Tetromino lock / land",
-      "status": "PRELOADED_AWAITING_GAME_MODULE"
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "tetris",
@@ -38,7 +38,7 @@
       "sha256": "61adf355e7f55a7617ff6e1377c4135616c407688694b00b53fa3f98183d07f1",
       "id": "tetris_level_up",
       "plannedRole": "Level up",
-      "status": "PRELOADED_AWAITING_GAME_MODULE"
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "tetris",
@@ -47,7 +47,7 @@
       "sha256": "d828ada4f894459f3a34238f5323d7a8bb830f02e872b1777bc0a26bbbfbbfbe",
       "id": "tetris_line_clear",
       "plannedRole": "Line clear",
-      "status": "PRELOADED_AWAITING_GAME_MODULE"
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "snake",

@@ -61,6 +61,18 @@
     <color name="game4096_cell_2048">#B8E1DE</color>
     <color name="game4096_cell_4096">#684A91</color>
 
+    <!-- Tetris: distinct tetromino colours on a cool, high-contrast playfield. -->
+    <color name="tetris_board_background">#F5F8FC</color>
+    <color name="tetris_board_outline">#B8C9DF</color>
+    <color name="tetris_grid_line">#D7E2F0</color>
+    <color name="tetris_piece_i">#54A6D8</color>
+    <color name="tetris_piece_o">#E0B647</color>
+    <color name="tetris_piece_t">#9770C8</color>
+    <color name="tetris_piece_s">#65A97A</color>
+    <color name="tetris_piece_z">#D86A77</color>
+    <color name="tetris_piece_j">#5E78C7</color>
+    <color name="tetris_piece_l">#D88A4B</color>
+
     <!-- Amaze-style arrow-grid Maze module. -->
     <color name="maze_board_background">#E6F0EC</color>
     <color name="maze_board_outline">#BDD2C9</color>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "status": "VALUE_AWARE_AUDIO_PRELOADED_FOR_ALL_GAMES_DEVICE_REVIEW_PENDING",
+  "status": "THREE_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED",
   "lastUpdated": "2026-12-20",
   "runtime": {
     "uiEffects": "Dedicated four-stream SoundPool with asynchronous sample loading and ASSISTANCE_SONIFICATION attributes.",
@@ -156,7 +156,7 @@
     },
     {
       "game": "Tetris",
-      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "status": "INTEGRATED_GAMEPLAY",
       "music": {
         "file": "music_tetris_peak_performance.mp3",
         "track": "Peak Performance",
@@ -262,7 +262,7 @@
     ]
   },
   "notActivated": [
-    "Tetris, Snake, Sudoku and Minesweeper screens are not built; their effects and event APIs are preloaded but cannot emit gameplay cues until those modules exist.",
+    "Snake, Sudoku and Minesweeper screens are not built; their effects and event APIs are preloaded but cannot emit gameplay cues until those modules exist.",
     "Sudoku's approved Quiet Hours music pack is paid and not acquired; music remains silent pending acquisition or an explicitly approved replacement.",
     "J.A.R.V.I.S. and Cute Mode independent touch/loading sound families remain assigned to the Nerds Only theme goals.",
     "Android OS notification-channel audio remains separate from in-app effects."

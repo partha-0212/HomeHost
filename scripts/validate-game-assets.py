@@ -139,7 +139,7 @@ def main() -> int:
             continue
 
         if status == "INTEGRATED_RUNTIME":
-            if game not in {"4096", "maze"}:
+            if game not in {"4096", "maze", "tetris"}:
                 fail(f"unexpected runtime music integration: {game}")
             source_data = verify_hash(track["path"], track["bytes"], track["sha256"])
             runtime_path = track.get("runtimePath", track["path"])
@@ -148,8 +148,20 @@ def main() -> int:
             runtime_data = verify_hash(runtime_path, runtime_bytes, runtime_sha)
             if runtime_data != source_data:
                 fail(f"{game}: runtime soundtrack differs from its selected source file")
-            if not runtime_data.startswith(b"OggS"):
-                fail(f"{runtime_path}: invalid Ogg container signature")
+            suffix = Path(runtime_path).suffix.lower()
+            if suffix == ".ogg":
+                if not runtime_data.startswith(b"OggS"):
+                    fail(f"{runtime_path}: invalid Ogg container signature")
+            elif suffix == ".mp3":
+                is_mpeg_frame = (
+                    len(runtime_data) >= 2
+                    and runtime_data[0] == 0xFF
+                    and (runtime_data[1] & 0xE0) == 0xE0
+                )
+                if not runtime_data.startswith(b"ID3") and not is_mpeg_frame:
+                    fail(f"{runtime_path}: invalid MP3 frame signature")
+            else:
+                fail(f"unsupported integrated music format: {runtime_path}")
             integrated_music += 1
             continue
 
@@ -177,9 +189,9 @@ def main() -> int:
             fail(f"unsupported staged music format: {track['path']}")
         staged_music += 1
 
-    if staged_music != 0 or integrated_music != 0 or runtime_ready_music != 5 or "sudoku" not in music_by_game:
+    if staged_music != 0 or integrated_music != 3 or runtime_ready_music != 2 or "sudoku" not in music_by_game:
         fail(
-            "expected five runtime-ready licensed music tracks and one Sudoku pending entry; "
+            "expected three integrated tracks, two runtime-ready tracks and one Sudoku pending entry; "
             f"got runtime_ready={runtime_ready_music}, staged={staged_music}, integrated={integrated_music}"
         )
 
@@ -203,7 +215,7 @@ def main() -> int:
 
     print(
         "Verified staged and runtime-ready assets: "
-        f"{len(sfx_by_path)} queued-game SFX WAVs, {runtime_ready_music} runtime-ready music masters, "
+        f"{len(sfx_by_path)} game SFX WAVs, {integrated_music} integrated music tracks, {runtime_ready_music} future-game runtime-ready music masters, "
         f"{len(games)} existing game icons; "
         "source ZIP copies, sizes, hashes and format signatures all match. "
         "Sudoku paid BGM correctly remains pending."

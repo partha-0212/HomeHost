@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "status": "FIVE_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING",
-  "note": "4096 and Maze are active in playable modules. Tetris, Snake and Minesweeper masters are copied into Android raw resources and have shared-controller resource mappings for their future modules. Sudoku remains silent: the owner-approved Quiet Hours pack is paid and has not been acquired.",
+  "status": "THREE_GAME_TRACKS_INTEGRATED_TWO_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING",
+  "note": "4096, Maze and Tetris are active in playable modules. Snake and Minesweeper masters are copied into Android raw resources and mapped for their future modules. Sudoku remains silent: the owner-approved Quiet Hours pack is paid and has not been acquired.",
   "tracks": [
     {
       "game": "4096",
-      "status": "RUNTIME_READY",
+      "status": "INTEGRATED_RUNTIME",
       "path": "android/app/src/main/res/raw/music_4096_quiet_gears.ogg",
       "format": "OGG Vorbis",
       "bytes": 774966,
@@ -27,7 +27,7 @@
     },
     {
       "game": "maze",
-      "status": "RUNTIME_READY",
+      "status": "INTEGRATED_RUNTIME",
       "path": "assets/audio/music/maze/moonwell_glade.ogg",
       "format": "OGG Vorbis",
       "bytes": 403618,
@@ -51,7 +51,7 @@
     },
     {
       "game": "tetris",
-      "status": "RUNTIME_READY",
+      "status": "INTEGRATED_RUNTIME",
       "path": "assets/audio/music/tetris/peak_performance_loopable.mp3",
       "format": "MP3 (MPEG Layer III)",
       "bytes": 682736,

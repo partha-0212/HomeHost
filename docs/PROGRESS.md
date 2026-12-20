@@ -4,10 +4,10 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Value-aware 4096 merge audio and shared six-game audio preparation are merged to `main` in [PR #21](https://github.com/partha-0212/HomeHost/pull/21), merge commit `7903f34`. PR CI passed; owner device audition remains pending. Do not start Goal 08 (Tetris) until device acceptance and explicit owner **Go**.
-- **Current state:** Goals 02–05 are complete; Goals 06 and 07 are merged and CI-verified. 4096 and Maze are the two playable modules. Shared audio routing and separate UI/game buses are implemented. 4096 now receives a distinct bounded pitch/intensity profile for each power-of-two merged value. Tetris/Snake/Sudoku/Minesweeper effects are preloaded with event wrappers; Tetris/Snake/Minesweeper music is bundled and mapped. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
+- **Current milestone:** Goal 08 — Tetris is implemented on `feature/goal-08-tetris`; automated CI, APK build and owner device review are pending. This branch also updates Tetris audio/resource manifests, validation and documentation. No Goal 09 work has started.
+- **Current state:** Goals 02–05 are complete; Goals 06–07 are merged and CI-verified; Goal 08 Tetris gameplay is implemented on this review branch. The three implemented games have dedicated music and SFX routed through the shared audio controller. Tetris uses its existing CC0 *Peak Performance* MP3; Snake and Minesweeper music remain prepared for later goals. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
 - **Verification:** PR CI run [50577985778](https://github.com/partha-0212/HomeHost/actions/runs/50577985778) passed 124/124 source checks, staged/runtime resource hash and signature validation (15 game SFX WAVs and five soundtrack masters), JVM tests, Java compilation and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
-- **Next queued roadmap goal:** 08 — Tetris module. Do not begin it until the owner installs and tests the combined 4096/Maze audio build and gives explicit **Go**.
+- **Current acceptance gate:** Tetris branch CI and physical-device review. Goal 09 — Snake remains queued until this goal is accepted and the owner gives explicit **Go**.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -130,7 +130,7 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | 05 | Nested Android-style Settings experience | **COMPLETE** | Full settings hierarchy with final Nerds Only destination |
 | 06 | 4096 game module | **REVIEW — implemented and CI-verified; owner device review pending** | Complete gameplay, preferences, save state, animations and tests |
 | 07 | Amaze-style arrow-clearance Maze module | **REVIEW — merged in PR #19; CI-verified; owner device review pending** | Solvable generated puzzles, legal-arrow rules, touch/accessibility input, local saves, settings and tests |
-| 08 | Tetris module | QUEUED | Complete gameplay, controls, settings, save/score state and tests |
+| 08 | Tetris module | **ACTIVE — implementation on review branch; CI pending** | Complete gameplay, controls, settings, save/score state and tests |
 | 09 | Snake module | QUEUED | Complete gameplay, settings and tests |
 | 10 | Sudoku module | QUEUED | Puzzle logic, notes, difficulty, validation and tests |
 | 11 | Minesweeper module | QUEUED | Board generation, flags, difficulty, state and tests |
@@ -873,3 +873,38 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - CI can verify assets and routing, but cannot judge sound quality. Owner must still test 4096/Maze audio on the Redmi Pad, Galaxy M06 5G and headphones, particularly the 4-to-8-to-16-through-4096 progression and loop seams.
 
 **Next roadmap goal:** 08 — Tetris, still queued. Do not start it until the owner accepts this audio build and gives explicit **Go**.
+
+
+---
+
+## Goal 08 — Tetris: Mochi Block Party
+
+**Date:** 2026-12-20  
+**Branch:** `feature/goal-08-tetris`  
+**Status:** Native implementation and automated acceptance checks prepared; CI and owner device review pending.
+
+### Delivered in this goal
+
+- Added a pure-Java Tetris rules engine with a 10×20 well, seven-bag randomizer, all seven tetrominoes, collision-aware rotation and wall kicks, horizontal movement, soft/hard drop, one-piece hold, ghost landing, line clearing, score progression and level-based gravity.
+- Added device-local high scores per existing Chill / Standard / Fast difficulty and an opt-in-by-setting active-board save that follows the shared Automatic saves preference. The versioned save preserves the board, falling piece, hold, queue and deterministic randomizer state.
+- Added a native Canvas play surface with a colour-coded board, ghost piece, hold/next previews, score/lines/level, pause/restart, touch/swipe controls and TalkBack custom actions. The game respects Reduced Motion and its per-game animation setting.
+- Connected the existing Tetris Mochi companion copy bank and real event-specific sounds for piece lock, line clear and level-up. The selected *Peak Performance* CC0 soundtrack is now routed only while Tetris is active; global mute, music/effects levels, audio focus and Activity lifecycle remain controlled by the shared audio controller.
+- Added Goal 08 JVM tests, a game architecture specification and source-validator coverage. Updated the asset validators so the integrated Tetris MP3 is checked by file signature, exact hash and source/runtime byte equality.
+
+### Decisions and corrections
+
+1. Used the existing native Android/Java architecture rather than adding a game engine or dependency.
+2. Kept the original Tetris difficulty values and game Settings route; Tetris settings now accurately describe its local high scores and autosave.
+3. A game leaving the foreground pauses the exact falling-piece state and gravity loop. Re-entry requires the player to press Resume, preventing a backgrounded round from advancing unseen.
+4. When a line-clear lock occurs, both the piece-land and line-clear cues play; level-up has its own event cue. No generic UI click is layered on top of gameplay actions.
+
+### Acceptance still pending
+
+- [ ] Goal 08 source validator, game-resource validator, JVM tests, Java compilation and debug APK assembly all pass in CI.
+- [ ] Install and play Tetris on the Redmi Pad and Samsung Galaxy M06 5G; confirm board dimensions, preview visibility, touch thresholds and 48dp controls.
+- [ ] Verify seven-bag sequence, wall-kick rotation, hold, 1–4 line scoring, level speed-up and game-over handling through real gameplay.
+- [ ] Verify pause/resume, leaving/re-entering the route, app background/foreground, Activity recreation and autosave on/off.
+- [ ] Check *Peak Performance* loop, landing/line/level sound timing, global mute and per-game music/effects volumes.
+- [ ] Owner accepts Goal 08 and gives a separate explicit **Go** before Goal 09 — Snake begins.
+
+**Unchanged scope:** Snake, Sudoku, Minesweeper, Nerds Only, device pairing, communications, monitoring and the browser portal have not been started by this goal. Sudoku's paid music acquisition remains pending.
