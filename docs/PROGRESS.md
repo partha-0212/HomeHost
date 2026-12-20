@@ -4,10 +4,10 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Goal 08 — Tetris is implemented and CI-verified in [PR #22](https://github.com/partha-0212/HomeHost/pull/22); owner device review is pending. CI run [50580942338](https://github.com/partha-0212/HomeHost/actions/runs/50580942338) passed 135/135 source checks, game-resource hash/signature validation, JVM tests, Java compilation and debug APK assembly. No Goal 09 work has started.
-- **Current state:** Goals 02–05 are complete; Goals 06–07 are merged and CI-verified; Goal 08 Tetris gameplay is implemented on this review branch. The three implemented games have dedicated music and SFX routed through the shared audio controller. Tetris uses its existing CC0 *Peak Performance* MP3; Snake and Minesweeper music remain prepared for later goals. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
-- **Verification:** PR CI run [50577985778](https://github.com/partha-0212/HomeHost/actions/runs/50577985778) passed 124/124 source checks, staged/runtime resource hash and signature validation (15 game SFX WAVs and five soundtrack masters), JVM tests, Java compilation and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
-- **Current acceptance gate:** Tetris branch CI and physical-device review. Goal 09 — Snake remains queued until this goal is accepted and the owner gives explicit **Go**.
+- **Current milestone:** Goals 10–11 — Sudoku and Minesweeper are implemented and consolidated into the six-game arcade on `main`. The six games are 4096, Maze, Tetris, Snake, Sudoku and Minesweeper.
+- **Current state:** The public game layer has native gameplay modules, arcade navigation, per-game settings, local saves/records, Mochi event reactions, distinct game audio and six vector game marks. The next work is owner acceptance on the Redmi Pad and Samsung Galaxy M06 5G; later Nerds Only/device-control goals remain queued.
+- **Verification:** [Test-only CI run 50586705967](https://github.com/partha-0212/HomeHost/actions/runs/50586705967) passed 149/149 source checks, game-resource/source-runtime hash and media-signature validation, JVM unit tests and Java compilation. **No APK assembly was run for this milestone**, matching the owner's explicit scope.
+- **Current acceptance gate:** Real-device touch, layout, TalkBack, lifecycle/autosave, reduced-motion and audio playback checks on both target devices. No physical-device or audible acceptance is claimed by CI.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -954,7 +954,7 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 **Date:** 2026-12-20  
 **Branch:** `feature/complete-arcade-layer-current-main`  
-**Status:** Native game modules, route integration, local records, Mochi event reactions, six-game audio routing and game-icon polish committed. Automated validation and CI are the remaining software gates; physical-device acceptance remains separate.
+**Status:** Native game modules, route integration, local records, Mochi event reactions, six-game audio routing and game-icon polish are committed to `main`. Automated source, resource and JVM validation passed; physical-device acceptance remains separate.
 
 ### Delivered
 
