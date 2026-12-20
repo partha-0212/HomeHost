@@ -242,6 +242,10 @@ public final class JarvisDashboardActivity extends Activity {
             network.addView(JarvisComponents.bodyText(this,
                     availabilityDetail(snapshot.getDevices()), 12, JarvisPalette.MUTED),
                     JarvisComponents.matchWrap());
+        } else if (deviceListIncomplete()) {
+            network.addView(JarvisComponents.bodyText(this,
+                    availabilityDetail(snapshot.getDevices()), 12, JarvisPalette.MUTED),
+                    JarvisComponents.matchWrap());
         } else if (snapshot.getDevices().getValue().isEmpty()) {
             network.addView(JarvisComponents.bodyText(this,
                     "No registered devices have reported relay status.", 12, JarvisPalette.MUTED),
@@ -273,6 +277,9 @@ public final class JarvisDashboardActivity extends Activity {
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Storage telemetry unavailable",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+        } else if (deviceListIncomplete()) {
+            content.addView(statusPanel("Device records incomplete",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
         } else if (snapshot.getDevices().getValue().isEmpty()) {
             content.addView(statusPanel("No registered devices",
                     "There are no device storage reports in this account yet."), JarvisComponents.matchWrap());
@@ -301,6 +308,9 @@ public final class JarvisDashboardActivity extends Activity {
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Transfer history unavailable",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+        } else if (deviceListIncomplete()) {
+            content.addView(statusPanel("Transfer history incomplete",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
         } else {
             boolean shown = false;
             for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
@@ -326,6 +336,11 @@ public final class JarvisDashboardActivity extends Activity {
                 "Actual Android permission and call-session reports. No camera or microphone is opened by this dashboard.");
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Device access status unavailable",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+            return;
+        }
+        if (deviceListIncomplete()) {
+            content.addView(statusPanel("Device records incomplete",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
             return;
         }
@@ -366,6 +381,11 @@ public final class JarvisDashboardActivity extends Activity {
             return;
         }
         List<DeviceStatusSnapshot.Device> devices = snapshot.getDevices().getValue();
+        if (deviceListIncomplete()) {
+            content.addView(statusPanel("Device records incomplete",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+            return;
+        }
         if (devices.isEmpty()) {
             content.addView(statusPanel("No registered HomeHost devices",
                     "The authenticated status provider returned an empty device list."), JarvisComponents.matchWrap());
@@ -452,6 +472,11 @@ public final class JarvisDashboardActivity extends Activity {
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
             return;
         }
+        if (deviceListIncomplete()) {
+            content.addView(statusPanel("Transfer state incomplete",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+            return;
+        }
         boolean reportUnknown = false;
         boolean any = false;
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
@@ -499,8 +524,16 @@ public final class JarvisDashboardActivity extends Activity {
         parent.addView(row, params);
     }
 
+    private boolean deviceListIncomplete() {
+        return snapshot.getDevices().hasValue() && snapshot.getDevices().isStale()
+                && snapshot.getDevices().getValue().isEmpty();
+    }
+
     private String deviceCount() {
-        return reportText(snapshot.getDevices(), value -> String.valueOf(value.size()));
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "INCOMPLETE";
+        return snapshot.getDevices().getValue().size()
+                + (snapshot.getDevices().isStale() ? " · STALE" : "");
     }
 
     private String activeSessionCount() {
@@ -519,21 +552,25 @@ public final class JarvisDashboardActivity extends Activity {
     private String countDeviceMetric(Function<DeviceStatusSnapshot.Device,
             DeviceStatusSnapshot.Report<Integer>> getter) {
         if (!snapshot.getDevices().hasValue()) return "—";
+        if (deviceListIncomplete()) return "INCOMPLETE";
         int total = 0;
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
             DeviceStatusSnapshot.Report<Integer> report = getter.apply(device);
             if (!report.hasValue()) return "—";
             total += report.getValue();
         }
-        return String.valueOf(total);
+        return String.valueOf(total) + (snapshot.getDevices().isStale() ? " · STALE" : "");
     }
 
     private String sessionCountLabel() {
-        return snapshot.getDevices().hasValue() ? "REPORTED TOTAL" : availabilityLabel(snapshot.getDevices());
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        return deviceListIncomplete() ? "INCOMPLETE"
+                : snapshot.getDevices().isStale() ? "PARTIAL / STALE" : "REPORTED TOTAL";
     }
 
     private String transferCountLabel() {
         if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "INCOMPLETE";
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
             if (!device.getActiveTransfers().hasValue()) return "PARTIAL / UNKNOWN";
         }

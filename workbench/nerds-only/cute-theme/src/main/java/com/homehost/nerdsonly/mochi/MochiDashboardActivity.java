@@ -166,7 +166,7 @@ public final class MochiDashboardActivity extends Activity {
         LinearLayout firstRow = MochiComponents.row(this);
         content.addView(firstRow, MochiComponents.matchWrap());
         firstRow.addView(overviewMetric("Registered devices",
-                reportText(snapshot.getDevices(), devices -> String.valueOf(devices.size())),
+                deviceCountText(),
                 "Account inventory", MochiPalette.SURFACE_LILAC), weightedCardParams());
         firstRow.addView(new View(this), new LinearLayout.LayoutParams(dp(10), 1));
         firstRow.addView(overviewMetric("Active sessions",
@@ -195,9 +195,22 @@ public final class MochiDashboardActivity extends Activity {
         return card;
     }
 
+    private String deviceCountText() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "Incomplete";
+        return snapshot.getDevices().getValue().size()
+                + (snapshot.getDevices().isStale() ? " · stale" : "");
+    }
+
+    private boolean deviceListIncomplete() {
+        return snapshot.getDevices().hasValue() && snapshot.getDevices().isStale()
+                && snapshot.getDevices().getValue().isEmpty();
+    }
+
     private String aggregateCount(
             Function<DeviceStatusSnapshot.Device, DeviceStatusSnapshot.Report<Integer>> selector) {
         if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "Incomplete";
         int total = 0;
         boolean stale = snapshot.getDevices().isStale();
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
@@ -211,6 +224,7 @@ public final class MochiDashboardActivity extends Activity {
 
     private String activeTransferCountText() {
         if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "Incomplete";
         int count = 0;
         boolean stale = snapshot.getDevices().isStale();
         for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
@@ -300,6 +314,11 @@ public final class MochiDashboardActivity extends Activity {
             return;
         }
         List<DeviceStatusSnapshot.Device> devices = snapshot.getDevices().getValue();
+        if (deviceListIncomplete()) {
+            content.addView(statusPanel("Device records incomplete",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+            return;
+        }
         if (devices.isEmpty()) {
             LinearLayout empty = MochiComponents.card(this, MochiPalette.SURFACE, 26, 17);
             empty.addView(new MochiMascotView(this, MochiMascotView.Scene.DEVICES),
@@ -334,6 +353,9 @@ public final class MochiDashboardActivity extends Activity {
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Storage telemetry unavailable",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+        } else if (deviceListIncomplete()) {
+            content.addView(statusPanel("Storage records incomplete",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
         } else if (snapshot.getDevices().getValue().isEmpty()) {
             content.addView(statusPanel("No storage reports",
                     "No registered device has published shared-storage capacity."), MochiComponents.matchWrap());
@@ -363,6 +385,9 @@ public final class MochiDashboardActivity extends Activity {
         content.addView(MochiComponents.gap(this, 10));
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Transfer history unavailable",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+        } else if (deviceListIncomplete()) {
+            content.addView(statusPanel("Transfer history incomplete",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
         } else {
             boolean shown = false;
@@ -431,6 +456,11 @@ public final class MochiDashboardActivity extends Activity {
                 "Permission and call readiness reported by each device. No camera or microphone starts here.");
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Connection status unavailable",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+            return;
+        }
+        if (deviceListIncomplete()) {
+            content.addView(statusPanel("Device records incomplete",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
             return;
         }
@@ -506,6 +536,11 @@ public final class MochiDashboardActivity extends Activity {
     private void addTransferCards(LinearLayout content) {
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Transfer queue unavailable",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+            return;
+        }
+        if (deviceListIncomplete()) {
+            content.addView(statusPanel("Transfer queue incomplete",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
             return;
         }
