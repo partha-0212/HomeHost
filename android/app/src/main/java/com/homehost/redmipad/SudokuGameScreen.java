@@ -88,7 +88,8 @@ public final class SudokuGameScreen extends ScrollView {
             timerRunning = true;
             handler.postDelayed(clockTick, 1000L);
         }
-        MochiAudioController.startGameMusic(activity, "sudoku");
+        if (engine.isSolved()) MochiAudioController.stopMusic(activity);
+        else MochiAudioController.startGameMusic(activity, "sudoku");
         refresh();
         post(this::requestFocus);
     }
@@ -307,11 +308,12 @@ public final class SudokuGameScreen extends ScrollView {
         }
         MochiAudioController.playSudokuCellSelect(activity);
         if (companion != null) {
-            companion.say(engine.hasMistake(selectedIndex)
-                    ? MochiCompanionBrain.Event.PROGRESS
-                    : engine.remainingCells() <= 4
-                        ? MochiCompanionBrain.Event.FINAL_CELLS
-                        : MochiCompanionBrain.Event.CORRECT_ENTRY, digit);
+            companion.say(notesEnabled ? MochiCompanionBrain.Event.PROGRESS
+                    : engine.hasMistake(selectedIndex)
+                        ? MochiCompanionBrain.Event.PROGRESS
+                        : engine.remainingCells() <= 4
+                            ? MochiCompanionBrain.Event.FINAL_CELLS
+                            : MochiCompanionBrain.Event.CORRECT_ENTRY, digit);
         }
         afterBoardChange();
     }
