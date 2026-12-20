@@ -1088,3 +1088,18 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - Latest PR CI must include the state-machine suite and Android API 35 compile of the Keystore adapter; previous combined run 50588813986 passed transcript/QR/policy/browser/Worker checks before this additional state machine landed.
 
 **No runtime integration, UI changes, or APK build were made in this slice.**
+
+
+---
+
+## Pairing commit convergence hardening
+
+**Date:** 2026-12-20  
+**Status:** Final two-sided acknowledgement flow added; CI validation pending.
+
+- Added separate `initiator-final-ack` and `responder-pair-committed` proof domains.
+- Responder does not become paired until it verifies the initiator's final receipt.
+- Initiator does not become paired until it verifies the responder's persisted-commit receipt.
+- Duplicate identical final receipts return a cached signed acknowledgement; conflicting receipts are rejected.
+- Added a lost-final-message test demonstrating the pair stays pending until a retry converges both state machines.
+- Firebase transport must persist pending phase and cached proof bytes for this idempotency to survive process death; the current in-memory state machine is the reference behaviour, not yet the durable adapter.
