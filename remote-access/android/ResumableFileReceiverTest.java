@@ -65,7 +65,7 @@ public final class ResumableFileReceiverTest {
         byte[] sourceHash = MessageDigest.getInstance("SHA-256").digest(sourceData);
         ResumableFileReceiver receiver = ResumableFileReceiver.create(dir, "source.bin",
                 id, CHUNK, CHUNK, "fingerprint-v1", sourceHash);
-        receiver.acceptFrame(chunk(id, 0, 0, data(CHUNK), 0, CHUNK));
+        receiver.acceptFrame(chunk(id, 0, 0, sourceData, 0, CHUNK));
         receiver.close();
         boolean rejected = false;
         try {
