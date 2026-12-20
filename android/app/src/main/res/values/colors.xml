@@ -61,5 +61,13 @@
     <color name="game4096_cell_2048">#B8E1DE</color>
     <color name="game4096_cell_4096">#684A91</color>
 
+    <!-- Amaze-style arrow-grid Maze module. -->
+    <color name="maze_board_background">#E6F0EC</color>
+    <color name="maze_board_outline">#BDD2C9</color>
+    <color name="maze_arrow_tile">#FFFFFF</color>
+    <color name="maze_arrow_cleared">#D8E8E1</color>
+    <color name="maze_arrow_ink">#234F48</color>
+    <color name="maze_arrow_blocked">#8A5A16</color>
+
     <color name="launcher_background">#684A91</color>
 </resources>
