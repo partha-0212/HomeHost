@@ -23,14 +23,14 @@ Save format: `SDK1|difficulty|seed|solution81|givens81|values81|notesHex243`. Th
 
 `SudokuGameScreen` contains the board renderer, numeric pad, notes toggle, Erase, Hint, Check and new-puzzle flow. It pauses the timer on lifecycle/route changes and exposes save/restore entry points for the future activity integration.
 
-The screen currently requests the Sudoku music key, but the shared audio controller intentionally has no runtime track for Sudoku: the owner-approved candidate is a paid pack that has not been acquired. The three staged Sudoku SFX are already loaded by the shared audio controller and used for cell selection, invalid input and puzzle completion. No unlicensed/placeholder music was added.
+The game uses the dedicated CC0 *Slow Stride* loop by isaiah658 (OpenGameArt). Its source and byte-identical Android runtime copies are listed in `assets/audio/music/manifest.json`. The three original Mochi Hub CC0 Sudoku SFX are used for cell selection, invalid input and puzzle completion.
 
 ## Remaining acceptance work
 
-1. Integrate into `ArcadeActivity` and persist/restore the screen state in Activity saved-instance state.
+1. Run the Sudoku JVM test suite and the full source/resource validators in CI.
 2. Review puzzle-generation time and worst-case clue counts on low-memory Android devices; move expensive generation off the UI thread if profiling justifies it.
 3. Complete device visual/accessibility review on phone and tablet, including large text and TalkBack.
-4. Audition the staged effects on device and acquire/license the selected Sudoku music before enabling it.
-5. Run JVM tests and source/resource validation in the full repository environment, then functional, lifecycle and performance tests.
+4. Audition the selected track and three gameplay effects on target devices.
+5. Verify lifecycle, saved-instance restoration, Auto Save on/off, timer accuracy and best-time persistence on device.
 
 This draft does not modify the home launcher, game navigation, settings catalog or build workflow.
