@@ -44,6 +44,8 @@ public final class MinesweeperGameScreen extends ScrollView {
     private MinesweeperEngine engine;
     private LinearLayout page;
     private MineBoardView boardView;
+    private HorizontalScrollView boardScroll;
+    private LinearLayout difficultySelector;
     private TextView mineValue;
     private TextView timeValue;
     private TextView bestValue;
@@ -155,13 +157,15 @@ public final class MinesweeperGameScreen extends ScrollView {
                 R.color.arcade_ink)), weightParams(1f, 0, 0, 0));
         page.addView(stats, topMargin(matchWrap(), 16));
 
-        LinearLayout difficulty = new LinearLayout(activity);
-        difficulty.setOrientation(LinearLayout.HORIZONTAL);
+        difficultySelector = new LinearLayout(activity);
+        difficultySelector.setOrientation(LinearLayout.HORIZONTAL);
         for (String label : new String[]{"Beginner", "Intermediate", "Expert"}) {
-            difficulty.addView(actionButton(label, label.equals(engine.difficulty()),
-                    () -> confirmDifficulty(label)), weightParams(1f, 0, 0, 5));
+            TextView preset = actionButton(label, label.equals(engine.difficulty()),
+                    () -> confirmDifficulty(label));
+            preset.setTag(label);
+            difficultySelector.addView(preset, weightParams(1f, 0, 0, 5));
         }
-        page.addView(difficulty, topMargin(matchWrap(), 14));
+        page.addView(difficultySelector, topMargin(matchWrap(), 14));
 
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -171,21 +175,21 @@ public final class MinesweeperGameScreen extends ScrollView {
                 weightParams(1f, 0, 0, 0));
         page.addView(actions, topMargin(matchWrap(), 8));
 
-        HorizontalScrollView horizontal = new HorizontalScrollView(activity);
-        horizontal.setFillViewport(false);
-        horizontal.setHorizontalScrollBarEnabled(true);
-        horizontal.setClipToPadding(false);
-        horizontal.setPadding(dp(2), dp(2), dp(2), dp(5));
+        boardScroll = new HorizontalScrollView(activity);
+        boardScroll.setFillViewport(false);
+        boardScroll.setHorizontalScrollBarEnabled(true);
+        boardScroll.setClipToPadding(false);
+        boardScroll.setPadding(dp(2), dp(2), dp(2), dp(5));
         boardView = new MineBoardView();
         boardView.setFocusable(true);
         boardView.setContentDescription("Minesweeper board. Use Reveal or Flag mode before selecting a square.");
         int boardWidth = engine.columns() * CELL_DP;
         int boardHeight = engine.rows() * CELL_DP;
-        horizontal.addView(boardView, new HorizontalScrollView.LayoutParams(
+        boardScroll.addView(boardView, new HorizontalScrollView.LayoutParams(
                 dp(boardWidth), dp(boardHeight)));
         LinearLayout.LayoutParams boardParams = matchWrap();
         boardParams.topMargin = dp(15);
-        page.addView(horizontal, boardParams);
+        page.addView(boardScroll, boardParams);
 
         statusValue = text("Your first reveal is protected by an empty 3 × 3 opening.",
                 12, false, R.color.arcade_ink_muted);
@@ -341,7 +345,38 @@ public final class MinesweeperGameScreen extends ScrollView {
         }
         if (boardView != null) boardView.invalidate();
         if (modeButton != null) modeButton.setText(flagMode ? "Mode: Flag" : "Mode: Reveal");
+        styleDifficultyButtons();
+        updateBoardSizeIfNeeded();
         MinesweeperStore.saveProgress(activity, engine, elapsedSeconds);
+    }
+
+    private void styleDifficultyButtons() {
+        if (difficultySelector == null) return;
+        for (int index = 0; index < difficultySelector.getChildCount(); index++) {
+            View child = difficultySelector.getChildAt(index);
+            if (!(child instanceof TextView)) continue;
+            String label = String.valueOf(child.getTag());
+            boolean selected = label.equals(engine.difficulty());
+            ((TextView) child).setTextColor(color(selected
+                    ? R.color.arcade_on_accent : R.color.arcade_ink));
+            child.setBackground(surface(color(selected
+                            ? R.color.arcade_accent_primary : R.color.arcade_surface),
+                    color(selected ? R.color.arcade_accent_primary : R.color.arcade_outline),
+                    13, 1));
+        }
+    }
+
+    private void updateBoardSizeIfNeeded() {
+        if (boardView == null || boardScroll == null) return;
+        ViewGroup.LayoutParams params = boardView.getLayoutParams();
+        int width = dp(engine.columns() * CELL_DP);
+        int height = dp(engine.rows() * CELL_DP);
+        if (params.width != width || params.height != height) {
+            params.width = width;
+            params.height = height;
+            boardView.setLayoutParams(params);
+            boardScroll.scrollTo(0, 0);
+        }
     }
 
     private void refreshStats() {
