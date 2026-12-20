@@ -27,7 +27,7 @@ import java.util.Random;
 public final class MinesweeperGameScreen extends ScrollView {
     private static final int ACTION_REVEAL_CELL_BASE = 0x00F43000;
     private static final String SCREEN_VERSION = "MNSSCREEN1";
-    private static final int CELL_DP = 40;
+    private static final int CELL_DP = 42;
 
     private final Activity activity;
     private final Runnable onBack;
@@ -319,9 +319,13 @@ public final class MinesweeperGameScreen extends ScrollView {
             MochiAudioController.playMinesweeperFlag(activity);
             SettingsStore.performHapticOnly(boardView);
             if (companion != null) {
-                companion.say(MochiCompanionBrain.Event.FLAG_PLACED, engine.remainingMines());
-                if (engine.remainingMines() <= 3) {
-                    companion.say(MochiCompanionBrain.Event.LAST_MINES, engine.remainingMines());
+                if (engine.isFlagged(row, column)) {
+                    companion.say(MochiCompanionBrain.Event.FLAG_PLACED, engine.remainingMines());
+                    if (engine.remainingMines() <= 3) {
+                        companion.say(MochiCompanionBrain.Event.LAST_MINES, engine.remainingMines());
+                    }
+                } else {
+                    companion.say(MochiCompanionBrain.Event.PROGRESS, engine.remainingMines());
                 }
             }
             result = MinesweeperEngine.RESULT_REVEALED;
@@ -350,9 +354,7 @@ public final class MinesweeperGameScreen extends ScrollView {
                 if (companion != null) {
                     int clue = engine.adjacentMinesAt(row, column);
                     companion.say(clue > 0 ? MochiCompanionBrain.Event.NUMBER_CLUE
-                            : MinesweeperEngine.RESULT_WON == result
-                                ? MochiCompanionBrain.Event.CLEARED
-                                : MochiCompanionBrain.Event.SAFE_REVEAL, clue);
+                            : MochiCompanionBrain.Event.SAFE_REVEAL, clue);
                     if (engine.remainingMines() <= 3) {
                         companion.say(MochiCompanionBrain.Event.LAST_MINES, engine.remainingMines());
                     }
