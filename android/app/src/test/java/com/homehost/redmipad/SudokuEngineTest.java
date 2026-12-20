@@ -23,10 +23,12 @@ public class SudokuEngineTest {
     @Test
     public void fixedCluesCannotBeChangedAndDuplicateEntriesAreRejected() {
         SudokuEngine engine = SudokuEngine.create("Beginner", 14L);
+        int fixed = firstGiven(engine);
+        assertTrue(fixed >= 0);
+        assertFalse(engine.setValue(fixed, 0));
+
         int editable = firstEditable(engine);
         assertTrue(editable >= 0);
-        assertFalse(engine.setValue(editable, 0));
-
         int row = editable / 9;
         int column = editable % 9;
         int conflictingDigit = 0;
@@ -111,6 +113,13 @@ public class SudokuEngineTest {
     private static int firstEditable(SudokuEngine engine) {
         for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
             if (!engine.isGiven(index)) return index;
+        }
+        return -1;
+    }
+
+    private static int firstGiven(SudokuEngine engine) {
+        for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
+            if (engine.isGiven(index)) return index;
         }
         return -1;
     }
