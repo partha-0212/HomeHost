@@ -946,3 +946,44 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Audition the *Harmony in the Mists* loop and all three event effects, including global mute and per-game levels, on both devices and headphones.
 
 **Unchanged scope:** Sudoku, Minesweeper, Nerds Only themes, device pairing, messaging/calls, home monitoring and the third-phone browser portal remain future goals. No physical-device or audible acceptance is claimed by CI.
+
+
+---
+
+## Remote-access foundation — isolated architecture start
+
+**Date:** 2026-12-20  
+**Branch:** `feature/remote-access-foundation`  
+**Status:** Architecture, protocol contracts and initial security primitives added in a separate folder. Runtime integration and real-device acceptance remain pending.
+
+### Delivered
+
+- Added `remote-access/` as a self-contained handoff area, leaving the existing Android app, web UI and game modules untouched.
+- Documented the full three-endpoint topology: two authenticated Android devices plus a session-scoped third-phone browser controller.
+- Specified direct WebRTC P2P with TURN candidates present from the first ICE offer, and one bounded relay-only ICE restart after terminal ICE failure.
+- Added an explicit default-deny capability catalogue and a UI-independent receiving-side Java policy gate. It checks account/target binding, controller approval, signed session state, expiry, replay sequence, operation allow-list and local permissions/armed services.
+- Added plain-Java policy tests for valid file access, wrong target, unauthorized controller, replay, stale request, unarmed camera, camera availability, destructive-operation confirmation, missing storage scope and operation mismatch.
+- Added a Cloudflare Worker scaffold that verifies Firebase ID tokens, uses server-side TURN credentials, checks account-month TURN egress, returns short-lived ICE server configuration and fails closed for relay issuance when the budget cannot be verified.
+- Added Android and browser Worker client adapters. Worker failure retains the direct STUN/P2P attempt.
+- Added isolated CI checks for Java policy tests and Worker TypeScript type-checking.
+
+### Security decisions
+
+- The permanent TURN key and read-only Cloudflare Analytics token are Worker secrets, not Android encrypted preferences or web config.
+- The Worker stops issuing new TURN credentials at 200 GB monthly egress, leaving a reserve below Cloudflare's published 1,000 GB/month free allowance. This is not an instantaneous shutdown of already active TURN allocations; account billing alerts remain necessary.
+- The browser is a temporary authenticated controller, not a third paired Android device. The receiver policy accepts either a pinned paired Android controller or an explicitly verified browser controller session.
+- Camera/microphone remain locally armed and foreground-service gated. Android restrictions on background camera-service starts are treated as platform boundaries, not bypass targets.
+- Android shared-storage access remains broad where the owner grants the relevant permission, but Android/data, protected Android/obb and system-private data are not represented as accessible.
+
+### Verification state
+
+- [x] Repository source files created on the isolated branch.
+- [ ] Run the new Remote Access Foundation GitHub Actions workflow and fix any failures.
+- [ ] Integrate the receiver policy into WebRtcHost; currently it is a tested scaffold, not an active runtime gate.
+- [ ] Integrate Worker TURN adapters into Android and browser, then remove permanent TURN/Analytics secrets from client-side code.
+- [ ] Add mutual QR device pairing, signed transcript verification and replay cache.
+- [ ] Implement ICE-restart signalling on both WebRTC endpoints.
+- [ ] Add resumable file transfer journal, chunk hashes and final whole-file verification.
+- [ ] Complete real-device NAT, TURN, large-file, camera lifecycle and third-phone acceptance tests.
+
+**Important:** no UI, app build, APK or live Worker deployment was attempted in this scope. Existing runtime features were not deleted or replaced.
