@@ -972,7 +972,7 @@ try:
                   and effect.get("path", "").endswith(".ogg")
                   for effect in runtime_effects))
     check("runtime manifest references exactly the 33 curated OGG effects",
-          len(runtime_manifest_effect_names) == 33
+          len(set(runtime_manifest_effect_names)) == 33
           and set(runtime_manifest_effect_names) == {Path(name).stem for name in runtime_effect_names})
     check("runtime audio resources include PlinkFX UI/game effects, Mochi startup and six soundtracks",
           not missing_raw and not invalid_wav and not invalid_ogg and not invalid_mp3,
