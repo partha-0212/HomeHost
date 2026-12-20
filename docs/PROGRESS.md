@@ -946,3 +946,45 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Audition the *Harmony in the Mists* loop and all three event effects, including global mute and per-game levels, on both devices and headphones.
 
 **Unchanged scope:** Sudoku, Minesweeper, Nerds Only themes, device pairing, messaging/calls, home monitoring and the third-phone browser portal remain future goals. No physical-device or audible acceptance is claimed by CI.
+
+
+---
+
+## Goals 10–11 — Sudoku and Minesweeper completed; six-game arcade consolidation
+
+**Date:** 2026-12-20  
+**Branch:** `feature/complete-arcade-layer-current-main`  
+**Status:** Native game modules, route integration, local records, Mochi event reactions, six-game audio routing and game-icon polish committed. Automated validation and CI are the remaining software gates; physical-device acceptance remains separate.
+
+### Delivered
+
+- Carried the Sudoku and Minesweeper source drafts forward onto the newer `main` so the already merged Snake goal was preserved.
+- Integrated both screens into `ArcadeActivity` and the existing `ArcadeNavigator`: saved-instance board state, route-exit pause/save/shutdown, app lifecycle handling and game-specific soundtrack routing.
+- Sudoku includes four unique-solution presets, notes, fixed clues, duplicate prevention, non-conflicting mistake feedback, hints, checks, erase, local elapsed time and best solve-time records.
+- Minesweeper includes Beginner 9×9/10, Intermediate 16×16/40 and Expert 16×30/99 boards, a guaranteed safe 3×3 first opening, flood fill, flags, chording, loss/win, local elapsed time, win totals and best clear times.
+- Added Mochi companion responses to real Sudoku and Minesweeper gameplay events. Both screens respect global Reduced Motion and their own game-animation preferences.
+- Completed the six-game background-music map using six different CC0 sources. Sudoku uses *Slow Stride* by isaiah658 (OpenGameArt, CC0 1.0) rather than the previously considered paid *Quiet Hours* pack. The OGG is 1,980,087 bytes; source and Android runtime copies are byte-identical. SHA-256: `0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946`.
+- Connected the already staged original CC0 Sudoku and Minesweeper event effects and their existing sound APIs. The shared player continues to respect global mute, separate music/effect levels, per-game volume, audio focus and lifecycle fades.
+- Redrew all six game tile marks as minimal geometric vectors, with fewer paths, no text glyphs and clearer negative space at small sizes.
+- Updated music/effects/resource manifests, CC0 provenance, the sound register, README, architecture notes, JVM tests and source/resource validators.
+
+### Licence and resource decisions
+
+- Included only selected CC0 runtime tracks and original Mochi Hub CC0 procedural effects. The full Sonniss and Kenney libraries were not copied or redistributed; the project uses only assets for which redistribution in the application was verified.
+- The Sudoku paid-pack dependency was removed; the free CC0 *Slow Stride* loop is now the chosen soundtrack.
+- No external game engine, GPL gameplay code or paid music archive was added.
+
+### Verification boundary
+
+- [x] Route, Activity saved-state and lifecycle integration added for both puzzle games.
+- [x] Per-game settings and local-store implementations added.
+- [x] Six music tracks and all game-specific event effects mapped in the shared runtime audio layer.
+- [x] Six vector marks redrawn.
+- [x] Additional Sudoku/Minesweeper JVM test cases and six-game navigation/settings regression tests added.
+- [ ] Run `scripts/validate-source.py`.
+- [ ] Run `scripts/validate-game-assets.py` (including source/runtime hashes and media signatures).
+- [ ] Run `gradle -p android --no-daemon testDebugUnitTest`; no APK assembly is required for this test gate.
+- [ ] Install and play all six games on the Redmi Pad and Samsung Galaxy M06 5G; verify touch, large text, TalkBack, lifecycle, Auto Save and reduced motion.
+- [ ] Audition six music loops and all six event-effect families on both device speakers and headphones; verify focus interruption/resume and per-game volume levels.
+
+**Scope boundary:** This goal completes the public game/arcade layer only. The protected Nerds Only device systems, J.A.R.V.I.S./Cute Mode full themes and third-phone portal are separate roadmap work and are not represented as completed here.
