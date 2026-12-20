@@ -193,7 +193,6 @@ public final class SudokuGameScreen extends ScrollView {
                 generationTask = null;
                 if (result == null) {
                     generatingPuzzle = false;
-                    pendingDifficulty = null;
                     if (engine == null) status("Puzzle generation failed. Tap New puzzle to retry.");
                     else status("Could not make the new puzzle. Your previous board is still safe.");
                     refresh();
@@ -523,7 +522,8 @@ public final class SudokuGameScreen extends ScrollView {
     private void refresh() {
         if (difficultyButton != null) {
             difficultyButton.setText(generatingPuzzle ? pendingDifficulty + " · making"
-                    : engine == null ? "Preparing…" : engine.difficulty());
+                    : engine == null ? (pendingDifficulty == null ? "Preparing…" : pendingDifficulty + " · retry")
+                    : engine.difficulty());
             difficultyButton.setEnabled(!generatingPuzzle && engine != null);
         }
         if (notesButton != null) {
