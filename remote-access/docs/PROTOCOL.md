@@ -120,3 +120,17 @@ The isolated Android-independent receiver uses the `MHX1` frame in `FileTransfer
 Resume requires exact transfer ID, destination name, declared size, chunk size, source fingerprint and expected SHA-256 manifest. It truncates any tail beyond the last durable ACK and requires complete aligned chunks (except a completed final chunk). Duplicate chunks are accepted only if their bytes exactly match the already written range. Out-of-order chunks and conflicting duplicates are rejected.
 
 Completion requires the exact declared file size and a whole-file SHA-256 match where provided. The receiver then performs a same-directory atomic move into the first free collision-safe filename; if atomic move is not supported, it fails without presenting the partial as complete. The sender should retain its outbox until it receives the final receipt. This isolated implementation does not yet connect to the existing WebRTC DataChannel; the adapter and sender-side resume journal are the next integration work.
+
+
+## 10. Authenticated final transfer receipt
+
+Transfer completion is not established by a UI percentage or an unsigned DataChannel message. The receiving device creates a versioned signed receipt binding:
+- owner UID and both device IDs;
+- active signed session ID;
+- random 128-bit transfer ID;
+- final collision-safe filename;
+- exact received byte count;
+- full-file SHA-256;
+- completion timestamp.
+
+The receiver signs the fixed-order, domain-separated binary receipt with its P-256 device key. Sender verifies it against the pinned receiver public key and expected account, device, session, transfer ID, size and SHA-256. The sender outbox journal is removed only after the receipt becomes a verified immutable result and matches its source manifest. A receipt for another session, device, transfer, hash or expired time window is rejected.
