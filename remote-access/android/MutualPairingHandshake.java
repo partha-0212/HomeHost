@@ -22,6 +22,8 @@ public final class MutualPairingHandshake {
         WAITING_RESPONDER_COMMIT_ACK,
         WAITING_INITIATOR_COMMIT,
         WAITING_RESPONDER_CONFIRMATION,
+        WAITING_RESPONDER_FINAL_COMMIT,
+        WAITING_INITIATOR_FINAL_ACK,
         PAIRED,
         REJECTED,
         EXPIRED
@@ -105,8 +107,34 @@ public final class MutualPairingHandshake {
             }
             byte[] confirmation = PairingCrypto.sign(identity.getPrivate(),
                     transcript.encodeForProof("responder-commit-confirm"));
-            state = State.PAIRED;
+            state = State.WAITING_INITIATOR_FINAL_ACK;
             return confirmation;
+        }
+
+        /**
+         * The responder becomes paired only after it receives the initiator's final receipt.
+         * Repeated identical receipts are idempotent and return the same cached signed result.
+         */
+        public synchronized byte[] acceptInitiatorFinalAck(byte[] signature, long nowMillis) throws Exception {
+            if (state == State.PAIRED) {
+                if (acceptedInitiatorFinalAck != null
+                        && java.security.MessageDigest.isEqual(acceptedInitiatorFinalAck, signature)) {
+                    return cachedResponderCommittedProof.clone();
+                }
+                throw new SecurityException("A different final pairing receipt was replayed.");
+            }
+            requireState(State.WAITING_INITIATOR_FINAL_ACK);
+            requireNotExpired(nowMillis);
+            if (!PairingCrypto.verify(invitation.publicKey(),
+                    transcript.encodeForProof("initiator-final-ack"), signature)) {
+                state = State.REJECTED;
+                throw new SecurityException("Initiator final pairing receipt is invalid.");
+            }
+            acceptedInitiatorFinalAck = signature.clone();
+            cachedResponderCommittedProof = PairingCrypto.sign(identity.getPrivate(),
+                    transcript.encodeForProof("responder-pair-committed"));
+            state = State.PAIRED;
+            return cachedResponderCommittedProof.clone();
         }
 
         private void requireNotExpired(long nowMillis) {
@@ -127,6 +155,7 @@ public final class MutualPairingHandshake {
         private PairingTranscript transcript;
         private PublicKey responderPublicKey;
         private State state = State.WAITING_RESPONDER_PROOF;
+        private byte[] cachedInitiatorFinalAck;
 
         public Initiator(String signedInUid, String localDeviceId, KeyPair localIdentity,
                          PairingQrPayload invitation, long nowMillis) throws Exception {
@@ -205,13 +234,29 @@ public final class MutualPairingHandshake {
         }
 
         /** Pairing is not complete on the initiator until the final responder confirmation verifies. */
-        public synchronized void acceptResponderConfirmation(byte[] signature, long nowMillis) throws Exception {
+        public synchronized byte[] acceptResponderConfirmation(byte[] signature, long nowMillis) throws Exception {
             requireState(State.WAITING_RESPONDER_CONFIRMATION);
             requireNotExpired(nowMillis);
             if (!PairingCrypto.verify(responderPublicKey,
                     transcript.encodeForProof("responder-commit-confirm"), signature)) {
                 state = State.REJECTED;
                 throw new SecurityException("Responder final confirmation is invalid.");
+            }
+            cachedInitiatorFinalAck = PairingCrypto.sign(identity.getPrivate(),
+                    transcript.encodeForProof("initiator-final-ack"));
+            state = State.WAITING_RESPONDER_FINAL_COMMIT;
+            return cachedInitiatorFinalAck.clone();
+        }
+
+        /** The initiator is paired only after the responder confirms that it persisted commit. */
+        public synchronized void acceptResponderPairCommitted(byte[] signature, long nowMillis) throws Exception {
+            if (state == State.PAIRED) return;
+            requireState(State.WAITING_RESPONDER_FINAL_COMMIT);
+            requireNotExpired(nowMillis);
+            if (!PairingCrypto.verify(responderPublicKey,
+                    transcript.encodeForProof("responder-pair-committed"), signature)) {
+                state = State.REJECTED;
+                throw new SecurityException("Responder commit receipt is invalid.");
             }
             state = State.PAIRED;
         }
