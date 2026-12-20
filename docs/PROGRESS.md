@@ -5,7 +5,7 @@ This file is the chronological project record. Add a new dated entry after each 
 ## Current control
 
 - **Active goal:** Cross-game Mochi companion and startup typewriter refinement (**REVIEW**; merged to `main`, CI green, owner phone/tablet review pending). This is a bounded companion pass, not the start of Goal 07.
-- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared floating companion and startup typewriter refinement are merged via PR #13; CI run 50558139277 passed all 94 source checks, JVM tests, Android APK assembly and artifact upload. Owner device acceptance remains pending. Local phrase banks and placement/event contracts cover all six games, with runtime integration in 4096; Maze, Tetris, Snake, Sudoku and Minesweeper still require their own game modules and event producers. No private/device-control functionality is involved.
+- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared floating companion and startup typewriter refinement are merged via PR #13; follow-up UI/lifecycle polish is merged via PR #14. Both PR CI runs passed (50558139277 and 50558448773), including source validation, JVM tests, Android APK assembly and artifact upload. Owner device acceptance remains pending. Local phrase banks and placement/event contracts cover all six games, with runtime integration in 4096; Maze, Tetris, Snake, Sudoku and Minesweeper still require their own game modules and event producers. No private/device-control functionality is involved.
 - **Next queued roadmap goal:** 07 — Amaze-style Maze module. It must not start until the current companion/startup refinement is accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -659,3 +659,23 @@ The owner approved the revised direction recorded above:
 4. A live region plus an explicit announcement could duplicate TalkBack output. The typewriter disables per-character live announcements and announces the completed line once.
 
 **Next queued roadmap goal:** 07 — Amaze-style Maze. No work on Goal 07 has started. Wait for owner device acceptance and separate explicit **Go**.
+
+
+### Follow-up polish — bubble scaling and terminal reaction cadence
+
+**Status:** MERGED TO `main`; CI passed; owner device review pending  
+**Date:** 2026-12-20  
+**Pull request:** [#14 — Polish Mochi bubble scaling and game-over reactions](https://github.com/partha-0212/HomeHost/pull/14)  
+**Merge commit:** [495efe6](https://github.com/partha-0212/HomeHost/commit/495efe60462a294e08d1bb706ea95b2537d57f57)
+
+**Changes**
+- Increased the phone-dock speech bubble from a three-line to a five-line maximum. This preserves the full authored sentence more reliably when the app's accessibility text scale is increased.
+- Removed the extra game-over reaction from unsuccessful moves on an already-terminal board. The line is emitted when the board first transitions to game over (or when a terminal board is first opened), not on every later swipe.
+
+**Verification**
+- Final CI [50558448773 — success](https://github.com/partha-0212/HomeHost/actions/runs/50558448773): source validator, JVM unit tests, debug APK assembly and artifact upload passed.
+- Final debug APK artifact SHA-256: `910337c998dbc7ed48b43f19debf02bec86a4b0724159e29ba9661d4a2280b4b`.
+- Device review of bubble layout at increased text scales and the companion's cadence remains pending.
+
+**Control**
+- This remains part of the active Mochi companion refinement. No Goal 07 game implementation has started; Goal 07 still requires the owner's separate explicit **Go**.

@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 06 — the playable 4096 module and Mochi's Number Garden presentation — is merged and CI-verified. The shared Mochi companion and live text reveal are also merged and CI-verified (PR #13); owner phone/tablet review remains pending. Game-aware local compliment banks and placement/event contracts cover all six games, while runtime integration is live in 4096. The other five game modules are still queued.
+> **Current status:** Goal 06 — the playable 4096 module and Mochi's Number Garden presentation — is merged and CI-verified. The shared Mochi companion and live text reveal are merged and CI-verified (PRs #13 and #14); owner phone/tablet review remains pending. Game-aware local compliment banks and placement/event contracts cover all six games, while runtime integration is live in 4096. The other five game modules are still queued.
 
 ## Non-negotiable product requirements
 
