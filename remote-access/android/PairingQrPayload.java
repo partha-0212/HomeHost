@@ -125,7 +125,7 @@ public final class PairingQrPayload {
 
     public PairingTranscript transcriptFor(String responderDeviceId, byte[] responderPublicKeyEncoded) throws Exception {
         return new PairingTranscript(ownerUid, initiatorDeviceId, responderDeviceId,
-                publicKeyFingerprint, fingerprint(responderPublicKeyEncoded), nonce,
+                publicKeyFingerprint, fingerprintOf(responderPublicKeyEncoded), nonce,
                 issuedAtMillis, expiresAtMillis);
     }
 
