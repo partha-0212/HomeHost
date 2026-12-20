@@ -16,7 +16,7 @@ public class SudokuEngineTest {
         assertEquals(1, SudokuEngine.countSolutions(clues, 2));
         assertTrue(first.remainingCells() > 0);
         assertTrue(first.remainingCells() < SudokuEngine.CELL_COUNT);
-        assertTrue(first.targetClueCount(first.difficulty()) <= 81);
+        assertTrue(SudokuEngine.targetClueCount(first.difficulty()) <= 81);
         assertValidSolution(first.solutionCopy());
     }
 
@@ -101,9 +101,8 @@ public class SudokuEngineTest {
         SudokuEngine engine = SudokuEngine.create("Medium", 444L);
         int editable = firstEditable(engine);
         assertTrue(engine.setValue(editable, engine.solutionAt(editable)));
-        assertTrue(engine.setValue(firstEditableAfter(engine, editable), 0) || true);
         engine.restart();
-        assertTrue(engine.isGiven(editable) == false);
+        assertFalse(engine.isGiven(editable));
         assertEquals(0, engine.valueAt(editable));
         assertEquals(0, engine.notesAt(editable));
         assertFalse(engine.isSolved());
@@ -116,12 +115,6 @@ public class SudokuEngineTest {
         return -1;
     }
 
-    private static int firstEditableAfter(SudokuEngine engine, int ignored) {
-        for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
-            if (index != ignored && !engine.isGiven(index)) return index;
-        }
-        return -1;
-    }
 
     private static void assertValidSolution(int[] board) {
         assertEquals(81, board.length);
