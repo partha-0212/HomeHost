@@ -1,6 +1,6 @@
 # Mochi Hub — staged sound-effects library
 
-**Status:** The original 70-effect ZIP remains a source/staging archive and is not wired directly to playback. Selected copies of shared Soft Arcade cues, the Mochi startup puff, 4096 effects and Maze effects are installed as Android raw resources and used by `MochiAudioController`. Other game and Nerds Only sound families remain staged.
+**Status:** The original 70-effect ZIP remains a source/staging archive and is not loaded directly by the app. Selected shared Soft Arcade cues, the Mochi startup puff, 4096 effects and Maze effects are installed as Android raw resources and used by `MochiAudioController`. Effects for Tetris, Snake, Sudoku and Minesweeper are also copied into Android raw resources and preloaded with event APIs; they remain dormant until their respective game modules exist. J.A.R.V.I.S., Cute Mode and other Nerds Only sound families remain staged for their later theme/functionality goals.
 
 ## Included
 
@@ -40,9 +40,9 @@ The `SOURCES-AND-EXPANSIONS.md` file records additional external CC0 packs and p
 - The bundle is a curated **staging library**, not the final selected playback map. Some cues are intentionally alternatives; the owner should audition them on the tablet, phones and headphones before integration.
 - No automatic looping or autoplay is implied. Incoming calls/OS notifications must use Android notification-channel policies, not an arbitrary app SoundPool loop.
 - Background music is not included in this SFX ZIP. The six-game music source mapping remains in the sound asset register; paid pack archives are not copied into this public repository.
-- The source ZIP is not loaded by the app. Selected runtime copies are listed in `runtime-manifest.json`; unbuilt-game and Nerds Only sounds remain staged until their own goals.
+- The source ZIP is not loaded by the app. Selected runtime copies are listed in `runtime-manifest.json`. Future-game effect copies are bundled and preloaded but do not play until their gameplay modules exist; Nerds Only theme/functionality sounds remain staged until those goals.
 
 
 ## Selected game music masters
 
-Five selected CC0 game-specific tracks are listed under [`music/`](music/README.md). *Quiet Gears* (4096) and *Moonwell Glade* (Maze) have runtime copies in Android `res/raw`; Peak Performance, Harmony in the Mists and Dark Woods Loop remain staged for their unbuilt games. Sudoku's paid track remains pending acquisition.
+Five selected CC0 game-specific tracks are listed under [`music/`](music/README.md) and copied into Android `res/raw`. Current playable music is active for 4096 (*Quiet Gears*) and Maze (*Moonwell Glade*); Tetris (*Peak Performance*), Snake (*Harmony in the Mists*) and Minesweeper (*Dark Woods Loop*) are bundled and mapped, ready for their future game modules. Sudoku's paid track remains pending acquisition.

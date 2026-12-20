@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Value-aware 4096 merge audio and shared six-game audio preparation. The implementation is on `feature/value-aware-arcade-audio`; do not start Goal 08 (Tetris) until CI and owner device acceptance are complete.
+- **Current milestone:** Value-aware 4096 merge audio and shared six-game audio preparation are merged to `main` in [PR #21](https://github.com/partha-0212/HomeHost/pull/21), merge commit `7903f34`. PR CI passed; owner device audition remains pending. Do not start Goal 08 (Tetris) until device acceptance and explicit owner **Go**.
 - **Current state:** Goals 02–05 are complete; Goals 06 and 07 are merged and CI-verified. 4096 and Maze are the two playable modules. Shared audio routing and separate UI/game buses are implemented. 4096 now receives a distinct bounded pitch/intensity profile for each power-of-two merged value. Tetris/Snake/Sudoku/Minesweeper effects are preloaded with event wrappers; Tetris/Snake/Minesweeper music is bundled and mapped. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
-- **Verification:** CI must pass source validation, WAV/OGG/MP3 signature checks, JVM tests for merge pitch/intensity tiers and music routing, Java compilation, and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
+- **Verification:** PR CI run [50577985778](https://github.com/partha-0212/HomeHost/actions/runs/50577985778) passed 124/124 source checks, staged/runtime resource hash and signature validation (15 game SFX WAVs and five soundtrack masters), JVM tests, Java compilation and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
 - **Next queued roadmap goal:** 08 — Tetris module. Do not begin it until the owner installs and tests the combined 4096/Maze audio build and gives explicit **Go**.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -843,6 +843,8 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 ## Audio follow-up — value-aware 4096 merge voice and six-game audio preparation
 
 **Date:** 2026-12-20  
+**Status:** Merged into `main` via [PR #21](https://github.com/partha-0212/HomeHost/pull/21); merge commit `7903f34`. **PR CI:** [run 50577985778 — success](https://github.com/partha-0212/HomeHost/actions/runs/50577985778). **Debug APK artifact:** [HomeHost-debug-APK](https://github.com/partha-0212/HomeHost/actions/runs/50577985778), artifact ID `17346178527`.
+
 **Scope:** Correct the remaining audio implementation gap and align current-facing documentation. Do not begin Tetris gameplay or any Nerds Only/device-control milestone.
 
 ### Changes
@@ -854,6 +856,14 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - Added the selected Tetris, Snake and Minesweeper soundtrack masters to Android raw resources and the shared music lookup. Playback remains disabled on current handoff placeholders; each track starts only when its actual game screen is implemented. Sudoku remains silent until the paid Quiet Hours source is acquired or a replacement is explicitly approved.
 - Extended validation for included WAV/OGG/MP3 signatures, all six game event APIs, music-resource lookup and merge-profile behaviour. Added JVM tests for the full doubling ladder, saturation and invalid values.
 - Corrected README current-status and baseline language. Updated the top-level progress control and asset manifests; earlier entries remain historical and are superseded by this follow-up.
+
+### Verification
+
+- [x] Source validator: 124/124 checks passed.
+- [x] Game-resource validator: 15 queued-game SFX WAVs and five runtime-ready music masters passed source-copy, SHA-256 and media-signature checks; Sudoku paid BGM remains pending.
+- [x] `testDebugUnitTest` passed.
+- [x] `assembleDebug` passed and the `HomeHost-debug-APK` artifact was uploaded.
+- [ ] Owner device audition of the active 4096/Maze sound system remains pending.
 
 ### Remaining acceptance limits
 

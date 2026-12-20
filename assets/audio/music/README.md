@@ -1,6 +1,6 @@
 # Selected game background music
 
-**Status:** Five individually selected CC0 tracks are recorded. *Quiet Gears* (4096) and *Moonwell Glade* (Maze) have runtime copies and playback integration; Tetris, Snake and Minesweeper tracks remain staged. Sudoku source remains pending paid acquisition.
+**Status:** Five individually selected CC0 tracks are bundled as Android runtime resources and mapped by the shared controller. Music playback is active only in the two implemented game screens (4096 and Maze); Tetris, Snake and Minesweeper tracks are ready for their future game modules. Sudoku source remains pending paid acquisition.
 
 ## Files
 
@@ -8,9 +8,9 @@
 |---|---|---|---|
 | 4096 | Quiet Gears | Android `res/raw/music_4096_quiet_gears.ogg` | [Tiny Puzzle BGM Loops Vol.1 — yema7582](https://yema7582.itch.io/tiny-puzzle-bgm-vol1), CC0 1.0 |
 | Maze | Moonwell Glade | [maze/moonwell_glade.ogg](maze/moonwell_glade.ogg); Android `res/raw/music_maze_moonwell_glade.ogg` | [Rune Halls — Sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), CC0 1.0 |
-| Tetris | Peak Performance | [tetris/peak_performance_loopable.mp3](tetris/peak_performance_loopable.mp3) | [Not Jam Music Pack 2](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0 |
-| Snake | Harmony in the Mists | [snake/harmony_in_the_mists_loop.mp3](snake/harmony_in_the_mists_loop.mp3) | [OpenGameArt — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists), CC0 1.0 |
-| Minesweeper | Dark Woods Loop | [minesweeper/dark_woods_in_game.ogg](minesweeper/dark_woods_in_game.ogg) | [OpenGameArt — beardalaxy](https://opengameart.org/content/dark-woods-loop), CC0 1.0 |
+| Tetris | Peak Performance | [tetris/peak_performance_loopable.mp3](tetris/peak_performance_loopable.mp3); Android `res/raw/music_tetris_peak_performance.mp3` | [Not Jam Music Pack 2](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0 |
+| Snake | Harmony in the Mists | [snake/harmony_in_the_mists_loop.mp3](snake/harmony_in_the_mists_loop.mp3); Android `res/raw/music_snake_harmony_in_the_mists.mp3` | [OpenGameArt — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists), CC0 1.0 |
+| Minesweeper | Dark Woods Loop | [minesweeper/dark_woods_in_game.ogg](minesweeper/dark_woods_in_game.ogg); Android `res/raw/music_minesweeper_dark_woods.ogg` | [OpenGameArt — beardalaxy](https://opengameart.org/content/dark-woods-loop), CC0 1.0 |
 | Sudoku | Reading family | Not acquired | [Quiet Hours — CSAF](https://csaf.itch.io/quiet-hours), paid pack; see below |
 
 Only the selected track from each approved source pack is committed. The original third-party archives and unrelated tracks are not included.
