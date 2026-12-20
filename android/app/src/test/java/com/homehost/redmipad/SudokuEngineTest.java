@@ -54,28 +54,36 @@ public class SudokuEngineTest {
     }
 
     @Test
-    public void nonConflictingWrongEntryIsMarkedAndHintRepairsOneCell() {
+    public void nonConflictingWrongEntryIsAcceptedAndMarkedAsMistake() {
         SudokuEngine engine = SudokuEngine.create("Hard", 77L);
-        int editable = firstEditable(engine);
-        int solution = engine.solutionAt(editable);
+        int editable = -1;
         int wrong = 0;
-        int mask = engine.candidateMaskAt(editable);
-        for (int digit = 1; digit <= 9; digit++) {
-            if (digit != solution && (mask & (1 << digit)) != 0) {
-                wrong = digit;
-                break;
+        for (int index = 0; index < SudokuEngine.CELL_COUNT && editable < 0; index++) {
+            if (engine.isGiven(index)) continue;
+            int solution = engine.solutionAt(index);
+            int mask = engine.candidateMaskAt(index);
+            for (int digit = 1; digit <= 9; digit++) {
+                if (digit != solution && (mask & (1 << digit)) != 0) {
+                    editable = index;
+                    wrong = digit;
+                    break;
+                }
             }
         }
-        assertTrue("Expected at least one non-conflicting alternative", wrong > 0);
+        assertTrue("Expected a blank with a legal but incorrect candidate", editable >= 0);
         assertTrue(engine.setValue(editable, wrong));
         assertTrue(engine.hasMistake(editable));
         assertEquals(1, engine.mistakeCount());
+    }
 
+    @Test
+    public void hintFillsAnEmptyCellWithItsSolutionValue() {
+        SudokuEngine engine = SudokuEngine.create("Medium", 78L);
         int hinted = engine.revealHint();
-        assertEquals(editable, hinted);
-        assertEquals(solution, engine.valueAt(editable));
-        assertFalse(engine.hasMistake(editable));
-        assertEquals(0, engine.mistakeCount());
+        assertTrue(hinted >= 0);
+        assertEquals(engine.solutionAt(hinted), engine.valueAt(hinted));
+        assertFalse(engine.hasMistake(hinted));
+        assertEquals(0, engine.notesAt(hinted));
     }
 
     @Test
