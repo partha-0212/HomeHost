@@ -474,6 +474,7 @@ public final class MazeGameScreen extends ScrollView {
         private float downX;
         private float downY;
         private int blockedIndex = -1;
+        private Runnable clearBlocked;
         private int flyingIndex = -1;
         private MazeEngine.Direction flyingDirection;
         private float flightProgress;
@@ -484,7 +485,6 @@ public final class MazeGameScreen extends ScrollView {
             setFocusable(true);
             setClickable(true);
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         void setListener(Listener listener) {
@@ -501,12 +501,15 @@ public final class MazeGameScreen extends ScrollView {
         }
 
         void showBlocked(int index) {
+            if (clearBlocked != null) removeCallbacks(clearBlocked);
             blockedIndex = index;
             invalidate();
-            postDelayed(() -> {
+            clearBlocked = () -> {
                 blockedIndex = -1;
+                clearBlocked = null;
                 invalidate();
-            }, 520L);
+            };
+            postDelayed(clearBlocked, 520L);
             announceForAccessibility("That arrow is blocked.");
         }
 
@@ -725,6 +728,16 @@ public final class MazeGameScreen extends ScrollView {
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
                         ACCESSIBILITY_ACTION_BASE + index, label));
             }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            cancelFlight();
+            if (clearBlocked != null) {
+                removeCallbacks(clearBlocked);
+                clearBlocked = null;
+            }
+            super.onDetachedFromWindow();
         }
 
         @Override
