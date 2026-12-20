@@ -26,10 +26,10 @@ import android.graphics.drawable.Drawable;
 /**
  * Mochi Hub's game-first entry surface.
  *
- * This Activity contains no account, camera, storage, messaging or remote-device
- * controls. Those capabilities stay behind the protected internal area planned
- * for later milestones. Game and Settings destinations are wired into the shared
- * navigation stack and display an explicit milestone handoff until implemented.
+ * The six public games and ordinary Settings destinations are routed through this
+ * Activity. It contains no account, camera, storage, messaging or remote-device
+ * controls; those capabilities remain outside the public arcade and belong behind
+ * the separately gated Nerds Only area.
  */
 public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
