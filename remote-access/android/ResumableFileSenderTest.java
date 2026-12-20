@@ -141,6 +141,8 @@ public final class ResumableFileSenderTest {
         ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK);
         sender.nextFrame();
         Files.write(source.toPath(), data(CHUNK * 2));
+        java.nio.file.Files.setLastModifiedTime(source.toPath(),
+                java.nio.file.attribute.FileTime.fromMillis(source.lastModified() + 10_000L));
         boolean rejected = false;
         try { sender.nextFrame(); }
         catch (SecurityException expected) { rejected = true; }
