@@ -93,20 +93,20 @@ public class MinesweeperEngineTest {
     @Test
     public void mineHitEndsTheRoundRevealsMinesAndCanBeRestored() {
         boolean[] mines = new boolean[81];
-        int[] mineLocations = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        int[] mineLocations = {41, 0, 1, 2, 3, 4, 5, 6, 7, 8};
         for (int location : mineLocations) mines[location] = true;
-        MinesweeperEngine engine = MinesweeperEngine.fixture("Beginner", 2L, 80, mines);
-        assertEquals(MinesweeperEngine.RESULT_REVEALED, engine.reveal(8, 8));
-        assertEquals(MinesweeperEngine.RESULT_EXPLODED, engine.reveal(0, 0));
+        MinesweeperEngine engine = MinesweeperEngine.fixture("Beginner", 2L, 40, mines);
+        assertEquals(MinesweeperEngine.RESULT_REVEALED, engine.reveal(4, 4));
+        assertEquals(MinesweeperEngine.RESULT_EXPLODED, engine.reveal(4, 5));
         assertTrue(engine.isGameOver());
         assertFalse(engine.isWon());
-        assertEquals(0, engine.explodedIndex());
+        assertEquals(41, engine.explodedIndex());
         for (int location : mineLocations) {
             assertTrue(engine.isMineShown(location / 9, location % 9));
         }
         MinesweeperEngine restored = MinesweeperEngine.restore(engine.serialize());
         assertTrue(restored.isGameOver());
-        assertEquals(0, restored.explodedIndex());
+        assertEquals(41, restored.explodedIndex());
     }
 
     @Test
