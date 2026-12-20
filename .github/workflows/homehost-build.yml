@@ -9,6 +9,7 @@ on:
       - 'web/**'
       - 'config/**'
       - 'scripts/**'
+      - 'assets/**'
       - 'docs/**'
       - 'database.rules.json'
       - 'firebase.json'
