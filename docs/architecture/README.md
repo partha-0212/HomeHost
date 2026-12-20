@@ -11,7 +11,8 @@
 
 - [Arcade design system](ARCADE-DESIGN-SYSTEM.md) — Soft Arcade tokens, component and layout rules, motion, typography and accessibility.
 - [4096 game module](GAME-4096.md) — rules engine, local persistence, difficulty mapping, input and acceptance tests.
-- [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) — staged open-eyed greeting, final wink, local warm-up and Android service-start boundaries.
+- [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) — staged open-eyed greeting, live typewriter reveal, final wink, local warm-up and Android service-start boundaries.
+- [Mochi cross-game companion](MOCHI-COMPANION.md) — shared local reaction bank, floating buddy, board-relative sizing and placement/trigger contract for all six games.
 - Android resource tokens under `android/app/src/main/res/values/` define semantic colours, dimensions and motion durations. They remain inactive until the arcade shell is introduced as a complete UI.
 - [Sound asset register](../audio/SOUND-ASSET-REGISTER.md) and [haptic/motion map](../audio/HAPTIC-AND-MOTION-MAP.md) define interaction-feedback semantics and asset provenance.
 - [J.A.R.V.I.S. web control portal](WEB-CONTROL-PORTAL.md) records how the third-phone browser client builds on the existing Firebase/WebRTC architecture.

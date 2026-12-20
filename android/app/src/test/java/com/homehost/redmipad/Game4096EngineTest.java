@@ -168,6 +168,40 @@ public class Game4096EngineTest {
         }
     }
 
+    @Test
+    public void lastMoveExposesMergeAndSpawnSignalsForMochiWithoutChangingSaveData() {
+        Game4096Engine game = Game4096Engine.fromBoard(new long[][]{
+                {2, 2, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0}
+        }, 0L, new Random(123L), 100);
+
+        assertTrue(game.move(Game4096Engine.Direction.LEFT));
+        assertEquals(4L, game.lastMergedValue());
+        assertEquals(4L, game.lastSpawnedValue());
+        assertEquals(4L, game.highestTile());
+        assertTrue(game.serialize().startsWith("4096v1|"));
+    }
+
+    @Test
+    public void transientCompanionSignalsResetOnUndoAndRestore() {
+        Game4096Engine game = board(new long[][]{
+                {2, 2, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0},
+                {0, 0, 0, 0}
+        });
+        assertTrue(game.move(Game4096Engine.Direction.LEFT));
+        Game4096Engine restored = Game4096Engine.restore(
+                game.serialize(), new Random(5L), 10);
+        assertEquals(0L, restored.lastMergedValue());
+        assertEquals(0L, restored.lastSpawnedValue());
+        assertTrue(game.undo());
+        assertEquals(0L, game.lastMergedValue());
+        assertEquals(0L, game.lastSpawnedValue());
+    }
+
     private static Game4096Engine board(long[][] values) {
         return Game4096Engine.fromBoard(values, 0L, new Random(123L), 10);
     }

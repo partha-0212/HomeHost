@@ -23,6 +23,9 @@ public final class Game4096Engine {
     private boolean gameOver;
     private Snapshot undoSnapshot;
     private int fourTileChancePercent;
+    // Last-move signals are transient UI metadata and are deliberately not persisted.
+    private long lastSpawnedValue;
+    private long lastMergedValue;
 
     public Game4096Engine(Random random, int fourTileChancePercent) {
         this.random = random == null ? new Random() : random;
@@ -51,8 +54,11 @@ public final class Game4096Engine {
         keepPlaying = false;
         gameOver = false;
         undoSnapshot = null;
+        lastSpawnedValue = 0L;
+        lastMergedValue = 0L;
         spawnTile();
         spawnTile();
+        lastSpawnedValue = 0L;
     }
 
     /**
@@ -64,6 +70,8 @@ public final class Game4096Engine {
     public boolean move(Direction direction) {
         if (direction == null || gameOver || (won && !keepPlaying)) return false;
 
+        lastSpawnedValue = 0L;
+        lastMergedValue = 0L;
         Snapshot before = snapshot();
         long gained = 0L;
 
@@ -81,7 +89,9 @@ public final class Game4096Engine {
                 if (write > 0 && compact[write - 1] == value
                         && !alreadyMerged[write - 1]) {
                     compact[write - 1] *= 2L;
-                    gained += compact[write - 1];
+                    long mergedValue = compact[write - 1];
+                    gained += mergedValue;
+                    lastMergedValue = Math.max(lastMergedValue, mergedValue);
                     alreadyMerged[write - 1] = true;
                 } else {
                     compact[write] = value;
@@ -100,7 +110,7 @@ public final class Game4096Engine {
 
         score += gained;
         undoSnapshot = before;
-        spawnTile();
+        lastSpawnedValue = spawnTile();
 
         if (!won && containsTarget()) {
             won = true;
@@ -118,6 +128,8 @@ public final class Game4096Engine {
         keepPlaying = undoSnapshot.keepPlaying;
         gameOver = undoSnapshot.gameOver;
         undoSnapshot = null;
+        lastSpawnedValue = 0L;
+        lastMergedValue = 0L;
         return true;
     }
 
@@ -145,6 +157,16 @@ public final class Game4096Engine {
     public boolean isKeepingPlaying() { return keepPlaying; }
     public boolean isGameOver() { return gameOver; }
     public boolean canUndo() { return undoSnapshot != null; }
+    public long lastSpawnedValue() { return lastSpawnedValue; }
+    public long lastMergedValue() { return lastMergedValue; }
+
+    public long highestTile() {
+        long highest = 0L;
+        for (long[] row : board) {
+            for (long value : row) highest = Math.max(highest, value);
+        }
+        return highest;
+    }
 
     public int occupiedCellCount() {
         int count = 0;
@@ -182,6 +204,8 @@ public final class Game4096Engine {
         restored.keepPlaying = parseBoolean(fields[3]);
         restored.gameOver = parseBoolean(fields[4]);
         restored.board = parseBoard(fields[5]);
+        restored.lastSpawnedValue = 0L;
+        restored.lastMergedValue = 0L;
 
         if (restored.keepPlaying && !restored.won) {
             throw new IllegalArgumentException("Invalid 4096 win state.");
@@ -214,6 +238,8 @@ public final class Game4096Engine {
         engine.keepPlaying = false;
         engine.gameOver = false;
         engine.undoSnapshot = null;
+        engine.lastSpawnedValue = 0L;
+        engine.lastMergedValue = 0L;
         engine.updateGameOver();
         return engine;
     }
@@ -222,9 +248,9 @@ public final class Game4096Engine {
         return new Snapshot(copyBoard(board), score, won, keepPlaying, gameOver);
     }
 
-    private void spawnTile() {
+    private long spawnTile() {
         int emptyCount = SIZE * SIZE - occupiedCellCount();
-        if (emptyCount <= 0) return;
+        if (emptyCount <= 0) return 0L;
 
         int targetIndex = random.nextInt(emptyCount);
         int seen = 0;
@@ -232,12 +258,14 @@ public final class Game4096Engine {
             for (int column = 0; column < SIZE; column++) {
                 if (board[row][column] != 0L) continue;
                 if (seen == targetIndex) {
-                    board[row][column] = random.nextInt(100) < fourTileChancePercent ? 4L : 2L;
-                    return;
+                    long value = random.nextInt(100) < fourTileChancePercent ? 4L : 2L;
+                    board[row][column] = value;
+                    return value;
                 }
                 seen++;
             }
         }
+        return 0L;
     }
 
     private void updateGameOver() {

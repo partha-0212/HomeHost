@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 05 — unified, nested Android-style Settings — is complete. The 4096 game now uses the Mochi's Number Garden presentation. Its 10.3-second startup shows open-eyed Mochi during local preparation, reveals the greeting for 4.8 seconds, holds a 0.8-second look pause, winks for 0.9 seconds and fades to home over 0.6 seconds. PRs #11 and #12 are merged and CI-verified; owner visual review remains pending. The 4096 rules and local save model are unchanged.
+> **Current status:** Goal 06 — the playable 4096 module and Mochi's Number Garden presentation — is merged and CI-verified; owner device review remains pending. The current pre-Maze refinement adds a reusable floating Mochi companion, game-aware local compliment banks for all six games, and a shared letter-by-letter text reveal for both gameplay and startup. The companion is live in 4096; the other five game modules are still queued, so their event hooks will connect when those games are built.
 
 ## Non-negotiable product requirements
 
@@ -100,7 +100,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 03 | Design the cute arcade mascot, icon family and arcade home screen | **Complete — Mochi mascot, six vector game icons and responsive portrait/tablet home designs** |
 | 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — responsive six-tile launcher, adaptive icon, shared UI components, typed routes and tested back stack** |
 | 05 | Build the unified, nested Android-style Settings experience | **Complete — searchable categories, nested preference pages, local persistence, per-game defaults and scoped recovery** |
-| 06 | Build and polish the 4096 game module | In review |
+| 06 | Build and polish the 4096 game module | **Implemented and CI-verified; owner device review pending** |
 | 07 | Build and polish the Amaze-style maze module | Queued |
 | 08 | Build and polish the Tetris module | Queued |
 | 09 | Build and polish the Snake module | Queued |
@@ -118,7 +118,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The cold-start Mochi welcome and its current 5.4-second delayed-reveal refinement are documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). Goal 06 — the 4096 game module — was merged in [PR #10](https://github.com/partha-0212/HomeHost/pull/10) and passed CI; owner device acceptance remains pending. Goal 07 remains queued and requires separate explicit owner **Go** after Goal 06 is accepted. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
+The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The [Mochi cross-game companion spec](docs/architecture/MOCHI-COMPANION.md) defines the shared buddy, contextual line events, board-relative sizing and placement for all six games. The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The cold-start Mochi welcome and its shared 25ms-per-character reveal are documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). The existing 4096 module was merged in [PR #10](https://github.com/partha-0212/HomeHost/pull/10) and passed CI; this companion refinement is being added before Goal 07. Goal 07 remains queued and requires separate explicit owner **Go** after the active Mochi refinement and device review are accepted. Runtime audio-file hashes and physical playback/haptic checks remain assigned to the later goals that can actually exercise them.
 
 ## One-goal development and acceptance process
 

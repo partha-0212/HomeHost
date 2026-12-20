@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** 06 — 4096 presentation and startup refinement (**REVIEW**; merged to `main`, PR and post-merge CI passed, owner visual review pending).
-- **Current state:** Goals 02, 03, 04 and 05 are complete. 4096 is now presented as Mochi's Number Garden. The fresh-launch sequence is 10.3 seconds with open-eyed preparation, a 4.8-second readable greeting, a 0.8-second look pause, a final wink and a 0.6-second home fade. Local startup warm-up is asynchronous and does not start protected device services or request permissions. The 4096 rules/save model and the device-control suite are unchanged.
-- **Next queued goal:** 07 — Amaze-style Maze module. It must not start until Goal 06 is visually accepted and the owner gives separate explicit **Go**.
+- **Active goal:** Cross-game Mochi companion and startup typewriter refinement (**ACTIVE**; isolated feature branch; CI and owner device review pending). This is a bounded companion pass, not the start of Goal 07.
+- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified; owner device acceptance remains pending. The active refinement adds the shared floating companion, game-specific offline phrase banks for all six games, board-relative avatar sizing and a 25ms-per-character typewriter shared with startup. The companion is live in the one playable game (4096); Maze, Tetris, Snake, Sudoku and Minesweeper still require their own game modules and runtime event hooks. No private/device-control functionality is involved.
+- **Next queued roadmap goal:** 07 — Amaze-style Maze module. It must not start until the current companion/startup refinement is accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -608,3 +608,50 @@ The owner approved the revised direction recorded above:
 **Merge record:** PR [#11](https://github.com/partha-0212/HomeHost/pull/11) merged the character-led 4096 and base 10-second splash as `6dc93978258e0d2180248a6b630f63a536b87bc1`. PR [#12](https://github.com/partha-0212/HomeHost/pull/12) extended the look pause to 0.8 seconds and merged the final 10.3-second sequence as `44ac8e124d76f5857ace8f4864c4f7a83cff815c`.
 
 **Next queued roadmap goal remains:** 07 — Amaze-style Maze. Do not begin it until this refinement and Goal 06 are accepted and the owner gives separate explicit **Go**.
+
+
+---
+
+## Mochi companion — shared six-game design, 4096 integration and startup typewriter
+
+**Status:** IMPLEMENTED ON FEATURE BRANCH — source validation and CI pending; owner device review pending  
+**Date:** 2026-12-20  
+**Branch:** `feature/mochi-cross-game-companion`
+
+**Owner direction**
+- Add a small floating Mochi companion to each game, with a friendly message bubble above its head.
+- The companion should enter one second after a game starts, slide into position, and respond to actual game-state events with relevant compliments.
+- The message should appear as though a language model is generating tokens live, character by character.
+- Keep the character's size relative to the game board consistent across devices and choose a side rail or a reserved corner/dock according to the game's geometry.
+- Apply the same token-by-token text reveal to the startup greeting.
+
+**Design decisions**
+- The avatar is 25% of the shorter side of the playable board, clamped to 64–120dp for legibility and compact layouts. This is board-relative, not screen-relative.
+- Wide layouts use a side rail only when it fits without shrinking the board. Narrow layouts use a right-aligned lower dock below the board; the speech blob sits above Mochi.
+- Entry begins 1,000ms after the game surface is entered and uses a short slide/fade. No continuous idle motion is added.
+- The shared typewriter reveals one character every 25ms with a slim caret. It announces the completed sentence once, not every partial character.
+- Ordinary reactions use a 1.9-second cooldown; the line being typed is not interrupted by ordinary events. High-priority milestones may replace it.
+- The copy is authored and stored locally. Random selection from event-specific pools creates the live-generation illusion; this is not a real model call and makes no network request.
+- Reduced Motion displays the full sentence without typing/slide/wink animation while preserving the startup timing slot.
+- Companion UI uses reserved layout space and must never cover the board, game pieces, grid cells, Snake's path, Minesweeper tiles, or game input controls.
+
+**Implementation delivered on the branch**
+- Added `MochiCompanionBrain` with dedicated event banks for Number Garden (4096), Maze, Tetris, Snake, Sudoku and Minesweeper.
+- Added `MochiCompanionSizing`, `MochiCompanionView`, `MochiTypewriter` and `MochiTypingTiming` as reusable presentation components.
+- Integrated the companion into the playable 4096 screen. It reacts to 2/4 spawns, merges, high-tile milestones, a crowded board, undo, new board, victory, game over and continue.
+- Added transient 4096 engine metadata for last spawned tile, largest merge and highest tile. These are reset on undo/restore and are not written to the existing save format.
+- Startup uses the same typewriter. The full 4.8-second reading window begins after the final character appears; with current 40–70 character phrases, the complete startup becomes approximately 11.3–12.05 seconds.
+- Added JVM tests for event-bank coverage/privacy, board-relative sizing, typewriter timing, 4096 transient signals and typed startup timing.
+
+**Remaining integration boundary**
+- Maze, Tetris, Snake, Sudoku and Minesweeper remain queued as game modules. The shared phrase pools and precise placement/event contracts are documented, but no placeholder gameplay or fake event production has been added.
+- Their corresponding game goals must connect their real engine transitions to the common companion events and apply the documented game-specific placement. The companion must not claim to be running in a game that has not yet been built.
+- The shared feature still requires successful GitHub Actions source validation, unit tests and Android debug APK build, followed by physical phone/tablet checks for spacing, typing cadence, swipe/touch non-interference, TalkBack and Reduced Motion.
+
+**Problems encountered and resolutions**
+1. The old Goal 06 validator expected a static companion card. The active UI no longer uses that card; the source validator is being updated to check the reusable view, actual event signals and responsive placement instead.
+2. The first phone-layout pass put the message beside Mochi. The layout was changed to a vertical bubble-above-avatar composition, right-aligned below the board.
+3. Companion event signals could have altered persistent game state if added to serialization. They are transient metadata only; the save format remains `4096v1`.
+4. A live region plus an explicit announcement could duplicate TalkBack output. The typewriter disables per-character live announcements and announces the completed line once.
+
+**Next queued roadmap goal:** 07 — Amaze-style Maze. No work on Goal 07 has started. Wait for the owner's acceptance and separate explicit **Go**.
