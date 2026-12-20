@@ -44,7 +44,8 @@ public final class PairingQrPayloadTest {
     private static void testTamperingRejected() throws Exception {
         String qr = makePayload().toQrText();
         char replacement = qr.charAt(qr.length() - 1) == 'A' ? 'B' : 'A';
-        String corrupted = qr.substring(0, qr.length() - 1) + replacement;
+        int changedIndex = "mochi-pair:v1:".length() + 12;
+        String corrupted = qr.substring(0, changedIndex) + replacement + qr.substring(changedIndex + 1);
         boolean rejected = false;
         try { PairingQrPayload.parse(corrupted, NOW); }
         catch (IllegalArgumentException expected) { rejected = true; }
