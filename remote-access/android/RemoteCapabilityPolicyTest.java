@@ -13,10 +13,12 @@ public final class RemoteCapabilityPolicyTest {
         testOldRequestDenied();
         testCameraRequiresLocalArming();
         testCameraAllowedWhenArmed();
+        testCallsUseTheirOwnStandbyWithoutMonitoringArm();
+        testCallStandbyMustBeEnabled();
         testDeleteNeedsConfirmation();
         testMissingStorageScopeDenied();
         testUnknownOperationDenied();
-        System.out.println("RemoteCapabilityPolicyTest: 10/10 checks passed");
+        System.out.println("RemoteCapabilityPolicyTest: 12/12 checks passed");
     }
 
     private static void testPairedFileReadAllowed() {
@@ -67,6 +69,27 @@ public final class RemoteCapabilityPolicyTest {
                 req("device-A", RemoteCapabilityPolicy.Capability.CAMERA_VIEW,
                         RemoteCapabilityPolicy.Operation.OPEN, 1, NOW), context(), NOW);
         check(d.allowed, "camera allowed while armed");
+    }
+
+    private static void testCallsUseTheirOwnStandbyWithoutMonitoringArm() {
+        RemoteCapabilityPolicy.Context noMonitoringArm = context(
+                true, false, true, true, true, true, true, true, true, 0);
+        RemoteCapabilityPolicy.Decision decision = RemoteCapabilityPolicy.evaluate(
+                req("device-A", RemoteCapabilityPolicy.Capability.CALLS_MANAGE,
+                        RemoteCapabilityPolicy.Operation.START, 1, NOW), noMonitoringArm, NOW);
+        check(decision.allowed, "calls should use separate call standby, not home-monitoring arm");
+    }
+
+    private static void testCallStandbyMustBeEnabled() {
+        RemoteCapabilityPolicy.Context noCallStandby = new RemoteCapabilityPolicy.Context(
+                "owner-uid", "device-A", true, true, true, false, NOW + 60_000L, 0L,
+                true, true, true, true, true, true, true, true, true,
+                false, true, EnumSet.allOf(RemoteCapabilityPolicy.Capability.class));
+        RemoteCapabilityPolicy.Decision decision = RemoteCapabilityPolicy.evaluate(
+                req("device-A", RemoteCapabilityPolicy.Capability.CALLS_MANAGE,
+                        RemoteCapabilityPolicy.Operation.START, 1, NOW), noCallStandby, NOW);
+        equal(RemoteCapabilityPolicy.Denial.CALL_STANDBY_DISABLED, decision.reason,
+                "calls require their own local standby");
     }
 
     private static void testDeleteNeedsConfirmation() {
