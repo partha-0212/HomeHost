@@ -12,7 +12,7 @@ import java.util.Base64;
 /** Signed receiver completion receipt, bound to the exact account, peer, session and transfer. */
 public final class FileTransferReceipt {
     private static final byte[] DOMAIN = "MOCHI-HUB-FILE-RECEIPT-V1".getBytes(StandardCharsets.US_ASCII);
-    public static final long MAX_RECEIPT_AGE_MS = 120_000L;
+    public static final long MAX_RECEIPT_AGE_MS = 600_000L;
 
     private final String ownerUid;
     private final String senderDeviceId;
