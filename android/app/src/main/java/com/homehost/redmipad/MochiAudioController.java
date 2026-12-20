@@ -89,8 +89,8 @@ public final class MochiAudioController {
         load(gamePool, gameSamples, R.raw.maze_goal_reached);
         load(gamePool, gameSamples, R.raw.ui_invalid_soft);
 
-        // Preload selected effects for the remaining modules. Their game screens
-        // will emit these events when those modules are implemented.
+        // Preload each game's selected event effects. Screens emit these only
+        // when the corresponding gameplay event actually occurs.
         load(gamePool, gameSamples, R.raw.tetris_block_land);
         load(gamePool, gameSamples, R.raw.tetris_line_clear);
         load(gamePool, gameSamples, R.raw.tetris_level_up);
@@ -167,8 +167,7 @@ public final class MochiAudioController {
         get(context).playGame("maze", R.raw.maze_goal_reached);
     }
 
-    // Stable event API for the queued modules; no events fire until their
-    // corresponding game screens exist.
+    // Stable event API shared by all six playable game modules.
     static void playTetrisBlockLand(Context c) { get(c).playGame("tetris", R.raw.tetris_block_land); }
     static void playTetrisLineClear(Context c) { get(c).playGame("tetris", R.raw.tetris_line_clear); }
     static void playTetrisLevelUp(Context c) { get(c).playGame("tetris", R.raw.tetris_level_up); }
