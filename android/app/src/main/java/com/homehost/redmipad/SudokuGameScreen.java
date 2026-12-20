@@ -71,6 +71,8 @@ public final class SudokuGameScreen extends ScrollView {
             engine = SudokuEngine.newPuzzle(difficulty, new Random());
             elapsedSeconds = 0L;
         }
+        if (selectedIndex < 0 || selectedIndex >= SudokuEngine.CELL_COUNT
+                || engine.isGiven(selectedIndex)) selectedIndex = firstEditableCell();
         solutionRecorded = engine.isSolved();
         setFillViewport(true);
         setClipToPadding(false);
@@ -337,7 +339,7 @@ public final class SudokuGameScreen extends ScrollView {
         MochiAudioController.playSudokuCellSelect(activity);
         if (companion != null) companion.say(MochiCompanionBrain.Event.HINT_USED, 0L);
         afterBoardChange();
-        status("Mochi gave you one cell. Keep solving the rest.");
+        if (!engine.isSolved()) status("Mochi gave you one cell. Keep solving the rest.");
     }
 
     private void checkBoard() {
@@ -374,12 +376,18 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void cycleDifficulty() {
-        String current = engine.difficulty();
-        int index = 0;
-        for (int i = 0; i < DIFFICULTIES.length; i++) {
-            if (DIFFICULTIES[i].equals(current)) index = i;
+        int selected = 0;
+        for (int index = 0; index < DIFFICULTIES.length; index++) {
+            if (DIFFICULTIES[index].equals(engine.difficulty())) selected = index;
         }
-        startNewPuzzle(DIFFICULTIES[(index + 1) % DIFFICULTIES.length]);
+        new AlertDialog.Builder(activity)
+                .setTitle("Choose Sudoku difficulty")
+                .setSingleChoiceItems(DIFFICULTIES, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (which != selected) startNewPuzzle(DIFFICULTIES[which]);
+                })
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .show();
     }
 
     private void confirmNewPuzzle() {
@@ -402,8 +410,7 @@ public final class SudokuGameScreen extends ScrollView {
         SudokuStore.clearActiveGame(activity);
         SettingsStore.putChoice(activity, SettingsStore.gameKey("sudoku", "difficulty"), difficulty);
         engine = SudokuEngine.newPuzzle(difficulty, new Random());
-        if (companion != null) companion.say(MochiCompanionBrain.Event.GAME_START, 0L);
-        selectedIndex = 40;
+        selectedIndex = firstEditableCell();
         elapsedSeconds = 0L;
         notesEnabled = false;
         solutionRecorded = false;
@@ -448,6 +455,13 @@ public final class SudokuGameScreen extends ScrollView {
         timerRunning = false;
         handler.removeCallbacks(clockTick);
         if (engine != null) SudokuStore.saveProgress(activity, engine, elapsedSeconds);
+    }
+
+    private int firstEditableCell() {
+        for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
+            if (!engine.isGiven(index)) return index;
+        }
+        return 40;
     }
 
     private boolean animationsEnabled() {
