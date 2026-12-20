@@ -2,13 +2,13 @@
 
 **Date:** 2026-12-20  
 **Status:** All six games now have selected, licensed runtime music and event effects connected to the shared Android audio layer. This document preserves the original asset-selection and handoff reasoning; current file states and hashes are authoritative in the manifests. Target-device playback audition remains pending.  
-**Branch:** `chore/stage-remaining-game-resources`
+**Original staging branch:** `chore/stage-remaining-game-resources`
 
 This handoff prepares the resource files needed by the five unbuilt games while preserving the project rule that a queued game is not started until the owner explicitly says **Go**.
 
 ## Resource coverage
 
-| Game | Icon | Individual game effects | Music | Remaining acquisition |
+| Game | Icon | Individual game effects | Music | Status / acceptance |
 |---|---|---|---|---|
 | Maze | Existing vector drawable | 2 WAVs integrated in `res/raw` | *Moonwell Glade* OGG integrated in `res/raw` | Runtime wired; device audition pending |
 | Tetris | Existing vector drawable | 3 WAVs integrated in res/raw | *Peak Performance* 96 kbps MP3 integrated | Runtime wired; owner device audition pending |
