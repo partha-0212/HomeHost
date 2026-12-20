@@ -20,12 +20,25 @@ import android.widget.TextView;
 
 import java.util.Locale;
 import java.util.Random;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /** Native, touch-first Sudoku gameplay screen registered in the six-game arcade. */
 public final class SudokuGameScreen extends ScrollView {
     private static final int ACTION_SELECT_CELL_BASE = 0x00F42000;
     private static final String SCREEN_VERSION = "SDKSCREEN2";
+    private static final String PENDING_STATE_VERSION = "SDKPENDING1";
     private static final String[] DIFFICULTIES = {"Beginner", "Medium", "Hard", "Expert"};
+    private static final ExecutorService PUZZLE_GENERATOR = Executors.newSingleThreadExecutor(task -> {
+        Thread worker = new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            task.run();
+        }, "MochiSudokuGenerator");
+        worker.setDaemon(true);
+        return worker;
+    });
 
     private final Activity activity;
     private final Runnable onBack;
@@ -53,6 +66,11 @@ public final class SudokuGameScreen extends ScrollView {
     private boolean timerRunning;
     private boolean shuttingDown;
     private boolean solutionRecorded;
+    private boolean generatingPuzzle;
+    private boolean routeVisible;
+    private String pendingDifficulty;
+    private int generationRequestId;
+    private Future<?> generationTask;
     private int selectedIndex = 40;
     private long elapsedSeconds;
 
@@ -61,32 +79,40 @@ public final class SudokuGameScreen extends ScrollView {
         this.activity = activity;
         this.onBack = onBack;
         restoreScreen(restoredState);
-        if (engine == null) {
+        if (engine == null && !generatingPuzzle) {
             engine = SudokuStore.loadSavedGame(activity);
             elapsedSeconds = SudokuStore.loadElapsedSeconds(activity);
         }
-        if (engine == null) {
-            String difficulty = SettingsStore.getChoice(activity,
+        if (engine == null && !generatingPuzzle) {
+            pendingDifficulty = SettingsStore.getChoice(activity,
                     SettingsStore.gameKey("sudoku", "difficulty"), "Medium");
-            engine = SudokuEngine.newPuzzle(difficulty, new Random());
+            generatingPuzzle = true;
             elapsedSeconds = 0L;
         }
-        if (selectedIndex < 0 || selectedIndex >= SudokuEngine.CELL_COUNT
-                || engine.isGiven(selectedIndex)) selectedIndex = firstEditableCell();
-        solutionRecorded = engine.isSolved();
+        if (engine != null && (selectedIndex < 0 || selectedIndex >= SudokuEngine.CELL_COUNT
+                || engine.isGiven(selectedIndex))) selectedIndex = firstEditableCell();
+        solutionRecorded = engine != null && engine.isSolved();
         setFillViewport(true);
         setClipToPadding(false);
         setVerticalScrollBarEnabled(false);
         setBackgroundColor(color(R.color.arcade_background));
         buildScreen();
         refresh();
+        if (generatingPuzzle) startPuzzleGeneration(pendingDifficulty);
     }
 
     /** Starts/resumes the elapsed-time clock when this route becomes visible. */
     public void onShown() {
+        routeVisible = true;
+        if (generatingPuzzle) {
+            if (generationTask == null && !shuttingDown) startPuzzleGeneration(pendingDifficulty);
+            status("Making a fresh puzzle. This stays off the UI thread.");
+            return;
+        }
+        if (engine == null || shuttingDown) return;
         if (companion != null) companion.start(engine.isSolved()
                 ? MochiCompanionBrain.Event.SOLVED : MochiCompanionBrain.Event.GAME_START);
-        if (!engine.isSolved() && !shuttingDown && !timerRunning) {
+        if (!engine.isSolved() && !timerRunning) {
             timerRunning = true;
             handler.postDelayed(clockTick, 1000L);
         }
@@ -97,31 +123,105 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     public String saveState() {
+        if (generatingPuzzle) return PENDING_STATE_VERSION + "|"
+                + SudokuEngine.normalizeDifficulty(pendingDifficulty);
         return engine == null ? null : SCREEN_VERSION + "|" + elapsedSeconds
                 + "|" + selectedIndex + "|" + (notesEnabled ? "1" : "0")
                 + "|" + engine.serialize();
     }
 
-    public boolean isPaused() { return !timerRunning || engine == null || engine.isSolved(); }
+    public boolean isPaused() {
+        return generatingPuzzle || !timerRunning || engine == null || engine.isSolved();
+    }
 
     public void pauseForLifecycle() { pauseForRouteChange(); }
 
     public void pauseForRouteChange() {
+        routeVisible = false;
         stopClock();
-        if (engine != null) SudokuStore.saveProgress(activity, engine, elapsedSeconds);
+        cancelPuzzleGeneration();
+        if (engine != null && !generatingPuzzle) {
+            SudokuStore.saveProgress(activity, engine, elapsedSeconds);
+        }
         MochiAudioController.stopMusic(activity);
     }
 
     public void shutdown() {
         shuttingDown = true;
+        routeVisible = false;
         stopClock();
+        cancelPuzzleGeneration();
         handler.removeCallbacksAndMessages(null);
+    }
+
+    private void cancelPuzzleGeneration() {
+        generationRequestId++;
+        Future<?> task = generationTask;
+        generationTask = null;
+        if (task != null) task.cancel(true);
+    }
+
+    private void startPuzzleGeneration(String difficulty) {
+        if (shuttingDown) return;
+        cancelPuzzleGeneration();
+        pendingDifficulty = SudokuEngine.normalizeDifficulty(difficulty);
+        generatingPuzzle = true;
+        solutionRecorded = false;
+        stopClock();
+        SettingsStore.putChoice(activity,
+                SettingsStore.gameKey("sudoku", "difficulty"), pendingDifficulty);
+        MochiAudioController.stopMusic(activity);
+        status("Making a fresh " + pendingDifficulty.toLowerCase(Locale.ROOT) + " puzzle…");
+        if (difficultyButton != null) difficultyButton.setText(pendingDifficulty + " · making");
+        if (notesButton != null) notesButton.setEnabled(false);
+        if (boardView != null) boardView.invalidate();
+
+        final int requestId = generationRequestId;
+        final String requestedDifficulty = pendingDifficulty;
+        generationTask = PUZZLE_GENERATOR.submit(() -> {
+            SudokuEngine generated = null;
+            try {
+                generated = SudokuEngine.newPuzzle(requestedDifficulty, new Random());
+            } catch (CancellationException ignored) {
+                // A route/lifecycle change cancelled this CPU-bound request.
+            } catch (RuntimeException exception) {
+                android.util.Log.w("MochiSudoku", "Puzzle generation failed.", exception);
+            }
+            final SudokuEngine result = generated;
+            handler.post(() -> {
+                if (shuttingDown || requestId != generationRequestId) return;
+                generationTask = null;
+                if (result == null) {
+                    generatingPuzzle = false;
+                    pendingDifficulty = null;
+                    if (engine == null) status("Puzzle generation failed. Tap New puzzle to retry.");
+                    else status("Could not make the new puzzle. Your previous board is still safe.");
+                    refresh();
+                    return;
+                }
+                engine = result;
+                generatingPuzzle = false;
+                pendingDifficulty = null;
+                SudokuStore.clearActiveGame(activity);
+                selectedIndex = firstEditableCell();
+                elapsedSeconds = 0L;
+                notesEnabled = false;
+                solutionRecorded = false;
+                refresh();
+                if (routeVisible) onShown();
+            });
+        });
     }
 
     private void restoreScreen(String encoded) {
         if (encoded == null || encoded.isEmpty()) return;
         try {
-            if (encoded.startsWith(SCREEN_VERSION + "|")) {
+            if (encoded.startsWith(PENDING_STATE_VERSION + "|")) {
+                String[] fields = encoded.split("\\|", 2);
+                if (fields.length != 2) throw new IllegalArgumentException("Invalid pending Sudoku state.");
+                pendingDifficulty = SudokuEngine.normalizeDifficulty(fields[1]);
+                generatingPuzzle = true;
+            } else if (encoded.startsWith(SCREEN_VERSION + "|")) {
                 String[] fields = encoded.split("\\|", 5);
                 if (fields.length != 5) throw new IllegalArgumentException("Invalid Sudoku screen state.");
                 elapsedSeconds = Math.max(0L, Long.parseLong(fields[1]));
@@ -300,6 +400,7 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void enterDigit(int digit) {
+        if (generatingPuzzle || engine == null) return;
         boolean changed = notesEnabled
                 ? engine.toggleNote(selectedIndex, digit)
                 : engine.setValue(selectedIndex, digit);
@@ -321,6 +422,7 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void eraseSelected() {
+        if (generatingPuzzle || engine == null) return;
         if (!engine.erase(selectedIndex)) {
             MochiAudioController.playSudokuInvalid(activity);
             return;
@@ -329,6 +431,7 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void useHint() {
+        if (generatingPuzzle || engine == null) return;
         int index = engine.revealHint();
         if (index < 0) {
             status(engine.isSolved() ? "Puzzle complete." : "There are no empty cells to hint.");
@@ -343,6 +446,7 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void checkBoard() {
+        if (generatingPuzzle || engine == null) return;
         if (engine.isSolved()) {
             status("Perfectly solved. Lovely work!");
             return;
@@ -376,6 +480,7 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void cycleDifficulty() {
+        if (generatingPuzzle || engine == null) return;
         int selected = 0;
         for (int index = 0; index < DIFFICULTIES.length; index++) {
             if (DIFFICULTIES[index].equals(engine.difficulty())) selected = index;
@@ -392,6 +497,11 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void confirmNewPuzzle() {
+        if (generatingPuzzle) return;
+        if (engine == null) {
+            startPuzzleGeneration(pendingDifficulty == null ? "Medium" : pendingDifficulty);
+            return;
+        }
         new AlertDialog.Builder(activity)
                 .setTitle("Start another puzzle?")
                 .setMessage("Your current board will be replaced. Your best time will stay saved.")
@@ -407,37 +517,38 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void startNewPuzzle(String difficulty) {
-        stopClock();
-        SudokuStore.clearActiveGame(activity);
-        SettingsStore.putChoice(activity, SettingsStore.gameKey("sudoku", "difficulty"), difficulty);
-        engine = SudokuEngine.newPuzzle(difficulty, new Random());
-        selectedIndex = firstEditableCell();
-        elapsedSeconds = 0L;
-        notesEnabled = false;
-        solutionRecorded = false;
-        refresh();
-        onShown();
+        startPuzzleGeneration(difficulty);
     }
 
     private void refresh() {
-        if (difficultyButton != null) difficultyButton.setText(engine.difficulty());
-        if (notesButton != null) notesButton.setText(notesEnabled ? "Notes on" : "Notes off");
+        if (difficultyButton != null) {
+            difficultyButton.setText(generatingPuzzle ? pendingDifficulty + " · making"
+                    : engine == null ? "Preparing…" : engine.difficulty());
+            difficultyButton.setEnabled(!generatingPuzzle && engine != null);
+        }
+        if (notesButton != null) {
+            notesButton.setText(notesEnabled ? "Notes on" : "Notes off");
+            notesButton.setEnabled(!generatingPuzzle && engine != null);
+        }
         if (boardView != null) boardView.invalidate();
         refreshStats();
-        if (!solutionRecorded) {
-            SudokuStore.saveProgress(activity, engine, elapsedSeconds);
-        }
     }
 
     private void refreshStats() {
         if (timeValue != null) timeValue.setText(formatTime(elapsedSeconds));
-        if (mistakesValue != null) mistakesValue.setText(Integer.toString(engine.mistakeCount()));
+        if (mistakesValue != null) mistakesValue.setText(engine == null ? "—"
+                : Integer.toString(engine.mistakeCount()));
         if (bestValue != null) {
-            long best = SudokuStore.bestTimeSeconds(activity, engine.difficulty());
+            long best = engine == null
+                    ? SudokuStore.bestTimeSeconds(activity,
+                        pendingDifficulty == null ? "Medium" : pendingDifficulty)
+                    : SudokuStore.bestTimeSeconds(activity, engine.difficulty());
             bestValue.setText(best == 0L ? "--:--" : formatTime(best));
         }
         if (boardView != null) boardView.invalidate();
-        if (!solutionRecorded) SudokuStore.saveProgress(activity, engine, elapsedSeconds);
+        if (engine != null && !generatingPuzzle && !solutionRecorded) {
+            SudokuStore.saveProgress(activity, engine, elapsedSeconds);
+        }
     }
 
     private void status(String message) {
@@ -445,7 +556,8 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void selectCell(int index) {
-        if (index < 0 || index >= SudokuEngine.CELL_COUNT) return;
+        if (generatingPuzzle || engine == null
+                || index < 0 || index >= SudokuEngine.CELL_COUNT) return;
         selectedIndex = index;
         MochiAudioController.playSudokuCellSelect(activity);
         SettingsStore.performHapticOnly(boardView);
@@ -459,6 +571,7 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private int firstEditableCell() {
+        if (engine == null) return 40;
         for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
             if (!engine.isGiven(index)) return index;
         }
@@ -522,6 +635,16 @@ public final class SudokuGameScreen extends ScrollView {
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            if (engine == null) {
+                canvas.drawColor(color(R.color.sudoku_cell_plain));
+                paint.setColor(color(R.color.arcade_ink_muted));
+                paint.setTypeface(Typeface.DEFAULT_BOLD);
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(dp(15));
+                canvas.drawText("MAKING YOUR PUZZLE", getWidth() / 2f, getHeight() / 2f, paint);
+                paint.setTypeface(Typeface.DEFAULT);
+                return;
+            }
             float cell = Math.min(getWidth(), getHeight()) / 9f;
             int selectedRow = selectedIndex / 9;
             int selectedColumn = selectedIndex % 9;
@@ -600,6 +723,7 @@ public final class SudokuGameScreen extends ScrollView {
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {
+            if (generatingPuzzle || engine == null) return true;
             if (event.getActionMasked() == MotionEvent.ACTION_UP) {
                 float cell = Math.min(getWidth(), getHeight()) / 9f;
                 int column = (int) (event.getX() / cell);
@@ -621,6 +745,10 @@ public final class SudokuGameScreen extends ScrollView {
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
             super.onInitializeAccessibilityNodeInfo(info);
             info.setClassName("android.view.View");
+            if (engine == null || generatingPuzzle) {
+                info.setContentDescription("Sudoku puzzle is being prepared. Please wait.");
+                return;
+            }
             info.setContentDescription("Sudoku grid, 9 rows and 9 columns. "
                     + engine.remainingCells() + " empty cells remain.");
             for (int index = 0; index < 81; index++) {
@@ -636,6 +764,7 @@ public final class SudokuGameScreen extends ScrollView {
         }
 
         @Override public boolean performAccessibilityAction(int action, android.os.Bundle args) {
+            if (generatingPuzzle || engine == null) return false;
             int index = action - ACTION_SELECT_CELL_BASE;
             if (index >= 0 && index < 81) {
                 selectCell(index);
