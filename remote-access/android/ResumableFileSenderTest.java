@@ -30,7 +30,7 @@ public final class ResumableFileSenderTest {
         Files.write(source.toPath(), data);
         byte[] id = transferId();
 
-        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK);
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK, binding());
         ResumableFileReceiver receiver = ResumableFileReceiver.create(receiverDir, "source.bin",
                 id, data.length, CHUNK, sender.sourceFingerprint(), hexBytes(sender.expectedSha256Hex()));
         byte[] first = sender.nextFrame();
@@ -44,7 +44,7 @@ public final class ResumableFileSenderTest {
             remoteOffset = resumedReceiver.durableBytes();
         }
 
-        ResumableFileSender resumedSender = ResumableFileSender.resume(source, journal, id, CHUNK, remoteOffset);
+        ResumableFileSender resumedSender = ResumableFileSender.resume(source, journal, id, CHUNK, binding(), remoteOffset);
         ResumableFileReceiver resumedReceiver = ResumableFileReceiver.resume(receiverDir, "source.bin",
                 id, data.length, CHUNK, resumedSender.sourceFingerprint(), hexBytes(resumedSender.expectedSha256Hex()));
 
@@ -60,15 +60,16 @@ public final class ResumableFileSenderTest {
         }
         ResumableFileReceiver.Receipt receiverResult = resumedReceiver.finish();
         KeyPairHolder targetIdentity = KeyPairHolder.create();
+        ResumableFileSender.Binding binding = binding();
         FileTransferReceipt unsignedReceipt = FileTransferReceipt.create(
-                "owner-uid", "sender_device_0000001", "receiver_device_0000001",
-                "session_000000000001", id, receiverResult.destination.getName(),
+                binding.ownerUid, binding.senderDeviceId, binding.receiverDeviceId,
+                binding.sessionId, id, receiverResult.destination.getName(),
                 receiverResult.sizeBytes, hexBytes(receiverResult.sha256), System.currentTimeMillis());
         byte[] receiptSignature = unsignedReceipt.sign(targetIdentity.privateKey);
         FileTransferReceipt.Verified verifiedReceipt = FileTransferReceipt.verify(
                 unsignedReceipt, targetIdentity.publicKey, receiptSignature,
-                "owner-uid", "sender_device_0000001", "receiver_device_0000001",
-                "session_000000000001", id, data.length, hexBytes(receiverResult.sha256),
+                binding.ownerUid, binding.senderDeviceId, binding.receiverDeviceId,
+                binding.sessionId, id, data.length, hexBytes(receiverResult.sha256),
                 System.currentTimeMillis());
         resumedSender.verifyFinalReceipt(verifiedReceipt);
         ResumableFileReceiver.Receipt receipt = receiverResult;
@@ -83,11 +84,11 @@ public final class ResumableFileSenderTest {
         File source = new File(root, "source.bin");
         Files.write(source.toPath(), data(1000));
         byte[] id = transferId();
-        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK);
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK, binding());
         sender.close();
         Files.write(source.toPath(), data(1000));
         boolean rejected = false;
-        try { ResumableFileSender.resume(source, journal, id, CHUNK, 0L); }
+        try { ResumableFileSender.resume(source, journal, id, CHUNK, binding(), 0L); }
         catch (SecurityException expected) { rejected = true; }
         check(rejected, "changed source content cannot resume");
     }
@@ -97,7 +98,7 @@ public final class ResumableFileSenderTest {
         File journal = new File(root, "outbox"); check(journal.mkdir(), "journal dir");
         File source = new File(root, "source.bin");
         Files.write(source.toPath(), data(CHUNK * 2));
-        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK);
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK, binding());
         sender.nextFrame();
         boolean rejected = false;
         try { sender.acknowledge(CHUNK * 2L); }
@@ -112,7 +113,7 @@ public final class ResumableFileSenderTest {
         File source = new File(root, "source.bin");
         byte[] content = data(1234);
         Files.write(source.toPath(), content);
-        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK);
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK, binding());
         sender.cancel();
         check(source.exists(), "cancel preserves original source");
         check(Arrays.equals(Files.readAllBytes(source.toPath()), content), "source bytes remain unchanged");
@@ -124,11 +125,11 @@ public final class ResumableFileSenderTest {
         File source = new File(root, "source.bin");
         Files.write(source.toPath(), data(CHUNK * 2));
         byte[] id = transferId();
-        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK);
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK, binding());
         sender.nextFrame();
         sender.close();
         boolean rejected = false;
-        try { ResumableFileSender.resume(source, journal, id, CHUNK, CHUNK * 2L); }
+        try { ResumableFileSender.resume(source, journal, id, CHUNK, binding(), CHUNK * 2L); }
         catch (SecurityException expected) { rejected = true; }
         check(rejected, "receiver resume offset beyond recorded sent watermark rejected");
     }
@@ -138,7 +139,7 @@ public final class ResumableFileSenderTest {
         File journal = new File(root, "outbox"); check(journal.mkdir(), "journal dir");
         File source = new File(root, "source.bin");
         Files.write(source.toPath(), data(CHUNK * 2));
-        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK);
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK, binding());
         sender.nextFrame();
         Files.write(source.toPath(), data(CHUNK * 2));
         java.nio.file.Files.setLastModifiedTime(source.toPath(),
@@ -148,6 +149,11 @@ public final class ResumableFileSenderTest {
         catch (SecurityException expected) { rejected = true; }
         check(rejected, "source mutation during active transfer rejected");
         sender.cancel();
+    }
+
+    private static ResumableFileSender.Binding binding() {
+        return new ResumableFileSender.Binding("owner-uid", "sender_device_0000001",
+                "receiver_device_0000001", "session_000000000001");
     }
 
     private static final class KeyPairHolder {
