@@ -1120,3 +1120,27 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - Extended the Android API compile gate to compile the trust store and its pairing dependencies, and expanded the handshake test to check matching transcript IDs and both pinned key fingerprints.
 
 **Integration still pending:** call `putVerified` only after the signed pairing state machine is committed; on revocation, close sessions before/with persisting the local tombstone; session admission must read this store and verify the live session challenge. Firebase transport/pending-stage persistence and rules emulator tests remain future work.
+
+
+---
+
+## Remote-access foundation — signed command transport
+
+**Date:** 2026-12-20  
+**Status:** Signed command envelope, browser signer, target authorizer and replay guard added; runtime wiring pending.
+
+### Delivered
+
+- Added `RemoteCommandEnvelope.java`: fixed-order binary P-256 ECDSA envelope with domain separator, version, account, controller, target device, session, operation ID, capability, operation, sequence, issue/expiry, 256-bit nonce and SHA-256 digest of exact payload bytes.
+- Added `signed-command.js`: browser implementation of the same wire encoding and P1363 signature format. Browser rejects unknown capabilities/operations, malformed IDs, oversized payloads, unsafe sequences and invalid time windows.
+- Added `RemoteCommandAuthorizer.java`: binds command to the exact receiving account/device/controller/session, verifies signature, payload hash and expiry, runs the receiving-side default-deny capability policy, then accepts replay state.
+- Added `RemoteCommandReplayGuard.java`: per-session monotonic sequence and nonce cache, 32 active-session cap and 4,096 command cap per session. It fails closed when capacity is reached; it does not evict still-live replay history.
+- Added tests for payload/signature tampering, expiry, sequence/nonce replay, wrong account/target/controller, capability-operation mismatch and authorizer acceptance/denial. Browser tests verify the 64-byte P1363 result and input validation.
+
+### Validation
+
+- The preceding full CI run at commit `95a749cf` passed the original command envelope and receiver authorizer tests, Android Keystore/trust-store compile, browser controller signing and Worker type-check.
+- Latest branch head adds expanded session-capacity tests, stricter JS validation and the signed-command browser test; CI for that exact head is pending.
+- The current command authorizer is not yet wired into `WebRtcHost.handleControl` or `web/app.js`. Legacy commands remain in place until the explicit runtime integration and parity tests are complete.
+
+**Security boundary:** only an active verified controller session may supply the public key used by the authorizer. A caller-provided key, UID, controller ID or target ID is not trusted unless resolved against local session/trust state.
