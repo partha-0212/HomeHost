@@ -58,7 +58,7 @@ public final class JarvisDashboardActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
 
         TextView previewNotice = JarvisComponents.monoText(
-                this, "SYSTEMS CONSOLE  /  AUTHENTICATED  /  READ ONLY", 8, JarvisPalette.CYAN);
+                this, "NERDS ONLY  /  LIVE STATUS FEED  /  READ ONLY", 8, JarvisPalette.CYAN);
         previewNotice.setGravity(Gravity.CENTER);
         previewNotice.setLetterSpacing(0.12f);
         previewNotice.setBackgroundColor(0xFF101C28);
@@ -170,12 +170,12 @@ public final class JarvisDashboardActivity extends Activity {
         stateRow.setGravity(Gravity.RIGHT);
         View dot = new View(this);
         GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setColor(snapshot.getDevices().hasValue() ? JarvisPalette.CYAN : JarvisPalette.AMBER);
+        dotBg.setColor(snapshot.getDevices().isCurrent() ? JarvisPalette.CYAN : JarvisPalette.AMBER);
         dotBg.setShape(GradientDrawable.OVAL);
         stateRow.addView(dot, new LinearLayout.LayoutParams(dp(6), dp(6)));
         TextView status = JarvisComponents.monoText(
                 this, availabilityLabel(snapshot.getDevices()), 8,
-                snapshot.getDevices().hasValue() ? JarvisPalette.CYAN_BRIGHT : JarvisPalette.AMBER);
+                snapshot.getDevices().isCurrent() ? JarvisPalette.CYAN_BRIGHT : JarvisPalette.AMBER);
         LinearLayout.LayoutParams statusParams = JarvisComponents.wrapWrap();
         statusParams.leftMargin = dp(5);
         stateRow.addView(status, statusParams);
