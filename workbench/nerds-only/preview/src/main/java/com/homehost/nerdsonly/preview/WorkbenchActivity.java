@@ -13,7 +13,6 @@ import android.widget.Toast;
 
 import com.homehost.nerdsonly.NerdsOnlyAccess;
 import com.homehost.nerdsonly.NerdsOnlyTheme;
-import com.homehost.nerdsonly.ThemePreferenceStore;
 
 /**
  * Standalone visual harness. It deliberately resembles an ordinary Settings
@@ -21,7 +20,6 @@ import com.homehost.nerdsonly.ThemePreferenceStore;
  */
 public final class WorkbenchActivity extends Activity {
     private LinearLayout content;
-    private TextView selectedTheme;
     private View nerdsRow;
 
     @Override
@@ -45,10 +43,6 @@ public final class WorkbenchActivity extends Activity {
         buildScreen();
         bindGate();
 
-        NerdsOnlyTheme theme = ThemePreferenceStore.getSelectedTheme(this);
-        selectedTheme.setText(theme == null
-                ? "Nerds Only theme: Not selected"
-                : "Nerds Only theme: " + theme.displayName());
     }
 
     private void buildScreen() {
@@ -83,16 +77,15 @@ public final class WorkbenchActivity extends Activity {
         addOrdinaryRow("Saves & offline play", "Local progress and storage");
         addOrdinaryRow("Support, credits & recovery", "About, licences and recovery options");
 
-        addSection("Advanced");
+        View bottomGap = new View(this);
+        content.addView(bottomGap, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(10)));
+
         nerdsRow = createNerdsRow();
         LinearLayout.LayoutParams rowParams = matchWrap();
         rowParams.bottomMargin = dp(10);
         content.addView(nerdsRow, rowParams);
 
-        selectedTheme = text("Nerds Only theme: Not selected", 12, 0xFF77707A, false);
-        LinearLayout.LayoutParams selectedParams = matchWrap();
-        selectedParams.topMargin = dp(8);
-        content.addView(selectedTheme, selectedParams);
     }
 
     private void bindGate() {
@@ -104,7 +97,6 @@ public final class WorkbenchActivity extends Activity {
                 BuildConfig.NERDS_ONLY_PIN_HASH,
                 reducedMotion,
                 theme -> {
-                    selectedTheme.setText("Nerds Only theme: " + theme.displayName());
                     Toast.makeText(this, theme.displayName() + " selected", Toast.LENGTH_SHORT).show();
                 });
     }
@@ -131,7 +123,7 @@ public final class WorkbenchActivity extends Activity {
         row.addView(copy, copyParams);
 
         copy.addView(text("Nerds Only", 15, 0xFF302936, true), matchWrap());
-        TextView summary = text("Advanced tools and device diagnostics", 12,
+        TextView summary = text("Device information and settings", 12,
                 0xFF625A67, false);
         copy.addView(summary, matchWrap());
 
