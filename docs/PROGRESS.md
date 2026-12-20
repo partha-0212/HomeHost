@@ -1144,3 +1144,28 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - The current command authorizer is not yet wired into `WebRtcHost.handleControl` or `web/app.js`. Legacy commands remain in place until the explicit runtime integration and parity tests are complete.
 
 **Security boundary:** only an active verified controller session may supply the public key used by the authorizer. A caller-provided key, UID, controller ID or target ID is not trusted unless resolved against local session/trust state.
+
+
+---
+
+## Remote-access foundation — verified resumable file receiver
+
+**Date:** 2026-12-20  
+**Status:** Binary chunk codec and receiver persistence engine added; current CI with the new recovery tests is pending.
+
+### Delivered
+
+- Added `FileTransferChunkCodec.java` with `MHX1` framing: 128-bit transfer ID, chunk index, offset, payload length, per-chunk SHA-256 and binary payload. Default 32 KiB chunks, hard 64 KiB cap.
+- Added `ResumableFileReceiver.java` with per-transfer hidden partial file, atomic checkpoint metadata, durable ACKs only after file sync/checkpoint sync, pause/resume and truncation of any unacknowledged tail.
+- Resume requires identical transfer ID, destination name, size, chunk size, source fingerprint and expected SHA-256 manifest. Conflicting duplicate chunks and out-of-order chunks are rejected.
+- Finalisation checks exact byte count and whole-file SHA-256, then uses a same-directory atomic move to a collision-safe free name. If atomic move is unsupported, it fails instead of reporting a partial copy as complete.
+- Explicit cancel deletes partial/checkpoint; ordinary close checkpoints and retains resumable data.
+- Added JVM tests for frame integrity, chunk tampering, pause/restart/resume, duplicate chunk idempotency, changed-source rejection, destination collision and final hash mismatch.
+- Added the receiver engine to the Android API 35 compile job and the Java foundation test script.
+
+### Remaining integration
+
+- [ ] Add sender-side durable outbox/checkpoint journal so source data remains available until final receipt.
+- [ ] Adapt WebRTC DataChannel binary messages to MHX1 and current browser file APIs.
+- [ ] Preserve existing directory listing/upload/download operations behind a compatibility adapter.
+- [ ] Exercise multi-GB transfers, low storage, permission revocation and Android process death on both target phones.
