@@ -1,6 +1,7 @@
 package com.homehost.nerdsonly.preview;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -12,8 +13,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.homehost.nerdsonly.NerdsOnlyAccess;
+import com.homehost.nerdsonly.NerdsOnlyTheme;
 
-/** Standalone Settings-like visual harness for the Nerds Only gate. */
+/** Settings-like launch harness for the isolated Nerds Only gate. */
 public final class WorkbenchActivity extends Activity {
     private LinearLayout content;
     private View nerdsRow;
@@ -82,9 +84,15 @@ public final class WorkbenchActivity extends Activity {
 
     private void bindGate() {
         boolean reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled();
-        NerdsOnlyAccess.bindToSettingsRow(this, nerdsRow, reducedMotion,
-                theme -> Toast.makeText(this,
-                        theme.displayName() + " selected", Toast.LENGTH_SHORT).show());
+        NerdsOnlyAccess.bindToSettingsRow(this, nerdsRow, reducedMotion, theme -> {
+            if (theme == NerdsOnlyTheme.MOCHI) {
+                startActivity(new Intent(this, MochiThemePreviewActivity.class));
+            } else {
+                Toast.makeText(this,
+                        "J.A.R.V.I.S. theme preview is a separate milestone.",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private View createNerdsRow() {

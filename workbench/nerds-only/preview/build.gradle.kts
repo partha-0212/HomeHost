@@ -26,4 +26,5 @@ android {
 
 dependencies {
     implementation(project(":feature"))
+    implementation(project(":cute-theme"))
 }
