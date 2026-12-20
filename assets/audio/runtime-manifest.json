@@ -13,76 +13,124 @@
   },
   "sharedUi": [
     {
-      "file": "ui_tap_soft.wav",
-      "path": "android/app/src/main/res/raw/ui_tap_soft.wav",
+      "file": "ui_tap_soft.ogg",
+      "path": "android/app/src/main/res/raw/ui_tap_soft.ogg",
       "trigger": "Ordinary clickable UI controls; repeated taps within 65ms are coalesced.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/tap-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_select_plip.wav",
-      "path": "android/app/src/main/res/raw/ui_select_plip.wav",
+      "file": "ui_select_plip.ogg",
+      "path": "android/app/src/main/res/raw/ui_select_plip.ogg",
       "trigger": "Selecting a Settings choice.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/select-soft-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_toggle_on.wav",
-      "path": "android/app/src/main/res/raw/ui_toggle_on.wav",
+      "file": "ui_toggle_on.ogg",
+      "path": "android/app/src/main/res/raw/ui_toggle_on.ogg",
       "trigger": "Turning a Settings switch on.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/toggle-on-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_toggle_off.wav",
-      "path": "android/app/src/main/res/raw/ui_toggle_off.wav",
+      "file": "ui_toggle_off.ogg",
+      "path": "android/app/src/main/res/raw/ui_toggle_off.ogg",
       "trigger": "Turning a Settings switch off.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/toggle-off-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_confirm_chime.wav",
-      "path": "android/app/src/main/res/raw/ui_confirm_chime.wav",
+      "file": "ui_confirm_chime.ogg",
+      "path": "android/app/src/main/res/raw/ui_confirm_chime.ogg",
       "trigger": "Confirming a new board or restart.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/confirm-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_cancel_note.wav",
-      "path": "android/app/src/main/res/raw/ui_cancel_note.wav",
+      "file": "ui_cancel_note.ogg",
+      "path": "android/app/src/main/res/raw/ui_cancel_note.ogg",
       "trigger": "Keeping the current board / cancelling a confirmation.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/cancel-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_invalid_soft.wav",
-      "path": "android/app/src/main/res/raw/ui_invalid_soft.wav",
+      "file": "ui_invalid_soft.ogg",
+      "path": "android/app/src/main/res/raw/ui_invalid_soft.ogg",
       "trigger": "Invalid public UI action; Maze routes blocked-arrow feedback through the game-effects bus.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/error-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_panel_open.wav",
-      "path": "android/app/src/main/res/raw/ui_panel_open.wav",
+      "file": "ui_panel_open.ogg",
+      "path": "android/app/src/main/res/raw/ui_panel_open.ogg",
       "trigger": "Entering an implemented game and opening the next Maze puzzle.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/menu-open-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_panel_close.wav",
-      "path": "android/app/src/main/res/raw/ui_panel_close.wav",
+      "file": "ui_panel_close.ogg",
+      "path": "android/app/src/main/res/raw/ui_panel_close.ogg",
       "trigger": "Returning from an implemented game to arcade home.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/menu-close-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_swipe_whoosh.wav",
-      "path": "android/app/src/main/res/raw/ui_swipe_whoosh.wav",
+      "file": "ui_swipe_whoosh.ogg",
+      "path": "android/app/src/main/res/raw/ui_swipe_whoosh.ogg",
       "trigger": "A directional 4096 swipe above the move threshold.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/swipe-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_notification_bell.wav",
-      "path": "android/app/src/main/res/raw/ui_notification_bell.wav",
+      "file": "ui_notification_bell.ogg",
+      "path": "android/app/src/main/res/raw/ui_notification_bell.ogg",
       "trigger": "Loaded for a future app-owned status surface; not routed to Android OS notifications.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/notify-1.ogg",
+      "sourcePack": "PlinkFX"
     },
     {
-      "file": "ui_success_sparkle.wav",
-      "path": "android/app/src/main/res/raw/ui_success_sparkle.wav",
+      "file": "ui_success_sparkle.ogg",
+      "path": "android/app/src/main/res/raw/ui_success_sparkle.ogg",
       "trigger": "Mochi's startup wink.",
-      "license": "Original Mochi Hub CC0 1.0"
+      "license": "CC0-1.0",
+      "sourceCreator": "Maximilian Feix",
+      "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+      "sourceFile": "sounds/plinkfx/ui/success-1.ogg",
+      "sourcePack": "PlinkFX"
     }
   ],
   "startup": [
@@ -105,28 +153,58 @@
       },
       "effects": [
         {
-          "file": "game4096_tile_slide.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "game4096_tile_slide.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/game4096_tile_slide.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/puzzle/swap-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "game4096_merge_small.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "game4096_merge_small.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/game4096_merge_small.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/puzzle/merge-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "game4096_merge_large.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "game4096_merge_large.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/game4096_merge_large.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/puzzle/combo-chain-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "game4096_undo.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "game4096_undo.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/game4096_undo.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/cancel-2.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "game4096_victory.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "game4096_victory.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/game4096_victory.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/jingle/victory-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "game4096_no_moves.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "game4096_no_moves.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/game4096_no_moves.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/jingle/game-over-1.ogg",
+          "sourcePack": "PlinkFX"
         }
       ]
     },
@@ -141,16 +219,31 @@
       },
       "effects": [
         {
-          "file": "ui_invalid_soft.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "ui_invalid_soft.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/ui_invalid_soft.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/error-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "maze_step.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "maze_step.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/maze_step.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/tick-2.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "maze_goal_reached.wav",
-          "license": "Original Mochi Hub CC0 1.0"
+          "file": "maze_goal_reached.ogg",
+          "license": "CC0-1.0",
+          "path": "android/app/src/main/res/raw/maze_goal_reached.ogg",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/jingle/level-complete-1.ogg",
+          "sourcePack": "PlinkFX"
         }
       ]
     },
@@ -165,13 +258,31 @@
       },
       "effects": [
         {
-          "file": "tetris_block_land.wav"
+          "file": "tetris_block_land.ogg",
+          "path": "android/app/src/main/res/raw/tetris_block_land.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/puzzle/piece-lock-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "tetris_line_clear.wav"
+          "file": "tetris_line_clear.ogg",
+          "path": "android/app/src/main/res/raw/tetris_line_clear.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/puzzle/line-clear-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "tetris_level_up.wav"
+          "file": "tetris_level_up.ogg",
+          "path": "android/app/src/main/res/raw/tetris_level_up.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/powerup/level-up-1.ogg",
+          "sourcePack": "PlinkFX"
         }
       ]
     },
@@ -186,13 +297,31 @@
       },
       "effects": [
         {
-          "file": "snake_food_pickup.wav"
+          "file": "snake_food_pickup.ogg",
+          "path": "android/app/src/main/res/raw/snake_food_pickup.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/pickup/eat-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "snake_growth.wav"
+          "file": "snake_growth.ogg",
+          "path": "android/app/src/main/res/raw/snake_growth.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/pickup/xp-orb-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "snake_wall_bump.wav"
+          "file": "snake_wall_bump.ogg",
+          "path": "android/app/src/main/res/raw/snake_wall_bump.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/hit/bonk-1.ogg",
+          "sourcePack": "PlinkFX"
         }
       ]
     },
@@ -207,13 +336,31 @@
       },
       "effects": [
         {
-          "file": "sudoku_cell_select.wav"
+          "file": "sudoku_cell_select.ogg",
+          "path": "android/app/src/main/res/raw/sudoku_cell_select.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/tick-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "sudoku_entry_invalid.wav"
+          "file": "sudoku_entry_invalid.ogg",
+          "path": "android/app/src/main/res/raw/sudoku_entry_invalid.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/error-2.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "sudoku_puzzle_solved.wav"
+          "file": "sudoku_puzzle_solved.ogg",
+          "path": "android/app/src/main/res/raw/sudoku_puzzle_solved.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/jingle/puzzle-solved-1.ogg",
+          "sourcePack": "PlinkFX"
         }
       ]
     },
@@ -228,16 +375,40 @@
       },
       "effects": [
         {
-          "file": "minesweeper_reveal.wav"
+          "file": "minesweeper_reveal.ogg",
+          "path": "android/app/src/main/res/raw/minesweeper_reveal.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/tap-2.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "minesweeper_flag_place.wav"
+          "file": "minesweeper_flag_place.ogg",
+          "path": "android/app/src/main/res/raw/minesweeper_flag_place.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/ui/drop-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "minesweeper_mine_hit.wav"
+          "file": "minesweeper_mine_hit.ogg",
+          "path": "android/app/src/main/res/raw/minesweeper_mine_hit.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/explosion/explosion-1.ogg",
+          "sourcePack": "PlinkFX"
         },
         {
-          "file": "minesweeper_board_cleared.wav"
+          "file": "minesweeper_board_cleared.ogg",
+          "path": "android/app/src/main/res/raw/minesweeper_board_cleared.ogg",
+          "license": "CC0-1.0",
+          "sourceCreator": "Maximilian Feix",
+          "sourceUrl": "https://github.com/maximilianfeix/plinkfx",
+          "sourceFile": "sounds/plinkfx/jingle/level-complete-2.ogg",
+          "sourcePack": "PlinkFX"
         }
       ]
     }
@@ -291,9 +462,9 @@
   "runtimeSoundEffects": {
     "manifest": "assets/audio/runtime-sfx/manifest.json",
     "status": "INTEGRATED_RUNTIME",
-    "source": "PlinkFX by Maximilian Feix, CC0-1.0; 33 selected OGG files only, not the full asset pack.",
+    "source": "33 selected PlinkFX sound effects by Maximilian Feix; CC0-1.0. Only curated individual OGG files are bundled.",
     "resourceFormat": "Ogg Vorbis, mono, 48 kHz",
-    "integration": "Existing MochiAudioController UI/game resource IDs and four-stream SoundPools are unchanged; existing game events and volume routing continue to control the new payloads.",
-    "startup": "startup_mochi_puff.wav remains unchanged; separate theme sound-pack work remains separate."
+    "integration": "Existing R.raw resource IDs, MochiAudioController event APIs, separate four-stream SoundPools, gain limits, per-game volume routing and audio-focus/lifecycle handling are retained.",
+    "startup": "The original Mochi startup puff remains a separate original CC0 WAV. All six game-specific background tracks are unchanged."
   }
 }

@@ -917,28 +917,34 @@ try:
 except Exception as exc:
     check("4096 constructor efficiency source validates", False, str(exc))
 
-# Runtime audio selected for implemented Goals 06 and 07.
+# Runtime audio for the six implemented games: 33 curated PlinkFX CC0 OGG effects.
 try:
     audio_controller = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiAudioController.java").read_text()
     runtime_manifest = json.loads((audio_root / "runtime-manifest.json").read_text())
+    runtime_sfx_manifest = json.loads((audio_root / "runtime-sfx/manifest.json").read_text())
     audio_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiAudioControllerTest.java").read_text()
     raw_dir = ROOT / "android/app/src/main/res/raw"
-    expected_raw = [
-        "ui_tap_soft.wav", "ui_select_plip.wav", "ui_toggle_on.wav", "ui_toggle_off.wav",
-        "ui_confirm_chime.wav", "ui_cancel_note.wav", "ui_invalid_soft.wav", "ui_panel_open.wav",
-        "ui_panel_close.wav", "ui_swipe_whoosh.wav", "ui_notification_bell.wav",
-        "ui_success_sparkle.wav", "startup_mochi_puff.wav",
-        "game4096_tile_slide.wav", "game4096_merge_small.wav", "game4096_merge_large.wav",
-        "game4096_undo.wav", "game4096_victory.wav", "game4096_no_moves.wav",
-        "maze_step.wav", "maze_goal_reached.wav",
-        "tetris_block_land.wav", "tetris_line_clear.wav", "tetris_level_up.wav",
-        "snake_food_pickup.wav", "snake_growth.wav", "snake_wall_bump.wav",
-        "sudoku_cell_select.wav", "sudoku_entry_invalid.wav", "sudoku_puzzle_solved.wav",
-        "minesweeper_reveal.wav", "minesweeper_flag_place.wav",
-        "minesweeper_mine_hit.wav", "minesweeper_board_cleared.wav",
+
+    runtime_effects = runtime_sfx_manifest.get("effects", [])
+    runtime_effect_names = [f"{effect.get('resourceName', '')}.ogg" for effect in runtime_effects]
+    runtime_manifest_effect_names = [
+        Path(item.get("file", "")).stem
+        for item in runtime_manifest.get("sharedUi", [])
+        if item.get("file") != "startup_mochi_puff.wav"
+    ] + [
+        Path(effect.get("file", "")).stem
+        for game in runtime_manifest.get("games", [])
+        for effect in game.get("effects", [])
+    ]
+    expected_music = [
         "music_4096_quiet_gears.ogg", "music_maze_moonwell_glade.ogg",
         "music_tetris_peak_performance.mp3", "music_snake_harmony_in_the_mists.mp3",
         "music_minesweeper_dark_woods.ogg", "music_sudoku_slow_stride.ogg",
+    ]
+    expected_raw = [
+        *runtime_effect_names,
+        "startup_mochi_puff.wav",
+        *expected_music,
     ]
     missing_raw = [name for name in expected_raw if not (raw_dir / name).is_file()]
     invalid_wav = []
@@ -958,7 +964,17 @@ try:
             valid_frame = len(prefix) >= 2 and prefix[0] == 0xFF and (prefix[1] & 0xE0) == 0xE0
             if prefix != b"ID3" and not valid_frame:
                 invalid_mp3.append(name)
-    check("runtime audio resources include shared UI, all-game effects and every acquired soundtrack",
+    check("runtime SFX manifest contains 33 unique PlinkFX CC0 OGG resources",
+          len(runtime_effects) == 33
+          and len(set(runtime_effect_names)) == 33
+          and all(effect.get("license") == "CC0-1.0"
+                  and effect.get("sourcePath", "").startswith("sounds/plinkfx/")
+                  and effect.get("path", "").endswith(".ogg")
+                  for effect in runtime_effects))
+    check("runtime manifest references exactly the 33 curated OGG effects",
+          len(runtime_manifest_effect_names) == 33
+          and set(runtime_manifest_effect_names) == {Path(name).stem for name in runtime_effect_names})
+    check("runtime audio resources include PlinkFX UI/game effects, Mochi startup and six soundtracks",
           not missing_raw and not invalid_wav and not invalid_ogg and not invalid_mp3,
           f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}; invalid MP3={invalid_mp3}")
     runtime_games = {item.get("game"): item for item in runtime_manifest.get("games", [])}
@@ -1038,6 +1054,14 @@ try:
     check("Sudoku and Minesweeper game-event APIs are registered in the shared controller",
           all(term in audio_controller for term in queued_audio_events)
           and "float intensityMultiplier, float playbackRate" in audio_controller)
+    sudoku_audio_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuGameScreen.java").read_text()
+    minesweeper_audio_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperGameScreen.java").read_text()
+    check("Sudoku and Minesweeper emit sound effects from actual gameplay events",
+          all(term in sudoku_audio_screen for term in (
+              "playSudokuInvalid", "playSudokuCellSelect", "playSudokuSolved"))
+          and all(term in minesweeper_audio_screen for term in (
+              "playMinesweeperFlag", "playMinesweeperMineHit",
+              "playMinesweeperBoardCleared", "playMinesweeperReveal")))
     check("UI sound effects are separate from preference-gated haptics and settings apply live",
           "MochiAudioController.playUiTap" in store_audio and "performHapticOnly" in store_audio
           and "playUiToggle" in settings_audio and "playUiSelect" in settings_audio

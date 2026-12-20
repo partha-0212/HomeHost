@@ -1,48 +1,77 @@
 # Mochi Hub runtime audio contract
 
-Game modules must use MochiAudioController rather than create their own SoundPool or MediaPlayer.
+All public arcade UI and game audio must use `MochiAudioController`. Game screens must not create their own `SoundPool` or `MediaPlayer` instances.
 
 ## Shared playback rules
 
-- UI effects use Interface sounds volume.
-- Game effects use global Game effects multiplied by that game's per-game effects_volume preference.
-- Game music uses global Game music multiplied by that game's per-game music_volume preference.
-- Global mute overrides all app audio.
-- One soundtrack plays at a time. It starts only after an implemented game route opens, loops, fades on route/lifecycle changes, respects Android audio focus, and pauses when the app backgrounds.
-- Do not stack generic UI taps over distinct gameplay effects or route app sounds into Android OS notification channels.
+- Shared UI effects use the **Interface sounds** volume.
+- Gameplay effects use **Game effects** multiplied by the current game's `effects_volume` preference.
+- Background music uses **Game music** multiplied by the current game's `music_volume` preference.
+- Global mute overrides every in-app audio bus.
+- Only one game soundtrack plays at a time. It starts when a playable game route opens, loops, fades during route changes, respects Android audio focus, and pauses when the Activity backgrounds.
+- No music autoplays on the arcade home screen.
+- Do not stack generic UI taps over a distinct gameplay effect or route in-app effects into Android OS notification channels.
+
+## Runtime asset families
+
+The shared controller uses two independent four-stream `SoundPool` instances for short UI and gameplay effects. The runtime SFX selection is **33 individually curated PlinkFX OGG files**, all CC0 1.0, mono 48 kHz. The full upstream pack is not bundled. Exact source paths, file sizes, SHA-256 hashes, upstream Git blob identities, durations and format details are recorded in `assets/audio/runtime-sfx/manifest.json`.
+
+| Runtime family | Coverage |
+|---|---|
+| Shared Soft Arcade UI | 12 short cues: tap, select, toggle on/off, confirm, cancel, invalid, panel open/close, swipe, notification and success |
+| 4096 | Tile slide, small/large merge, undo, victory and no-moves |
+| Maze | Step and goal reached |
+| Tetris | Piece lock, line clear and level up |
+| Snake | Food pickup, growth and wall collision |
+| Sudoku | Cell selection, invalid entry and solved |
+| Minesweeper | Reveal, flag, mine hit and board cleared |
+| Mochi startup | Separate original Mochi Hub CC0 startup puff WAV |
+
+The 15 first-pass procedural game-effect WAVs and the 70-file source archive remain preserved as reference/staging assets. They are not loaded as parallel runtime effects.
 
 ## 4096 merge voice
 
-After a successful merge call MochiAudioController.play4096Merge(context, engine.lastMergedValue()). lastMergedValue() is the greatest tile produced during that move, so smaller simultaneous merges cannot mask the most rewarding merge.
+After a successful merge call `MochiAudioController.play4096Merge(context, engine.lastMergedValue())`. `lastMergedValue()` is the greatest tile produced during that move, so smaller simultaneous merges cannot mask the most rewarding merge.
 
-For a merged tile value v = 2^n, v >= 4:
+For a merged tile value `v = 2^n`, `v >= 4`:
 
-- Doubling steps d = n - 2.
-- Playback rate = min(1.65, 0.82 + 0.075d).
-- Intensity multiplier = min(1.0, 0.70 + 0.030d).
+- Doubling steps: `d = n - 2`.
+- Playback rate: `min(1.65, 0.82 + 0.075d)`.
+- Intensity multiplier: `min(1.0, 0.70 + 0.030d)`.
 - Use the light merge sample below 256 and the heavier merge sample from 256 upward.
 
-The rising rate gives every merge value its own voice. Bounded gain adds weight without exceeding full-scale output. Invalid/non-merge values are ignored.
+Every doubling gets its own rising voice until the bounded cap. The gain remains within SoundPool limits. Invalid/non-merge values are ignored.
 
-## Six-game event APIs
+## Six-game event integration
 
-| Game | Event methods |
+All event methods below are connected to the corresponding gameplay paths, rather than merely preloaded.
+
+| Game | Live event methods |
 |---|---|
-| 4096 | play4096Slide, play4096Merge, play4096Undo, play4096Victory, play4096NoMoves |
-| Maze | playMazeBlocked, playMazeStep, playMazeGoalReached |
-| Tetris | playTetrisBlockLand, playTetrisLineClear, playTetrisLevelUp |
-| Snake | playSnakeFoodPickup, playSnakeGrowth, playSnakeWallBump |
-| Sudoku | playSudokuCellSelect, playSudokuInvalid, playSudokuSolved |
-| Minesweeper | playMinesweeperReveal, playMinesweeperFlag, playMinesweeperMineHit, playMinesweeperBoardCleared |
-
-The queued games' event APIs and samples are preloaded, not gameplay-integrated. Call them only from matching events in the future game modules.
+| 4096 | `play4096Slide`, `play4096Merge`, `play4096Undo`, `play4096Victory`, `play4096NoMoves` |
+| Maze | `playMazeBlocked`, `playMazeStep`, `playMazeGoalReached` |
+| Tetris | `playTetrisBlockLand`, `playTetrisLineClear`, `playTetrisLevelUp` |
+| Snake | `playSnakeFoodPickup`, `playSnakeGrowth`, `playSnakeWallBump` |
+| Sudoku | `playSudokuCellSelect`, `playSudokuInvalid`, `playSudokuSolved` |
+| Minesweeper | `playMinesweeperReveal`, `playMinesweeperFlag`, `playMinesweeperMineHit`, `playMinesweeperBoardCleared` |
 
 ## Music routing
 
-The controller resolves game ids 4096, maze, tetris, snake and minesweeper to their distinct selected tracks. Sudoku intentionally has no runtime track until Quiet Hours is acquired or a replacement is approved. Current route playback is enabled only for the playable 4096 and Maze screens; queued placeholders remain silent.
+Six distinct CC0 soundtracks are mapped to their own playable game routes:
 
-## Asset provenance and acceptance
+| Game | Track |
+|---|---|
+| 4096 | Quiet Gears |
+| Maze | Moonwell Glade |
+| Tetris | Peak Performance |
+| Snake | Harmony in the Mists |
+| Sudoku | Slow Stride |
+| Minesweeper | Dark Woods Loop |
 
-Source hashes and runtime copies are recorded in assets/audio/music/manifest.json, assets/audio/games/manifest.json and assets/audio/runtime-manifest.json. No paid source archive is committed.
+The soundtrack mapping and source provenance are recorded in `assets/audio/music/manifest.json`. The Sudoku track is the selected CC0 *Slow Stride* loop; no paid pack is required. Track selection is not inferred from the game title and each game retains its own source/creator.
 
-CI validates signatures, resources, event mappings and merge profiles. It cannot verify perceptual quality. Device acceptance must listen to the 4096 merge ladder, active game balance, loop seams, focus interruption/resume, mute and volume overrides, speakers and headphones.
+## Validation and acceptance
+
+CI validates the SFX manifest's unique 33-file inventory, CC0/source paths, hashes, Git blob identities, OGG signatures, music files, game-event wiring, merge-profile bounds, volume composition and controller lifecycle hooks.
+
+CI cannot assess subjective sound quality or physical speaker behaviour. Owner acceptance must still audition all six music loops, the event families and 4096's doubling ladder on the Galaxy M06 5G and Redmi Pad speakers/headphones. Check low/normal volume, global mute, per-game overrides, loop seams, audio-focus interruptions and background/resume behaviour. Record any hardware-specific issues before marking the arcade fully accepted.
