@@ -981,9 +981,9 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [x] Six music tracks and all game-specific event effects mapped in the shared runtime audio layer.
 - [x] Six vector marks redrawn.
 - [x] Additional Sudoku/Minesweeper JVM test cases and six-game navigation/settings regression tests added.
-- [ ] Run `scripts/validate-source.py`.
-- [ ] Run `scripts/validate-game-assets.py` (including source/runtime hashes and media signatures).
-- [ ] Run `gradle -p android --no-daemon testDebugUnitTest`; no APK assembly is required for this test gate.
+- [x] `scripts/validate-source.py`: 149/149 checks passed.
+- [x] `scripts/validate-game-assets.py`: passed all source/archive/runtime hash and media-signature checks.
+- [x] `gradle -p android --no-daemon testDebugUnitTest`: `BUILD SUCCESSFUL`; no APK assembly was run. [Test-only CI run 50586705967](https://github.com/partha-0212/HomeHost/actions/runs/50586705967).
 - [ ] Install and play all six games on the Redmi Pad and Samsung Galaxy M06 5G; verify touch, large text, TalkBack, lifecycle, Auto Save and reduced motion.
 - [ ] Audition six music loops and all six event-effect families on both device speakers and headphones; verify focus interruption/resume and per-game volume levels.
 
