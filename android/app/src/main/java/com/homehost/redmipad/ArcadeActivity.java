@@ -56,6 +56,7 @@ public final class ArcadeActivity extends android.app.Activity {
         contentHost = new FrameLayout(this);
         contentHost.setBackgroundColor(color(R.color.arcade_background));
         setContentView(contentHost);
+        MochiAudioController.get(this);
 
         navigator = new ArcadeNavigator(this::renderRoute);
         if (savedInstanceState == null) {
@@ -84,6 +85,28 @@ public final class ArcadeActivity extends android.app.Activity {
             renderRoute(ArcadeNavigator.Route.home());
         }
         hasResumedOnce = true;
+        MochiAudioController.resumeForLifecycle(this, activeGameId());
+    }
+
+    @Override
+    protected void onPause() {
+        MochiAudioController.pauseForLifecycle(this);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        MochiAudioController.release(this);
+        super.onDestroy();
+    }
+
+    private String activeGameId() {
+        if (navigator == null || navigator.current().destination() != ArcadeNavigator.Destination.GAME) {
+            return null;
+        }
+        if (navigator.current().game() == ArcadeNavigator.GameId.GAME_4096) return "4096";
+        if (navigator.current().game() == ArcadeNavigator.GameId.MAZE) return "maze";
+        return null;
     }
 
     @Override
@@ -117,7 +140,23 @@ public final class ArcadeActivity extends android.app.Activity {
     private void renderRoute(ArcadeNavigator.Route route) {
         View outgoing = contentHost.getChildCount() == 0
                 ? null : contentHost.getChildAt(contentHost.getChildCount() - 1);
-        if (outgoing != null) outgoing.animate().cancel();
+        if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.GAME_4096) {
+            MochiAudioController.startGameMusic(this, "4096");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.MAZE) {
+            MochiAudioController.startGameMusic(this, "maze");
+        } else {
+            MochiAudioController.stopMusic(this);
+        }
+        if (outgoing != null) {
+            if (route.destination() == ArcadeNavigator.Destination.GAME) {
+                MochiAudioController.playUiPanelOpen(this);
+            } else if (route.destination() == ArcadeNavigator.Destination.HOME) {
+                MochiAudioController.playUiPanelClose(this);
+            }
+            outgoing.animate().cancel();
+        }
 
         homeScroll = null;
         View next;
@@ -367,6 +406,7 @@ public final class ArcadeActivity extends android.app.Activity {
         composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
 
         String phrase = MochiWelcomePhrases.next(this);
+        MochiAudioController.playStartupPuff(this);
         tagline.setText("a little world of games");
         preparation.setVisibility(View.GONE);
 
@@ -434,6 +474,7 @@ public final class ArcadeActivity extends android.app.Activity {
             FrameLayout overlay, FrameLayout mascotDisc, ImageView mascot) {
         if (overlay.getParent() != contentHost) return;
         mascot.setImageResource(R.drawable.ic_mochi_wink);
+        MochiAudioController.playUiSuccess(this);
 
         if (shouldAnimateWelcome()) {
             mascotDisc.animate().scaleX(1.045f).scaleY(1.045f)

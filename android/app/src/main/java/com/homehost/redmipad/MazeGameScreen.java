@@ -288,7 +288,8 @@ public final class MazeGameScreen extends ScrollView {
                 statusValue.setText("That route is blocked by the arrow at row "
                         + row + ", column " + column + ". Clear it first.");
             }
-            SettingsStore.performTapHaptic(boardView);
+            SettingsStore.performHapticOnly(boardView);
+            MochiAudioController.playUiInvalid(activity);
             if (companion != null) companion.say(
                     MochiCompanionBrain.Event.ARROW_BLOCKED, engine.remainingArrows());
             return;
@@ -297,19 +298,21 @@ public final class MazeGameScreen extends ScrollView {
         MazeEngine.Direction direction = engine.directionAt(index);
         if (!engine.clearArrow(index)) return;
 
-        SettingsStore.performTapHaptic(boardView);
+        SettingsStore.performHapticOnly(boardView);
         boardView.setEngine(engine);
         boardView.animateArrowOut(index, direction, animationsEnabled());
         MazeStore.saveProgress(activity, engine);
         updateStats();
 
         if (engine.isSolved()) {
+            MochiAudioController.playMazeGoalReached(activity);
             statusValue.setText("All clear. Level " + engine.level() + " solved in "
                     + engine.moves() + (engine.moves() == 1 ? " move." : " moves."));
             newPuzzleButton.setText("Next puzzle");
             if (companion != null) companion.say(
                     MochiCompanionBrain.Event.EXIT_REACHED, engine.moves());
         } else {
+            MochiAudioController.playMazeStep(activity);
             statusValue.setText(engine.remainingArrows() + " arrows remain. "
                     + "Look for the next one with a clear route out.");
             if (companion != null) {
@@ -363,8 +366,14 @@ public final class MazeGameScreen extends ScrollView {
         new AlertDialog.Builder(activity)
                 .setTitle("Restart this puzzle?")
                 .setMessage("The arrows will return to their starting positions. Your best result will stay.")
-                .setNegativeButton("Keep playing", (dialog, which) -> dialog.dismiss())
-                .setPositiveButton("Restart", (dialog, which) -> restartPuzzle())
+                .setNegativeButton("Keep playing", (dialog, which) -> {
+                    MochiAudioController.playUiCancel(activity);
+                    dialog.dismiss();
+                })
+                .setPositiveButton("Restart", (dialog, which) -> {
+                    MochiAudioController.playUiConfirm(activity);
+                    restartPuzzle();
+                })
                 .show();
     }
 
@@ -382,8 +391,14 @@ public final class MazeGameScreen extends ScrollView {
             new AlertDialog.Builder(activity)
                     .setTitle("Start a new puzzle?")
                     .setMessage("This puzzle is not cleared yet. Start the next level anyway?")
-                    .setNegativeButton("Stay here", (dialog, which) -> dialog.dismiss())
-                    .setPositiveButton("Next puzzle", (dialog, which) -> startNextPuzzle())
+                    .setNegativeButton("Stay here", (dialog, which) -> {
+                        MochiAudioController.playUiCancel(activity);
+                        dialog.dismiss();
+                    })
+                    .setPositiveButton("Next puzzle", (dialog, which) -> {
+                        MochiAudioController.playUiConfirm(activity);
+                        startNextPuzzle();
+                    })
                     .show();
         } else {
             startNextPuzzle();
@@ -391,6 +406,7 @@ public final class MazeGameScreen extends ScrollView {
     }
 
     private void startNextPuzzle() {
+        MochiAudioController.playUiPanelOpen(activity);
         engine = engine.nextPuzzle(new Random());
         openingReactionSent = false;
         boardView.cancelFlight();

@@ -16,7 +16,7 @@ Sound is a layer of interaction feedback, not a soundtrack.
 - Provide global mute and separate UI/game/notification volume controls.
 - Respect silent mode, audio focus and Android user settings.
 - The same event must have the same meaning in both Nerds Only themes, even if its sound character differs.
-- No sound plays until its sample has passed provenance, technical and listening review.
+- Only owner-approved and provenance-checked samples are connected. Physical device listening, levels and fit remain a separate acceptance step; a successful build is not an audio-quality pass.
 
 ## 2. Rating-led candidate shortlist
 
@@ -131,12 +131,12 @@ The six games now have six distinct source creators, each with a different arran
 
 ### Runtime music acceptance — to be completed with the game audio layer
 
-The six-source creative mapping is approved by the owner. When the relevant game modules and player are implemented, verify the acquired files on the Redmi Pad, the second Android phone and headphones. Check that each game really sounds distinct in play, that long sessions remain comfortable, that the loop boundary is clean, and that music fades and respects pause/background/audio-focus behaviour.
+The six-source creative mapping is approved by the owner. The two implemented games now have runtime players; verify the acquired files on the Redmi Pad, the second Android phone and headphones. Check that each game really sounds distinct in play, that long sessions remain comfortable, that the loop boundary is clean, and that music fades and respects pause/background/audio-focus behaviour.
 
 | Approved game/source mapping | Redmi Pad / tablet speaker | Second Android phone speaker | Headphones | Runtime result |
 |---|---|---|---|---|
-| Quiet Gears — 4096 | Deferred to game/audio integration | Deferred | Deferred | Verify in Goal 06 / audio integration |
-| Moonwell Glade — Maze | Deferred to game/audio integration | Deferred | Deferred | Verify in Goal 07 / audio integration |
+| Quiet Gears — 4096 | Integrated in current runtime | Pending | Pending | Owner playback review of the combined Goals 06–07 build |
+| Moonwell Glade — Maze | Integrated in current runtime | Pending | Pending | Owner playback review of the combined Goals 06–07 build |
 | Peak Performance — Tetris | Deferred to game/audio integration | Deferred | Deferred | Verify in Goal 08 / audio integration |
 | Harmony in the Mists — Snake | Deferred to game/audio integration | Deferred | Deferred | Verify in Goal 09 / audio integration |
 | Reading track — Sudoku | Deferred to game/audio integration | Deferred | Deferred | Select exact Reading stem, then verify in Goal 10 |
@@ -149,7 +149,7 @@ At acquisition, recheck individual license terms and technical details, record s
 - **Soft Arcade short UI/game effects:** the owner gave positive feedback (“Nice sound effects.”) on the Freesound shortlist. The family remains the approved direction for the shared short-effect layer; the deliberately excluded “Bonk Click” is not in the default mapping. Exact per-event variants and perceived levels are selected during runtime integration.
 - **Game background music:** on 2026-12-20 the owner approved the corrected six-source mapping in Section 7. Each game has its own creator/source and musical identity; Tiny Puzzle is reserved for 4096 only. The older same-pack-across-six mapping is superseded.
 - **Nerds Only theme sound:** on 2026-12-20 the owner approved the two separate theme sound-pack sources in Section 9: Lowbit Lab for J.A.R.V.I.S. and Eight Lanes for Cute Mode.
-- **What this approval means:** source/pack selection and sound identity are closed for Goal 02. The approval does not say that paid assets have been purchased, exact runtime files downloaded, files hashed, source bundles acquired or Android playback validated.
+- **What this approval means:** source/pack selection and sound identity were closed for Goal 02. This runtime pass acquired the approved CC0 4096 track, copied the original Mochi Hub effects and Maze track into app resources, and wired playback. No paid asset was purchased; device playback quality remains unaccepted until owner testing.
 - **Repository and licensing boundary:** do not commit raw paid pack archives to this public repository. Acquire only selected runtime assets under their terms, preserve required credits/notices, and record exact files and hashes when integrating them.
 - **Downstream checks:** real-device playback, loop/fade/audio-focus checks and exact file provenance are owned by the game/audio and theme integration goals, not a blocker to the design/curation milestone.
 
@@ -197,10 +197,10 @@ External CC0 libraries discovered during the same research are indexed in `asset
 
 ## 11. Queued-game resource acquisition update — 2026-12-20
 
-Four of the five remaining game-BGM selections are now acquired and staged as individual source-format files under [`assets/audio/music/`](../../assets/audio/music/README.md): Maze / *Moonwell Glade*, Tetris / *Peak Performance*, Snake / *Harmony in the Mists* and Minesweeper / *Dark Woods Loop*. The source archives and unrelated tracks were not committed. Exact source metadata and SHA-256 values are in [`assets/audio/music/manifest.json`](../../assets/audio/music/manifest.json).
+Five CC0 game-BGM selections are recorded under [`assets/audio/music/`](../../assets/audio/music/README.md), including the newly acquired *Quiet Gears* OGG for 4096. Only 4096 and Maze have runtime copies; Tetris, Snake and Minesweeper remain staged. Source archives and unrelated tracks were not committed. Exact source metadata and SHA-256 values are in [`assets/audio/music/manifest.json`](../../assets/audio/music/manifest.json).
 
 The approved Sudoku source, *Quiet Hours* by CSAF, is a paid pack. Its exact Reading-family track/stem is still to be selected and acquired; no purchase or preview copy has been made. See the queued-game [resource handoff](../architecture/GAME-RESOURCE-HANDOFF.md).
 
 Fifteen original CC0 game-specific effect WAVs have also been extracted from the existing 70-effect master archive into `assets/audio/games/<game>/` for Maze, Tetris, Snake, Sudoku and Minesweeper. Their roles and hashes are in `assets/audio/games/manifest.json`.
 
-**No integration has occurred:** no game modules, playback paths, SoundPool/music-player configuration, audio focus, volume settings or Gradle dependencies were changed. Device audition and runtime acceptance remain pending.
+**Runtime integration record (2026-12-20):** the public audio layer uses `MochiAudioController`. Twelve Soft Arcade UI cues and the Mochi startup puff are installed in Android `res/raw`; the UI pool is capped at four streams. Six 4096 effects and two Maze effects use a separate four-stream game pool. *Quiet Gears* and *Moonwell Glade* loop through asynchronous MediaPlayer preparation only while their corresponding game route is active. Music fades on entry/exit, pauses for app backgrounding/audio-focus loss, and respects global mute, UI volume, global game music/effects levels and per-game volume values. Android OS notification audio remains separate from SoundPool. Tetris, Snake, Sudoku, Minesweeper and Nerds Only theme packs are not activated. No physical-device audition or loop-seam acceptance is claimed yet.

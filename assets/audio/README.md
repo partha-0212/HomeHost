@@ -1,6 +1,6 @@
 # Mochi Hub — staged sound-effects library
 
-**Status:** Created and staged only. This library is not wired to playback: no runtime playback, SoundPool, notification channel or music player uses these files.
+**Status:** The original 70-effect ZIP remains a source/staging archive and is not wired directly to playback. Selected copies of shared Soft Arcade cues, the Mochi startup puff, 4096 effects and Maze effects are installed as Android raw resources and used by `MochiAudioController`. Other game and Nerds Only sound families remain staged.
 
 ## Included
 
@@ -40,9 +40,9 @@ The `SOURCES-AND-EXPANSIONS.md` file records additional external CC0 packs and p
 - The bundle is a curated **staging library**, not the final selected playback map. Some cues are intentionally alternatives; the owner should audition them on the tablet, phones and headphones before integration.
 - No automatic looping or autoplay is implied. Incoming calls/OS notifications must use Android notification-channel policies, not an arbitrary app SoundPool loop.
 - Background music is not included in this SFX ZIP. The six-game music source mapping remains in the sound asset register; paid pack archives are not copied into this public repository.
-- Nothing in this folder is currently played by the app. Integration remains a separate, explicitly accepted goal.
+- The source ZIP is not loaded by the app. Selected runtime copies are listed in `runtime-manifest.json`; unbuilt-game and Nerds Only sounds remain staged until their own goals.
 
 
 ## Selected game music masters
 
-Four selected CC0 game-specific background tracks are staged separately under [`music/`](music/README.md). They are not part of the SFX ZIP and are not yet wired into playback. Sudoku's paid track remains pending acquisition.
+Five selected CC0 game-specific tracks are listed under [`music/`](music/README.md). *Quiet Gears* (4096) and *Moonwell Glade* (Maze) have runtime copies in Android `res/raw`; Peak Performance, Harmony in the Mists and Dark Woods Loop remain staged for their unbuilt games. Sudoku's paid track remains pending acquisition.

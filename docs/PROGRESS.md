@@ -4,10 +4,10 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Goal 07 — Amaze GO-style arrow-clearance Maze — is implemented, merged to `main` in [PR #19](https://github.com/partha-0212/HomeHost/pull/19), and CI-verified. Its physical phone/tablet review remains pending.
-- **Current state:** Goals 02–05 are complete. Goal 06 (4096) is implemented and CI-verified; owner device review remains pending. Goal 07 adds a deterministic solvable arrow-grid engine, native touch-first Canvas board, blocker feedback, TalkBack actions, isolated local saves and best-move records, difficulty/progression, and Maze-specific Mochi reactions. It does not add runtime audio playback or any of the later game/device-control systems.
-- **Verification:** [Goal 07 Android CI run 50569211744](https://github.com/partha-0212/HomeHost/actions/runs/50569211744) passed source validation, staged-resource validation, JVM tests, Java compilation, debug APK assembly and artifact upload. The APK is available from the run's `HomeHost-debug-APK` artifact. Maze music/effects remain staged and have not been auditioned on physical devices.
-- **Next queued roadmap goal:** 08 — Tetris module. Do not begin it until the owner reviews the Maze APK and gives explicit **Go**.
+- **Current milestone:** Runtime audio integration for Goals 06–07 is implemented on the review branch; combined build/CI and owner device review are pending.
+- **Current state:** Goals 02–05 are complete. Goal 06 supplies 4096; Goal 07 supplies the Amaze-style arrow-clearance Maze. This audio pass wires shared Soft Arcade feedback, Mochi welcome/wink accents, six 4096 effects and *Quiet Gears*, plus Maze arrow-step/goal effects and *Moonwell Glade*. Shared UI/game SoundPools, asynchronous looped MediaPlayer playback, global mute, category/per-game volume, fades, audio focus and app lifecycle pause/resume are included. Four unbuilt games and Nerds Only theme audio remain inactive.
+- **Verification:** Added raw-resource signature checks, runtime-audio manifest checks and JVM volume-composition tests to the existing gameplay tests and debug APK build. Physical-device audition, speaker/headphone balance and seamless-loop acceptance remain owner tests; no audible hardware result is claimed yet.
+- **Next queued roadmap goal:** 08 — Tetris module. Do not begin it until the owner installs and tests the combined 4096/Maze audio build and gives explicit **Go**.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
@@ -800,3 +800,39 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 **Next queued roadmap goal:** 08 — Tetris. It remains queued until the owner installs and reviews the Goal 07 build and gives explicit **Go**.
 
+
+
+---
+
+## Goals 06–07 — Runtime audio integration pass
+
+**Status:** Implemented on the owner-review branch; CI verification and owner device audition pending  
+**Date:** 2026-12-20  
+**Scope:** Wire runtime audio for the two implemented games and shared public UI through Goal 07. Goal 08 Tetris remains queued and untouched.
+
+### Delivered
+
+- Added `MochiAudioController`: separate four-stream SoundPools for UI/game effects, asynchronous MediaPlayer preparation, looping, 700ms fade-in, exit/background fades, audio-focus pause/duck/resume and release on Activity destruction.
+- Connected Soft Arcade cues to control taps, Settings selections and switches, dialog confirm/cancel, navigation transitions, 4096 swipe feedback, the Mochi greeting and startup wink.
+- Connected six 4096 effects: slide, small/large merge, undo, first 4096 victory and terminal no-moves. Board gestures use haptic-only feedback so a generic UI click does not stack over dedicated gameplay audio.
+- Connected Maze blocked-arrow feedback, successful arrow-step audio and puzzle-completed audio.
+- Acquired only the approved *Quiet Gears* OGG member for 4096 from the creator's CC0 pack; no full source archive or unrelated music tracks were added. Maze's approved *Moonwell Glade* OGG and two original Maze effects are copied into Android raw resources.
+- Updated Sound settings so global mute, Interface sounds, Game music, Game effects and each implemented game's individual music/effects level apply immediately. Music never autoplays on the arcade home screen.
+- Added a runtime audio manifest and validator checks for all 23 Android raw audio resources, file signatures, event routing, volume settings, player lifecycle/focus policy and JVM volume-composition tests.
+
+### Deliberate exclusions
+
+- Tetris, Snake, Sudoku and Minesweeper remain unbuilt; their sounds/tracks remain staged.
+- The paid Sudoku *Quiet Hours* pack was not purchased.
+- J.A.R.V.I.S. and Cute Mode theme/loading sound families remain outside the public arcade audio pass.
+- Android OS notification-channel audio remains separate; the in-app bell sample is loaded for a future app-owned status cue but is not used for OS notifications.
+- No audible test on the Redmi Pad, Samsung Galaxy M06 5G or headphones has been claimed. Owner testing must confirm levels, loop seams, focus interruption/resume and sound fit.
+
+### Acceptance and next step
+
+- [ ] Source validator, JVM tests, Java compilation and debug APK build pass in CI.
+- [ ] Install the combined APK and test audio in 4096 and Maze.
+- [ ] Check global mute, UI/game/music volumes and per-game volume overrides.
+- [ ] Check no music on home, music fade on exit/background, focus interruption/resume and both loop boundaries.
+- [ ] Check sound balance on tablet speakers, Galaxy M06 5G speakers and headphones.
+- [ ] Owner gives a separate explicit **Go** before Goal 08 — Tetris begins.

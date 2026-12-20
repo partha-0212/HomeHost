@@ -62,7 +62,7 @@ The Maze-specific CC0 resources remain staged at:
 - `assets/audio/games/maze/maze_goal_reached.wav`
 - `assets/audio/music/maze/moonwell_glade.ogg`
 
-**Audio playback has not been connected.** The staged samples have not yet passed owner audition on the tablet, phone speakers and headphones. This milestone does not add SoundPool, a music player, audio-focus policy or autoplay. Music must remain game-only when a later audio integration goal connects it.
+**Audio playback is integrated for Goal 07.** The two original CC0 WAVs are copied into Android `res/raw` and preloaded by the shared game SoundPool. *Moonwell Glade* is streamed from Android `res/raw` on Maze entry, looped, faded on entry/exit and paused for app backgrounding or audio-focus interruption. Maze playback remains game-only; it never starts on the arcade home screen. Global mute, global game-music/effects levels and Maze-specific volume controls apply. Device-speaker/headphone audition and loop-seam acceptance remain pending owner review.
 
 ## Open-source review and licensing decision
 
@@ -90,4 +90,4 @@ The source validator also checks the typed route, local save boundary, custom ac
 
 ## Scope boundary
 
-Goal 07 adds only Maze. Tetris, Snake, Sudoku, Minesweeper, shared runtime audio, Nerds Only, device pairing, camera monitoring and the browser portal remain untouched. No Maze physical-device acceptance is claimed until the APK has been installed and reviewed on the actual devices.
+Goal 07 adds only Maze; the subsequent audio integration pass wires the implemented 4096 and Maze modules. Tetris, Snake, Sudoku, Minesweeper, Nerds Only, device pairing, camera monitoring and the browser portal remain untouched. No Maze physical-device acceptance is claimed until the APK has been installed and reviewed on the actual devices.

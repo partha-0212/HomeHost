@@ -1,7 +1,7 @@
 # Queued-game resource handoff
 
 **Date:** 2026-12-20  
-**Status:** Resource staging complete; Goal 07 Maze implementation is now in progress. Remaining four game modules stay queued.  
+**Status:** Resource staging is complete. Goal 06 4096 and Goal 07 Maze now have runtime audio; Tetris, Snake, Sudoku and Minesweeper remain queued.  
 **Branch:** `chore/stage-remaining-game-resources`
 
 This handoff prepares the resource files needed by the five unbuilt games while preserving the project rule that a queued game is not started until the owner explicitly says **Go**.
@@ -10,17 +10,22 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 
 | Game | Icon | Individual game effects | Music | Remaining acquisition |
 |---|---|---|---|---|
-| Maze | Existing vector drawable | 2 WAVs staged | *Moonwell Glade* OGG staged | Module implemented in Goal 07; playback/device audition pending |
+| Maze | Existing vector drawable | 2 WAVs integrated in `res/raw` | *Moonwell Glade* OGG integrated in `res/raw` | Runtime wired; device audition pending |
 | Tetris | Existing vector drawable | 3 WAVs staged | *Peak Performance* 96 kbps MP3 staged | No source file pending; audio-format/size review remains |
 | Snake | Existing vector drawable | 3 WAVs staged | *Harmony in the Mists* 96 kbps MP3 staged | No source file pending; audio-format/size review remains |
 | Sudoku | Existing vector drawable | 3 WAVs staged | *Quiet Hours* source approved, not acquired | Paid pack purchase and choice of a Reading variant/drumless stem |
 | Minesweeper | Existing vector drawable | 4 WAVs staged | *Dark Woods Loop* OGG staged | None |
 
-### Maze
+### Implemented game audio
+
+- **4096:** six effects (`game4096_tile_slide`, `game4096_merge_small`, `game4096_merge_large`, `game4096_undo`, `game4096_victory`, `game4096_no_moves`) and *Quiet Gears* OGG are installed as Android raw resources.
+- **Maze:** `maze_step.wav`, `maze_goal_reached.wav` and *Moonwell Glade* OGG are installed as Android raw resources. The Maze module is implemented in Goal 07 and uses the shared audio controller.
+- Short effects use two bounded SoundPools (UI and game effects); background tracks use a separate looping MediaPlayer with game-only routing, fades, audio focus and lifecycle pause/resume.
+
+## Maze source and art
 
 - Icon: `android/app/src/main/res/drawable/ic_game_maze.xml`.
-- Effects: `maze_step.wav`, `maze_goal_reached.wav`.
-- Music: `assets/audio/music/maze/moonwell_glade.ogg`.
+- Staged source masters: `assets/audio/games/maze/maze_step.wav`, `maze_goal_reached.wav` and `assets/audio/music/maze/moonwell_glade.ogg`.
 - Source: Sheetwise Studio, *Rune Halls*, track *Moonwell Glade*, CC0 1.0. The source describes a 25.3-second, 76 BPM, E Dorian seamless eight-bar forest/overworld loop at 44.1 kHz stereo.
 - Later visual work can draw maze walls, corridors, entry/exit and path highlights with native/vector primitives. No level or sprite pack is required.
 
@@ -67,8 +72,8 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 
 The original staging pass added data files only. Goal 07 subsequently added the standalone native Maze engine, screen, local store and tests. It does **not**:
 - add any implementation for Tetris, Snake, Sudoku or Minesweeper;
-- add a music player, SoundPool mapping, audio focus/volume policy, manifest loading or playback/autoplay;
+- add runtime audio for any unbuilt game or activate Nerds Only theme audio;
 - claim that the tracks have been auditioned on the Redmi Pad, Samsung Galaxy M06 5G, other phones or headphones.
 - claim that the tracks have been auditioned on the Redmi Pad, Samsung Galaxy M06 5G, other phones or headphones.
 
-When each game's audio integration is authorised, its owner-accepted resources should first be decoded and metadata-checked, listened to at normal/low volume, loop-tested, and then converted/trimmed only when the actual runtime player is chosen. Maze's playback and device acceptance remain outstanding.
+Before accepting this integration on hardware, audition both tracks and all event cues at normal and low volume on the Redmi Pad, Samsung Galaxy M06 5G and headphones. Check loop seams, transitions, audio-focus interruption/resume, volume sliders, mute and backgrounding. Future-game resources remain staged until each game's implementation is authorised.

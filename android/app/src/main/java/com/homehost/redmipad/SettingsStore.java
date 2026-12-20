@@ -67,6 +67,12 @@ public final class SettingsStore {
     }
 
     public static void performTapHaptic(View view) {
+        if (view == null) return;
+        MochiAudioController.playUiTap(view.getContext());
+        performHapticOnly(view);
+    }
+
+    public static void performHapticOnly(View view) {
         if (view != null && hapticsEnabled(view.getContext())) {
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         }

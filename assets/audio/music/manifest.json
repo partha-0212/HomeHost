@@ -1,11 +1,33 @@
 {
   "schemaVersion": 1,
-  "status": "STAGED_NOT_INTEGRATED",
-  "note": "The four files below are selected individual source tracks, not their source archives. Do not add music-player code or alter game modules until their integration goals are explicitly authorised.",
+  "status": "PARTIALLY_INTEGRATED_GOALS_06_07",
+  "note": "Quiet Gears (4096) and Moonwell Glade (Maze) are copied to Android raw resources and integrated through MochiAudioController. Tetris, Snake and Minesweeper tracks remain staged; Sudoku is pending paid acquisition.",
   "tracks": [
     {
+      "game": "4096",
+      "status": "INTEGRATED_RUNTIME",
+      "path": "android/app/src/main/res/raw/music_4096_quiet_gears.ogg",
+      "format": "OGG Vorbis",
+      "bytes": 774966,
+      "source": "Tiny Puzzle BGM Loops Vol.1 — yema7582",
+      "sourceUrl": "https://yema7582.itch.io/tiny-puzzle-bgm-vol1",
+      "track": "Quiet Gears",
+      "originalInternalFilename": "tiny-puzzle-bgm-vol1/ogg/02_quiet_gears.ogg",
+      "license": "CC0 1.0",
+      "bpm": 84,
+      "sampleRateHz": 44100,
+      "channels": 2,
+      "bitDepth": 16,
+      "seamlessLoop": true,
+      "attribution": "No attribution required; optional courtesy credit.",
+      "sha256": "4f05dd5eb8d7c6c26d2f87c541fa5d53df154f0dcb036a2386c5ae229d2d3842",
+      "runtimePath": "android/app/src/main/res/raw/music_4096_quiet_gears.ogg",
+      "runtimeBytes": 774966,
+      "runtimeSha256": "4f05dd5eb8d7c6c26d2f87c541fa5d53df154f0dcb036a2386c5ae229d2d3842"
+    },
+    {
       "game": "maze",
-      "status": "STAGED",
+      "status": "INTEGRATED_RUNTIME",
       "path": "assets/audio/music/maze/moonwell_glade.ogg",
       "format": "OGG Vorbis",
       "bytes": 403618,
@@ -22,7 +44,10 @@
       "sampleRateHz": 44100,
       "channels": 2,
       "seamlessLoop": true,
-      "attribution": "Music: Rune Halls BGM Loops by Sheetwise Studio (optional courtesy credit)."
+      "attribution": "Music: Rune Halls BGM Loops by Sheetwise Studio (optional courtesy credit).",
+      "runtimePath": "android/app/src/main/res/raw/music_maze_moonwell_glade.ogg",
+      "runtimeBytes": 403618,
+      "runtimeSha256": "4b5cbb258cab9adce4ed077a4f6746d289c5653277f9f67103886a436b272eb4"
     },
     {
       "game": "tetris",
