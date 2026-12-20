@@ -1,6 +1,9 @@
 package com.homehost.nerdsonly.mochi;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -18,19 +21,27 @@ import com.homehost.nerdsonly.mochi.MochiProgressView;
 import com.homehost.nerdsonly.status.DeviceStatusRegistry;
 import com.homehost.nerdsonly.status.DeviceStatusSnapshot;
 import com.homehost.nerdsonly.status.DeviceStatusSource;
+import com.homehost.nerdsonly.status.NoteEntry;
+import com.homehost.nerdsonly.status.NotesAccessRegistry;
+import com.homehost.nerdsonly.status.NotesSnapshot;
+import com.homehost.nerdsonly.status.NotesSource;
 
 import java.util.List;
 import java.util.function.Function;
 
 /** Mochi dashboard. Values come only from the shared read-only device-status contract. */
 public final class MochiDashboardActivity extends Activity {
-    private enum Page { HOME, DEVICES, SHELF, CONNECT }
+    private enum Page { CORE, NODES, DATA, NOTES, COMMS, SYSTEMS }
+    private static final int REQUEST_NOTE_FOLDER = 4802;
 
     private FrameLayout pageHost;
     private LinearLayout navigation;
-    private Page page = Page.HOME;
+    private Page page = Page.CORE;
     private DeviceStatusSnapshot snapshot = DeviceStatusRegistry.currentSnapshot();
     private DeviceStatusSource.Subscription statusSubscription;
+    private NotesSnapshot notesSnapshot = NotesAccessRegistry.currentSnapshot();
+    private NotesSource.Subscription notesSubscription;
+    private TextView statusIndicator;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,8 +82,14 @@ public final class MochiDashboardActivity extends Activity {
         super.onStart();
         statusSubscription = DeviceStatusRegistry.observe(this::runOnUiThread, next -> {
             snapshot = next;
+            updateHeaderStatus();
             if (!isFinishing() && pageHost != null) renderPage();
         });
+        notesSubscription = NotesAccessRegistry.observe(this::runOnUiThread, next -> {
+            notesSnapshot = next;
+            if (!isFinishing() && pageHost != null && page == Page.NOTES) renderPage();
+        });
+        updateHeaderStatus();
     }
 
     @Override protected void onStop() {
@@ -80,11 +97,36 @@ public final class MochiDashboardActivity extends Activity {
             statusSubscription.close();
             statusSubscription = null;
         }
+        if (notesSubscription != null) {
+            notesSubscription.close();
+            notesSubscription = null;
+        }
         super.onStop();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_NOTE_FOLDER || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        int flags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        try {
+            NotesAccessRegistry.addFolderGrant(uri.toString(), flags);
+            NotesAccessRegistry.refresh();
+            page = Page.NOTES;
+            renderPage();
+        } catch (Exception error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Folder access not retained")
+                    .setMessage(error.getMessage() == null
+                            ? "Android did not retain read access to that folder." : error.getMessage())
+                    .setPositiveButton("CLOSE", null).show();
+        }
     }
 
     private View buildHeader() {
         LinearLayout header = MochiComponents.row(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(18), dp(9), dp(18), dp(7));
 
         FrameLayout mascotHolder = new FrameLayout(this);
@@ -101,17 +143,30 @@ public final class MochiDashboardActivity extends Activity {
         brand.addView(MochiComponents.displayText(
                 this, "Mochi Hub", 20, MochiPalette.INK), MochiComponents.matchWrap());
         brand.addView(MochiComponents.bodyText(
-                this, "a cozy little control room", 11, MochiPalette.MUTED),
+                this, "your cozy control room", 11, MochiPalette.MUTED),
                 MochiComponents.matchWrap());
 
-        FrameLayout bellHolder = new FrameLayout(this);
-        bellHolder.setBackground(MochiComponents.surface(this, MochiPalette.SURFACE, 20));
-        MochiIconView bell = new MochiIconView(this, MochiIconView.Kind.BELL,
-                MochiPalette.MUTED);
-        bellHolder.addView(bell, new FrameLayout.LayoutParams(
-                dp(22), dp(22), Gravity.CENTER));
-        header.addView(bellHolder, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout status = MochiComponents.column(this);
+        status.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView caption = MochiComponents.label(this, "DEVICE FEED", 8, MochiPalette.SOFT_MUTED);
+        caption.setGravity(Gravity.RIGHT);
+        status.addView(caption, MochiComponents.matchWrap());
+        statusIndicator = MochiComponents.bodyText(this, availabilityLabel(snapshot.getDevices()),
+                10, snapshot.getDevices().isCurrent() ? MochiPalette.MINT : MochiPalette.ROSE_DARK);
+        statusIndicator.setGravity(Gravity.RIGHT);
+        statusIndicator.setContentDescription("Device report status: " + availabilityLabel(snapshot.getDevices()));
+        status.addView(statusIndicator, MochiComponents.matchWrap());
+        header.addView(status, MochiComponents.wrapWrap());
         return header;
+    }
+
+    private void updateHeaderStatus() {
+        if (statusIndicator == null) return;
+        String label = availabilityLabel(snapshot.getDevices());
+        statusIndicator.setText(label);
+        statusIndicator.setTextColor(snapshot.getDevices().isCurrent()
+                ? MochiPalette.MINT : MochiPalette.ROSE_DARK);
+        statusIndicator.setContentDescription("Device report status: " + label);
     }
 
     private void renderPage() {
@@ -124,17 +179,19 @@ public final class MochiDashboardActivity extends Activity {
         content.setPadding(dp(18), dp(10), dp(18), dp(24));
         scroll.addView(content);
         switch (page) {
-            case HOME: buildHome(content); break;
-            case DEVICES: buildDevices(content); break;
-            case SHELF: buildShelf(content); break;
-            case CONNECT: buildConnect(content); break;
+            case CORE: buildCore(content); break;
+            case NODES: buildNodes(content); break;
+            case DATA: buildData(content); break;
+            case NOTES: buildNotes(content); break;
+            case COMMS: buildComms(content); break;
+            case SYSTEMS: buildSystems(content); break;
         }
         pageHost.addView(scroll, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         refreshNavigation();
     }
 
-    private void buildHome(LinearLayout content) {
+    private void buildCore(LinearLayout content) {
         content.addView(buildWelcomeCard(), MochiComponents.matchWrap());
         content.addView(MochiComponents.gap(this, 14));
         addOverviewMetrics(content);
@@ -152,13 +209,25 @@ public final class MochiDashboardActivity extends Activity {
 
         LinearLayout cards = MochiComponents.row(this);
         content.addView(cards, MochiComponents.matchWrap());
-        cards.addView(buildSpaceCard("Devices", "Your phones,\ntogether",
+        cards.addView(buildSpaceCard(Page.NODES, "Devices", "Your phones,\ntogether",
                 MochiPalette.SURFACE_LILAC, MochiPalette.LILAC,
                 MochiIconView.Kind.DEVICES), weightedCardParams());
         cards.addView(new View(this), new LinearLayout.LayoutParams(dp(12), 1));
-        cards.addView(buildSpaceCard("Shared shelf", "Files in one\ntidy place",
+        cards.addView(buildSpaceCard(Page.DATA, "Shared shelf", "Files in one\ntidy place",
                 MochiPalette.SURFACE_MINT, MochiPalette.MINT,
                 MochiIconView.Kind.SHELF), weightedCardParams());
+
+        LinearLayout secondRow = MochiComponents.row(this);
+        LinearLayout.LayoutParams secondRowParams = MochiComponents.matchWrap();
+        secondRowParams.topMargin = dp(10);
+        content.addView(secondRow, secondRowParams);
+        secondRow.addView(buildSpaceCard(Page.NOTES, "Notes", "Lists and readable\ntext notes",
+                MochiPalette.SURFACE_ROSE, MochiPalette.ROSE_DARK,
+                MochiIconView.Kind.MESSAGE), weightedCardParams());
+        secondRow.addView(new View(this), new LinearLayout.LayoutParams(dp(12), 1));
+        secondRow.addView(buildSpaceCard(Page.COMMS, "Connect", "Calls and device\nreadiness",
+                MochiPalette.SURFACE_PEACH, MochiPalette.PEACH,
+                MochiIconView.Kind.PHONE), weightedCardParams());
 
     }
 
@@ -275,8 +344,8 @@ public final class MochiDashboardActivity extends Activity {
         return hero;
     }
 
-    private View buildSpaceCard(String title, String subtitle, int background, int accent,
-                                MochiIconView.Kind icon) {
+    private View buildSpaceCard(Page destination, String title, String subtitle,
+                                int background, int accent, MochiIconView.Kind icon) {
         LinearLayout card = MochiComponents.column(this);
         card.setPadding(dp(13), dp(14), dp(12), dp(14));
         card.setBackground(MochiComponents.surface(this, background, 22));
@@ -302,10 +371,18 @@ public final class MochiDashboardActivity extends Activity {
         LinearLayout.LayoutParams bodyParams = MochiComponents.matchWrap();
         bodyParams.topMargin = dp(3);
         card.addView(body, bodyParams);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setContentDescription("Open " + title + " workspace. " + subtitle.replace('\n', ' '));
+        card.setForeground(MochiComponents.ripple(this, 0x226C527F, 22));
+        card.setOnClickListener(v -> {
+            page = destination;
+            renderPage();
+        });
         return card;
     }
 
-    private void buildDevices(LinearLayout content) {
+    private void buildNodes(LinearLayout content) {
         addPageHeading(content, "Your little team",
                 "Registered devices and their actual reported state.");
         addPartialFeedWarning(content);
@@ -344,7 +421,7 @@ public final class MochiDashboardActivity extends Activity {
         }
     }
 
-        private void buildShelf(LinearLayout content) {
+        private void buildData(LinearLayout content) {
         addPageHeading(content, "Shared shelf",
                 "Real storage capacity and transfer activity from your registered hosts.");
         addPartialFeedWarning(content);
@@ -413,7 +490,7 @@ public final class MochiDashboardActivity extends Activity {
                 MochiComponents.matchWrap());
     }
 
-    private void buildConnect(LinearLayout content) {
+    private void buildComms(LinearLayout content) {
         addPageHeading(content, "Stay close, softly",
                 "Permission and call readiness reported by each device. No camera or microphone starts here.");
         addPartialFeedWarning(content);
@@ -485,6 +562,10 @@ public final class MochiDashboardActivity extends Activity {
         title.addView(MochiComponents.bodyText(this, connectionText(device), 11, MochiPalette.MUTED),
                 MochiComponents.matchWrap());
         card.addView(top, MochiComponents.matchWrap());
+        addFactRow(card, "Manufacturer / model",
+                joinNonEmpty(device.getManufacturer(), device.getModel()));
+        addFactRow(card, "Android / app",
+                joinNonEmpty(device.getOsVersion(), device.getAppVersion()));
         addFactRow(card, "Last seen", reportText(device.getLastSeenMillis(), this::relativeTime));
         addFactRow(card, "Battery", batteryText(device));
         addFactRow(card, "Storage used", reportText(device.getStorage(), storage ->
@@ -652,36 +733,310 @@ public final class MochiDashboardActivity extends Activity {
         content.addView(detail, params);
     }
 
+    private void buildNotes(LinearLayout content) {
+        addPageHeading(content, "Notes",
+                "Your lists and readable text notes, available here and on the third-device dashboard.");
+        LinearLayout access = MochiComponents.card(this, MochiPalette.SURFACE_ROSE, 23, 16);
+        access.addView(MochiComponents.label(this, "OWNER-SELECTED SOURCES", 10, MochiPalette.ROSE_DARK),
+                MochiComponents.matchWrap());
+        access.addView(MochiComponents.displayText(this, "Read only.\nAlways yours.", 19, MochiPalette.INK),
+                MochiComponents.matchWrap());
+        addFactRow(access, "Selected folders",
+                reportText(notesSnapshot.getSelectedSourceCount(), String::valueOf));
+        addFactRow(access, "Readable notes",
+                reportText(notesSnapshot.getNotes(), notes -> String.valueOf(notes.size())));
+        LinearLayout actions = MochiComponents.row(this);
+        LinearLayout.LayoutParams actionsParams = MochiComponents.matchWrap();
+        actionsParams.topMargin = dp(12);
+        access.addView(actions, actionsParams);
+        actions.addView(actionButton("ADD FOLDER", true), new LinearLayout.LayoutParams(0, dp(48), 1f));
+        actions.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
+        actions.addView(actionButton("REFRESH", false), new LinearLayout.LayoutParams(0, dp(48), 1f));
+        ((View) actions.getChildAt(0)).setOnClickListener(v -> chooseNotesFolder());
+        ((View) actions.getChildAt(2)).setOnClickListener(v -> NotesAccessRegistry.refresh());
+        content.addView(access, MochiComponents.matchWrap());
+
+        content.addView(MochiComponents.gap(this, 16));
+        content.addView(MochiComponents.displayText(
+                this, "Accessible text notes", 19, MochiPalette.INK), MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 8));
+        DeviceStatusSnapshot.Report<List<NoteEntry>> report = notesSnapshot.getNotes();
+        if (!report.hasValue()) {
+            content.addView(statusPanel("Notes are not available yet",
+                    report.getDetail().isEmpty()
+                            ? "Choose a folder with Android's document picker. Only readable text documents are indexed."
+                            : report.getDetail()), MochiComponents.matchWrap());
+        } else {
+            if (report.isStale()) {
+                content.addView(statusPanel("Some notes could not be verified",
+                        availabilityDetail(report)), MochiComponents.matchWrap());
+            }
+            if (report.getValue().isEmpty()) {
+                content.addView(statusPanel("No supported notes found",
+                        "The selected folders were scanned, but they contain no supported readable text documents."),
+                        MochiComponents.matchWrap());
+            } else {
+                for (NoteEntry note : report.getValue()) {
+                    content.addView(noteCard(note), MochiComponents.matchWrap());
+                    content.addView(MochiComponents.gap(this, 8));
+                }
+            }
+        }
+
+        content.addView(MochiComponents.gap(this, 12));
+        content.addView(statusPanel("What can be read",
+                "Plain text, Markdown, CSV, RTF and similarly exposed text documents in folders you explicitly choose. Built-in and third-party Notes apps work only when they expose documents or allow text export."),
+                MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 8));
+        content.addView(statusPanel("What stays private",
+                "Android app-private databases, encrypted note stores and protected Android/data or Android/obb locations cannot be bypassed or decrypted by HomeHost."),
+                MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 8));
+        content.addView(statusPanel("Read-only boundary",
+                "Note contents are read on demand. This workspace has no create, edit or delete path."),
+                MochiComponents.matchWrap());
+    }
+
+    private View noteCard(NoteEntry note) {
+        LinearLayout card = MochiComponents.card(this, MochiPalette.SURFACE, 20, 14);
+        LinearLayout top = MochiComponents.row(this);
+        LinearLayout identity = MochiComponents.column(this);
+        top.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+        identity.addView(MochiComponents.displayText(this, note.getTitle(), 15, MochiPalette.INK),
+                MochiComponents.matchWrap());
+        identity.addView(MochiComponents.bodyText(this,
+                note.getSourceLabel(), 10, MochiPalette.MUTED), MochiComponents.matchWrap());
+        TextView read = actionButton("READ", false);
+        read.setMinWidth(dp(62));
+        read.setOnClickListener(v -> openNote(note));
+        top.addView(read, new LinearLayout.LayoutParams(dp(76), dp(44)));
+        card.addView(top, MochiComponents.matchWrap());
+        addFactRow(card, "Format", note.getMimeType().isEmpty() ? "Text" : note.getMimeType());
+        String size = note.getSizeBytes() < 0L ? "Unknown" : formatBytes(note.getSizeBytes());
+        String modified = note.getModifiedAtMillis() > 0L
+                ? relativeTime(note.getModifiedAtMillis()) : "Unknown";
+        addFactRow(card, "Size / modified", size + " · " + modified);
+        return card;
+    }
+
+    private TextView actionButton(String label, boolean primary) {
+        TextView button = MochiComponents.bodyText(this, label, 10,
+                primary ? 0xFFFFFFFF : MochiPalette.ROSE_DARK);
+        button.setGravity(Gravity.CENTER);
+        button.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(8), dp(6), dp(8), dp(6));
+        button.setBackground(MochiComponents.surface(this,
+                primary ? MochiPalette.ROSE_DARK : MochiPalette.SURFACE_ROSE, 13));
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setContentDescription(label);
+        return button;
+    }
+
+    private void chooseNotesFolder() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_NOTE_FOLDER);
+        } catch (Exception error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Document picker unavailable")
+                    .setMessage("Android could not open a folder picker on this device.")
+                    .setPositiveButton("CLOSE", null).show();
+        }
+    }
+
+    private void openNote(NoteEntry note) {
+        NotesAccessRegistry.readNote(note.getId(), this::runOnUiThread, new NotesSource.ReadCallback() {
+            @Override public void onRead(NoteEntry opened, String text) {
+                TextView body = MochiComponents.bodyText(MochiDashboardActivity.this,
+                        text, 13, MochiPalette.INK);
+                body.setTextIsSelectable(true);
+                body.setGravity(Gravity.TOP | Gravity.LEFT);
+                body.setPadding(dp(14), dp(14), dp(14), dp(14));
+                ScrollView scroll = new ScrollView(MochiDashboardActivity.this);
+                scroll.setBackgroundColor(MochiPalette.SURFACE);
+                scroll.addView(body, MochiComponents.matchWrap());
+                new AlertDialog.Builder(MochiDashboardActivity.this)
+                        .setTitle(opened.getTitle())
+                        .setView(scroll)
+                        .setPositiveButton("CLOSE", null).show();
+            }
+
+            @Override public void onError(String detail) {
+                new AlertDialog.Builder(MochiDashboardActivity.this)
+                        .setTitle("Could not read note")
+                        .setMessage(detail)
+                        .setPositiveButton("CLOSE", null).show();
+            }
+        });
+    }
+
+    private void buildSystems(LinearLayout content) {
+        addPageHeading(content, "Systems & privacy",
+                "A clear view of what your devices have actually reported, and which capabilities are still unavailable.");
+        addPartialFeedWarning(content);
+        if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
+            content.addView(statusPanel("Device diagnostics unavailable",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+        } else if (snapshot.getDevices().getValue().isEmpty()) {
+            content.addView(statusPanel("No registered devices",
+                    "There are no host reports to inspect yet."), MochiComponents.matchWrap());
+        } else {
+            for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+                LinearLayout card = MochiComponents.card(this, MochiPalette.SURFACE, 21, 15);
+                card.addView(MochiComponents.displayText(this, deviceName(device), 16, MochiPalette.INK),
+                        MochiComponents.matchWrap());
+                addFactRow(card, "Device ID", abbreviateId(device.getId()));
+                addFactRow(card, "Manufacturer / model",
+                        joinNonEmpty(device.getManufacturer(), device.getModel()));
+                addFactRow(card, "Android / app",
+                        joinNonEmpty(device.getOsVersion(), device.getAppVersion()));
+                addFactRow(card, "Connection", reportText(device.getConnection(), value -> value.name()));
+                addFactRow(card, "Last heartbeat",
+                        reportText(device.getLastSeenMillis(), this::relativeTime));
+                addFactRow(card, "Battery", batteryText(device));
+                addFactRow(card, "Shared storage", reportText(device.getStorage(), storage ->
+                        formatBytes(storage.getUsedBytes()) + " used / " + formatBytes(storage.getTotalBytes())));
+                addFactRow(card, "File access", reportText(device.getSharedStorageAccess(),
+                        value -> value ? "Granted" : "Not granted"));
+                addFactRow(card, "Camera permission", reportText(device.getCameraPermission(),
+                        value -> value ? "Granted" : "Not granted"));
+                addFactRow(card, "Microphone permission", reportText(device.getMicrophonePermission(),
+                        value -> value ? "Granted" : "Not granted"));
+                addFactRow(card, "Notification access", reportText(device.getNotificationAccess(),
+                        value -> value ? "Granted" : "Not granted"));
+                addFactRow(card, "Call standby", reportText(device.getCallStandbyEnabled(),
+                        value -> value ? "Ready" : "Off"));
+                addFactRow(card, "TURN fallback", reportText(device.getTurnStatus(),
+                        turn -> turn.isEnabled() ? "Enabled" : "Disabled"));
+                content.addView(card, MochiComponents.matchWrap());
+                content.addView(MochiComponents.gap(this, 9));
+            }
+        }
+
+        content.addView(MochiComponents.displayText(this, "Capability status", 19, MochiPalette.INK),
+                MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 8));
+        LinearLayout capabilities = MochiComponents.card(this, MochiPalette.SURFACE_LILAC, 21, 15);
+        addFactRow(capabilities, "File browse / transfer", capabilityForSharedStorage());
+        addFactRow(capabilities, "Camera / calls", capabilityForCalls());
+        addFactRow(capabilities, "Notification access", capabilityForNotifications());
+        addFactRow(capabilities, "Read-only Notes", notesCapability());
+        addFactRow(capabilities, "Full messaging", "Not implemented");
+        addFactRow(capabilities, "Screen sharing", "Not implemented");
+        addFactRow(capabilities, "Remote input", "Not implemented");
+        content.addView(capabilities, MochiComponents.matchWrap());
+
+        content.addView(MochiComponents.gap(this, 10));
+        content.addView(statusPanel("Local permission boundary",
+                "The host device's Android permissions and services decide whether a capability can operate. This dashboard only displays reported state; it does not grant permissions or silently start sensors."),
+                MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 8));
+        content.addView(statusPanel("Account boundary",
+                "Device telemetry is scoped to the signed-in HomeHost account. Signing out clears the active shared status and Notes feeds."),
+                MochiComponents.matchWrap());
+    }
+
+    private String capabilityForSharedStorage() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "Incomplete";
+        boolean granted = false, uncertain = false;
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            DeviceStatusSnapshot.Report<Boolean> report = device.getSharedStorageAccess();
+            if (!report.isCurrent()) { uncertain = true; continue; }
+            if (report.getValue()) granted = true;
+        }
+        if (uncertain) return granted ? "Partial" : "Stale / unknown";
+        return granted ? "Available on host" : "Permission required";
+    }
+
+    private String capabilityForCalls() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        if (deviceListIncomplete()) return "Incomplete";
+        boolean ready = false, uncertain = false;
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            DeviceStatusSnapshot.Report<Boolean> standby = device.getCallStandbyEnabled();
+            DeviceStatusSnapshot.Report<Boolean> camera = device.getCameraPermission();
+            DeviceStatusSnapshot.Report<Boolean> microphone = device.getMicrophonePermission();
+            if (!standby.isCurrent() || !camera.isCurrent() || !microphone.isCurrent()) {
+                uncertain = true;
+                continue;
+            }
+            if (standby.getValue() && camera.getValue() && microphone.getValue()) ready = true;
+        }
+        if (ready && uncertain) return "Ready on some devices";
+        if (ready) return "Standby ready";
+        return uncertain ? "Stale / unknown" : "Permissions or standby required";
+    }
+
+    private String capabilityForNotifications() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        boolean uncertain = false;
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            DeviceStatusSnapshot.Report<Boolean> report = device.getNotificationAccess();
+            if (!report.isCurrent()) { uncertain = true; continue; }
+            if (report.getValue()) return "Available on host";
+        }
+        return uncertain ? "Stale / unknown" : "Not enabled";
+    }
+
+    private String notesCapability() {
+        if (!notesSnapshot.getSelectedSourceCount().hasValue()) return availabilityLabel(notesSnapshot.getNotes());
+        int count = notesSnapshot.getSelectedSourceCount().getValue();
+        if (count <= 0) return "No folder granted";
+        return reportText(notesSnapshot.getNotes(), notes -> notes.size() + " readable notes");
+    }
+
+    private String abbreviateId(String id) {
+        if (id == null || id.isEmpty()) return "Unknown";
+        return id.length() <= 12 ? id : id.substring(0, 6) + "…" + id.substring(id.length() - 4);
+    }
+
+    private String joinNonEmpty(String... values) {
+        StringBuilder result = new StringBuilder();
+        for (String value : values) {
+            if (value == null || value.trim().isEmpty() || "—".equals(value)) continue;
+            if (result.length() > 0) result.append(" · ");
+            result.append(value.trim());
+        }
+        return result.length() == 0 ? "Unknown" : result.toString();
+    }
+
     private void refreshNavigation() {
         navigation.removeAllViews();
-        addNavItem(Page.HOME, "Home", MochiIconView.Kind.HOME);
-        addNavItem(Page.DEVICES, "Devices", MochiIconView.Kind.DEVICES);
-        addNavItem(Page.SHELF, "Shelf", MochiIconView.Kind.SHELF);
-        addNavItem(Page.CONNECT, "Connect", MochiIconView.Kind.PHONE);
+        addNavItem(Page.CORE, "Core", MochiIconView.Kind.HOME);
+        addNavItem(Page.NODES, "Nodes", MochiIconView.Kind.DEVICES);
+        addNavItem(Page.DATA, "Data", MochiIconView.Kind.SHELF);
+        addNavItem(Page.NOTES, "Notes", MochiIconView.Kind.MESSAGE);
+        addNavItem(Page.COMMS, "Comms", MochiIconView.Kind.PHONE);
+        addNavItem(Page.SYSTEMS, "Sys", MochiIconView.Kind.MORE);
     }
 
     private void addNavItem(Page target, String label, MochiIconView.Kind icon) {
         boolean selected = page == target;
         LinearLayout item = MochiComponents.column(this);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(dp(10), dp(4), dp(10), dp(4));
+        item.setPadding(dp(2), dp(4), dp(2), dp(4));
         if (selected) {
             GradientDrawable active = new GradientDrawable();
             active.setColor(MochiPalette.SURFACE_ROSE);
-            active.setCornerRadius(dp(18));
+            active.setCornerRadius(dp(14));
             item.setBackground(active);
         }
         item.addView(new MochiIconView(this, icon,
                 selected ? MochiPalette.ROSE_DARK : MochiPalette.SOFT_MUTED),
-                new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView text = MochiComponents.label(this, label, 10,
+                new LinearLayout.LayoutParams(dp(19), dp(19)));
+        TextView text = MochiComponents.label(this, label, 8.5f,
                 selected ? MochiPalette.ROSE_DARK : MochiPalette.MUTED);
         LinearLayout.LayoutParams textParams = MochiComponents.wrapWrap();
-        textParams.topMargin = dp(3);
+        textParams.topMargin = dp(2);
         item.addView(text, textParams);
         item.setMinimumHeight(dp(48));
         item.setClickable(true);
         item.setFocusable(true);
+        item.setContentDescription("Open " + label + " workspace");
         item.setOnClickListener(v -> {
             page = target;
             renderPage();
