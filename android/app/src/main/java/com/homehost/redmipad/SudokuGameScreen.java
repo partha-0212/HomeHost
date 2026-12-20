@@ -380,11 +380,12 @@ public final class SudokuGameScreen extends ScrollView {
         for (int index = 0; index < DIFFICULTIES.length; index++) {
             if (DIFFICULTIES[index].equals(engine.difficulty())) selected = index;
         }
+        final int selectedDifficulty = selected;
         new AlertDialog.Builder(activity)
                 .setTitle("Choose Sudoku difficulty")
-                .setSingleChoiceItems(DIFFICULTIES, selected, (dialog, which) -> {
+                .setSingleChoiceItems(DIFFICULTIES, selectedDifficulty, (dialog, which) -> {
                     dialog.dismiss();
-                    if (which != selected) startNewPuzzle(DIFFICULTIES[which]);
+                    if (which != selectedDifficulty) startNewPuzzle(DIFFICULTIES[which]);
                 })
                 .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
                 .show();
