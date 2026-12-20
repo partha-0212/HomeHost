@@ -54,7 +54,9 @@ public final class PairingTranscript {
                 || "initiator-approval".equals(purpose)
                 || "responder-commit-ack".equals(purpose)
                 || "initiator-commit".equals(purpose)
-                || "responder-commit-confirm".equals(purpose))) {
+                || "responder-commit-confirm".equals(purpose)
+                || "initiator-final-ack".equals(purpose)
+                || "responder-pair-committed".equals(purpose))) {
             throw new IllegalArgumentException("Unknown pairing proof purpose.");
         }
         try {
