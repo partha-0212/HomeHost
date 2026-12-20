@@ -487,7 +487,6 @@ public final class MinesweeperGameScreen extends ScrollView {
 
         MineBoardView() {
             super(activity);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         @Override protected void onDraw(Canvas canvas) {
