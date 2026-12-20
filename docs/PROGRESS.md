@@ -7,7 +7,7 @@ This file is the chronological project record. Add a new dated entry after each 
 - **Current milestone:** Step 1 — six-game public arcade implementation and runtime polish. The six games are integrated; automated build acceptance has passed. Physical-device acceptance remains owner-pending.
 - **Current state:** All six games have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, six distinct CC0 soundtracks and event-specific effects. The runtime uses 33 selected PlinkFX CC0 OGG effects across shared UI and all six games; the original Mochi startup puff remains separate. Renderer hardening avoids per-cell `RectF` allocations in Tetris/Snake, reuses Maze arrow geometry, runs Sudoku generation on a cancellable worker, and isolates Minesweeper's software-rendering compatibility fallback to its board view.
 - **Final verification:** [Android CI run #237](https://github.com/partha-0212/HomeHost/actions/runs/50606080608) passed **158/158 source checks**, game-asset source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Fresh debug APK: [HomeHost-debug-APK #17357134324](https://github.com/partha-0212/HomeHost/actions/runs/50606080608/artifacts/17357134324). The run tested Step 1 close-out commit `a4bf322f74e02cf739beb33bd17544c0d5c14a1c` in PR #31.
-- **Nerds Only Goals 12–14:** The protected Settings gate, both six-workspace themes, shared live-status contract and read-only Notes integration are now part of the production source. Both the Android build/tests and Nerds Only module build passed on the integrated feature head; current-main integration checks are rerun after reconciling the newer six-game release history. Physical review and theme-specific sound-pack acquisition/playback remain owner acceptance items.
+- **Nerds Only Goals 12–14:** The protected Settings gate, both six-workspace themes, shared live-status contract and read-only Notes integration are merged into `main`. Post-merge Android CI [50607146274](https://github.com/partha-0212/HomeHost/actions/runs/50607146274) and Nerds Only module CI [50607146315](https://github.com/partha-0212/HomeHost/actions/runs/50607146315) passed on 2026-12-20. Physical review and theme-specific sound-pack acquisition/playback remain owner acceptance items.
 - **Remaining physical acceptance:** Touch latency/accuracy, board layout, TalkBack/focus, save/resume and process recreation, reduced motion, thermal/battery behaviour, audio focus and real speaker/headphone playback still need to be checked on the Galaxy M06 5G and original Redmi Pad. CI does not claim measurements on either physical device.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -134,9 +134,9 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | 09 | Snake module | QUEUED | Complete gameplay, settings and tests |
 | 10 | Sudoku module | QUEUED | Puzzle logic, notes, difficulty, validation and tests |
 | 11 | Minesweeper module | QUEUED | Board generation, flags, difficulty, state and tests |
-| 12 | Nerds Only gate and navigation | **IMPLEMENTED — integrated; final current-main CI pending; physical review pending** | Local passcode gate, theme chooser, protected Settings entry and non-exported theme routes |
-| 13 | J.A.R.V.I.S. internal theme | **IMPLEMENTED — final current-main CI pending; device review and theme SFX pending** | Six workspaces, honest telemetry states, Notes, diagnostics, HUD styling and J.A.R.V.I.S.-specific entry sequence |
-| 14 | Cute Mode internal theme | **IMPLEMENTED — final current-main CI pending; device review and theme SFX pending** | Same six workspaces, Notes/diagnostics parity, warm styling and Mochi-specific entry sequence |
+| 12 | Nerds Only gate and navigation | **IMPLEMENTED — merged to main; post-merge CI passed; physical review pending** | Local passcode gate, theme chooser, protected Settings entry and non-exported theme routes |
+| 13 | J.A.R.V.I.S. internal theme | **IMPLEMENTED — merged to main; post-merge CI passed; device review and theme SFX pending** | Six workspaces, honest telemetry states, Notes, diagnostics, HUD styling and J.A.R.V.I.S.-specific entry sequence |
+| 14 | Cute Mode internal theme | **IMPLEMENTED — merged to main; post-merge CI passed; device review and theme SFX pending** | Same six workspaces, Notes/diagnostics parity, warm styling and Mochi-specific entry sequence |
 | 15 | Shared-account device identity and mutual pairing | QUEUED | Independent device identities, bilateral approval, revocation and permission checks |
 | 16 | Durable chat and notes | QUEUED | Local persistence, offline queue, sync, delivery/read states and tests |
 | 17 | Calls, P2P and resumable file transport | QUEUED | Direct negotiation, TURN fallback, lifecycle, retry and tests |
@@ -1083,7 +1083,7 @@ This is a requirements/documentation update only. No app code, permission flow, 
 ## Goals 12–14 — Nerds Only gate and both internal themes
 
 **Date:** 2026-12-20  
-**Status:** Production integration implemented; feature-branch Android and module checks passed; final current-main CI is rerun after this merge reconciliation.
+**Status:** Merged to `main`; post-merge Android and Nerds Only module CI passed on 2026-12-20. Physical-device and theme-audio acceptance remain pending.
 
 ### Goal 12 — protected entry and navigation
 

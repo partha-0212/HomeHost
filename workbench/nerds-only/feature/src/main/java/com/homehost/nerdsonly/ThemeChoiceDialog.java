@@ -10,7 +10,7 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Full-screen two-option theme picker shown after the warp transition. */
+/** Full-screen theme picker shown after access-code verification; the selected theme transition follows. */
 final class ThemeChoiceDialog {
     interface SelectionListener {
         void onSelected(NerdsOnlyTheme theme);
