@@ -1175,9 +1175,10 @@ try:
     manifest_root = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
     android_ns = "{http://schemas.android.com/apk/res/android}"
     application = manifest_root.find("application")
-    check("all six game screens retain the Android hardware-accelerated Canvas path",
+    check("game screens use hardware Canvas by default with a bounded Minesweeper compatibility fallback",
           all("setLayerType(View.LAYER_TYPE_SOFTWARE" not in source
-              for source in game_screens.values())
+              for name, source in game_screens.items() if name != "minesweeper")
+          and "setLayerType(View.LAYER_TYPE_SOFTWARE, null)" in game_screens["minesweeper"]
           and application is not None
           and application.get(android_ns + "hardwareAccelerated") == "true")
     check("Tetris and Snake cell drawing avoids per-cell RectF allocations",
