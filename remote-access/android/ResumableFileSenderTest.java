@@ -14,7 +14,9 @@ public final class ResumableFileSenderTest {
         testSourceChangeRefusesResume();
         testAckBoundsEnforced();
         testCancelDoesNotDeleteOriginal();
-        System.out.println("ResumableFileSenderTest: 4/4 checks passed");
+        testReceiverOffsetBeyondSentWatermarkRejected();
+        testSourceChangeDuringTransferRejected();
+        System.out.println("ResumableFileSenderTest: 6/6 checks passed");
     }
 
     private static void testSendPauseResumeAndFinalReceipt() throws Exception {
@@ -102,6 +104,36 @@ public final class ResumableFileSenderTest {
         sender.cancel();
         check(source.exists(), "cancel preserves original source");
         check(Arrays.equals(Files.readAllBytes(source.toPath()), content), "source bytes remain unchanged");
+    }
+
+    private static void testReceiverOffsetBeyondSentWatermarkRejected() throws Exception {
+        File root = Files.createTempDirectory("mochi-sender-offset").toFile();
+        File journal = new File(root, "outbox"); check(journal.mkdir(), "journal dir");
+        File source = new File(root, "source.bin");
+        Files.write(source.toPath(), data(CHUNK * 2));
+        byte[] id = transferId();
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK);
+        sender.nextFrame();
+        sender.close();
+        boolean rejected = false;
+        try { ResumableFileSender.resume(source, journal, id, CHUNK, CHUNK * 2L); }
+        catch (SecurityException expected) { rejected = true; }
+        check(rejected, "receiver resume offset beyond recorded sent watermark rejected");
+    }
+
+    private static void testSourceChangeDuringTransferRejected() throws Exception {
+        File root = Files.createTempDirectory("mochi-sender-midchange").toFile();
+        File journal = new File(root, "outbox"); check(journal.mkdir(), "journal dir");
+        File source = new File(root, "source.bin");
+        Files.write(source.toPath(), data(CHUNK * 2));
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, transferId(), CHUNK);
+        sender.nextFrame();
+        Files.write(source.toPath(), data(CHUNK * 2));
+        boolean rejected = false;
+        try { sender.nextFrame(); }
+        catch (SecurityException expected) { rejected = true; }
+        check(rejected, "source mutation during active transfer rejected");
+        sender.cancel();
     }
 
     private static byte[] data(int size) {
