@@ -1114,6 +1114,14 @@ try:
               "Mode: Reveal", "Mode: Flag", "HorizontalScrollView",
               "updateBoardSizeIfNeeded", "ACTION_REVEAL_CELL_BASE",
               "pauseForLifecycle", "shutdown", "playMinesweeperBoardCleared")))
+    check("Sudoku generation runs on a cancellable background worker instead of blocking the UI thread",
+          all(term in sudoku_screen_source for term in (
+              "Executors.newSingleThreadExecutor", "PUZZLE_GENERATOR.submit",
+              "Process.THREAD_PRIORITY_BACKGROUND", "task.cancel(true)",
+              "PENDING_STATE_VERSION", "generatingPuzzle"))
+          and "throw new CancellationException" in sudoku_engine_source
+          and "interruptedWorkerCancelsGenerationImmediately" in sudoku_test_source)
+
     check("Minesweeper JVM tests cover presets, safe opening, flags, flood, chording, loss, win and restore",
           all(term in mine_test_source for term in (
               "presetsMatchTheClassicBoardSizesAndMineCounts",
