@@ -1213,3 +1213,17 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - The immutable signed completion receipt must match the sender's stored binding, transfer ID, size and source SHA-256 before the outbox can be removed.
 - A full-file SHA-256 is mandatory for resumable transfer v1, including zero-length files; missing hashes are rejected.
 - The sender persists its highest emitted frame boundary before handing the frame to transport, and rolls back in-memory progress if the journal write fails.
+
+
+---
+
+## Remote-access staged delivery plan locked
+
+**Date:** 2026-12-20  
+**Status:** Stage 0 source inventory completed; Stage 1 is the next implementation slice. No live runtime integration is claimed.
+
+- Added `remote-access/docs/BASELINE-COMPATIBILITY.md` documenting the current Android host/service, browser controller, Firebase signalling paths, DataChannel message inventory, storage, notification, call and TURN behaviour that must be preserved.
+- Replaced the broad preliminary milestone list with eight explicit stages and acceptance gates: (0) baseline freeze, (1) device identity/pairing/revocation, (2) signed sessions/receiver authorization, (3) TURN/P2P and browser sessions, (4) verified resumable storage transfer, (5) durable messages/notes, (6) calls/camera/microphone/home monitoring, (7) live portal/themes, and (8) Firebase/browser security plus release acceptance.
+- Explicitly recorded that the current live runtime still uses unsigned legacy DataChannel commands and client-held TURN credentials; the new code in this PR is scaffolding until each stage is integrated.
+- Explicitly recorded the broad current `users/{uid}` Realtime Database grant and the rule-cascade issue; no live rules were changed.
+- Set the execution rule: finish and validate one stage before starting the next; no fake status values, no feature removal, no claiming physical device acceptance from CI alone.
