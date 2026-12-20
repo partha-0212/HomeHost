@@ -4,8 +4,8 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** Premium arcade marks, swipe-first Number Garden and tactile motion refinement (**ACTIVE**; isolated feature branch `feature/premium-arcade-touch-ui`; CI pending). This is a bounded UI-polish pass, not the start of Goal 07.
-- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared Mochi companion and startup typewriter are merged via PR #13; bubble/accessibility polish is merged via PR #14, with both CI runs green. The active visual pass replaces all six game marks, removes visible 4096 direction controls, enlarges the board, and adds restrained press/route motion and slightly stronger colours. The other five game modules remain queued; this pass does not begin Goal 07.
+- **Active goal:** Premium arcade marks, swipe-first Number Garden and tactile motion refinement (**REVIEW**; merged to `main` in PR #15, CI green, owner phone/tablet review pending). This is a bounded UI-polish pass, not the start of Goal 07.
+- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared Mochi companion and startup typewriter are merged via PR #13; bubble/accessibility polish via PR #14; premium game art, swipe-first play, touch motion and palette refinement via PR #15. PR #15 CI run 50560708821 passed 98/98 source checks, the JVM unit-test task, Android debug APK assembly and artifact upload. Owner device acceptance remains pending. The other five game modules remain queued; no Goal 07 implementation has started.
 - **Next queued roadmap goal:** 07 — Amaze-style Maze module. It must not start until the current companion/startup refinement is accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -685,9 +685,11 @@ The owner approved the revised direction recorded above:
 
 ## Premium arcade marks, swipe-first Number Garden and tactile motion refinement
 
-**Status:** ACTIVE ON FEATURE BRANCH — source validation and Android CI pending  
+**Status:** MERGED TO `main` — PR #15 and Android CI passed; owner device review pending  
 **Date:** 2026-12-20  
-**Branch:** `feature/premium-arcade-touch-ui`
+**Branch:** `feature/premium-arcade-touch-ui`  
+**Pull request:** [#15 — Polish game artwork, swipe-first Number Garden and touch motion](https://github.com/partha-0212/HomeHost/pull/15)  
+**Merge commit:** [7d37924](https://github.com/partha-0212/HomeHost/commit/7d3792408aa0eb4b4110bcc7178365590f2f6854)
 
 **Owner feedback**
 - Existing six game logos felt like basic prototypes and needed more finished, high-end illustration work.
@@ -708,3 +710,8 @@ The owner approved the revised direction recorded above:
 - No new gameplay screen was created. The five unbuilt games remain queued.
 - Real-device touch feel, frame pacing and rendered art balance remain part of owner device acceptance.
 
+
+**Verification**
+- Android CI [50560708821 — success](https://github.com/partha-0212/HomeHost/actions/runs/50560708821) passed all **98/98** source checks, the JVM unit-test task, Android debug APK assembly and artifact upload on PR head `f4caeb8285ff59a91d89f78c2e67995fe14e14ce`.
+- Debug APK artifact SHA-256: `480dd3a0ddfcb663de37628730ce7572e055bd3d3b7b13b458f02903fffa3c25`.
+- Physical phone/tablet visual review remains necessary for icon balance, board scale, touch feel, route cadence and reduced-motion presentation.

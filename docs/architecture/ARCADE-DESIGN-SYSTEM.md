@@ -1,7 +1,7 @@
 # Mochi Hub — Arcade Design System
 
 **Version:** 0.3 — Premium game marks, swipe-first Number Garden and tactile motion  
-**Status:** Soft Arcade foundation active; premium game-mark and swipe-first touch refinement in progress  
+**Status:** Soft Arcade foundation and revision 0.3 premium-game-mark/swipe-first refinement merged to `main`; CI passed; owner device review pending  
 **Applies to:** Arcade, all six game surfaces, and ordinary Settings.  
 **Does not apply to:** Nerds Only, which will have its own two complete themes.
 
@@ -240,7 +240,7 @@ The 4096 page keeps the same system type and spacing, with a slightly clearer co
 - **Score ribbon:** current score and personal best share one surface with a clear divider. Tabular numerals keep them stable as numbers grow.
 - **Board tray:** a softly tinted lavender frame gives the 4×4 board a visible home without competing with the tiles.
 - **Value ladder:** tile values move through coordinated lavender, rose, peach, honey, sage and teal surfaces. The 4096 tile uses the primary plum accent with light text. The ladder is semantic Android colour resources, not inline Java hex values.
-- **Input:** the board is the sole visible gameplay control. Swipe in four directions to move; no arrow pad or keyboard hint is shown. TalkBack receives non-visual directional custom actions on the board.
+- **Input:** the board is the sole visible directional movement surface. Swipe in four directions to move; no arrow pad or keyboard hint is shown. Undo and New board remain separate labelled actions. TalkBack receives non-visual directional custom actions on the board.
 - **Character feedback:** Mochi's short line changes for ordinary shifts, small merges, large merges, undo, victory and no-moves states. The board remains the main visual focus.
 
 ### 4096 value ladder tokens
