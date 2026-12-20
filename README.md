@@ -20,7 +20,7 @@ These requirements govern every implementation decision. A shortcut that breaks 
 6. **Two complete Nerds Only themes.** On entering Nerds Only, choose either **J.A.R.V.I.S.** or **Cute Mode**. Each is a complete, meticulously designed theme for the entire internal control suite, not a recoloured screen or a partial skin. Navigation, controls, empty states, errors, dialogs, diagnostics and theme-specific touch/loading sounds must all be covered. J.A.R.V.I.S. gets restrained high-tech relay sounds and a power-up/charging loading sequence; Cute Mode gets distinct soft pops, mallet/bell notes and a gentle sparkle loading sequence. Never reuse one sound family with pitch changes.
 7. **A cute arcade launcher identity.** The Android application icon is a recognisable, friendly game-zone mascot. The internal J.A.R.V.I.S. theme does not change the launcher identity.
 8. **Two-device, same-account model.** Both devices sign in using the same account credentials but have separate device identities. Each device must be explicitly approved and must grant its own local permissions. Either paired device can initiate an allowed session; neither is permanently the host or viewer.
-9. **Reliable communication.** Chat and notes must be durable across disconnections. Live calls and direct transfers use peer-to-peer connectivity where possible, with a clearly defined relay/fallback path. Do not promise unlimited bandwidth or offline delivery without storage and infrastructure to support it.
+9. **Reliable communication and cross-app notes.** Chat and notes must be durable across disconnections. Provide a unified, source-aware notes view for both paired phones, covering built-in and installed notes apps wherever a documented, user-authorised text/export interface exists, plus user-selected text files. Respect Android app sandboxing and encryption: unsupported private stores must offer an explicit share/export/import path rather than a claimed bypass. Live calls and direct transfers use peer-to-peer connectivity where possible, with a clearly defined relay/fallback path. Do not promise unlimited bandwidth or offline delivery without storage and infrastructure to support it.
 10. **Transparent home monitoring.** Once a local owner has explicitly armed monitoring and granted the relevant permissions, the paired device should be able to request the live camera feed without a fresh prompt for every view while the monitoring service remains active. Show Android's persistent foreground-service notification and all required camera indicators. Never imply that ordinary Android permissions bypass OS background-camera restrictions, reboot restrictions or process death.
 11. **Permission honesty.** Request every legitimate permission the feature needs, including special settings access where justified. Explain why it is needed and provide a graceful unavailable state when Android or the device manufacturer denies or limits it. No hidden capture, silent permission escalation or misleading “always on” status.
 12. **Source, security and licensing discipline.** Keep the source tree organised, preserve the existing application identity until a planned migration, keep secrets out of Git, audit third-party licenses, and document all adapted assets and code.
@@ -50,7 +50,7 @@ Mochi Hub
 │       ├── Mission overview and paired devices
 │       ├── Home security and camera monitoring
 │       ├── Notifications and storage access
-│       ├── Messages, notes and calls
+│       ├── Messages, unified notes and calls
 │       ├── P2P networking and transfers
 │       ├── Security and permissions
 │       └── Reports for Nerds
@@ -110,7 +110,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 13 | Design and finish the complete J.A.R.V.I.S. internal theme | Queued |
 | 14 | Design and finish the complete Cute Mode internal theme | Queued |
 | 15 | Implement account/device identity, mutual pairing and permission state | Queued |
-| 16 | Implement durable messages and notes with reconnect synchronisation | Queued |
+| 16 | Implement durable messages plus unified, source-aware notes access/import from both phones and supported built-in/third-party notes apps, with reconnect synchronisation | Queued |
 | 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | Queued |
 | 18 | Integrate notifications, storage and bidirectional device capabilities | Queued |
 | 19 | Implement transparent home monitoring within Android's supported lifecycle | Queued |
