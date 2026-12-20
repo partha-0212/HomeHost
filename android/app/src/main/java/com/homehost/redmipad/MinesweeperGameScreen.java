@@ -47,6 +47,7 @@ public final class MinesweeperGameScreen extends ScrollView {
     private HorizontalScrollView boardScroll;
     private LinearLayout difficultySelector;
     private TextView mineValue;
+    private MochiCompanionView companion;
     private TextView timeValue;
     private TextView bestValue;
     private TextView statusValue;
@@ -82,6 +83,10 @@ public final class MinesweeperGameScreen extends ScrollView {
     }
 
     public void onShown() {
+        if (companion != null) companion.start(engine.isGameOver()
+                ? (engine.isWon() ? MochiCompanionBrain.Event.CLEARED : MochiCompanionBrain.Event.MINE_HIT)
+                : engine.isInitialized() ? MochiCompanionBrain.Event.PROGRESS
+                : MochiCompanionBrain.Event.GAME_START);
         if (engine.isInitialized() && !engine.isGameOver() && !timerRunning && !shuttingDown) {
             timerRunning = true;
             handler.postDelayed(clockTick, 1000L);
@@ -97,7 +102,7 @@ public final class MinesweeperGameScreen extends ScrollView {
                 + (flagMode ? "1" : "0") + "|" + engine.serialize();
     }
 
-    public boolean isPaused() { return !timerRunning || engine == null || engine.isGameOver(); }
+    public boolean isPaused() { return engine == null || engine.isGameOver(); }
 
     public void pauseForLifecycle() { pauseForRouteChange(); }
 
@@ -205,6 +210,14 @@ public final class MinesweeperGameScreen extends ScrollView {
         controls.setGravity(Gravity.CENTER);
         controls.setPadding(dp(4), dp(8), dp(4), dp(2));
         page.addView(controls, topMargin(matchWrap(), 5));
+
+        int boardShortSideDp = Math.min(engine.rows(), engine.columns()) * CELL_DP;
+        companion = new MochiCompanionView(activity, MochiCompanionBrain.Game.MINESWEEPER,
+                boardShortSideDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled());
+        LinearLayout.LayoutParams companionParams = matchWrap();
+        companionParams.topMargin = dp(5);
+        companionParams.gravity = Gravity.END;
+        page.addView(companion, companionParams);
     }
 
     private View buildToolbar() {
@@ -292,6 +305,7 @@ public final class MinesweeperGameScreen extends ScrollView {
         elapsedSeconds = 0L;
         flagMode = false;
         resultRecorded = false;
+        if (companion != null) companion.say(MochiCompanionBrain.Event.GAME_START, 0L);
         if (modeButton != null) modeButton.setText("Mode: Reveal");
         refresh();
         onShown();
@@ -304,6 +318,12 @@ public final class MinesweeperGameScreen extends ScrollView {
             if (!engine.toggleFlag(row, column)) return;
             MochiAudioController.playMinesweeperFlag(activity);
             SettingsStore.performHapticOnly(boardView);
+            if (companion != null) {
+                companion.say(MochiCompanionBrain.Event.FLAG_PLACED, engine.remainingMines());
+                if (engine.remainingMines() <= 3) {
+                    companion.say(MochiCompanionBrain.Event.LAST_MINES, engine.remainingMines());
+                }
+            }
             result = MinesweeperEngine.RESULT_REVEALED;
         } else {
             boolean wasInitialized = engine.isInitialized();
@@ -313,6 +333,7 @@ public final class MinesweeperGameScreen extends ScrollView {
                 stopClock();
                 MochiAudioController.playMinesweeperMineHit(activity);
                 MochiAudioController.stopMusic(activity);
+                if (companion != null) companion.say(MochiCompanionBrain.Event.MINE_HIT, 0L);
                 status("Mine hit. The board is shown; start a fresh round when ready.");
             } else if (result == MinesweeperEngine.RESULT_WON) {
                 stopClock();
@@ -322,9 +343,20 @@ public final class MinesweeperGameScreen extends ScrollView {
                     resultRecorded = true;
                     MinesweeperStore.recordWin(activity, engine, elapsedSeconds);
                 }
+                if (companion != null) companion.say(MochiCompanionBrain.Event.CLEARED, 0L);
                 status("Board cleared. Every safe square is open. Nicely done!");
             } else {
                 MochiAudioController.playMinesweeperReveal(activity);
+                if (companion != null) {
+                    int clue = engine.adjacentMinesAt(row, column);
+                    companion.say(clue > 0 ? MochiCompanionBrain.Event.NUMBER_CLUE
+                            : MinesweeperEngine.RESULT_WON == result
+                                ? MochiCompanionBrain.Event.CLEARED
+                                : MochiCompanionBrain.Event.SAFE_REVEAL, clue);
+                    if (engine.remainingMines() <= 3) {
+                        companion.say(MochiCompanionBrain.Event.LAST_MINES, engine.remainingMines());
+                    }
+                }
                 if (!wasInitialized && engine.isInitialized()) {
                     timerRunning = true;
                     handler.removeCallbacks(clockTick);
@@ -397,6 +429,12 @@ public final class MinesweeperGameScreen extends ScrollView {
         timerRunning = false;
         handler.removeCallbacks(clockTick);
         if (engine != null) MinesweeperStore.saveProgress(activity, engine, elapsedSeconds);
+    }
+
+    private boolean animationsEnabled() {
+        return !SettingsStore.reducedMotion(activity)
+                && SettingsStore.getBoolean(activity,
+                SettingsStore.gameKey("minesweeper", "animations"), true);
     }
 
     private static String formatTime(long seconds) {
