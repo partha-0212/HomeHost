@@ -328,13 +328,15 @@ public final class SudokuGameScreen extends ScrollView {
     }
 
     private void afterBoardChange() {
+        boolean solvedNow = engine.isSolved() && !solutionRecorded;
         refresh();
-        if (engine.isSolved() && !solutionRecorded) {
+        if (solvedNow) {
             solutionRecorded = true;
             stopClock();
             SudokuStore.recordSolved(activity, engine, elapsedSeconds);
             MochiAudioController.playSudokuSolved(activity);
             status("Puzzle solved. A clean sweep!");
+            refreshStats();
         }
     }
 
@@ -380,11 +382,7 @@ public final class SudokuGameScreen extends ScrollView {
         if (notesButton != null) notesButton.setText(notesEnabled ? "Notes on" : "Notes off");
         if (boardView != null) boardView.invalidate();
         refreshStats();
-        if (engine.isSolved() && !solutionRecorded) {
-            solutionRecorded = true;
-            stopClock();
-            SudokuStore.recordSolved(activity, engine, elapsedSeconds);
-        } else {
+        if (!solutionRecorded) {
             SudokuStore.saveProgress(activity, engine, elapsedSeconds);
         }
     }
