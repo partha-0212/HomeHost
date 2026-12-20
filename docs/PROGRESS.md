@@ -988,3 +988,45 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Audition six music loops and all six event-effect families on both device speakers and headphones; verify focus interruption/resume and per-game volume levels.
 
 **Scope boundary:** This goal completes the public game/arcade layer only. The protected Nerds Only device systems, J.A.R.V.I.S./Cute Mode full themes and third-phone portal are separate roadmap work and are not represented as completed here.
+
+
+---
+
+## Remote-access foundation — isolated architecture start
+
+**Date:** 2026-12-20  
+**Branch:** `feature/remote-access-foundation-review`  
+**Status:** Architecture, protocol contracts, initial receiving-side security policy and TURN Worker adapters added in a separate folder. Runtime integration and real-device acceptance remain pending.
+
+### Delivered
+
+- Added `remote-access/` as an isolated foundation; the Android UI, game modules and existing web UI are unchanged.
+- Documented the three-endpoint system: two separately identified Android devices plus a session-scoped third-phone browser controller.
+- Specified direct WebRTC P2P with STUN and short-lived TURN candidates available from the initial ICE offer, plus one bounded relay-only ICE restart after terminal ICE failure.
+- Added a default-deny capability catalogue and a UI-independent receiving-side Java authorization policy. It checks account and exact target binding, controller approval, signed session state, expiry, replay sequence, operation allow-list and local permissions/services.
+- Added policy tests for valid file access, wrong target, unauthorized controller, replay, stale request, unarmed camera, armed camera, call standby, destructive-operation confirmation, missing storage scope and operation mismatch.
+- Added a Cloudflare Worker scaffold that verifies Firebase ID tokens, uses server-side TURN secrets, checks monthly TURN egress and returns short-lived ICE credentials.
+- Added Android and browser Worker client adapters. Worker unavailability preserves direct STUN/P2P attempts rather than silently choosing an unknown paid relay.
+- Added an isolated GitHub Actions workflow for policy tests and Worker TypeScript validation.
+
+### Security decisions
+
+- The permanent TURN key and read-only Analytics token remain Worker secrets; encrypting a permanent key in Android preferences would not make an APK-held secret safe.
+- The Worker stops issuing new TURN credentials at 200 GB monthly usage, below Cloudflare's published 1,000 GB/month free allowance. This is a conservative issuance guard, not an instant shutdown of already active allocations; account billing alerts remain required.
+- Browser control is a verified temporary controller session, not a third paired Android device. Android devices use separate keys and mutual pairing in the next implementation stage.
+- Camera/microphone use local arming and foreground-service gates. Calls use their own call-standby gate and do not depend on the separate home-monitoring arm.
+- Shared-storage access remains broad where the owner grants it, but Android/data, protected Android/obb and other apps' private/system data are not represented as accessible.
+
+### Verification and outstanding work
+
+- [x] The initial isolated CI run (50586824847) passed the first 10 policy checks and Worker TypeScript check.
+- [ ] Run the rebased review-branch workflow with the expanded 12-case policy suite.
+- [ ] Integrate the receiving-side policy, signature verification, Android Keystore keys, QR mutual pairing and revocation into WebRtcHost.
+- [ ] Integrate Worker TURN adapters into Android and browser, then remove permanent TURN/Analytics secrets from all client-side code.
+- [ ] Add ICE-restart signalling on both WebRTC endpoints and test direct, CGNAT and forced-relay routes.
+- [ ] Implement durable file checkpoints, per-chunk hashes, resume, whole-file verification and atomic destination commit.
+- [ ] Complete browser two-phone switching, durable messages/notes and owner-armed camera/microphone monitoring.
+- [ ] Harden Firebase rules only after the full path inventory and Firebase Emulator Suite tests cover all existing and new features.
+- [ ] Run real-device network, storage, battery and camera lifecycle acceptance.
+
+**Important boundary:** no UI redesign, APK build or live Cloudflare Worker deployment was attempted. Existing runtime features were not deleted or replaced. The Worker has no secrets configured and is not deployed.

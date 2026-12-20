@@ -1,0 +1,48 @@
+name: Remote Access Foundation
+
+on:
+  push:
+    branches:
+      - feature/remote-access-foundation
+    paths:
+      - remote-access/**
+      - .github/workflows/remote-access-foundation.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - remote-access/**
+      - .github/workflows/remote-access-foundation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-and-worker-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run receiving-side authorization tests
+        run: sh remote-access/tests/run-policy-tests.sh
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Worker dependencies
+        working-directory: remote-access/cloudflare/worker
+        run: npm install
+
+      - name: Type-check TURN credential Worker
+        working-directory: remote-access/cloudflare/worker
+        run: npm run typecheck
