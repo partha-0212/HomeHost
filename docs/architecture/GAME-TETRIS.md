@@ -1,6 +1,6 @@
 # Goal 08 — Tetris: Mochi Block Party
 
-**Status:** Native module implemented on the Goal 08 review branch; CI and owner device review pending.  
+**Status:** Native module implemented and CI-verified in PR #22; owner device review pending.
 **Route:** `ArcadeNavigator.GameId.TETRIS`  
 **Runtime:** Pure-Java seven-bag rules engine, Canvas board, device-local SharedPreferences store.  
 **Dependencies:** No external game engine, sprite pack or Gradle dependency.

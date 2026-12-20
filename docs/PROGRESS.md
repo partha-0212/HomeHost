@@ -4,7 +4,7 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Goal 08 — Tetris is implemented on `feature/goal-08-tetris`; automated CI, APK build and owner device review are pending. This branch also updates Tetris audio/resource manifests, validation and documentation. No Goal 09 work has started.
+- **Current milestone:** Goal 08 — Tetris is implemented and CI-verified in [PR #22](https://github.com/partha-0212/HomeHost/pull/22); owner device review is pending. CI run [50580942338](https://github.com/partha-0212/HomeHost/actions/runs/50580942338) passed 135/135 source checks, game-resource hash/signature validation, JVM tests, Java compilation and debug APK assembly. No Goal 09 work has started.
 - **Current state:** Goals 02–05 are complete; Goals 06–07 are merged and CI-verified; Goal 08 Tetris gameplay is implemented on this review branch. The three implemented games have dedicated music and SFX routed through the shared audio controller. Tetris uses its existing CC0 *Peak Performance* MP3; Snake and Minesweeper music remain prepared for later goals. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
 - **Verification:** PR CI run [50577985778](https://github.com/partha-0212/HomeHost/actions/runs/50577985778) passed 124/124 source checks, staged/runtime resource hash and signature validation (15 game SFX WAVs and five soundtrack masters), JVM tests, Java compilation and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
 - **Current acceptance gate:** Tetris branch CI and physical-device review. Goal 09 — Snake remains queued until this goal is accepted and the owner gives explicit **Go**.
@@ -130,7 +130,7 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | 05 | Nested Android-style Settings experience | **COMPLETE** | Full settings hierarchy with final Nerds Only destination |
 | 06 | 4096 game module | **REVIEW — implemented and CI-verified; owner device review pending** | Complete gameplay, preferences, save state, animations and tests |
 | 07 | Amaze-style arrow-clearance Maze module | **REVIEW — merged in PR #19; CI-verified; owner device review pending** | Solvable generated puzzles, legal-arrow rules, touch/accessibility input, local saves, settings and tests |
-| 08 | Tetris module | **ACTIVE — implementation on review branch; CI pending** | Complete gameplay, controls, settings, save/score state and tests |
+| 08 | Tetris module | **REVIEW — implemented and CI-verified; owner device review pending** | Complete gameplay, controls, settings, save/score state and tests |
 | 09 | Snake module | QUEUED | Complete gameplay, settings and tests |
 | 10 | Sudoku module | QUEUED | Puzzle logic, notes, difficulty, validation and tests |
 | 11 | Minesweeper module | QUEUED | Board generation, flags, difficulty, state and tests |
@@ -881,7 +881,7 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 **Date:** 2026-12-20  
 **Branch:** `feature/goal-08-tetris`  
-**Status:** Native implementation and automated acceptance checks prepared; CI and owner device review pending.
+**Status:** Native implementation and automated acceptance checks passed; owner device review pending.
 
 ### Delivered in this goal
 
@@ -900,7 +900,7 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 ### Acceptance still pending
 
-- [ ] Goal 08 source validator, game-resource validator, JVM tests, Java compilation and debug APK assembly all pass in CI.
+- [x] Goal 08 source validator: 135/135 checks passed; game-resource validator verified 15 SFX WAVs, three integrated music tracks and two runtime-ready future-game music masters; JVM tests, Java compilation and debug APK assembly passed in CI.
 - [ ] Install and play Tetris on the Redmi Pad and Samsung Galaxy M06 5G; confirm board dimensions, preview visibility, touch thresholds and 48dp controls.
 - [ ] Verify seven-bag sequence, wall-kick rotation, hold, 1–4 line scoring, level speed-up and game-over handling through real gameplay.
 - [ ] Verify pause/resume, leaving/re-entering the route, app background/foreground, Activity recreation and autosave on/off.
