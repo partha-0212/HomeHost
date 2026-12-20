@@ -218,7 +218,7 @@ try:
         asset_path = ROOT / asset["path"]
         data = asset_path.read_bytes()
         git_blob_sha1 = hashlib.sha1(
-            b"blob " + str(len(data)).encode("ascii") + b"\\0" + data
+            b"blob " + str(len(data)).encode("ascii") + b"\0" + data
         ).hexdigest()
         check(f"theme SFX bytes and Git blob identity validate: {asset['id']}",
               len(data) == asset["bytes"]
