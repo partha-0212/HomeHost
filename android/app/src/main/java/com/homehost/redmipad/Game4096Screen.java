@@ -146,7 +146,7 @@ public final class Game4096Screen extends ScrollView {
             boardParams.topMargin = dp(10);
             page.addView(boardFrame, boardParams);
             LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(companion.avatarSizeDp() + 12));
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             companionParams.topMargin = dp(5);
             companionParams.gravity = Gravity.END;
             page.addView(companion, companionParams);
@@ -222,7 +222,7 @@ public final class Game4096Screen extends ScrollView {
         titleParams.leftMargin = dp(12);
         toolbar.addView(titleStack, titleParams);
 
-        TextView eyebrow = text("MOCHI'S ARCADE", 10, true, R.color.arcade_accent_secondary);
+        TextView eyebrow = text("MOCHI'S NUMBER GARDEN", 10, true, R.color.arcade_accent_secondary);
         eyebrow.setLetterSpacing(0.12f);
         titleStack.addView(eyebrow, matchWrap());
 
@@ -536,7 +536,6 @@ public final class Game4096Screen extends ScrollView {
     }
 
     private boolean performMove(Game4096Engine.Direction direction) {
-        long scoreBefore = engine.score();
         long highestBefore = engine.highestTile();
         int emptyBefore = Game4096Engine.SIZE * Game4096Engine.SIZE - engine.occupiedCellCount();
         if (!engine.move(direction)) {
