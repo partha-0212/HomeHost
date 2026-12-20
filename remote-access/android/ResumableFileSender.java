@@ -113,10 +113,16 @@ public final class ResumableFileSender implements AutoCloseable {
         input.seek(sentBytes);
         input.readFully(payload);
         byte[] frame = FileTransferChunkCodec.encode(transferId, sentBytes / chunkSize, sentBytes, payload);
+        long previousSentBytes = sentBytes;
         sentBytes = Math.addExact(sentBytes, count);
         // Persist the highest frame boundary before handing bytes to the transport. On resume,
         // the receiver's authenticated durable offset must not exceed this recorded watermark.
-        persistManifest();
+        try {
+            persistManifest();
+        } catch (Exception error) {
+            sentBytes = previousSentBytes;
+            throw error;
+        }
         return frame;
     }
 
@@ -127,8 +133,14 @@ public final class ResumableFileSender implements AutoCloseable {
                 || (durableOffset != expectedSize && durableOffset % chunkSize != 0L)) {
             throw new SecurityException("Receiver ACK offset is invalid or non-monotonic.");
         }
+        long previousAcknowledgedBytes = acknowledgedBytes;
         acknowledgedBytes = durableOffset;
-        persistManifest();
+        try {
+            persistManifest();
+        } catch (Exception error) {
+            acknowledgedBytes = previousAcknowledgedBytes;
+            throw error;
+        }
     }
 
     public synchronized void verifyFinalReceipt(FileTransferReceipt.Verified receipt) throws Exception {
