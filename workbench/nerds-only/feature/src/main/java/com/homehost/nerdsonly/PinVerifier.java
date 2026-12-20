@@ -1,7 +1,6 @@
 package com.homehost.nerdsonly;
 
 import java.security.MessageDigest;
-import java.security.spec.KeySpec;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
@@ -40,7 +39,7 @@ public final class PinVerifier {
         for (int i = 0; i < PIN_LENGTH; i++) {
             char c = candidate.charAt(i);
             if (c < '0' || c > '9') {
-                java.util.Arrays.fill(pin, '\\0');
+                java.util.Arrays.fill(pin, (char) 0);
                 return false;
             }
             pin[i] = c;
@@ -59,7 +58,7 @@ public final class PinVerifier {
             return false;
         } finally {
             spec.clearPassword();
-            java.util.Arrays.fill(pin, '\\0');
+            java.util.Arrays.fill(pin, (char) 0);
         }
     }
 
