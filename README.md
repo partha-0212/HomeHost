@@ -142,7 +142,7 @@ The repository contains the reorganised HomeHost 2.1.2 Android and web source, a
 
 See [docs/legacy/](docs/legacy/) for historical 2.1.2 release notes. They describe the old baseline and are not proof that roadmap features exist.
 
-The isolated remote-access foundation and staged integration plan are maintained under [remote-access/](remote-access/README.md). It documents the security architecture, versioned protocol, capability policy, Cloudflare TURN credential Worker and Android/browser transport adapters. These are preparatory components, not a claim that Goals 15–20 are already integrated into the installed app. The existing client-held Cloudflare TURN key path must be migrated before release.
+The isolated remote-access foundation and staged integration plan are maintained under [remote-access/](remote-access/README.md). It documents the security architecture, versioned protocol, capability policy, Cloudflare TURN credential Worker, Android/browser signing adapters, and resumable file sender/receiver with signed completion receipts. These are preparatory components, not a claim that Goals 15–20 are already integrated into the installed app. The existing client-held Cloudflare TURN key path must be migrated before release.
 
 ## Repository layout
 
