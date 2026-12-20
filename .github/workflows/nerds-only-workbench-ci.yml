@@ -46,4 +46,6 @@ jobs:
           gradle -p workbench/nerds-only --no-daemon \
             :feature:testDebugUnitTest \
             :feature:assembleDebug \
+            :cute-theme:assembleDebug \
+            :jarvis-theme:assembleDebug \
             :preview:compileDebugJavaWithJavac

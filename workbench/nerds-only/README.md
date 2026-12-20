@@ -10,9 +10,10 @@ This is a self-contained Android workbench for the first slice of the future Ner
 4. On every later use, the dialog asks for the saved passcode. It does not offer a reset or recovery route.
 5. A correct passcode launches a short forward-facing warp-drive animation: a central vanishing point, star trails accelerating outward past the viewer.
 6. The next screen asks the user to choose **J.A.R.V.I.S.** or **Mochi Mode**.
-7. The selection is saved locally. The preview then returns to Settings and reports the selected name.
+7. The selection is saved locally. In the workbench preview, choosing a theme opens its own visual-only screen tour.
+8. Both themes are separate Android library modules. Their screens are presentation prototypes; they do not call the existing device/file protocols.
 
-**The work intentionally stops after choosing a theme.** No device controls, messages, files, camera UI, pairing pages, diagnostics pages, theme interiors, or live HomeHost Settings integration are included yet.
+**The work intentionally stops at visual prototypes.** No device controls, messages, files, camera UI, pairing, diagnostics or production HomeHost Settings integration is implemented by these skins.
 
 ## Folder layout
 
@@ -86,3 +87,19 @@ The first visual skin is being built as a separate cute-theme Android library, n
 - Future feature screens should supply real state and actions to these presentation components. The skin must never determine whether an underlying service or permission is available.
 
 See cute-theme/DESIGN.md for the visual rules and cute-theme/ for the reusable library.
+
+
+## J.A.R.V.I.S. theme
+
+The J.A.R.V.I.S. skin lives in the separate jarvis-theme/ Android library. Its direction is a compact mobile control room: midnight surfaces, electric cyan and ice-blue instrumentation, restrained amber state accents, thin corner-reticle panels, an original concentric core visualisation, segmented meters and a consistent technical icon language.
+
+- Core: overview, node summary, quick modules and a short system event strip.
+- Nodes: device cards and a trust/permission state layout.
+- Data: transfer queue, storage meters and recent file rows.
+- Comms: Home Watch, messages and calling presentation.
+
+Every value displayed in this tour is marked as sample or preview data. No camera is opened, no device is paired, no messages are sent and no files are transferred. The sample bottom navigation is the only live interaction. The visual component API accepts data from a future host/service layer; it does not decide whether a real capability is available.
+
+The module includes the unchanged Orbitron Variable font under SIL Open Font License 1.1 and Lucide-derived Android vector icons under the ISC license. Their notices and source provenance are kept with the module. It does not include Marvel film stills, logos, character artwork, copied movie UI, proprietary soundtrack or dialogue.
+
+See jarvis-theme/DESIGN.md for the reference study, the implementation choices and asset provenance.

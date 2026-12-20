@@ -52,10 +52,24 @@ Do not add "secret", "hidden", "unlock", "password-protected", or developer-only
 
 The selected theme is stored in its own app-private preference file. It does not touch ordinary Settings, Firebase credentials, device identity, host-service state, or game saves.
 
-## 5. Leave this out of the integration
+## 5. Add a theme module only when its visual slice is ready
+
+The two theme modules are independent from the access gate. When the matching visual layer is approved for integration, include only the module needed by the chosen feature set:
+
+    include(":nerds-only-jarvis")
+    project(":nerds-only-jarvis").projectDir =
+        file("../workbench/nerds-only/jarvis-theme")
+
+    include(":nerds-only-mochi")
+    project(":nerds-only-mochi").projectDir =
+        file("../workbench/nerds-only/cute-theme")
+
+Add the corresponding project dependencies in the Android app. Keep the preview app out of production. The existing feature/service layer must supply real device, permission, file, transfer, camera and communications state to these visual components; the theme must not invent it.
+
+## 6. Leave this out of the integration
 
 - Do not copy preview/ or its launcher Activity into the HomeHost app.
-- Do not add internal device-control destinations yet; this milestone ends after theme selection.
+- Do not treat the theme preview sample screens as working feature destinations.
 - Do not move staged fonts/icons from assets/themes/ into app resources merely because the module is integrated. Adopt only what the later theme implementation actually uses, with notices and provenance.
 - Do not add a production APK build workflow yet. The eventual combined app should receive a separate release/build workflow after the integration and full-project acceptance criteria are agreed.
 
