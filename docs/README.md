@@ -3,6 +3,7 @@
 - [Product charter](PRODUCT-CHARTER.md) — non-negotiable requirements, app structure, Android permission boundaries, security principles and definition of done.
 - [Progress log](PROGRESS.md) — current goal, one-goal rule, dated decisions, problems/solutions, verification and next queued goal.
 - [Arcade design system](architecture/ARCADE-DESIGN-SYSTEM.md) — Soft Arcade visual language, semantic Android tokens, layout, motion, accessibility and component rules.
+- [Maze game module](architecture/GAME-MAZE.md) — Amaze GO-style arrow-clearance gameplay, generator, touch/accessibility controls, persistence, licensing review and test coverage.
 - [Sound asset register](audio/SOUND-ASSET-REGISTER.md) — rated, licence-checked sound candidates, provenance and device audition status.
 - [Haptic and motion map](audio/HAPTIC-AND-MOTION-MAP.md) — semantic feedback events and Android implementation requirements.
 - [Mochi's cross-game companion](architecture/MOCHI-COMPANION.md) — shared companion, event-driven compliments, responsive positioning and integration state for each game.
