@@ -68,7 +68,7 @@ public final class ResumableFileSenderTest {
         FileTransferReceipt.Verified verifiedReceipt = FileTransferReceipt.verify(
                 unsignedReceipt, targetIdentity.publicKey, receiptSignature,
                 "owner-uid", "sender_device_0000001", "receiver_device_0000001",
-                "session_000000000001", id, data.length, hexBytes(hex(receiverResult.sha256)),
+                "session_000000000001", id, data.length, hexBytes(receiverResult.sha256),
                 System.currentTimeMillis());
         resumedSender.verifyFinalReceipt(verifiedReceipt);
         ResumableFileReceiver.Receipt receipt = receiverResult;
