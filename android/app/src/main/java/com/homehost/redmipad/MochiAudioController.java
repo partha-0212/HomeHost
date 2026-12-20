@@ -274,7 +274,7 @@ public final class MochiAudioController {
         if ("tetris".equals(gameId)) return R.raw.music_tetris_peak_performance;
         if ("snake".equals(gameId)) return R.raw.music_snake_harmony_in_the_mists;
         if ("minesweeper".equals(gameId)) return R.raw.music_minesweeper_dark_woods;
-        // Sudoku's owner-approved candidate is paid and has not been acquired.
+        if ("sudoku".equals(gameId)) return R.raw.music_sudoku_slow_stride;
         return 0;
     }
 
