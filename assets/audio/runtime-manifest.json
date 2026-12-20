@@ -165,13 +165,46 @@
       },
       "effects": [
         {
-          "file": "tetris_block_land.wav"
+          "file": "tetris_block_land.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Impact Punch 07.wav",
+          "license": "CC0 1.0",
+          "sha256": "1bb518750e2ba7160e1856cd856827d9cf25951b851b1b75a83a376fd20fd24e",
+          "bytes": 50664,
+          "durationSeconds": 0.287,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "tetris_line_clear.wav"
+          "file": "tetris_line_clear.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro PowerUP 09.wav",
+          "license": "CC0 1.0",
+          "sha256": "f9fa48a34b90836090901bfe158f154f436ab2e69d2becb079f6811bfa2ae32e",
+          "bytes": 176444,
+          "durationSeconds": 1,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "tetris_level_up.wav"
+          "file": "tetris_level_up.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Ascending Short 20.wav",
+          "license": "CC0 1.0",
+          "sha256": "bbd378387e1a0582ade4e84660fdb841cea53ed29a8e5529edb898095837a874",
+          "bytes": 347056,
+          "durationSeconds": 1.9672,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         }
       ]
     },
@@ -186,13 +219,46 @@
       },
       "effects": [
         {
-          "file": "snake_food_pickup.wav"
+          "file": "snake_food_pickup.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro PickUp Coin 04.wav",
+          "license": "CC0 1.0",
+          "sha256": "a49d385099b7b4b08e40f87db9945212f866d71400ce154888b24d7ce4c858f0",
+          "bytes": 50184,
+          "durationSeconds": 0.2842,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "snake_growth.wav"
+          "file": "snake_growth.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro PowerUP StereoUP 05.wav",
+          "license": "CC0 1.0",
+          "sha256": "907f8b670bf2182d1453a550af24cc730a85cafad36215167363fac2066c36a3",
+          "bytes": 175940,
+          "durationSeconds": 0.9971,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "snake_wall_bump.wav"
+          "file": "snake_wall_bump.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Impact Punch Hurt 01.wav",
+          "license": "CC0 1.0",
+          "sha256": "e5f6e423e63eb2d504840fc6b8cb0159105976a31c84664489992a12c7849496",
+          "bytes": 29802,
+          "durationSeconds": 0.3374,
+          "sampleRateHz": 44100,
+          "channels": 1,
+          "bitDepth": 16
         }
       ]
     },
@@ -200,20 +266,56 @@
       "game": "Sudoku",
       "status": "INTEGRATED_GAMEPLAY",
       "music": {
-        "file": "music_sudoku_slow_stride.ogg",
-        "track": "Slow Stride",
-        "source": "isaiah658 / OpenGameArt",
-        "license": "CC0 1.0"
+        "file": "music_sudoku_puzzle_pieces.ogg",
+        "track": "Puzzle Pieces",
+        "source": "Three Red Hearts Chiptune — Abstraction / Tallbeard Studios",
+        "license": "CC0 1.0",
+        "sourceUrl": "https://tallbeard.itch.io/three-red-hearts-prepare-to-dev",
+        "sha256": "118f04c06a472e976fe133324e16f09d4cf060527cfe9fefa6ab187195b54adc",
+        "durationSeconds": 91.2105
       },
       "effects": [
         {
-          "file": "sudoku_cell_select.wav"
+          "file": "sudoku_cell_select.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Blop 07.wav",
+          "license": "CC0 1.0",
+          "sha256": "16f62b6e718cb45132a2a68e4a54f068985599956c9ef1ba7778ea34f83ca387",
+          "bytes": 63552,
+          "durationSeconds": 0.36,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "sudoku_entry_invalid.wav"
+          "file": "sudoku_entry_invalid.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Event Wrong Simple 03.wav",
+          "license": "CC0 1.0",
+          "sha256": "ee04f82a3c5eaf781815b76b38f913ddd3bb79e9949356c8016d93da45dc0e73",
+          "bytes": 60210,
+          "durationSeconds": 0.6822,
+          "sampleRateHz": 44100,
+          "channels": 1,
+          "bitDepth": 16
         },
         {
-          "file": "sudoku_puzzle_solved.wav"
+          "file": "sudoku_puzzle_solved.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Success Melody 04 - electric piano 2.wav",
+          "license": "CC0 1.0",
+          "sha256": "01eb754633518abc9cad6fd7d7bd96f8852f198c695a3e7c9a57270f4a95ec0a",
+          "bytes": 162860,
+          "durationSeconds": 1.846,
+          "sampleRateHz": 44100,
+          "channels": 1,
+          "bitDepth": 16
         }
       ]
     },
@@ -228,16 +330,60 @@
       },
       "effects": [
         {
-          "file": "minesweeper_reveal.wav"
+          "file": "minesweeper_reveal.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Blop 18.wav",
+          "license": "CC0 1.0",
+          "sha256": "d48a1d0bee6c97c4a7661e31003fc4c08b57def7e9df09894cdcbace417d302f",
+          "bytes": 106832,
+          "durationSeconds": 0.6054,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "minesweeper_flag_place.wav"
+          "file": "minesweeper_flag_place.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro PickUp Coin 07.wav",
+          "license": "CC0 1.0",
+          "sha256": "9935ce7576735868a3528b968144071891aeff403ed2eaac4eb23059a26a2223",
+          "bytes": 84300,
+          "durationSeconds": 0.4776,
+          "sampleRateHz": 44100,
+          "channels": 2,
+          "bitDepth": 16
         },
         {
-          "file": "minesweeper_mine_hit.wav"
+          "file": "minesweeper_mine_hit.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Negative Short 23.wav",
+          "license": "CC0 1.0",
+          "sha256": "0d8f3a7303d3c8d34cde413de12efb28e35a50624db8ffc3d96f2b8c85772124",
+          "bytes": 59332,
+          "durationSeconds": 0.6722,
+          "sampleRateHz": 44100,
+          "channels": 1,
+          "bitDepth": 16
         },
         {
-          "file": "minesweeper_board_cleared.wav"
+          "file": "minesweeper_board_cleared.wav",
+          "sourcePack": "200 Free SFX — Kronbits",
+          "sourceCreator": "Kronbits",
+          "sourceUrl": "https://kronbits.itch.io/freesfx",
+          "sourceFile": "Retro Success Melody 02 - choir soprano.wav",
+          "license": "CC0 1.0",
+          "sha256": "190a0e0ec30b936e400bd689b55080a4968540be528095ae924e9c67beef0474",
+          "bytes": 162860,
+          "durationSeconds": 1.846,
+          "sampleRateHz": 44100,
+          "channels": 1,
+          "bitDepth": 16
         }
       ]
     }
@@ -287,5 +433,11 @@
       "playMinesweeperMineHit",
       "playMinesweeperBoardCleared"
     ]
+  },
+  "audioRefresh": {
+    "selectedGameEffects": "13 individual CC0 1.0 WAVs from Kronbits 200 Free SFX; full pack not bundled.",
+    "retainedOriginalEffects": "Six original 4096 cues and two original Maze cues remain unchanged.",
+    "uiCandidates": "ObsydianX Interface SFX Pack 1 was reviewed but not activated: selected cursor/confirm/back/error OGGs measured six seconds each, too long for frequent UI actions.",
+    "sudokuMusic": "Puzzle Pieces by Abstraction / Tallbeard Studios, CC0 1.0, replaces Slow Stride."
   }
 }

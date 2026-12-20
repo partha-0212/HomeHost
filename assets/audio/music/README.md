@@ -10,22 +10,22 @@
 | Maze | Moonwell Glade | [maze/moonwell_glade.ogg](maze/moonwell_glade.ogg); Android `res/raw/music_maze_moonwell_glade.ogg` | [Rune Halls — Sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), CC0 1.0 |
 | Tetris | Peak Performance | [tetris/peak_performance_loopable.mp3](tetris/peak_performance_loopable.mp3); Android `res/raw/music_tetris_peak_performance.mp3` | [Not Jam Music Pack 2 — Not Jam](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0 |
 | Snake | Harmony in the Mists | [snake/harmony_in_the_mists_loop.mp3](snake/harmony_in_the_mists_loop.mp3); Android `res/raw/music_snake_harmony_in_the_mists.mp3` | [OpenGameArt — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists), CC0 1.0 |
-| Sudoku | Slow Stride | [sudoku/slow_stride_loop.ogg](sudoku/slow_stride_loop.ogg); Android `res/raw/music_sudoku_slow_stride.ogg` | [OpenGameArt — isaiah658](https://opengameart.org/content/slow-stride), CC0 1.0 |
+| Sudoku | Puzzle Pieces | [sudoku/puzzle_pieces.ogg](sudoku/puzzle_pieces.ogg); Android `res/raw/music_sudoku_puzzle_pieces.ogg` | [Three Red Hearts Chiptune — Abstraction / Tallbeard Studios](https://tallbeard.itch.io/three-red-hearts-prepare-to-dev), CC0 1.0 |
 | Minesweeper | Dark Woods Loop | [minesweeper/dark_woods_in_game.ogg](minesweeper/dark_woods_in_game.ogg); Android `res/raw/music_minesweeper_dark_woods.ogg` | [OpenGameArt — beardalaxy](https://opengameart.org/content/dark-woods-loop), CC0 1.0 |
 
 Only the individually selected tracks are committed. Original third-party source archives, unused tracks and unrelated pack contents are not bundled.
 
 ## Sudoku — CC0 source selection
 
-*Slow Stride* by **isaiah658** is listed on OpenGameArt as a slow, smooth, chill song loop and is included in the site's CC0 calm/relaxing music collection. Its individual asset page declares CC0 1.0; creator credit is appreciated but not required. The OGG file is 1,980,087 bytes.
+*Puzzle Pieces* by **Abstraction / Tallbeard Studios** is from the *Three Red Hearts Chiptune* pack. The source page lists 21 original OGG tracks and a 4.9/5 rating snapshot from 125 ratings. The included licence is CC0 1.0 and expressly permits personal/commercial project use and modification.
 
-The source copy and Android runtime copy are byte-identical. SHA-256: `0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946`.
+The selected OGG is 2,465,171 bytes, 44.1 kHz stereo and approximately 91.21 seconds. The source copy and Android runtime copy are byte-identical. SHA-256: `118f04c06a472e976fe133324e16f09d4cf060527cfe9fefa6ab187195b54adc`.
 
 ## Compression notes
 
 - *Peak Performance* was converted from its exact 44.1 kHz stereo WAV source to 96 kbps stereo MP3.
 - *Harmony in the Mists* was decoded from its 48 kHz stereo FLAC source and encoded as 96 kbps stereo MP3.
-- The other selected tracks are stored as their original OGG assets; exact sizes and hashes are recorded in [manifest.json](manifest.json).
+- Maze and Minesweeper remain original OGG assets, Tetris and Snake remain approved MP3 derivatives, and Sudoku now uses the original OGG from the Tallbeard pack. Exact source/runtime sizes and hashes are recorded in [manifest.json](manifest.json).
 
 ## Integration boundary
 

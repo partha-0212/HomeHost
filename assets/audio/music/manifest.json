@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "status": "SIX_GAME_TRACKS_INTEGRATED",
-  "note": "All six playable arcade games use different music sources and sound identities. Sudoku uses the CC0 Slow Stride loop by isaiah658; no paid soundtrack is required. All source tracks and runtime copies are recorded with licence and hashes.",
+  "note": "All six playable arcade games use different music sources and sound identities. Sudoku now uses the CC0 Puzzle Pieces loop by Abstraction / Tallbeard Studios; the previous Slow Stride asset has been replaced.",
   "tracks": [
     {
       "game": "4096",
@@ -109,21 +109,26 @@
     {
       "game": "sudoku",
       "status": "INTEGRATED_RUNTIME",
-      "path": "assets/audio/music/sudoku/slow_stride_loop.ogg",
+      "path": "assets/audio/music/sudoku/puzzle_pieces.ogg",
       "format": "OGG Vorbis",
-      "bytes": 1980087,
-      "sha256": "0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946",
-      "source": "Slow Stride — isaiah658",
-      "sourceUrl": "https://opengameart.org/content/slow-stride",
-      "track": "Slow Stride",
-      "originalFilename": "Slow Stride Loop.ogg",
-      "description": "A slow, smooth, chill song loop. Selected for Sudoku's quiet, concentration-focused board.",
+      "bytes": 2465171,
+      "sha256": "118f04c06a472e976fe133324e16f09d4cf060527cfe9fefa6ab187195b54adc",
+      "source": "Three Red Hearts Chiptune — Abstraction / Tallbeard Studios",
+      "sourceUrl": "https://tallbeard.itch.io/three-red-hearts-prepare-to-dev",
+      "track": "Puzzle Pieces",
+      "originalFilename": "Three Red Hearts Puzzle Pieces.ogg",
+      "description": "An upbeat, puzzle-themed 16-bit chiptune loop selected for Sudoku's focused number-game identity.",
       "loop": true,
-      "attribution": "Credit appreciated but not required: isaiah658.",
-      "runtimePath": "android/app/src/main/res/raw/music_sudoku_slow_stride.ogg",
-      "runtimeBytes": 1980087,
-      "runtimeSha256": "0f2a2217a950f79eb8f41322ecc78e0cf339004968d9f8ebd308a666dc8ca946",
-      "licence": "CC0 1.0"
+      "attribution": "Optional courtesy credit: Puzzle Pieces by Abstraction (Tallbeard Studios).",
+      "runtimePath": "android/app/src/main/res/raw/music_sudoku_puzzle_pieces.ogg",
+      "runtimeBytes": 2465171,
+      "runtimeSha256": "118f04c06a472e976fe133324e16f09d4cf060527cfe9fefa6ab187195b54adc",
+      "licence": "CC0 1.0",
+      "license": "CC0 1.0",
+      "seamlessLoop": true,
+      "durationSeconds": 91.2105,
+      "sampleRateHz": 44100,
+      "channels": 2
     }
   ]
 }

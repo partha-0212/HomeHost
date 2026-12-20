@@ -174,7 +174,7 @@ try:
         ("Moonwell Glade", "sheetwise.itch.io/rune-halls-bgm-loops"),
         ("Peak Performance", "not-jam.itch.io/not-jam-music-pack-2"),
         ("Harmony in the Mists", "opengameart.org/content/harmony-in-the-mists"),
-        ("Slow Stride", "opengameart.org/content/slow-stride"),
+        ("Puzzle Pieces", "tallbeard.itch.io/three-red-hearts-prepare-to-dev"),
         ("Dark Woods Loop", "opengameart.org/content/dark-woods-loop"),
     )
     music_sources = [source for _, source in music_candidates]
@@ -938,7 +938,7 @@ try:
         "minesweeper_mine_hit.wav", "minesweeper_board_cleared.wav",
         "music_4096_quiet_gears.ogg", "music_maze_moonwell_glade.ogg",
         "music_tetris_peak_performance.mp3", "music_snake_harmony_in_the_mists.mp3",
-        "music_minesweeper_dark_woods.ogg", "music_sudoku_slow_stride.ogg",
+        "music_minesweeper_dark_woods.ogg", "music_sudoku_puzzle_pieces.ogg",
     ]
     missing_raw = [name for name in expected_raw if not (raw_dir / name).is_file()]
     invalid_wav = []
@@ -1053,8 +1053,29 @@ try:
           and len(music_tracks) == 6
           and all(music_tracks[name].get("status") == "INTEGRATED_RUNTIME"
                   for name in ("4096", "maze", "tetris", "snake", "sudoku", "minesweeper"))
-          and music_tracks["sudoku"].get("sourceUrl") == "https://opengameart.org/content/slow-stride"
-          and music_tracks["sudoku"].get("licence") == "CC0 1.0")
+          and music_tracks["sudoku"].get("sourceUrl") == "https://tallbeard.itch.io/three-red-hearts-prepare-to-dev"
+          and music_tracks["sudoku"].get("track") == "Puzzle Pieces"
+          and music_tracks["sudoku"].get("license") == "CC0 1.0"
+          and music_tracks["sudoku"].get("durationSeconds") == 91.2105)
+    community_effects = [effect for effect in
+        json.loads((audio_root / "games/manifest.json").read_text()).get("effects", [])
+        if effect.get("sourcePack") == "200 Free SFX — Kronbits"]
+    check("community game SFX retain exact CC0 provenance and runtime hashes",
+          len(community_effects) == 13
+          and all(effect.get("sourceCreator") == "Kronbits"
+                  and effect.get("sourceUrl") == "https://kronbits.itch.io/freesfx"
+                  and effect.get("license") == "CC0 1.0"
+                  and effect.get("runtimePath")
+                  and effect.get("runtimeSha256") == effect.get("sha256")
+                  and effect.get("runtimeBytes") == effect.get("bytes")
+                  for effect in community_effects))
+    check("Sudoku uses the selected CC0 Puzzle Pieces OGG in its runtime route",
+          "R.raw.music_sudoku_puzzle_pieces" in audio_controller
+          and "R.raw.music_sudoku_slow_stride" not in audio_controller)
+    community_research = (ROOT / "docs/audio/COMMUNITY-ASSET-RESEARCH.md").read_text()
+    check("six-second ObsydianX interface candidates are documented but not wired as tap sounds",
+          "ObsydianX" in community_research
+          and "six seconds" in community_research.lower())
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))
 

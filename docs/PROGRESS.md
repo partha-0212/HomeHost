@@ -987,3 +987,47 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Audition six music loops and all six event-effect families on both device speakers and headphones; verify focus interruption/resume and per-game volume levels.
 
 **Scope boundary:** This goal completes the public game/arcade layer only. The protected Nerds Only device systems, J.A.R.V.I.S./Cute Mode full themes and third-phone portal are separate roadmap work and are not represented as completed here.
+
+
+---
+
+## Community game/audio research and refresh
+
+**Date:** 2026-12-20  
+**Branch:** `chore/community-audio-refresh`  
+**Pull request:** [#28 — Refresh community game audio assets](https://github.com/partha-0212/HomeHost/pull/28)  
+**Status:** Selected assets and manifest/validator updates prepared on top of the latest main branch; PR CI and owner device audition pending.
+
+### Community game references reviewed
+
+- 2048: `uberspot/2048-android` (MIT), as a reference for offline-first score/progression and uncluttered board feedback.
+- Tetris: `rohitneel123/jetpack-compose-tetris` (MIT), as a reference for native animation and compact board/preview presentation.
+- Snake: `mukeshsolanki/snake-game-android` (MIT), as a reference for grid readability and turn-input clarity.
+- Sudoku: `kaajjo/LibreSudoku` (GPL-3.0), as a reference for pencil marks, candidate display, logical hints and undo/redo.
+- Minesweeper: joeld's F-Droid Minesweeper (Apache-2.0) and `lucasnlm/antimine-android` (GPL-3.0), as references for no-guess options, safe opening, custom boards and alternate controls.
+- Maze: no stronger licence-verified arrow-clearance implementation was identified; the existing native Maze remains unchanged.
+
+No gameplay source code, sprites, UI code or binaries were copied from these game repositories.
+
+### Selected sound replacements
+
+- Replaces the three Tetris, three Snake, three Sudoku and four Minesweeper event WAVs with 13 individual Kronbits samples from [200 Free SFX](https://kronbits.itch.io/freesfx), CC0 1.0. The source pack lists 223 WAVs and a 4.8/5 community rating snapshot from 64 ratings. Exact filenames, duration, WAV format, source/runtime hashes and pack provenance are in `assets/audio/games/manifest.json`.
+- Replaces Sudoku's previous *Slow Stride* background with *Puzzle Pieces* by Abstraction / Tallbeard Studios from [Three Red Hearts Chiptune](https://tallbeard.itch.io/three-red-hearts-prepare-to-dev), CC0 1.0. The selected OGG is 2,465,171 bytes, 44.1 kHz stereo, 91.21 seconds; the source and Android runtime copies are byte-identical and hash-recorded.
+- Evaluates [ObsydianX Interface SFX Pack 1](https://obsydianx.itch.io/interface-sfx-pack-1), CC0 1.0, 4.9/5 from 62 ratings. The inspected variants were each six seconds long, so the short Soft Arcade tap/select/back/error cues remain the original project sounds.
+- Retains 4096's six original effects because its custom merge profile dynamically raises pitch/intensity with tile value. Retains Maze's two original event effects because the selected community samples did not provide a clearer same-role replacement.
+- Retains the existing five non-Sudoku game soundtracks because they are already distinct licensed sources and no stronger track-by-track fit was established in this pass.
+
+### Licence and packaging decisions
+
+- Only selected individual CC0 files are included; the 98 MB Kronbits and 44 MB Tallbeard archives are not redistributed.
+- The original Mochi Hub 70-effect CC0 source ZIP remains preserved and is not loaded directly by the app.
+- Full research, licence boundaries and selection rationale are in `docs/audio/COMMUNITY-ASSET-RESEARCH.md`; selected extract notes are in `assets/audio/community/README.md`.
+
+### Acceptance boundary
+
+- [ ] Source validator verifies all new community provenance and the Sudoku replacement route.
+- [ ] Game-asset validator verifies 13 community WAVs (format, sample metadata, hash, runtime equality), two original Maze WAVs against their legacy source archive, six music tracks and Sudoku's replacement OGG.
+- [ ] JVM tests and Android debug APK assembly pass in PR CI.
+- [ ] Owner auditions all changed game effects and the Sudoku track on the Redmi Pad, Samsung Galaxy M06 5G and headphones; check repeat fatigue, level matching, loop seam, mute and per-game volumes.
+
+CI validates source files and build integrity, not subjective audio quality. No target-device or headphone listening test is claimed until the owner completes it.

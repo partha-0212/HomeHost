@@ -20,13 +20,13 @@
 - [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) — staged open-eyed greeting, live typewriter reveal, final wink, local warm-up and Android service-start boundaries.
 - [Mochi cross-game companion](MOCHI-COMPANION.md) — shared local reaction bank, floating buddy, board-relative sizing and placement/trigger contract for all six games.
 - Android resource tokens under `android/app/src/main/res/values/` define semantic colours, dimensions and motion durations. They are consumed by the current six-game arcade and ordinary Settings.
-- [Sound asset register](../audio/SOUND-ASSET-REGISTER.md) and [haptic/motion map](../audio/HAPTIC-AND-MOTION-MAP.md) define interaction-feedback semantics and asset provenance. The original CC0 SFX bundle lives under [assets/audio](../../assets/audio/README.md); dedicated effects for all six games are wired to actual gameplay events.
+- [Sound asset register](../audio/SOUND-ASSET-REGISTER.md), [community game/audio research](../audio/COMMUNITY-ASSET-RESEARCH.md) and [haptic/motion map](../audio/HAPTIC-AND-MOTION-MAP.md) define interaction-feedback semantics and asset provenance. The original Mochi Hub CC0 SFX bundle is preserved under [assets/audio](../../assets/audio/README.md); selected Kronbits CC0 effects are integrated in Tetris, Snake, Sudoku and Minesweeper, while the original 4096 merge progression and Maze effects remain in place.
 - [J.A.R.V.I.S. web control portal](WEB-CONTROL-PORTAL.md) records how the third-phone browser client builds on the existing Firebase/WebRTC architecture.
 
 ## Current game-layer state
 
 The six public arcade games — 4096, Maze, Tetris, Snake, Sudoku and Minesweeper — are implemented on `main`, with navigation, local saves/records, per-game preferences, shared sound routing and gameplay tests. The protected Nerds Only device-control area, two-device pairing, durable messages/calls, home monitoring and the third-phone browser portal remain separate future milestones.
 
-Automated source/resource/JVM validation and a debug APK build have passed. Physical-device visual, touch, accessibility, thermal/battery and audio acceptance on the Redmi Pad and Samsung Galaxy M06 5G remains a real-device check; CI does not claim it.
+Automated source/resource/JVM validation and a debug APK build have passed. The 2026-12-20 community audio refresh changes 13 event SFX and Sudoku's CC0 music source; its file provenance and Android resource mapping are validated separately. Physical-device visual, touch, accessibility, thermal/battery and audio acceptance on the Redmi Pad and Samsung Galaxy M06 5G remains a real-device check; CI does not claim it.
 
 - [Game resource handoff](GAME-RESOURCE-HANDOFF.md) — the selected icons, effects and music sources for the six-game library, with target-device playback acceptance still outstanding.

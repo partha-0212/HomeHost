@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import sys
 import wave
@@ -42,22 +43,38 @@ def verify_hash(relative: str, expected_bytes: int, expected_sha: str) -> bytes:
     return data
 
 
-def verify_wave(relative: str, data: bytes, *, game_sfx: bool = False) -> None:
+def verify_wave(relative: str, data: bytes, *, game_sfx: bool = False,
+                community_sfx: bool = False) -> dict:
     if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WAVE":
         fail(f"{relative}: not a RIFF/WAVE file")
     try:
-        with wave.open(str(ROOT / relative), "rb") as wav:
+        with wave.open(io.BytesIO(data), "rb") as wav:
+            metadata = {
+                "channels": wav.getnchannels(),
+                "sampleRateHz": wav.getframerate(),
+                "bitDepth": wav.getsampwidth() * 8,
+                "durationSeconds": round(wav.getnframes() / wav.getframerate(), 4),
+            }
             if game_sfx and (
-                wav.getnchannels() != 1
-                or wav.getsampwidth() != 2
-                or wav.getframerate() != 24000
+                metadata["channels"] != 1 or metadata["bitDepth"] != 16
+                or metadata["sampleRateHz"] != 24000
             ):
                 fail(
                     f"{relative}: expected mono 24 kHz / 16-bit PCM; "
-                    f"got {wav.getnchannels()} ch, {wav.getframerate()} Hz, "
-                    f"{wav.getsampwidth() * 8}-bit"
+                    f"got {metadata['channels']} ch, {metadata['sampleRateHz']} Hz, "
+                    f"{metadata['bitDepth']}-bit"
                 )
-    except (wave.Error, OSError) as exc:
+            if community_sfx and (
+                metadata["channels"] not in (1, 2) or metadata["bitDepth"] != 16
+                or metadata["sampleRateHz"] != 44100
+            ):
+                fail(
+                    f"{relative}: expected mono/stereo 44.1 kHz / 16-bit PCM; "
+                    f"got {metadata['channels']} ch, {metadata['sampleRateHz']} Hz, "
+                    f"{metadata['bitDepth']}-bit"
+                )
+            return metadata
+    except (wave.Error, OSError, ZeroDivisionError) as exc:
         fail(f"{relative}: invalid WAV header: {exc}")
 
 
@@ -80,16 +97,46 @@ def main() -> int:
             if damaged:
                 fail(f"SFX master archive has a damaged member: {damaged}")
             archive_names = set(archive.namelist())
+            community_effects = 0
+            original_effects = 0
             for effect in sfx_manifest.get("effects", []):
                 relative = effect["path"]
                 data = verify_hash(relative, effect["bytes"], effect["sha256"])
-                verify_wave(relative, data, game_sfx=True)
+                is_community = effect.get("sourcePack") == "200 Free SFX — Kronbits"
+                metadata = verify_wave(relative, data, game_sfx=not is_community,
+                                       community_sfx=is_community)
                 game = effect["game"]
-                member = f"games/{game}/{Path(relative).name}"
-                if member not in archive_names:
-                    fail(f"{relative}: source member missing from SFX master archive")
-                if archive.read(member) != data:
-                    fail(f"{relative}: extracted file differs from the CC0 master")
+                if is_community:
+                    community_effects += 1
+                    if (effect.get("sourceCreator") != "Kronbits"
+                            or effect.get("sourceUrl") != "https://kronbits.itch.io/freesfx"
+                            or effect.get("license") != "CC0 1.0"
+                            or not effect.get("sourceFile")):
+                        fail(f"{relative}: community source or CC0 licence metadata is incomplete")
+                    for key in ("channels", "sampleRateHz", "bitDepth"):
+                        if effect.get(key) != metadata[key]:
+                            fail(f"{relative}: declared {key} does not match the WAV header")
+                    if abs(float(effect.get("durationSeconds", -1)) - metadata["durationSeconds"]) > 0.0002:
+                        fail(f"{relative}: declared duration does not match the WAV header")
+                    runtime_path = effect.get("runtimePath")
+                    if not runtime_path:
+                        fail(f"{relative}: community effect has no Android runtime path")
+                    runtime_data = verify_hash(runtime_path, effect.get("runtimeBytes", -1),
+                                               effect.get("runtimeSha256", ""))
+                    if runtime_data != data:
+                        fail(f"{relative}: Android runtime copy differs from its selected CC0 source")
+                else:
+                    original_effects += 1
+                    member = f"games/{game}/{Path(relative).name}"
+                    if member not in archive_names:
+                        fail(f"{relative}: source member missing from SFX master archive")
+                    if archive.read(member) != data:
+                        fail(f"{relative}: extracted file differs from the original Mochi Hub CC0 master")
+            if community_effects != 13 or original_effects != 2:
+                fail(
+                    "expected 13 Kronbits community effects and 2 original Maze effects; "
+                    f"got community={community_effects}, original={original_effects}"
+                )
     except (OSError, zipfile.BadZipFile, KeyError) as exc:
         fail(f"cannot validate SFX master archive: {exc}")
 
@@ -213,10 +260,10 @@ def main() -> int:
             fail(f"{game['game']}: background music is not marked as integrated runtime")
 
     print(
-        "Verified staged and runtime-ready assets: "
-        f"{len(sfx_by_path)} game SFX WAVs, {integrated_music} integrated music tracks, "
-        f"{len(games)} non-4096 game icons; "
-        "source ZIP copies, sizes, hashes and format signatures all match. "
+        "Verified community audio refresh: "
+        f"{len(sfx_by_path)} game SFX WAVs ({community_effects} Kronbits CC0, {original_effects} original), "
+        f"{integrated_music} integrated music tracks, {len(games)} non-4096 game icons; "
+        "source/runtime sizes, hashes, WAV metadata and media signatures match. "
         "All six game soundtracks are integrated."
     )
     return 0

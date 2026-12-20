@@ -62,7 +62,7 @@
         "assets/audio/games/sudoku/sudoku_puzzle_solved.wav"
       ],
       "gameEffectsStatus": "INTEGRATED_RUNTIME",
-      "backgroundMusic": "assets/audio/music/sudoku/slow_stride_loop.ogg",
+      "backgroundMusic": "assets/audio/music/sudoku/puzzle_pieces.ogg",
       "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added.",
