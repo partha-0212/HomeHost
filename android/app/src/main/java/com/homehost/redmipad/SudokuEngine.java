@@ -344,7 +344,8 @@ public final class SudokuEngine {
             } catch (NumberFormatException exception) {
                 throw new IllegalArgumentException("Invalid Sudoku notes.", exception);
             }
-            if (notes[index] < 0 || notes[index] > 0x1FF
+            if (notes[index] < 0 || notes[index] > 0x3FE
+                    || (notes[index] & 1) != 0
                     || (values[index] != 0 && notes[index] != 0)) {
                 throw new IllegalArgumentException("Invalid Sudoku note state.");
             }
