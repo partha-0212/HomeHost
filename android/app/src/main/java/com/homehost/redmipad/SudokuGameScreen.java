@@ -518,7 +518,6 @@ public final class SudokuGameScreen extends ScrollView {
 
         SudokuBoardView() {
             super(activity);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         @Override protected void onDraw(Canvas canvas) {
