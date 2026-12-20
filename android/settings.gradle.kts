@@ -13,4 +13,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "HomeHost"
-include(":app")
+include(":app", ":device-status")
+project(":device-status").projectDir = file("../workbench/nerds-only/device-status")

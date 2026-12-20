@@ -66,7 +66,44 @@ The two theme modules are independent from the access gate. When the matching vi
 
 Add the corresponding project dependencies in the Android app. Keep the preview app out of production. The existing feature/service layer must supply real device, permission, file, transfer, camera and communications state to these visual components; the theme must not invent it.
 
-## 6. Leave this out of the integration
+## 6. Shared live status contract
+
+The single source of truth is the plain-Java `:device-status` module. The same immutable `DeviceStatusSnapshot` model is consumed by both skins; the skins do not maintain separate device state and do not connect to Firebase themselves.
+
+In the production Android project:
+
+    include(":device-status")
+    project(":device-status").projectDir =
+        file("../workbench/nerds-only/device-status")
+
+    dependencies {
+        implementation(project(":device-status"))
+    }
+
+The app-side `FirebaseDeviceStatusSource` is read-only and observes only:
+
+    /users/{authenticatedUid}/deviceStatus/{deviceId}
+
+It never subscribes to the large WebRTC signalling/session subtree. The existing database rules restrict each user to their own `users/{uid}` branch. The existing `/users/{uid}/devices/{deviceId}` record is retained for the web portal's current connection flow.
+
+### Published facts and freshness
+
+The tablet host publishes its actual Android model/manufacturer, Android release/API level, installed app version, online heartbeat, battery percentage and charging state, shared-storage capacity, file/storage access, camera/microphone permission state, notification-listener access, call-standby readiness, active call/session counts, TURN status and actual file-transfer progress. The heartbeat repeats every 30 seconds. An online report older than 90 seconds is marked **stale**, not treated as reachable.
+
+Transfer progress is written at meaningful byte boundaries (approximately each MiB), plus start/completion/failure. The UI must not display a percentage when the total size is unknown or zero. A missing field is `UNKNOWN`; a provider-confirmed empty device/transfer list is an empty list; no provider or denied access is a separate availability state.
+
+### Skin contract
+
+- Both themes render the same `DeviceStatusSnapshot`; only colors, typography, layout and mascot/HUD presentation differ.
+- A skin is read-only. It may observe snapshots and render facts; it may not infer online state, default absent values to zero, or decide permission/service availability.
+- File browsing remains a live, authenticated WebRTC data-channel request. It must show actual returned `listResult` rows only after the channel is open. A missing list response is not an empty folder.
+- A camera preview or call exists only after the existing call/session API confirms it and the OS permissions/standby checks pass.
+- Messages/call history are not shown as cards until a real service stores and returns those records. No fake message counts or notification totals.
+- Every displayed metric should identify its source/freshness where useful. Unknown, stale, denied and unavailable are distinct visual states.
+
+The standalone visual preview is intentionally not signed in to Firebase, so it must show status as unavailable. It must not claim that the Galaxy M06 5G, Redmi Pad, or any other remote device is online merely because the design preview can draw a card.
+
+## 7. Leave this out of the integration
 
 - Do not copy preview/ or its launcher Activity into the HomeHost app.
 - Do not treat the theme preview sample screens as working feature destinations.

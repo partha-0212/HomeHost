@@ -2,8 +2,15 @@ package com.homehost.redmipad;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
 import android.net.Uri;
 
 import com.google.firebase.database.ChildEventListener;
@@ -11,6 +18,7 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
 
 import org.json.JSONObject;
@@ -66,12 +74,14 @@ public final class WebRtcHost {
     private final String deviceId;
     private final FileTreeAccess files;
     private final DatabaseReference deviceRef;
+    private final DatabaseReference deviceStatusRef;
     private final Map<String, PeerSession> peers = new ConcurrentHashMap<>();
     private ChildEventListener sessionsListener;
     private PeerConnectionFactory factory;
     private final AtomicBoolean stopped = new AtomicBoolean(false);
     private final AtomicBoolean callActive = new AtomicBoolean(false);
     private final ScheduledExecutorService maintenance = Executors.newSingleThreadScheduledExecutor();
+    private final ScheduledExecutorService statusHeartbeat = Executors.newSingleThreadScheduledExecutor();
     private volatile List<PeerConnection.IceServer> configuredIceServers = CloudflareTurnManager.stunOnlyForRtc();
     private volatile boolean turnEnabled = false;
     private volatile boolean turnPermanentlyBlocked = false;
@@ -85,19 +95,25 @@ public final class WebRtcHost {
         this.files = new FileTreeAccess(this.context);
         FirebaseDatabase db = FirebaseDatabase.getInstance(FirebaseRuntime.getApp(this.context));
         this.deviceRef = db.getReference().child("users").child(uid).child("devices").child(deviceId);
+        this.deviceStatusRef = db.getReference().child("users").child(uid)
+                .child("deviceStatus").child(deviceId);
     }
 
     public void start() {
         initialiseWebRtc();
-        Map<String, Object> deviceInfo = new HashMap<>();
-        deviceInfo.put("name", "Redmi Pad");
-        deviceInfo.put("platform", "Android");
-        deviceInfo.put("appVersion", "1.2.0");
-        deviceInfo.put("lastSeen", System.currentTimeMillis());
-        deviceInfo.put("status", "online");
-        deviceInfo.put("callStandbyEnabled", FirebaseRuntime.isCallStandbyEnabled(context));
-        deviceRef.onDisconnect().updateChildren(java.util.Collections.<String, Object>singletonMap("status", "offline"));
-        deviceRef.updateChildren(deviceInfo);
+        Map<String, Object> offline = new HashMap<>();
+        offline.put("status", "offline");
+        offline.put("lastSeen", ServerValue.TIMESTAMP);
+        deviceRef.onDisconnect().updateChildren(offline);
+        deviceStatusRef.onDisconnect().updateChildren(offline);
+        deviceStatusRef.child("activeTransfers").onDisconnect().removeValue();
+        deviceStatusRef.child("activeTransferCount").onDisconnect().setValue(0);
+        deviceStatusRef.child("activeCall").onDisconnect().setValue(false);
+        deviceStatusRef.child("activeSessionCount").onDisconnect().setValue(0);
+        deviceStatusRef.child("activeTransfers").removeValue();
+        publishDeviceStatusSafe();
+        statusHeartbeat.scheduleWithFixedDelay(
+                this::publishDeviceStatusSafe, 30L, 30L, TimeUnit.SECONDS);
         configureTurnAndPublish();
         maintenance.scheduleWithFixedDelay(this::monitorTurnUsage, 1, 1, TimeUnit.MINUTES);
 
@@ -122,14 +138,159 @@ public final class WebRtcHost {
         if (!stopped.compareAndSet(false, true)) return;
         if (sessionsListener != null) deviceRef.child("sessions").removeEventListener(sessionsListener);
         maintenance.shutdownNow();
+        statusHeartbeat.shutdownNow();
         for (PeerSession peer : new ArrayList<>(peers.values())) peer.close();
         peers.clear();
-        deviceRef.child("status").setValue("offline");
-        deviceRef.child("lastSeen").setValue(System.currentTimeMillis());
+        Map<String, Object> offline = new HashMap<>();
+        offline.put("status", "offline");
+        offline.put("lastSeen", ServerValue.TIMESTAMP);
+        offline.put("activeCall", false);
+        offline.put("activeSessionCount", 0);
+        offline.put("activeTransferCount", 0);
+        deviceRef.updateChildren(offline);
+        deviceStatusRef.updateChildren(offline);
+        deviceStatusRef.child("activeTransfers").removeValue();
         if (factory != null) {
             try { factory.dispose(); } catch (Exception ignored) { }
             factory = null;
         }
+    }
+
+    private void publishDeviceStatusSafe() {
+        if (stopped.get()) return;
+        try {
+            publishDeviceStatus();
+        } catch (RuntimeException error) {
+            android.util.Log.w(TAG, "Could not publish device telemetry.", error);
+        }
+    }
+
+    /**
+     * Publishes only measured device state. The /devices record remains for the
+     * existing web portal; the separate /deviceStatus record is the small UI feed.
+     */
+    private void publishDeviceStatus() {
+        if (stopped.get()) return;
+        long now = System.currentTimeMillis();
+        String model = cleanDeviceName(Build.MODEL);
+        String manufacturer = cleanDeviceName(Build.MANUFACTURER);
+        String appVersion = appVersionName();
+        boolean cameraGranted = context.checkSelfPermission(Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean microphoneGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+
+        Map<String, Object> status = new HashMap<>();
+        status.put("schemaVersion", 1);
+        status.put("name", model);
+        status.put("manufacturer", manufacturer);
+        status.put("model", model);
+        status.put("platform", "Android");
+        status.put("osVersion", Build.VERSION.RELEASE == null ? "Unknown" : Build.VERSION.RELEASE);
+        status.put("sdkInt", Build.VERSION.SDK_INT);
+        status.put("appVersion", appVersion);
+        status.put("status", "online");
+        status.put("lastSeen", ServerValue.TIMESTAMP);
+        status.put("callStandbyEnabled",
+                FirebaseRuntime.isCallStandbyEnabled(context) && cameraGranted && microphoneGranted);
+        status.put("activeCall", callActive.get());
+        status.put("activeSessionCount", peers.size());
+        status.put("activeTransferCount", activeTransferCount());
+        status.put("activeTransfersUpdatedAt", ServerValue.TIMESTAMP);
+        status.put("cameraPermission", cameraGranted);
+        status.put("microphonePermission", microphoneGranted);
+        status.put("notificationAccess", NotificationHistoryService.hasAccess(context));
+        status.put("sharedStorageAccess", FileTreeAccess.hasAccess(context));
+
+        Intent battery = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (battery != null) {
+            int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+            if (level >= 0 && scale > 0) {
+                status.put("batteryPercent", Math.max(0, Math.min(100,
+                        Math.round(level * 100.0f / scale))));
+            } else {
+                status.put("batteryPercent", null);
+            }
+            int batteryState = battery.getIntExtra(BatteryManager.EXTRA_STATUS,
+                    BatteryManager.BATTERY_STATUS_UNKNOWN);
+            status.put("charging", batteryState == BatteryManager.BATTERY_STATUS_CHARGING
+                    || batteryState == BatteryManager.BATTERY_STATUS_FULL);
+        } else {
+            status.put("batteryPercent", null);
+            status.put("charging", null);
+        }
+
+        try {
+            StatFs storage = new StatFs(Environment.getExternalStorageDirectory().getAbsolutePath());
+            long total = storage.getTotalBytes();
+            long available = storage.getAvailableBytes();
+            if (total > 0L && available >= 0L && available <= total) {
+                status.put("storageTotalBytes", total);
+                status.put("storageAvailableBytes", available);
+            } else {
+                status.put("storageTotalBytes", null);
+                status.put("storageAvailableBytes", null);
+            }
+        } catch (RuntimeException storageError) {
+            status.put("storageTotalBytes", null);
+            status.put("storageAvailableBytes", null);
+        }
+
+        Map<String, Object> legacy = new HashMap<>();
+        legacy.put("name", model);
+        legacy.put("manufacturer", manufacturer);
+        legacy.put("model", model);
+        legacy.put("platform", "Android");
+        legacy.put("osVersion", Build.VERSION.RELEASE == null ? "Unknown" : Build.VERSION.RELEASE);
+        legacy.put("appVersion", appVersion);
+        legacy.put("lastSeen", ServerValue.TIMESTAMP);
+        legacy.put("status", "online");
+        legacy.put("callStandbyEnabled",
+                FirebaseRuntime.isCallStandbyEnabled(context) && cameraGranted && microphoneGranted);
+
+        deviceStatusRef.updateChildren(status);
+        deviceRef.updateChildren(legacy);
+    }
+
+    private int activeTransferCount() {
+        int count = 0;
+        for (PeerSession session : peers.values()) {
+            if (session.activeTransferRef != null) count++;
+        }
+        return count;
+    }
+
+    private String appVersionName() {
+        try {
+            PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            return info.versionName == null ? "Unknown" : info.versionName;
+        } catch (PackageManager.NameNotFoundException error) {
+            return "Unknown";
+        }
+    }
+
+    private static String cleanDeviceName(String value) {
+        if (value == null || value.trim().isEmpty()) return "Unknown Android device";
+        return value.trim();
+    }
+
+    private void publishTurnStatus(CloudflareTurnManager.Result result) {
+        if (result == null || stopped.get()) return;
+        Map<String, Object> turn = new HashMap<>();
+        turn.put("enabled", result.turnEnabled);
+        String detail = result.status == null ? "" : result.status;
+        long usage = result.monthEgressBytes;
+        String lower = detail.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("not configured") || lower.contains("being checked")
+                || lower.contains("usage check failed")) {
+            usage = -1L;
+        }
+        turn.put("monthEgressBytes", usage);
+        turn.put("capBytes", CloudflareTurnManager.HARD_CAP_BYTES);
+        turn.put("detail", detail);
+        turn.put("checkedAt", System.currentTimeMillis());
+        deviceStatusRef.child("turn").updateChildren(turn);
     }
 
     private synchronized void initialiseWebRtc() {
@@ -143,11 +304,13 @@ public final class WebRtcHost {
 
     public void enableCalls() {
         deviceRef.child("callStandbyEnabled").setValue(FirebaseRuntime.isCallStandbyEnabled(context));
+        publishDeviceStatusSafe();
     }
 
     public void disableCalls() {
         FirebaseRuntime.setCallStandbyUntil(context, 0L);
         deviceRef.child("callStandbyEnabled").setValue(false);
+        publishDeviceStatusSafe();
         for (PeerSession peer : new ArrayList<>(peers.values())) {
             if (peer.callSession) {
                 peers.remove(peer.id);
@@ -161,6 +324,7 @@ public final class WebRtcHost {
                 "TURN credentials are being checked; STUN-only direct mode is available in the meantime.");
         configuredIceServers = fallback.rtcIceServers;
         CloudflareTurnManager.publish(deviceRef, fallback);
+        publishTurnStatus(fallback);
         maintenance.execute(() -> {
             try {
                 CloudflareTurnManager.Result result = CloudflareTurnManager.prepare(context);
@@ -170,6 +334,7 @@ public final class WebRtcHost {
                     turnCredentialsExpireAt = result.expiresAtMillis;
                     nextTurnRetryAt = 0L;
                     CloudflareTurnManager.publish(deviceRef, result);
+                    publishTurnStatus(result);
                     if (!result.turnEnabled && result.status.startsWith("TURN disabled:")) {
                         blockTurn(result.status, result.monthEgressBytes);
                     }
@@ -184,6 +349,7 @@ public final class WebRtcHost {
                     CloudflareTurnManager.Result safe = CloudflareTurnManager.stunOnly(0L,
                             "TURN unavailable: Cloudflare credentials or account-usage verification failed. Direct STUN only; retry scheduled.");
                     CloudflareTurnManager.publish(deviceRef, safe);
+                    publishTurnStatus(safe);
                 }
             }
         });
@@ -200,6 +366,7 @@ public final class WebRtcHost {
                 turnEnabled = result.turnEnabled;
                 turnCredentialsExpireAt = result.expiresAtMillis;
                 CloudflareTurnManager.publish(deviceRef, result);
+                publishTurnStatus(result);
                 if (!result.turnEnabled && result.status.startsWith("TURN disabled:")) {
                     blockTurn(result.status, result.monthEgressBytes);
                 }
@@ -209,6 +376,7 @@ public final class WebRtcHost {
                 CloudflareTurnManager.Result safe = CloudflareTurnManager.stunOnly(-1L,
                         "TURN unavailable: usage check failed. Direct STUN only; retry scheduled.");
                 CloudflareTurnManager.publish(deviceRef, safe);
+                publishTurnStatus(safe);
             }
             return;
         }
@@ -220,12 +388,15 @@ public final class WebRtcHost {
             }
             deviceRef.child("turnStatus").child("monthEgressBytes").setValue(usage);
             deviceRef.child("turnStatus").child("checkedAt").setValue(System.currentTimeMillis());
+            deviceStatusRef.child("turn").child("monthEgressBytes").setValue(usage);
+            deviceStatusRef.child("turn").child("checkedAt").setValue(System.currentTimeMillis());
             if (turnCredentialsExpireAt > 0L && turnCredentialsExpireAt - System.currentTimeMillis() < 30L * 60L * 1000L) {
                 CloudflareTurnManager.Result result = CloudflareTurnManager.prepare(context);
                 updateIceServers(result.rtcIceServers);
                 turnEnabled = result.turnEnabled;
                 turnCredentialsExpireAt = result.expiresAtMillis;
                 CloudflareTurnManager.publish(deviceRef, result);
+                publishTurnStatus(result);
                 if (!turnEnabled) blockTurn(result.status, result.monthEgressBytes);
             }
         } catch (Exception error) {
@@ -247,6 +418,7 @@ public final class WebRtcHost {
         updateIceServers(CloudflareTurnManager.stunOnlyForRtc());
         CloudflareTurnManager.Result safe = CloudflareTurnManager.stunOnly(usage, "TURN disabled: " + reason);
         CloudflareTurnManager.publish(deviceRef, safe);
+        publishTurnStatus(safe);
         // Close sessions so no existing relayed peer can continue past the safety cap.
         for (PeerSession peer : new ArrayList<>(peers.values())) {
             peers.remove(peer.id);
@@ -281,6 +453,7 @@ public final class WebRtcHost {
         }
         PeerSession peer = new PeerSession(sessionId, sessionRef, callSession);
         peers.put(sessionId, peer);
+        publishDeviceStatusSafe();
         peer.begin(type, sdp);
     }
 
@@ -314,9 +487,74 @@ public final class WebRtcHost {
         AudioManager audioManager;
         int previousAudioMode = AudioManager.MODE_NORMAL;
         boolean previousSpeakerphone = false;
+        DatabaseReference activeTransferRef;
+        String transferName = "";
+        String transferDirection = "";
+        long transferBytes = 0L;
+        long transferTotalBytes = 0L;
+        long transferStartedAt = 0L;
+        long transferLastPublishedBytes = 0L;
 
         PeerSession(String id, DatabaseReference ref, boolean callSession) {
             this.id = id; this.ref = ref; this.callSession = callSession;
+        }
+
+        void beginTransfer(String direction, String fileName, long totalBytes, long initialBytes) {
+            finishTransfer("interrupted");
+            transferName = fileName == null ? "File" : fileName;
+            transferDirection = direction;
+            transferBytes = Math.max(0L, initialBytes);
+            transferTotalBytes = Math.max(0L, totalBytes);
+            transferStartedAt = System.currentTimeMillis();
+            transferLastPublishedBytes = transferBytes;
+            activeTransferRef = deviceStatusRef.child("activeTransfers").child(id);
+            Map<String, Object> update = transferRecord("ACTIVE");
+            activeTransferRef.setValue(update);
+            publishDeviceStatusSafe();
+        }
+
+        void updateTransferProgress(long bytesTransferred) {
+            if (activeTransferRef == null) return;
+            long safeBytes = Math.max(0L, Math.min(transferTotalBytes, bytesTransferred));
+            if (safeBytes < transferTotalBytes
+                    && safeBytes - transferLastPublishedBytes < 1024L * 1024L) return;
+            transferBytes = safeBytes;
+            transferLastPublishedBytes = safeBytes;
+            Map<String, Object> update = new HashMap<>();
+            update.put("bytesTransferred", transferBytes);
+            update.put("updatedAt", ServerValue.TIMESTAMP);
+            activeTransferRef.updateChildren(update);
+        }
+
+        void finishTransfer(String finalState) {
+            if (activeTransferRef == null) return;
+            if ("COMPLETED".equals(finalState)) transferBytes = transferTotalBytes;
+            Map<String, Object> record = transferRecord(finalState.toUpperCase(java.util.Locale.ROOT));
+            record.put("updatedAt", ServerValue.TIMESTAMP);
+            deviceStatusRef.child("lastTransfer").setValue(record);
+            activeTransferRef.removeValue();
+            activeTransferRef = null;
+            transferName = "";
+            transferDirection = "";
+            transferBytes = 0L;
+            transferTotalBytes = 0L;
+            transferStartedAt = 0L;
+            transferLastPublishedBytes = 0L;
+            publishDeviceStatusSafe();
+        }
+
+        Map<String, Object> transferRecord(String state) {
+            Map<String, Object> record = new HashMap<>();
+            record.put("id", id);
+            record.put("deviceId", deviceId);
+            record.put("fileName", transferName);
+            record.put("direction", transferDirection);
+            record.put("state", state);
+            record.put("bytesTransferred", transferBytes);
+            record.put("totalBytes", transferTotalBytes);
+            record.put("startedAt", transferStartedAt);
+            record.put("updatedAt", ServerValue.TIMESTAMP);
+            return record;
         }
 
         void begin(String offerType, String offerSdp) {
@@ -516,6 +754,7 @@ public final class WebRtcHost {
                 start.put("offset", offset);
                 start.put("mimeType", FileTreeAccess.mimeTypeFor(file.getName()));
                 sendJson(start);
+                beginTransfer("DOWNLOAD", file.getName(), size, offset);
 
                 long transferred = 0L;
                 long lastAcknowledged = 0L;
@@ -528,6 +767,7 @@ public final class WebRtcHost {
                         if (downloadCancelled.get()) throw new IllegalStateException("Transfer cancelled.");
                         if (!sendBinary(buffer, count)) throw new IllegalStateException("Connection closed during file transfer.");
                         transferred += count;
+                        updateTransferProgress(offset + transferred);
                         if (transferred - lastAcknowledged >= 1024L * 1024L) {
                             waitForDownloadAck(transferred);
                             lastAcknowledged = transferred;
@@ -539,7 +779,9 @@ public final class WebRtcHost {
                 end.put("size", size);
                 end.put("offset", offset);
                 sendJson(end);
+                finishTransfer("completed");
             } catch (Exception ex) {
+                finishTransfer("failed");
                 sendError(ex.getMessage() == null ? "File transfer failed." : ex.getMessage());
             }
         }
@@ -557,6 +799,7 @@ public final class WebRtcHost {
                 uploadWritten = 0;
                 uploadAckSent = 0L;
                 uploadFailed = false;
+                beginTransfer("UPLOAD", uploadFile.getName(), uploadExpected, 0L);
                 JSONObject response = new JSONObject();
                 response.put("type", "uploadReady");
                 response.put("name", uploadFile.getName());
@@ -573,6 +816,7 @@ public final class WebRtcHost {
                 if (uploadWritten + bytes.length > uploadExpected) throw new IllegalStateException("Upload exceeded the declared file size.");
                 uploadStream.write(bytes);
                 uploadWritten += bytes.length;
+                updateTransferProgress(uploadWritten);
                 if (uploadWritten - uploadAckSent >= 1024L * 1024L) {
                     JSONObject acknowledgement = new JSONObject();
                     acknowledgement.put("type", "uploadAck");
@@ -596,6 +840,7 @@ public final class WebRtcHost {
                 if (uploadWritten != uploadExpected) {
                     uploadFile.delete();
                     uploadFile = null;
+                    finishTransfer("failed");
                     sendError("Upload was incomplete. The partial file was removed.");
                     return;
                 }
@@ -604,16 +849,19 @@ public final class WebRtcHost {
                 response.put("name", uploadFile.getName());
                 response.put("size", uploadWritten);
                 sendJson(response);
+                finishTransfer("completed");
                 uploadFile = null;
                 uploadExpected = -1;
                 uploadWritten = 0;
             } catch (Exception ex) {
+                finishTransfer("failed");
                 cancelUpload();
                 sendError(ex.getMessage() == null ? "Could not finish upload." : ex.getMessage());
             }
         }
 
         void cancelUpload() {
+            if (activeTransferRef != null) finishTransfer("cancelled");
             try { if (uploadStream != null) uploadStream.close(); } catch (Exception ignored) { }
             uploadStream = null;
             if (uploadFile != null && uploadFile.exists()) uploadFile.delete();
@@ -712,6 +960,7 @@ public final class WebRtcHost {
             if (!closed.compareAndSet(false, true)) return;
             try {
                 if (browserCandidatesListener != null) ref.child("browserCandidates").removeEventListener(browserCandidatesListener);
+                finishTransfer("interrupted");
                 cancelUpload();
                 if (cameraCapturer != null) {
                     try { cameraCapturer.stopCapture(); } catch (Exception ignored) { }
@@ -733,6 +982,8 @@ public final class WebRtcHost {
                 ref.child("status").setValue("closed");
             } catch (Exception ex) { android.util.Log.w(TAG, "Peer cleanup failed", ex); }
             if (callSession) callActive.set(false);
+            peers.remove(id);
+            publishDeviceStatusSafe();
             io.shutdownNow();
         }
     }

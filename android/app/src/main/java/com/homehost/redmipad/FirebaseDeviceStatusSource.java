@@ -1,0 +1,347 @@
+package com.homehost.redmipad;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+import com.homehost.nerdsonly.status.DeviceStatusSnapshot;
+import com.homehost.nerdsonly.status.DeviceStatusSource;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
+
+/**
+ * Authenticated, read-only Firebase adapter for the shared device-status contract.
+ *
+ * It deliberately subscribes only to /users/{uid}/deviceStatus. WebRTC offers,
+ * ICE candidates and other signalling payloads remain outside this telemetry feed.
+ */
+public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
+    private static final long STALE_AFTER_MILLIS = 90_000L;
+    private static final String SOURCE = "Firebase Realtime Database deviceStatus";
+
+    private final String localDeviceId;
+    private final DatabaseReference root;
+    private final CopyOnWriteArrayList<Registration> registrations = new CopyOnWriteArrayList<>();
+    private final Object lock = new Object();
+    private volatile DeviceStatusSnapshot current;
+    private volatile boolean closed;
+    private boolean attached;
+
+    private final ValueEventListener listener = new ValueEventListener() {
+        @Override public void onDataChange(DataSnapshot snapshot) {
+            if (closed) return;
+            current = parse(snapshot);
+            dispatch(current);
+        }
+
+        @Override public void onCancelled(DatabaseError error) {
+            if (closed) return;
+            current = DeviceStatusSnapshot.error(localDeviceId,
+                    "Device status could not be read: " + error.getMessage());
+            dispatch(current);
+        }
+    };
+
+    public FirebaseDeviceStatusSource(android.content.Context context) {
+        android.content.Context appContext = context.getApplicationContext();
+        this.localDeviceId = FirebaseRuntime.deviceId(appContext);
+        try {
+            com.google.firebase.FirebaseApp app = FirebaseRuntime.getApp(appContext);
+            FirebaseAuth auth = FirebaseAuth.getInstance(app);
+            if (auth.getCurrentUser() == null) {
+                root = null;
+                current = DeviceStatusSnapshot.notAuthorized(localDeviceId,
+                        "Sign in to the HomeHost account that owns these devices.");
+            } else {
+                root = FirebaseDatabase.getInstance(app).getReference()
+                        .child("users").child(auth.getCurrentUser().getUid())
+                        .child("deviceStatus");
+                current = DeviceStatusSnapshot.unavailable(localDeviceId,
+                        "Waiting for the authenticated device-status feed.");
+            }
+        } catch (Exception error) {
+            root = null;
+            current = DeviceStatusSnapshot.error(localDeviceId,
+                    error.getMessage() == null ? "HomeHost status source could not initialise." : error.getMessage());
+        }
+    }
+
+    @Override public DeviceStatusSnapshot currentSnapshot() {
+        return current;
+    }
+
+    @Override public Subscription observe(Executor callbackExecutor, Observer observer) {
+        if (callbackExecutor == null || observer == null) {
+            throw new IllegalArgumentException("An executor and observer are required.");
+        }
+        if (closed) throw new IllegalStateException("The device-status source is closed.");
+        Registration registration = new Registration(callbackExecutor, observer);
+        registrations.add(registration);
+        callbackExecutor.execute(() -> {
+            if (!registration.disposed && !closed) observer.onSnapshot(current);
+        });
+        attachIfNeeded();
+        return registration;
+    }
+
+    private void attachIfNeeded() {
+        if (root == null || closed) return;
+        synchronized (lock) {
+            if (!attached && !registrations.isEmpty()) {
+                root.addValueEventListener(listener);
+                attached = true;
+            }
+        }
+    }
+
+    private void detachIfUnused() {
+        if (root == null) return;
+        synchronized (lock) {
+            if (attached && registrations.isEmpty()) {
+                root.removeEventListener(listener);
+                attached = false;
+            }
+        }
+    }
+
+    private void dispatch(DeviceStatusSnapshot snapshot) {
+        for (Registration registration : registrations) {
+            if (!registration.disposed) {
+                registration.executor.execute(() -> {
+                    if (!registration.disposed && !closed) registration.observer.onSnapshot(snapshot);
+                });
+            }
+        }
+    }
+
+    @Override public void close() {
+        closed = true;
+        synchronized (lock) {
+            if (attached && root != null) root.removeEventListener(listener);
+            attached = false;
+        }
+        for (Registration registration : registrations) registration.disposed = true;
+        registrations.clear();
+    }
+
+    private DeviceStatusSnapshot parse(DataSnapshot rootSnapshot) {
+        long now = System.currentTimeMillis();
+        List<DeviceStatusSnapshot.Device> devices = new ArrayList<>();
+        if (rootSnapshot.exists()) {
+            for (DataSnapshot child : rootSnapshot.getChildren()) {
+                DeviceStatusSnapshot.Device device = parseDevice(child, now);
+                if (device != null) devices.add(device);
+            }
+        }
+        return new DeviceStatusSnapshot(localDeviceId, now,
+                DeviceStatusSnapshot.Report.current(
+                        Collections.unmodifiableList(devices), now, SOURCE));
+    }
+
+    private DeviceStatusSnapshot.Device parseDevice(DataSnapshot node, long now) {
+        String id = node.getKey();
+        if (id == null || id.trim().isEmpty()) return null;
+        long lastSeen = number(node.child("lastSeen"), -1L);
+        String rawStatus = string(node.child("status"), "").toLowerCase();
+        DeviceStatusSnapshot.Report<Long> lastSeenReport = lastSeen > 0L
+                ? DeviceStatusSnapshot.Report.current(lastSeen, lastSeen, SOURCE)
+                : DeviceStatusSnapshot.Report.unknown("No heartbeat timestamp has been reported.", SOURCE);
+
+        DeviceStatusSnapshot.Report<DeviceStatusSnapshot.ConnectionState> connection;
+        if ("offline".equals(rawStatus)) {
+            connection = DeviceStatusSnapshot.Report.current(
+                    DeviceStatusSnapshot.ConnectionState.OFFLINE, Math.max(1L, now), SOURCE);
+        } else if ("connecting".equals(rawStatus) || "starting".equals(rawStatus)) {
+            connection = DeviceStatusSnapshot.Report.current(
+                    DeviceStatusSnapshot.ConnectionState.CONNECTING,
+                    lastSeen > 0L ? lastSeen : Math.max(1L, now), SOURCE);
+        } else if ("online".equals(rawStatus) && lastSeen > 0L) {
+            if (now - lastSeen <= STALE_AFTER_MILLIS) {
+                connection = DeviceStatusSnapshot.Report.current(
+                        DeviceStatusSnapshot.ConnectionState.ONLINE, lastSeen, SOURCE);
+            } else {
+                connection = DeviceStatusSnapshot.Report.stale(
+                        DeviceStatusSnapshot.ConnectionState.ONLINE, lastSeen, SOURCE,
+                        "Heartbeat is older than 90 seconds; reachability is unconfirmed.");
+            }
+        } else {
+            connection = DeviceStatusSnapshot.Report.unknown(
+                    "The device has not published a recognised connection state.", SOURCE);
+        }
+
+        DeviceStatusSnapshot.Report<Integer> battery = intReport(node, "batteryPercent", 0, 100, now);
+        DeviceStatusSnapshot.Report<Boolean> charging = boolReport(node, "charging", now);
+        DeviceStatusSnapshot.Report<Boolean> callStandby = boolReport(node, "callStandbyEnabled", now);
+        DeviceStatusSnapshot.Report<Boolean> activeCall = boolReport(node, "activeCall", now);
+        DeviceStatusSnapshot.Report<Boolean> cameraPermission = boolReport(node, "cameraPermission", now);
+        DeviceStatusSnapshot.Report<Boolean> microphonePermission = boolReport(node, "microphonePermission", now);
+        DeviceStatusSnapshot.Report<Boolean> notificationAccess = boolReport(node, "notificationAccess", now);
+        DeviceStatusSnapshot.Report<Boolean> storageAccess = boolReport(node, "sharedStorageAccess", now);
+
+        Long total = nullableNumber(node.child("storageTotalBytes"));
+        Long available = nullableNumber(node.child("storageAvailableBytes"));
+        DeviceStatusSnapshot.Report<DeviceStatusSnapshot.Storage> storage;
+        if (total != null && available != null && total > 0L && available >= 0L && available <= total) {
+            storage = DeviceStatusSnapshot.Report.current(
+                    new DeviceStatusSnapshot.Storage(total, available), observedAt(node, now), SOURCE);
+        } else {
+            storage = DeviceStatusSnapshot.Report.unknown(
+                    "Shared-storage capacity has not been reported.", SOURCE);
+        }
+
+        DeviceStatusSnapshot.Report<Integer> sessionCount = intReport(node, "activeSessionCount", 0, Integer.MAX_VALUE, now);
+        DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> transfers;
+        Long transferCount = nullableNumber(node.child("activeTransferCount"));
+        if (transferCount != null && transferCount >= 0L) {
+            List<DeviceStatusSnapshot.Transfer> items = new ArrayList<>();
+            DataSnapshot active = node.child("activeTransfers");
+            for (DataSnapshot transferNode : active.getChildren()) {
+                DeviceStatusSnapshot.Transfer transfer = parseTransfer(
+                        transferNode, id, DeviceStatusSnapshot.TransferState.ACTIVE, now);
+                if (transfer != null) items.add(transfer);
+            }
+            transfers = DeviceStatusSnapshot.Report.current(
+                    Collections.unmodifiableList(items), observedAt(node, now), SOURCE);
+        } else {
+            transfers = DeviceStatusSnapshot.Report.unknown(
+                    "No transfer telemetry has been published yet.", SOURCE);
+        }
+
+        DeviceStatusSnapshot.Report<DeviceStatusSnapshot.Transfer> lastTransfer;
+        DataSnapshot last = node.child("lastTransfer");
+        DeviceStatusSnapshot.Transfer lastValue = last.exists()
+                ? parseTransfer(last, id, null, now) : null;
+        lastTransfer = lastValue == null
+                ? DeviceStatusSnapshot.Report.unknown("No completed transfer has been reported.", SOURCE)
+                : DeviceStatusSnapshot.Report.current(lastValue, lastValue.getUpdatedAtMillis(), SOURCE);
+
+        DeviceStatusSnapshot.Report<DeviceStatusSnapshot.TurnStatus> turn = parseTurn(node.child("turn"), now);
+
+        return new DeviceStatusSnapshot.Device(
+                id,
+                string(node.child("name"), ""),
+                string(node.child("manufacturer"), ""),
+                string(node.child("model"), ""),
+                string(node.child("platform"), ""),
+                string(node.child("osVersion"), ""),
+                string(node.child("appVersion"), ""),
+                connection, lastSeenReport, battery, charging, storage,
+                callStandby, activeCall, sessionCount, transfers, lastTransfer,
+                cameraPermission, microphonePermission, notificationAccess, storageAccess, turn);
+    }
+
+    private DeviceStatusSnapshot.Report<DeviceStatusSnapshot.TurnStatus> parseTurn(
+            DataSnapshot node, long now) {
+        if (!node.exists()) return DeviceStatusSnapshot.Report.unknown(
+                "Relay usage has not been reported.", SOURCE);
+        boolean enabled = bool(node.child("enabled"), false);
+        long usage = number(node.child("monthEgressBytes"), -1L);
+        long cap = number(node.child("capBytes"), 250_000_000_000L);
+        long checked = number(node.child("checkedAt"), -1L);
+        if (checked <= 0L) return DeviceStatusSnapshot.Report.unknown(
+                "Relay usage has not been verified yet.", SOURCE);
+        DeviceStatusSnapshot.TurnStatus turn = new DeviceStatusSnapshot.TurnStatus(
+                enabled, usage, cap, string(node.child("detail"), ""), checked);
+        if (now - checked > STALE_AFTER_MILLIS * 5L) {
+            return DeviceStatusSnapshot.Report.stale(turn, checked, SOURCE,
+                    "Relay budget report is older than 7.5 minutes.");
+        }
+        return DeviceStatusSnapshot.Report.current(turn, checked, SOURCE);
+    }
+
+    private DeviceStatusSnapshot.Transfer parseTransfer(
+            DataSnapshot node, String deviceId,
+            DeviceStatusSnapshot.TransferState forcedState, long now) {
+        String id = node.getKey();
+        if (id == null) id = string(node.child("id"), "");
+        String directionText = string(node.child("direction"), "").toUpperCase();
+        String stateText = string(node.child("state"), "").toUpperCase();
+        DeviceStatusSnapshot.TransferDirection direction;
+        DeviceStatusSnapshot.TransferState state;
+        try {
+            direction = DeviceStatusSnapshot.TransferDirection.valueOf(directionText);
+            state = forcedState != null ? forcedState : DeviceStatusSnapshot.TransferState.valueOf(stateText);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+        long total = number(node.child("totalBytes"), -1L);
+        long done = number(node.child("bytesTransferred"), -1L);
+        long started = number(node.child("startedAt"), -1L);
+        long updated = number(node.child("updatedAt"), -1L);
+        if (total < 0L || done < 0L || done > total || started <= 0L || updated <= 0L) return null;
+        try {
+            return new DeviceStatusSnapshot.Transfer(id, deviceId,
+                    string(node.child("fileName"), ""), direction, state,
+                    done, total, started, updated);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+    }
+
+    private DeviceStatusSnapshot.Report<Boolean> boolReport(
+            DataSnapshot node, String field, long now) {
+        Object value = node.child(field).getValue();
+        if (!(value instanceof Boolean)) {
+            return DeviceStatusSnapshot.Report.unknown(field + " has not been reported.", SOURCE);
+        }
+        return DeviceStatusSnapshot.Report.current((Boolean) value, observedAt(node, now), SOURCE);
+    }
+
+    private DeviceStatusSnapshot.Report<Integer> intReport(
+            DataSnapshot node, String field, int min, int max, long now) {
+        Long value = nullableNumber(node.child(field));
+        if (value == null || value < min || value > max) {
+            return DeviceStatusSnapshot.Report.unknown(field + " has not been reported.", SOURCE);
+        }
+        return DeviceStatusSnapshot.Report.current(value.intValue(), observedAt(node, now), SOURCE);
+    }
+
+    private static long observedAt(DataSnapshot node, long fallback) {
+        long value = number(node.child("lastSeen"), -1L);
+        return value > 0L ? value : Math.max(1L, fallback);
+    }
+
+    private static String string(DataSnapshot node, String fallback) {
+        String value = node.getValue(String.class);
+        return value == null ? fallback : value;
+    }
+
+    private static boolean bool(DataSnapshot node, boolean fallback) {
+        Boolean value = node.getValue(Boolean.class);
+        return value == null ? fallback : value;
+    }
+
+    private static Long nullableNumber(DataSnapshot node) {
+        Object value = node.getValue();
+        return value instanceof Number ? ((Number) value).longValue() : null;
+    }
+
+    private static long number(DataSnapshot node, long fallback) {
+        Long value = nullableNumber(node);
+        return value == null ? fallback : value;
+    }
+
+    private final class Registration implements Subscription {
+        final Executor executor;
+        final Observer observer;
+        volatile boolean disposed;
+
+        Registration(Executor executor, Observer observer) {
+            this.executor = executor;
+            this.observer = observer;
+        }
+
+        @Override public void close() {
+            if (disposed) return;
+            disposed = true;
+            registrations.remove(this);
+            detachIfUnused();
+        }
+    }
+}
