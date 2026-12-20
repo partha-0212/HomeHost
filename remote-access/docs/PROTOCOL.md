@@ -81,3 +81,31 @@ Network interruption means paused/retryable, not complete. Corrupt chunk, policy
 ## 7. Versioning
 
 Version 1 maps the current list/upload/download semantics through an adapter. During migration, old and new handlers can coexist only after explicit protocol negotiation. Unknown operation names are rejected; breaking protocol changes increment the version.
+
+
+## 8. Signed remote command envelope v1
+
+The signed metadata is encoded in a fixed binary order, not a JSON object. The signed bytes are:
+
+1. ASCII domain separator `MOCHI-HUB-REMOTE-COMMAND-V1`.
+2. 4-byte big-endian protocol version (1).
+3. Seven strings in this order: owner UID, controller ID, target device ID, session ID, operation ID, capability enum, operation enum. Each is 4-byte big-endian UTF-8 byte length followed by bytes.
+4. Sequence, issued-at milliseconds and expiry milliseconds, each 8-byte big-endian unsigned-compatible integer (the Java implementation rejects overflow values).
+5. 4-byte nonce length (32), then the 256-bit nonce.
+6. 4-byte payload digest length (32), then SHA-256 of the exact payload bytes.
+
+The P-256 ECDSA signature is 64-byte P1363 `r || s`. Java/JCA DER signatures are converted at the Android boundary; WebCrypto emits P1363. Browser and Android must preserve the exact payload bytes from digest calculation through receiver verification. JSON may be parsed only after the digest and signature have been verified.
+
+Bounds: payload <=64 KiB, command lifetime <=120 seconds, clock skew <=30 seconds, nonces exactly 32 bytes. IDs, capability and operation are allow-listed/bounded. The receiver requires the expected account, local target, active controller ID and session ID from trusted runtime state.
+
+The receiving pipeline order is:
+1. bind account, target, controller and session;
+2. verify P-256 signature;
+3. verify expiry/skew and payload SHA-256;
+4. build a capability request and run the local default-deny policy;
+5. atomically accept a strictly increasing sequence and unused nonce in the active-session replay guard;
+6. pass the verified payload to the narrow operation-specific adapter.
+
+Do not advance replay state for a command that failed signature, payload or capability policy. The replay guard is bounded at 32 active sessions and 4,096 accepted commands per session. It does not evict active session history; when full, a new session is denied until an old one closes. Active sessions are invalidated on process/service restart.
+
+Unknown capability and operation names are rejected. The protocol has no shell/root/arbitrary activity/permission-grant operations.
