@@ -115,3 +115,30 @@ export async function inspectSelectedIceRoute(peerConnection) {
   }
   return "direct-p2p";
 }
+
+
+/**
+ * Renew credentials before the current relay credential expires. Only relayed sessions
+ * need an ICE restart; direct P2P sessions stay untouched. The host signalling adapter
+ * must handle negotiationneeded and exchange the restart offer/answer.
+ */
+export async function refreshRelayCredentialsForActivePeer(peerConnection, workerUrl, firebaseUser, signal) {
+  const route = await inspectSelectedIceRoute(peerConnection);
+  if (route !== "cloudflare-turn-relay") {
+    return { refreshed: false, route, reason: "The selected route is not using TURN." };
+  }
+  const turn = await fetchTurnCredentials(workerUrl, firebaseUser, signal);
+  const current = peerConnection.getConfiguration();
+  const policy = current.iceTransportPolicy === "relay" ? "relay" : "all";
+  peerConnection.setConfiguration({
+    ...current,
+    iceServers: turn.iceServers,
+    iceTransportPolicy: policy
+  });
+  peerConnection.restartIce();
+  return {
+    refreshed: true,
+    expiresAt: Number(turn.expiresAt),
+    relayStatus: "TURN credentials renewed; ICE restart requested"
+  };
+}
