@@ -16,8 +16,7 @@ public class MazeEngineTest {
     public void generatedBoardsAreSolvableAtEveryDifficulty() {
         for (String difficulty : new String[]{"Calm", "Standard", "Tricky"}) {
             MazeEngine engine = MazeEngine.create(difficulty, 1, 0x5EEDL);
-            assertEquals(difficulty, MazeEngine.sizeForDifficulty(difficulty, 1) + ""
-                    .equals("0") ? "" : difficulty);
+            assertEquals(MazeEngine.sizeForDifficulty(difficulty, 1), engine.size());
             assertTrue(engine.initialArrowCount() >= 8);
             int cleared = 0;
             while (!engine.isSolved()) {
