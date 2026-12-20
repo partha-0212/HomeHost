@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "status": "FOUR_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED",
+  "status": "SIX_GAME_MODULES_INTEGRATED_AUDIO_CONNECTED",
   "lastUpdated": "2026-12-20",
   "runtime": {
     "uiEffects": "Dedicated four-stream SoundPool with asynchronous sample loading and ASSISTANCE_SONIFICATION attributes.",
     "gameEffects": "Dedicated four-stream SoundPool shared by all six game modules; every event uses global Game effects and matching per-game effects volume. Per-event gain and playback-rate controls are bounded.",
     "mergeProgression": "4096 uses the greatest tile merged during a move. Every power-of-two result from 4 through 4096 receives its own rising playback rate and intensity multiplier. The light/heavy sample changes at 256. Playback rate is capped at 1.65x; gain at 1.0.",
-    "music": "MediaPlayer prepareAsync, looping, fades and AudioFocusRequest. Only the track for an active, implemented game route starts playback.",
+    "music": "Six distinct CC0 tracks are routed to their own active game screens through asynchronous MediaPlayer preparation, looping, fades and audio focus. No music autoplays on the arcade home screen.",
     "homeAutoplay": false,
     "lifecycle": "Music fades and pauses when the Activity backgrounds; audio focus loss pauses/ducks and focus gain resumes; player is released on Activity destruction.",
     "volumes": "Global mute overrides all app audio. UI effects use Interface sounds. Game music/effects multiply global category volume by per-game volume."
@@ -198,9 +198,13 @@
     },
     {
       "game": "Sudoku",
-      "status": "PRELOADED_AWAITING_GAME_MODULE",
-      "music": null,
-      "musicBlocker": "Paid Quiet Hours soundtrack remains unacquired; no substitute has been silently used.",
+      "status": "INTEGRATED_GAMEPLAY",
+      "music": {
+        "file": "music_sudoku_slow_stride.ogg",
+        "track": "Slow Stride",
+        "source": "isaiah658 / OpenGameArt",
+        "license": "CC0 1.0"
+      },
       "effects": [
         {
           "file": "sudoku_cell_select.wav"
@@ -215,7 +219,7 @@
     },
     {
       "game": "Minesweeper",
-      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "status": "INTEGRATED_GAMEPLAY",
       "music": {
         "file": "music_minesweeper_dark_woods.ogg",
         "track": "Dark Woods Loop",
@@ -239,24 +243,40 @@
     }
   ],
   "notActivated": [
-    "Sudoku and Minesweeper screens are not built; their effects and event APIs remain preloaded pending their modules.",
-    "Sudoku's approved Quiet Hours music pack is paid and not acquired; music remains silent pending acquisition or an explicitly approved replacement.",
+    "J.A.R.V.I.S. and Cute Mode independent touch/loading sound families remain assigned to the Nerds Only theme goals.",
+    "Android OS notification-channel audio remains separate from in-app effects.",
     "J.A.R.V.I.S. and Cute Mode independent touch/loading sound families remain assigned to the Nerds Only theme goals.",
     "Android OS notification-channel audio remains separate from in-app effects."
   ],
   "acceptancePending": [
-    "Owner installs and tests the APK on Redmi Pad and Samsung Galaxy M06 5G.",
-    "Check all 4096, Maze, Tetris and Snake gameplay effects at low and normal volume.",
-    "Verify each 4096 merge from 4 through 4096 sounds progressively stronger and remains clean on device.",
-    "Verify all four integrated music loop seams, fades and audio-focus interruption/resume.",
-    "Check global mute, UI/music/effects volume and per-game overrides.",
+    "Owner installs and tests the full arcade on Redmi Pad and Samsung Galaxy M06 5G.",
+    "Check all six game soundtracks for loop seams, perceived loudness and audio-focus fade/pause/resume.",
+    "Check all six game sound-effect families at low and normal volume, including 4096's value-aware doubling ladder.",
+    "Verify global mute, UI/game/music levels and per-game overrides.",
     "Check speaker and headphone balance."
   ],
   "gameAudioEventApi": {
+    "4096": [
+      "play4096Slide",
+      "play4096Merge",
+      "play4096Undo",
+      "play4096Victory",
+      "play4096NoMoves"
+    ],
+    "maze": [
+      "playMazeBlocked",
+      "playMazeStep",
+      "playMazeGoalReached"
+    ],
     "tetris": [
       "playTetrisBlockLand",
       "playTetrisLineClear",
       "playTetrisLevelUp"
+    ],
+    "snake": [
+      "playSnakeFoodPickup",
+      "playSnakeGrowth",
+      "playSnakeWallBump"
     ],
     "sudoku": [
       "playSudokuCellSelect",
