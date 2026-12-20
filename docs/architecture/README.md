@@ -29,4 +29,4 @@ The six public arcade games — 4096, Maze, Tetris, Snake, Sudoku and Minesweepe
 
 Automated source/resource/JVM validation and a debug APK build have passed. Physical-device visual, touch, accessibility, thermal/battery and audio acceptance on the Redmi Pad and Samsung Galaxy M06 5G remains a real-device check; CI does not claim it.
 
-- [Queued-game resource handoff](GAME-RESOURCE-HANDOFF.md) — the selected icons, effects and music sources for the six-game library. Goals 06–11 have integrated all six game modules; only target-device audio and interaction acceptance remains outstanding.
+- [Game resource handoff](GAME-RESOURCE-HANDOFF.md) — the selected icons, effects and music sources for the six-game library, with target-device playback acceptance still outstanding.
