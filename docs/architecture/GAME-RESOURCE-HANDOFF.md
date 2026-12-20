@@ -1,7 +1,7 @@
 # Queued-game resource handoff
 
 **Date:** 2026-12-20  
-**Status:** This was the original resource-staging handoff. Goals 08–09 subsequently integrated Tetris and Snake gameplay/audio; Sudoku and Minesweeper remain queued. The current exact asset states are recorded in the manifests.  
+**Status:** All six games now have selected, licensed runtime music and event effects connected to the shared Android audio layer. This document preserves the original asset-selection and handoff reasoning; current file states and hashes are authoritative in the manifests. Target-device playback audition remains pending.  
 **Branch:** `chore/stage-remaining-game-resources`
 
 This handoff prepares the resource files needed by the five unbuilt games while preserving the project rule that a queued game is not started until the owner explicitly says **Go**.
@@ -13,8 +13,8 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 | Maze | Existing vector drawable | 2 WAVs integrated in `res/raw` | *Moonwell Glade* OGG integrated in `res/raw` | Runtime wired; device audition pending |
 | Tetris | Existing vector drawable | 3 WAVs integrated in res/raw | *Peak Performance* 96 kbps MP3 integrated | Runtime wired; owner device audition pending |
 | Snake | Existing vector drawable | 3 WAVs integrated in res/raw | *Harmony in the Mists* 96 kbps MP3 integrated | Goal 09 runtime wired; owner device audition pending |
-| Sudoku | Existing vector drawable | 3 WAVs staged | *Quiet Hours* source approved, not acquired | Paid pack purchase and choice of a Reading variant/drumless stem |
-| Minesweeper | Existing vector drawable | 4 WAVs staged | *Dark Woods Loop* OGG staged | None |
+| Sudoku | Existing vector drawable | 3 WAVs integrated in `res/raw` | *Slow Stride* OGG integrated | Runtime wired; target-device audition pending |
+| Minesweeper | Existing vector drawable | 4 WAVs integrated in `res/raw` | *Dark Woods Loop* OGG integrated | Runtime wired; target-device audition pending |
 
 ### Implemented game audio
 
@@ -72,9 +72,8 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 
 ## Resource and implementation boundary
 
-The original staging pass added data files only. Goals 08 and 09 subsequently added standalone native Tetris and Snake modules, local stores, tests and gameplay audio. This handoff does **not**:
-- add the still-queued Sudoku or Minesweeper gameplay modules;
-- activate Nerds Only theme audio;
+The original staging pass added data files only. Goals 08–11 subsequently added all six native game modules, local stores, tests and gameplay audio. This handoff does **not**:
+- activate the future Nerds Only theme audio packs;
 - claim that tracks have been auditioned on the Redmi Pad, Samsung Galaxy M06 5G, other phones or headphones.
 
 Before accepting this integration on hardware, audition both tracks and all event cues at normal and low volume on the Redmi Pad, Samsung Galaxy M06 5G and headphones. Check loop seams, transitions, audio-focus interruption/resume, volume sliders, mute and backgrounding. Future-game resources remain staged until each game's implementation is authorised.
