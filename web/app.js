@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut, setPersistence, browserSessionPersistence
+  createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
   getDatabase, ref, get, set, push, onValue, onChildAdded, remove, onDisconnect
@@ -119,7 +119,7 @@ $("signIn").addEventListener("click", async () => {
   authError("");
   if (!configReady) return;
   try {
-    await setPersistence(auth, browserSessionPersistence);
+    await setPersistence(auth, browserLocalPersistence);
     await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
   } catch (e) { authError(e.message); }
 });
@@ -127,7 +127,7 @@ $("createAccount").addEventListener("click", async () => {
   authError("");
   if (!configReady) return;
   try {
-    await setPersistence(auth, browserSessionPersistence);
+    await setPersistence(auth, browserLocalPersistence);
     await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
   } catch (e) { authError(e.message); }
 });
