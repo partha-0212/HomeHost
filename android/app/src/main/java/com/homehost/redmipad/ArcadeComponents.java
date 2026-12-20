@@ -7,7 +7,9 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.PathInterpolator;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -70,6 +72,7 @@ public final class ArcadeComponents {
         action.setOnFocusChangeListener((view, focused) -> view.setBackground(
                 roundedSurface(context, background, focused ? focusRing : outline,
                         radiusDp, focused ? 2 : 1)));
+        installPressMotion(action, context);
         action.setOnClickListener(view -> {
             SettingsStore.performTapHaptic(view);
             listener.onClick(view);
@@ -107,6 +110,7 @@ public final class ArcadeComponents {
         tile.setOnFocusChangeListener((view, focused) -> view.setBackground(
                 roundedSurface(context, background, focused ? focusRing : outline,
                         radiusDp, focused ? 2 : 1)));
+        installPressMotion(tile, context);
         tile.setOnClickListener(view -> {
             SettingsStore.performTapHaptic(view);
             listener.onClick(view);
@@ -136,6 +140,31 @@ public final class ArcadeComponents {
         labelParams.topMargin = dp(context, 8);
         content.addView(label, labelParams);
         return tile;
+    }
+
+    /** Applies a restrained press-in / glide-out response without moving the hit target. */
+    public static void installPressMotion(View view, Context context) {
+        PathInterpolator motion = new PathInterpolator(0.2f, 0f, 0f, 1f);
+        view.setOnTouchListener((target, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    target.animate().cancel();
+                    target.animate().scaleX(0.975f).scaleY(0.975f)
+                            .translationY(dp(context, 1))
+                            .setDuration(90L).setInterpolator(motion).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    target.animate().cancel();
+                    target.animate().scaleX(1f).scaleY(1f).translationY(0f)
+                            .setDuration(210L).setInterpolator(motion).start();
+                    break;
+                default:
+                    break;
+            }
+            // Preserve the normal click/ripple/accessibility event pipeline.
+            return false;
+        });
     }
 
     private static int dp(Context context, int value) {

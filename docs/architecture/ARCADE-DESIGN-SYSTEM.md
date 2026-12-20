@@ -1,7 +1,7 @@
 # Mochi Hub — Arcade Design System
 
-**Version:** 0.2 — Mochi-led game surfaces and staged cold start  
-**Status:** Foundation active; Mochi's Number Garden and the 10.3-second launch sequence are merged to `main`; owner visual review pending  
+**Version:** 0.3 — Premium game marks, swipe-first Number Garden and tactile motion  
+**Status:** Soft Arcade foundation active; premium game-mark and swipe-first touch refinement in progress  
 **Applies to:** Arcade, all six game surfaces, and ordinary Settings.  
 **Does not apply to:** Nerds Only, which will have its own two complete themes.
 
@@ -132,7 +132,7 @@ One reusable component for all six games:
 - game-specific accent family from the token set
 - one clear accessible label and click/focus state
 - artwork remains separate from text so scaling and localisation do not break it
-- selected/pressed state uses a restrained colour/elevation change, not a large bounce
+- selected/pressed state uses a restrained colour/elevation change and short press-in/glide-out response, not a large bounce
 - no dead controls or “coming soon” tiles in a finished arcade
 
 ### Settings row
@@ -154,6 +154,8 @@ One reusable component for all six games:
 ### Icons and illustrations
 
 - use one coherent vector icon family; consistent stroke weight, optical size and baseline
+- game marks should use layered silhouettes, restrained shading and one clear focal symbol; avoid the bare outline/prototype look
+- keep each mark recognisable at compact phone sizes and larger tablet tiles
 - use custom illustration only where it helps identify a game or add character
 - keep game artwork's palette subordinate to text and control contrast
 - avoid platform emoji as replacement icons
@@ -220,11 +222,11 @@ Mochi Hub
 └── Game surfaces · shared Soft Arcade foundation
     └── 4096 · Mochi's Number Garden
         ├── Compact game toolbar + target badge
-        ├── Mochi companion card + live reactions
         ├── Unified score / personal-best ribbon
-        ├── 4×4 board + value-colour ladder
+        ├── Larger 4×4 board + value-colour ladder
+        ├── Mochi companion docked below the board
         ├── Undo / new-board actions
-        ├── Direction pad + swipe / keyboard input
+        ├── Touch-only directional swipes
         └── Win / continue / no-moves states
 </pre>
 
@@ -238,7 +240,7 @@ The 4096 page keeps the same system type, touch targets, spacing and contrast, b
 - **Score ribbon:** current score and personal best share one surface with a clear divider. Tabular numerals keep them stable as numbers grow.
 - **Board tray:** a softly tinted lavender frame gives the 4×4 board a visible home without competing with the tiles.
 - **Value ladder:** tile values move through coordinated lavender, rose, peach, honey, sage and teal surfaces. The 4096 tile uses the primary plum accent with light text. The ladder is semantic Android colour resources, not inline Java hex values.
-- **Controls:** a small directional pad is paired with swipe and keyboard hints. Every direction remains a real 48dp-or-larger accessible action.
+- **Input:** the board is the sole visible gameplay control. Swipe in four directions to move; no arrow pad or keyboard hint is shown. TalkBack receives non-visual directional custom actions on the board.
 - **Character feedback:** Mochi's short line changes for ordinary shifts, small merges, large merges, undo, victory and no-moves states. The board remains the main visual focus.
 
 ### 4096 value ladder tokens
@@ -278,3 +280,13 @@ The worker is an extension point, not permission to start every Android capabili
 - Startup tasks must be idempotent, bounded, cancellable/deferable and non-blocking. The UI must continue to home even if optional preparation fails.
 
 This keeps the splash useful as an initialization window without disguising a permission or background-service transition as a cosmetic loading screen.
+
+
+## 13. Premium arcade interaction refinement
+
+- The six home-game marks use a shared illustration grammar: dimensional silhouettes, consistent outline weight, layered light/shadow facets and one clear focal detail. The art remains vector-based so it scales cleanly.
+- The colour balance moves one step deeper: game-card fills are slightly more distinct, outlines are easier to see, and muted text is darker. Semantic foreground colours remain within the WCAG text-contrast target.
+- Home tiles and icon actions use a 90ms press-in and 210ms glide-out response. Route changes use a 260ms entering transform and 150ms exiting transform with standard cubic easing.
+- Number Garden is swipe-first. The directional pad and keyboard movement are removed; the board grows to 520dp where available and Mochi moves to the lower dock so the board does not share its width with a side rail.
+- TalkBack keeps four non-visual directional custom actions attached to the board. These do not render as buttons and do not change the visual swipe-only interaction model.
+- Board contact uses a small 0.6% press response. Tile arrival uses a restrained 200ms stagger rather than a pronounced bounce. All effects respect Reduced Motion/system animator scale.

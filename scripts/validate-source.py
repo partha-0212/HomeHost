@@ -548,10 +548,14 @@ try:
           and "SettingsStore.AUTO_SAVE" in game_store
           and "KEY_BEST_SCORE" in game_store
           and "loadSavedGame" in game_store)
-    check("4096 screen supports swipe, directional pad and keyboard movement",
-          "handleSwipe" in game_screen and "buildMovementPanel" in game_screen
-          and "GridLayout" in game_screen and "KEYCODE_DPAD_LEFT" in game_screen
-          and "Move right" in game_screen)
+    check("4096 is touch-swipe controlled with no visible pad or keyboard movement",
+          "handleSwipe" in game_screen
+          and "Math.min(pageWidthDp, 520)" in game_screen
+          and "buildMovementPanel" not in game_screen
+          and "GridLayout" not in game_screen
+          and "KeyEvent" not in game_screen
+          and "ACCESSIBILITY_MOVE_LEFT" in game_screen
+          and "Swipe in any direction" in game_screen)
     check("4096 integrates the shared floating Mochi companion rather than a static card",
           "new MochiCompanionView" in game_screen
           and "MochiCompanionSizing.useSideRail" in game_screen
@@ -559,6 +563,19 @@ try:
           and "showCompanionReaction" in game_screen
           and "MOCHI'S NUMBER GARDEN" in game_screen
           and "buildCompanionCard" not in game_screen)
+    check("4096 board accessibility retains directional actions without visible arrow controls",
+          "configureBoardAccessibility" in game_screen
+          and "buildBoardAccessibilityDescription" in game_screen
+          and "Move tiles up" in game_screen
+          and "Move tiles right" in game_screen)
+    check("Arcade tiles and icon actions install the shared tactile press motion",
+          "installPressMotion(tile, context)" in components
+          and "installPressMotion(action, context)" in components
+          and "PathInterpolator(0.2f, 0f, 0f, 1f)" in components)
+    check("Route transitions use a fluid enter/exit transform and respect Reduced Motion",
+          "PathInterpolator(0.2f, 0f, 0f, 1f)" in game_activity
+          and "setTranslationY(dp(10))" in game_activity
+          and "SettingsStore.reducedMotion(this)" in game_activity)
     check("4096 UI uses the semantic tile-value ladder and score ribbon",
           all(("game4096_cell_" + suffix) in game_screen for suffix in (
               "empty", "2", "4", "8", "16", "32", "64", "128",
