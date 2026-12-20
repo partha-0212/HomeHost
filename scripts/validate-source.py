@@ -509,6 +509,29 @@ check("Mochi welcome phrase safety tests are present",
       "greetingCopyDoesNotMentionPrivateAppCapabilities" in welcome_test
       and "phraseBankContainsBetweenTwoHundredAndThreeHundredUniqueLines" in welcome_test)
 
+# Premium arcade game marks: every game uses a valid layered vector drawable.
+game_art_paths = [
+    "android/app/src/main/res/drawable/ic_game_4096.xml",
+    "android/app/src/main/res/drawable/ic_game_maze.xml",
+    "android/app/src/main/res/drawable/ic_game_tetris.xml",
+    "android/app/src/main/res/drawable/ic_game_snake.xml",
+    "android/app/src/main/res/drawable/ic_game_sudoku.xml",
+    "android/app/src/main/res/drawable/ic_game_minesweeper.xml",
+]
+game_art_valid = True
+game_art_details = []
+for rel in game_art_paths:
+    try:
+        root = ET.parse(ROOT / rel).getroot()
+        valid = root.tag == "vector" and len(root.findall("path")) >= 6
+        game_art_valid = game_art_valid and valid
+        game_art_details.append(f"{rel}: {len(root.findall('path'))} layers")
+    except (ET.ParseError, OSError) as exc:
+        game_art_valid = False
+        game_art_details.append(f"{rel}: {exc}")
+check("six premium arcade game marks are valid layered vector assets",
+      game_art_valid, "; ".join(game_art_details))
+
 # Goal 06 — isolated, playable 4096 game module.
 goal06_required = [
     "android/app/src/main/java/com/homehost/redmipad/Game4096Engine.java",
@@ -558,7 +581,7 @@ try:
           and "Swipe in any direction" in game_screen)
     check("4096 integrates the shared floating Mochi companion rather than a static card",
           "new MochiCompanionView" in game_screen
-          and "MochiCompanionSizing.useSideRail" in game_screen
+          and "MochiCompanionView.Placement.LOWER_DOCK" in game_screen
           and "MochiCompanionBrain.Game.NUMBER_GARDEN" in game_screen
           and "showCompanionReaction" in game_screen
           and "MOCHI'S NUMBER GARDEN" in game_screen

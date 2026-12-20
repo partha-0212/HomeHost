@@ -4,8 +4,8 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** Cross-game Mochi companion and startup typewriter refinement (**REVIEW**; merged to `main`, CI green, owner phone/tablet review pending). This is a bounded companion pass, not the start of Goal 07.
-- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared floating companion and startup typewriter refinement are merged via PR #13; follow-up UI/lifecycle polish is merged via PR #14. Both PR CI runs passed (50558139277 and 50558448773), including source validation, JVM tests, Android APK assembly and artifact upload. Owner device acceptance remains pending. Local phrase banks and placement/event contracts cover all six games, with runtime integration in 4096; Maze, Tetris, Snake, Sudoku and Minesweeper still require their own game modules and event producers. No private/device-control functionality is involved.
+- **Active goal:** Premium arcade marks, swipe-first Number Garden and tactile motion refinement (**ACTIVE**; isolated feature branch `feature/premium-arcade-touch-ui`; CI pending). This is a bounded UI-polish pass, not the start of Goal 07.
+- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared Mochi companion and startup typewriter are merged via PR #13; bubble/accessibility polish is merged via PR #14, with both CI runs green. The active visual pass replaces all six game marks, removes visible 4096 direction controls, enlarges the board, and adds restrained press/route motion and slightly stronger colours. The other five game modules remain queued; this pass does not begin Goal 07.
 - **Next queued roadmap goal:** 07 — Amaze-style Maze module. It must not start until the current companion/startup refinement is accepted and the owner gives separate explicit **Go**.
 - **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -679,3 +679,32 @@ The owner approved the revised direction recorded above:
 
 **Control**
 - This remains part of the active Mochi companion refinement. No Goal 07 game implementation has started; Goal 07 still requires the owner's separate explicit **Go**.
+
+
+---
+
+## Premium arcade marks, swipe-first Number Garden and tactile motion refinement
+
+**Status:** ACTIVE ON FEATURE BRANCH — source validation and Android CI pending  
+**Date:** 2026-12-20  
+**Branch:** `feature/premium-arcade-touch-ui`
+
+**Owner feedback**
+- Existing six game logos felt like basic prototypes and needed more finished, high-end illustration work.
+- Remove visible arrow-button gameplay; use the reclaimed space for a larger board.
+- Touch, open and route transitions should feel more fluid and noticeable, with restrained iOS-like polish.
+- Increase colour separation and foreground/background contrast slightly without flipping to an extreme palette.
+
+**Implementation on branch**
+- Replaced all six game VectorDrawables with a consistent layered illustration grammar: dimensional silhouettes, secondary facets, clean focal details and game-specific accents.
+- Number Garden no longer displays a directional pad or keyboard/WASD hints. The 4096 board is capped at 520dp where the screen width allows, and Mochi is docked below it instead of sharing the board's width in a side rail.
+- Added a short board-contact response, subtle tile arrival stagger, and shared press-in/glide-out feedback for arcade tiles, icon actions and game buttons.
+- Route changes now use a restrained layered exit/enter transition with cubic easing, while preserving the Reduced Motion/system animator-scale path.
+- Retained TalkBack directional custom actions on the board, without visible arrow controls.
+- Nudged the semantic palette one step deeper: slightly darker muted ink and outlines, more distinct tinted card fills, and a slightly warmer canvas. The foreground/background pairs remain above 4.5:1 text contrast by WCAG relative luminance.
+
+**Scope**
+- No game rules, score model, save schema, companion event logic or other device-control features were changed.
+- No new gameplay screen was created. The five unbuilt games remain queued.
+- Real-device touch feel, frame pacing and rendered art balance remain part of owner device acceptance.
+
