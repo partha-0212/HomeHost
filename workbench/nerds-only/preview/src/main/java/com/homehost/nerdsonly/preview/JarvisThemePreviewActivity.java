@@ -14,6 +14,7 @@ import com.homehost.nerdsonly.jarvis.HudPanel;
 import com.homehost.nerdsonly.jarvis.JarvisComponents;
 import com.homehost.nerdsonly.jarvis.JarvisCoreView;
 import com.homehost.nerdsonly.jarvis.JarvisMeterView;
+import com.homehost.nerdsonly.jarvis.JarvisNodeMapView;
 import com.homehost.nerdsonly.jarvis.JarvisPalette;
 
 /** Visual-only tour of the J.A.R.V.I.S. skin. All displayed values are samples. */
@@ -218,6 +219,13 @@ public final class JarvisThemePreviewActivity extends Activity {
 
     private void buildNodesPage(LinearLayout content) {
         addPageHeading(content, "DEVICE MESH", "A clear view of the devices in your workspace.");
+        HudPanel topology = JarvisComponents.panel(this, JarvisPalette.SURFACE_RAISED);
+        topology.addView(JarvisComponents.label(this, "LOCAL TOPOLOGY / SAMPLE"),
+                JarvisComponents.matchWrap());
+        topology.addView(new JarvisNodeMapView(this),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(142)));
+        content.addView(topology, JarvisComponents.matchWrap());
+        addGap(content, 12);
         content.addView(deviceCard("Galaxy M06 5G", "PRIMARY NODE", "ANDROID PHONE",
                 "LOCAL LINK / SAMPLE", 82, JarvisPalette.CYAN), JarvisComponents.matchWrap());
         addGap(content, 10);
