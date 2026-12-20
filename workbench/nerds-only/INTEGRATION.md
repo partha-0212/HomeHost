@@ -103,13 +103,11 @@ Transfer progress is written at meaningful byte boundaries (approximately each M
 - A confirmed empty list is only an empty state if the published count and actual child records agree. Inconsistent counts are stale/incomplete, never silently rendered as zero.
 - No fallback default may invent a battery, storage, relay cap, connection state or active-session count. Missing telemetry stays unknown.
 
-The app starts the provider after Firebase configuration and sign-in succeed:
+The app starts the provider after Firebase configuration and observes Firebase Auth state:
 
     DeviceStatusRuntime.startIfAuthenticated(context);
 
-It installs one authenticated `FirebaseDeviceStatusSource` into `DeviceStatusRegistry`. Both theme Activities subscribe to that registry while visible and close their subscriptions when stopped. On sign-out, call:
-
-    DeviceStatusRuntime.clear();
+A process-level `FirebaseAuth.AuthStateListener` installs one authenticated `FirebaseDeviceStatusSource` into `DeviceStatusRegistry`, replaces it when the account UID changes, and clears the feed immediately on sign-out. The listener is process-scoped; call `DeviceStatusRuntime.shutdown()` only when permanently shutting down its owner. Both theme Activities subscribe to the registry while visible and close their subscriptions when stopped.
 
 The standalone visual preview is intentionally not signed in to Firebase, so it must show status as unavailable. It must not claim that the Galaxy M06 5G, Redmi Pad, or any other remote device is online merely because the design preview can draw a card.
 

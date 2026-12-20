@@ -3,13 +3,17 @@ package com.homehost.redmipad;
 import android.content.Context;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.homehost.nerdsonly.status.DeviceStatusRegistry;
 
 /**
  * Owns the authenticated device-status source for the running app process.
- * Call after Firebase configuration/sign-in and clear on sign-out.
+ * A Firebase AuthStateListener ensures account changes immediately replace the
+ * account-scoped feed and sign-out clears it without waiting for an Activity resume.
  */
 public final class DeviceStatusRuntime {
+    private static FirebaseAuth observedAuth;
+    private static FirebaseAuth.AuthStateListener authStateListener;
     private static FirebaseDeviceStatusSource source;
     private static String uid;
 
@@ -19,22 +23,52 @@ public final class DeviceStatusRuntime {
         Context appContext = context.getApplicationContext();
         try {
             FirebaseAuth auth = FirebaseAuth.getInstance(FirebaseRuntime.getApp(appContext));
-            if (auth.getCurrentUser() == null) {
-                clear();
-                return;
+            if (observedAuth != auth) {
+                if (observedAuth != null && authStateListener != null) {
+                    observedAuth.removeAuthStateListener(authStateListener);
+                }
+                observedAuth = auth;
+                authStateListener = changedAuth -> refreshFromAuth(changedAuth, appContext);
+                observedAuth.addAuthStateListener(authStateListener);
             }
-            String authenticatedUid = auth.getCurrentUser().getUid();
-            if (source != null && authenticatedUid.equals(uid)) return;
-            clear();
-            source = new FirebaseDeviceStatusSource(appContext);
-            uid = authenticatedUid;
-            DeviceStatusRegistry.install(source);
+            refreshFromAuth(observedAuth, appContext);
         } catch (Exception unavailable) {
-            clear();
+            clearSource();
         }
     }
 
+    private static synchronized void refreshFromAuth(FirebaseAuth auth, Context appContext) {
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        if (user == null) {
+            clearSource();
+            return;
+        }
+
+        String authenticatedUid = user.getUid();
+        if (source != null && authenticatedUid.equals(uid)) return;
+
+        clearSource();
+        source = new FirebaseDeviceStatusSource(appContext);
+        uid = authenticatedUid;
+        DeviceStatusRegistry.install(source);
+    }
+
+    /** Clears the current feed; the AuthStateListener remains active for a later sign-in. */
     public static synchronized void clear() {
+        clearSource();
+    }
+
+    /** Call only when permanently shutting down the app process owner. */
+    public static synchronized void shutdown() {
+        if (observedAuth != null && authStateListener != null) {
+            observedAuth.removeAuthStateListener(authStateListener);
+        }
+        observedAuth = null;
+        authStateListener = null;
+        clearSource();
+    }
+
+    private static void clearSource() {
         DeviceStatusRegistry.clear();
         source = null;
         uid = null;
