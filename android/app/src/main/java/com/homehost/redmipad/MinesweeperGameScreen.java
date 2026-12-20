@@ -27,7 +27,7 @@ import java.util.Random;
 public final class MinesweeperGameScreen extends ScrollView {
     private static final int ACTION_REVEAL_CELL_BASE = 0x00F43000;
     private static final String SCREEN_VERSION = "MNSSCREEN1";
-    private static final int CELL_DP = 34;
+    private static final int CELL_DP = 40;
 
     private final Activity activity;
     private final Runnable onBack;
