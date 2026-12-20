@@ -31,8 +31,23 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Run receiving-side authorization tests
+      - name: Run cryptographic and authorization tests
         run: sh remote-access/tests/run-policy-tests.sh
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 35 platform
+        run: sdkmanager "platforms;android-35"
+
+      - name: Compile Android Keystore adapter against Android API
+        run: |
+          TMP=$(mktemp -d)
+          trap 'rm -rf "$TMP"' EXIT
+          javac -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$TMP" \
+            remote-access/android/P256SignatureCodec.java \
+            remote-access/android/P256KeyValidator.java \
+            remote-access/android/RemoteDeviceKeyStore.java
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
