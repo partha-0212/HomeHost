@@ -908,3 +908,37 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Owner accepts Goal 08 and gives a separate explicit **Go** before Goal 09 — Snake begins.
 
 **Unchanged scope:** Snake, Sudoku, Minesweeper, Nerds Only, device pairing, communications, monitoring and the browser portal have not been started by this goal. Sudoku's paid music acquisition remains pending.
+
+
+---
+
+## Goals 10–11 — Sudoku and Minesweeper source drafts
+
+**Date:** 2026-12-20  
+**Branch:** `goal-10-11-sudoku-minesweeper-drafts`  
+**Status:** Source drafts committed for review. Neither game is launcher-integrated or release-accepted.
+
+### Delivered
+
+- Added the pure-Java `SudokuEngine`: deterministic randomized solution generation, uniqueness-preserving clue removal, four clue-density presets, candidate masks, notes, non-conflicting incorrect entries, hints, mistake detection, restart and validated `SDK1` save data.
+- Added `SudokuStore` for device-local active progress, elapsed time and per-difficulty best solve times. The native screen draft includes the 9×9 board, related-cell/same-number highlighting, note mode, numeric pad, erase, hint, check, new puzzle, timer, accessible cell actions and Activity-state preservation.
+- Added the pure-Java `MinesweeperEngine`: Beginner 9×9/10, Intermediate 16×16/40 and Expert 16×30/99; deferred mine placement; a guaranteed-safe 3×3 first opening; iterative flood fill; flags; number chording; win/loss; restart and validated `MNS1` saves.
+- Added `MinesweeperStore` for board/time autosave, wins and per-difficulty best times. The screen draft includes reveal/flag modes, a horizontally pannable board, responsive dimensions after difficulty changes, mine counter, timer and accessible cell actions.
+- Added dedicated Android colour tokens, JVM tests for both engines, separate game specifications and a paired handoff note. Added static source-validator coverage for the draft modules.
+- Reused the audio events and assets already staged in the project. Minesweeper retains its staged selected track. Sudoku uses its staged effects; its owner-approved music candidate is still a paid pack that has not been acquired, so no substitute or unlicensed music was added.
+
+### Boundaries retained
+
+- `ArcadeActivity` and the game route handling were not changed. Both screens expose lifecycle/save methods but remain unregistered drafts.
+- No changes were made to the public home tiles, Settings catalog, web dashboard, Firebase/backend architecture, or unrelated games.
+- No pull request was opened. The branch name is outside the current build workflow's push branch filters; a later pull request would trigger the existing APK workflow and must wait for explicit build approval.
+
+### Verification state
+
+- [x] Draft source files, separate stores, UI resource tokens, specifications and JVM test source files committed to the feature branch.
+- [x] Static source checks added to `scripts/validate-source.py`.
+- [ ] JVM test suites have not yet been executed in the repository environment.
+- [ ] Android compilation, device interaction, lifecycle, performance, accessibility and visual/audio acceptance remain pending.
+- [ ] No APK or Android build task was run during this draft pass.
+
+**Next step:** review the code drafts, then decide on integration and a separately authorised verification/build pass. The queued roadmap status is intentionally unchanged until that review.
