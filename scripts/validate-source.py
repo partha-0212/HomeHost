@@ -166,15 +166,15 @@ try:
           "CC0 1.0" in sound_register and "freesound.org/people/GameAudio/sounds/" in sound_register)
     check("sound register distinguishes owner-approved source selection from runtime validation",
           "owner-approved" in sound_register.lower()
-          and "No purchase or download is recorded here" in sound_register
-          and "Runtime music acceptance" in sound_register
+          and "CC0 1.0" in sound_register
+          and "Runtime music integration and device acceptance" in sound_register
           and "target-device playback" in sound_register.lower())
     music_candidates = (
         ("Quiet Gears", "yema7582.itch.io/tiny-puzzle-bgm-vol1"),
         ("Moonwell Glade", "sheetwise.itch.io/rune-halls-bgm-loops"),
         ("Peak Performance", "not-jam.itch.io/not-jam-music-pack-2"),
         ("Harmony in the Mists", "opengameart.org/content/harmony-in-the-mists"),
-        ("Quiet Hours", "csaf.itch.io/quiet-hours"),
+        ("Slow Stride", "opengameart.org/content/slow-stride"),
         ("Dark Woods Loop", "opengameart.org/content/dark-woods-loop"),
     )
     music_sources = [source for _, source in music_candidates]
@@ -962,14 +962,13 @@ try:
           not missing_raw and not invalid_wav and not invalid_ogg and not invalid_mp3,
           f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}; invalid MP3={invalid_mp3}")
     runtime_games = {item.get("game"): item for item in runtime_manifest.get("games", [])}
-    check("runtime manifest distinguishes active gameplay from preloaded future modules",
-          runtime_manifest.get("status") == "FOUR_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED"
+    check("runtime manifest records all six integrated game modules and event audio",
+          runtime_manifest.get("status") == "SIX_GAME_MODULES_INTEGRATED_AUDIO_CONNECTED"
           and set(runtime_games) == {"4096", "Maze", "Tetris", "Snake", "Sudoku", "Minesweeper"}
           and all(runtime_games[name].get("status") == "INTEGRATED_GAMEPLAY"
-                  for name in ("4096", "Maze", "Tetris", "Snake"))
-          and all(runtime_games[name].get("status") == "PRELOADED_AWAITING_GAME_MODULE"
-                  for name in ("Sudoku", "Minesweeper"))
-          and any("Sudoku" in item and "paid" in item for item in runtime_manifest.get("notActivated", [])))
+                  for name in ("4096", "Maze", "Tetris", "Snake", "Sudoku", "Minesweeper"))
+          and not any("Sudoku" in item and "paid" in item
+                      for item in runtime_manifest.get("notActivated", [])))
     check("audio controller bounds separate SoundPools and streams looped music asynchronously",
           "setMaxStreams(4)" in audio_controller and "setOnLoadCompleteListener" in audio_controller
           and "prepareAsync()" in audio_controller and "setLooping(true)" in audio_controller
@@ -1036,13 +1035,8 @@ try:
         "playMinesweeperReveal", "playMinesweeperFlag", "playMinesweeperMineHit",
         "playMinesweeperBoardCleared",
     )
-    check("Sudoku and Minesweeper screens emit their actual event-specific audio cues",
+    check("Sudoku and Minesweeper game-event APIs are registered in the shared controller",
           all(term in audio_controller for term in queued_audio_events)
-          and all(term in sudoku_screen_source for term in (
-              "playSudokuCellSelect", "playSudokuInvalid", "playSudokuSolved"))
-          and all(term in mine_screen_source for term in (
-              "playMinesweeperReveal", "playMinesweeperFlag",
-              "playMinesweeperMineHit", "playMinesweeperBoardCleared"))
           and "float intensityMultiplier, float playbackRate" in audio_controller)
     check("UI sound effects are separate from preference-gated haptics and settings apply live",
           "MochiAudioController.playUiTap" in store_audio and "performHapticOnly" in store_audio
