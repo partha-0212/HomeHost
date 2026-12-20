@@ -1,8 +1,8 @@
 # Remote Access — Staged Delivery Plan
 
 **Delivery mode:** one vertical slice at a time; one stage gets implemented, tested and accepted before the next begins.  
-**Scope:** preserve the full two-phone, third-phone browser, storage, communications, media and monitoring feature set.  
-**Current state:** Stage 0 inventory completed. Stages 1–8 are not yet runtime-complete. The isolated code in this folder is reusable foundation, not proof of an integrated feature.
+**Scope:** preserve the full two-phone, third-phone browser, storage, communications, media and monitoring feature set. Both Android phones and the browser sign in to the same Firebase email/password account; devices auto-enrol under that account without QR pairing.  
+**Current state:** Stage 0 inventory completed. Stages 1–8 are not yet runtime-complete. The isolated code in this folder is reusable foundation, not proof of an integrated feature. The Nerds Only gate and both theme workbenches exist in stacked PRs; their service contracts are captured in THEME-INTEGRATION-CONTRACT.md.
 
 ## Stage 0 — Freeze the live baseline and compatibility contract
 
@@ -24,32 +24,40 @@
 
 **Status:** complete as a source-level inventory. Physical-device behaviour is not inferred from source review.
 
-## Stage 1 — Real device identity, mutual pairing and revocation
+## Stage 1 — Shared-account sign-in, automatic device enrolment and Nerds Only entry
 
-**Goal:** turn the two phones into distinct cryptographically trusted devices.
+**Goal:** make both phones and the third-phone browser automatically recognise one another through the same existing Firebase account, with no QR scan, manual pairing ceremony or repeated password entry.
 
 **Build**
-- Preserve existing installation IDs; add stable device labels and a versioned non-exportable P-256 Android Keystore identity.
-- Add QR create/scan UI under the protected Settings → Nerds Only device area.
-- Implement the bounded three-minute invitation, account/device/key fingerprint binding, explicit approval on both phones, signed proof exchange and recoverable final commit.
-- Persist each peer only through the encrypted local trust store; add paired-device list, rename and revoke actions.
-- Define pending/pending-committed/paired/revoked states in Firebase as transport metadata only. Local cryptographic trust remains authoritative.
-- Handle reinstall/key invalidation and stale invitations without silently trusting a regenerated key.
+- Create one HomeHost Firebase email/password account once. Sign in to that same account on both Android phones and the third-phone browser; do not create separate accounts for each device.
+- Preserve Android FirebaseAuth's persisted signed-in session. Change browser persistence from session-only to persistent local persistence, with an obvious Sign out / remove-device-session action.
+- Preserve the existing stable per-installation FirebaseRuntime.deviceId(). Each installation registers itself idempotently below /users/{uid}/devices/{deviceId} immediately after authentication and required setup permissions are complete. Publish a device label, actual model/platform/app version and heartbeat.
+- Treat the authenticated Firebase UID as the ownership boundary. A device is automatically enrolled when it authenticates to that UID; there is no QR invitation, scan, manual mutual approval or user-managed peer key exchange.
+- Retain a non-exportable per-installation Android Keystore identity as an automatic device identity/proof key if useful to signed session admission. It is generated silently during first authenticated setup and its public identity is bound to the account/device record; it is not presented as a pairing step.
+- Reuse the six-digit Nerds Only first-use gate from PR #25. It creates/confirms a local device-only passcode on first entry and prompts for it on later entries. It opens the selected J.A.R.V.I.S./Mochi workspace; it is not the Firebase password, not a network credential and not a replacement for receiver-side authorization. Keep its PBKDF2 verifier and five-failure cooldown. Do not ask for the Firebase password whenever the workspace opens.
+- Reuse NerdsOnlyAccess, ThemePreferenceStore and NerdsOnlyTheme from workbench/nerds-only/feature; preserve the current Settings row and warp-drive/theme-choice experience.
+- Both phones must be able to act as a host and as a controller. The same user account's registered devices appear in both native workspaces and in the browser portal.
 
 **Primary runtime touchpoints**
-- `FirebaseRuntime.java`, new pairing coordinator/activity or Settings route, new Firebase pairing adapter, `WebRtcHost.java` session admission.
-- Reuse `RemoteDeviceKeyStore`, `PairingQrPayload`, `MutualPairingHandshake` and `PairingTrustStore` after their isolated tests pass.
+- FirebaseRuntime.java, HostService.java, WebRtcHost.java, Android sign-in/setup and the Nerds Only row.
+- Browser web/app.js: use persistent Firebase Auth, retain the same signed-in UID, and load all devices for that UID.
+- Reuse account-bound device identity primitives where they add value, but do not wire PairingQrPayload, MutualPairingHandshake or a manual pair/revoke UI into the product flow.
 
 **Tests**
-- Unit tests for expiry, cross-account invitation, mismatched key, wrong device, either-side rejection, replay, duplicate final receipt, interrupted final commit, key invalidation and revocation.
-- Firebase Emulator tests for pairing metadata/pending-state transitions.
-- Physical QR pairing between the Samsung Galaxy M06 5G and Redmi Pad.
+- Sign in the same account on two clean app installations and the browser; all three see the same two stable device records after each registers.
+- Restart apps/browser, rotate process and reboot: signed-in account is restored where the platform allows; no password prompt on normal reopen.
+- Sign out on one client affects only that client's authentication session; explicit account sign-out/revoke behaviour is tested.
+- Wrong UID cannot read/list/control another owner's devices; duplicate registration is idempotent; stable device IDs survive app updates and process restarts.
+- First-use PIN create/confirm, returning unlock, cooldown, selected-theme persistence and device-local separation tests pass.
 
 **Acceptance gate**
-- A cannot connect to B until both owners approve and both trust stores contain the same pairing transcript.
-- QR scan alone, a Firebase `paired=true`, browser login or copied device ID cannot create trust.
-- Revoked/unpaired devices are refused by the receiving phone.
-- Existing Firebase sign-in, presence and current browser UI continue to work.
+- Both phones and the browser share one Firebase UID and automatically discover the registered devices.
+- A new installation becomes visible after its first sign-in/setup; no QR or manual pairing step exists.
+- The six-digit local code is requested only at the Nerds Only boundary, while Firebase remains signed in.
+- No UI says “paired” when it means “signed in to the same owner account”; no fake device is inserted when a phone has not enrolled.
+- Camera/microphone capabilities are not hidden behind a separate eight-hour call-standby toggle; their exact setup/runtime rules are Stage 6.
+
+**Status:** design supersedes the earlier QR/mutual-pairing proposal. Runtime integration is pending.
 
 ## Stage 2 — Signed sessions and receiver-side command authorization
 
@@ -139,45 +147,89 @@
 - Concurrent note edits remain recoverable until an explicit resolution is saved.
 - Source and freshness are visible; inaccessible third-party private notes are never falsely reported as synced.
 
-## Stage 6 — Calls, camera, microphone and home monitoring
+## Stage 6 — First-class remote camera, microphone, calls and home monitoring
 
-**Goal:** keep call behaviour and add reliable owner-armed monitoring within Android's lifecycle rules.
-
-**Build**
-- Separate call standby from home-monitoring arm state.
-- Distinct camera and microphone grants, local owner confirmation and persistent foreground service notification.
-- Integrate service state/permissions/hardware checks into Stage 2 receiver policy.
-- Add session revoke/stop, process death, reboot and permission-loss paths. A restarted/rebooted device must not silently resume capture.
-- Keep camera/mic streams on WebRTC media tracks; Firebase carries only signalling metadata.
-
-**Tests**
-- Arm locally, background, view remotely, stop, revoke, process kill, reboot, camera busy/unavailable, mic permission removal, notification denial and battery saver.
-- Verify OS privacy indicators and foreground notification remain truthful.
-
-**Acceptance gate**
-- Camera/microphone never start without local arm + permission + active required service.
-- Once properly armed and active, repeat remote views do not require a fresh prompt for each view.
-- Stop/revoke/process death tears down tracks and prevents hidden restart.
-- Existing calls remain functional.
-
-## Stage 7 — Live third-phone control portal and truthful themes
-
-**Goal:** make the existing browser portal the complete controller for both Android phones.
+**Goal:** camera, microphone and calls are normal remote-access capabilities on both phones, not an optional eight-hour “call standby” feature or a separate paid/paired add-on.
 
 **Build**
-- One browser login; both devices visible with distinct identity, online/presence, active session, actual ICE route, call standby, storage, notification and permission status.
-- Fast switching between phones with teardown and target-binding guard.
-- Wire J.A.R.V.I.S. and Mochi themes to the same real status models. No sample/mock readings in production cards.
-- Clear unavailable/permission-denied/stale states; no invented percentages or dummy cards.
-- Responsive mobile browser layout, keyboard/accessibility and secure-session state.
+- During the normal device setup flow, request Android's standard CAMERA and RECORD_AUDIO runtime permissions, alongside the required notification permission. The user grants these once through Android's OS permission UI; do not create a separate in-app “enable calls / call standby” step.
+- Remove the expiring eight-hour call-standby gate from the product model. A device with permissions and a valid live host session reports sensor capability as ready; this does not mean either sensor is recording.
+- Start the combined foreground host service from a visible HomeHost activity with the required data-sync, camera and microphone service types. Keep an accurate persistent notification. Do not try to create a camera/microphone foreground service from a background boot receiver.
+- Only open the camera and/or microphone after an explicit authenticated remote action (live camera view, listen-only audio, or call) is accepted by the receiving phone's capability policy. Do not continuously capture, record or stream just because permissions were granted or the service is running.
+- Show clear live sensor use on both themes and in Android's persistent notification; respect Android's camera/microphone privacy indicators. Stop tracks and release hardware immediately on remote stop, call end, session loss, permission revocation, host stop or process teardown.
+- Either Android phone can request a permitted camera/microphone view or call from the other phone. The third-phone browser retains the same capability using the same receiver authorization and WebRTC lifecycle.
+- Provide a prominent local emergency stop/pause for active sensor sessions. This is a safety control, not an additional per-call opt-in.
+- Separate sensor availability from sensor activity in telemetry: runtime permission granted, host service eligible/active, camera currently in use, microphone currently in use, and active media session are different facts.
+- Reboot/process-death recovery is explicit: file/presence hosting may recover through the ordinary service path, but camera/microphone access must not be silently recreated from a background receiver. The owner must reopen HomeHost in the foreground to re-establish the sensor-capable foreground service after an OS restart or a state that destroys it.
+- Preserve call audio routing and resource cleanup; support incoming/outgoing session roles rather than assuming only the Redmi Pad is ever the camera host.
+
+**Platform constraint**
+- Android 12+ restricts background foreground-service starts. Android 14+ additionally enforces while-in-use camera/microphone permissions when the service is created. Start the sensor-capable foreground service while HomeHost is visibly foregrounded and permissions are granted. See [Android foreground-service background-start restrictions](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start) and [required foreground-service types](https://developer.android.com/about/versions/14/changes/fgs-types-required). No architecture can bypass the OS privacy/runtime requirements; report sensor access as unavailable when Android prevents it.
 
 **Tests**
-- Two phones connected in alternating order, fast repeated switching, one offline, permission revoked, one transfer pending, call active, stale presence, browser refresh and sign-out.
+- Grant/deny/revoke camera and microphone permissions during setup; accurately report readiness and fail closed.
+- Open a remote camera view, listen-only stream and two-way call; verify camera/mic only activate for the selected action and stop immediately on end/disconnect/revoke.
+- Test screen-off/background use after a foreground-started service, process kill, force-stop, reboot, notification denial, battery saver, camera busy, mic busy and permission revocation on both target phones.
+- Confirm no remote command can start capture when the host service is absent/ineligible or OS permission is not currently usable.
+- Confirm both phones can act as caller, viewer and sensor host; the browser can do the same where its platform APIs permit.
 
 **Acceptance gate**
-- Every displayed value has a real source, timestamp and unavailable state.
-- No action can leak from the previously selected phone to the newly selected phone.
-- Browser sign-out clears controller keys and all live sessions/tracks.
+- No separate eight-hour call-standby setting exists in the user flow.
+- After one-time Android permissions and visible service setup, an authenticated remote action can use the granted sensor capability without a new in-app confirmation every time, while Android's notification/privacy indicator remains visible.
+- No camera/microphone stream starts on install, sign-in, idle hosting or dashboard open.
+- Process death/reboot never silently restarts sensor capture; the UI shows the honest recovery requirement.
+- Real device lifecycle tests pass on the Galaxy M06 5G and Redmi Pad.
+
+## Stage 7 — Complete J.A.R.V.I.S. and Mochi workspaces plus the third-phone portal
+
+**Goal:** finish the two existing Nerds Only theme workbenches as real control surfaces over one shared backend. The native app contains this as a separate Nerds Only feature; the existing browser portal remains available as a third-device client.
+
+**Existing theme structure to preserve**
+- PR #25 feature/nerds-only-access-gate: NerdsOnlyAccess, six-digit local passcode, five-failure cooldown, warp-drive transition, NerdsOnlyTheme and persistent theme choice.
+- PR #27 feature/mochi-cute-theme: Mochi Mode with Home, Devices, Shared Shelf and Connect pages; Mochi/Pip art, cream/oat/blush/lilac/mint surfaces, Fredoka headings, Nunito body typography and restrained rounded cards.
+- PR #29 feature/jarvis-theme: J.A.R.V.I.S. with Core, Nodes, Data and Comms pages; original cyan/ice/amber HUD, Orbitron display type, mono telemetry, node map, segmented meters and diagnostic panels.
+- PR #30 feature/device-status-contract: shared immutable DeviceStatusSnapshot, DeviceStatusRegistry and DeviceStatusSource; both themes subscribe to the same lifecycle-scoped feed. Preserve explicit CURRENT/STALE/UNAVAILABLE/NOT_AUTHORIZED/UNKNOWN/ERROR states and never substitute sample values.
+
+**Shared service architecture**
+- Implement a UI-neutral RemoteAccessRuntime / RemoteAccessController layer. It owns Firebase Auth, device discovery, session negotiation, WebRTC/DataChannels, TURN renewal, authorization, file operations, media lifecycle, messages/notes and command outcomes.
+- Keep DeviceStatusSnapshot read-only. It is the telemetry model, not the command API. Add a separate RemoteAccessGateway / typed operation interfaces with lifecycle-scoped subscriptions and explicit Result/capability-denied states.
+- No theme Activity, View or custom component may connect directly to Firebase, create a WebRTC peer, inspect Android permissions or write files. Themes render snapshots and call typed gateway actions; the backend performs all platform/security checks.
+- Wire the native Nerds Only feature to the existing theme chooser. Launch the selected native dashboard Activity inside the app; do not open an external browser or build a second login screen. The saved Firebase session is already authoritative.
+- The third-phone web app uses the same Firebase owner account, device registry and signalling/operation protocol. It must preserve one login, list both devices, select either device and completely dispose old subscriptions/peers/tracks when switching.
+- The two Android phones are symmetric endpoints: each can publish device status, accept authenticated incoming sessions, initiate outgoing sessions and control the other device. The browser is a third controller using the same capability model.
+
+**Page-to-service contract**
+| Theme | Page | Real capabilities/data |
+|---|---|---|
+| Mochi | Home | Friendly overview, both device summaries, current connection/transfer/call alerts and quick destinations from the shared status source |
+| Mochi | Devices | Real enrolled device list, live/offline/stale states, target selection, connection and per-device capability readiness |
+| Mochi | Shared Shelf | Authenticated folder browse, file metadata, bidirectional upload/download, transfer queue, pause/resume/cancel and verified completion |
+| Mochi | Connect | Home Watch, live camera/microphone, two-way calls, durable messages and notes; unavailable services remain honestly unavailable until their backend stage exists |
+| J.A.R.V.I.S. | Core | System overview, live health, alerts, network route and active work |
+| J.A.R.V.I.S. | Nodes | Both phone nodes, connection/session state, actual hardware/permission state, target switching and node-level actions |
+| J.A.R.V.I.S. | Data | Real shared-storage usage, live file browser, transfer queue/history, checksums and resume outcomes |
+| J.A.R.V.I.S. | Comms | Camera, microphone, calls, Home Watch, messages and notes with real availability and active-use state |
+
+**Interaction and truth rules**
+- Dashboard opening is not sensor consent: it may observe status but must not start camera/microphone. The explicit View camera, Listen, or Call operation starts a session if the receiver is eligible.
+- File names/listings are returned only by an authenticated live file-list request; no sample filenames or mock progress reach production.
+- Message history, notes, call history and monitoring events appear only after their actual persistence/service stages are connected.
+- Every displayed fact has source/freshness or an honest unavailable state. Unknown is not zero; stale online is not reachable; a permission grant is not the same as hardware currently active.
+- Theme-specific presentation may differ, but actions, authorization, error semantics and state transitions must be identical.
+- Keep the visual modules presentation-only and preserve their existing design/asset licences; integrate the real action layer underneath them rather than redesigning their screens.
+
+**Tests**
+- Theme parity tests: the same source snapshot and operation result render equivalent semantic state in J.A.R.V.I.S. and Mochi.
+- Each page's primary actions call the shared gateway; no inert decorative action remains in production.
+- Account sign-in, first-use gate, theme switching, device selection and target switching survive Activity recreation and browser refresh.
+- Fast switching, network loss, permission revocation, one device offline, active transfer/call and account sign-out cannot leak actions into a previously selected target.
+- Run the same API acceptance scenarios from both Android themes and the third-phone browser.
+
+**Acceptance gate**
+- Both themes are integrated as selectable native Nerds Only workspaces and display real device facts.
+- Every advertised action either works end-to-end or is explicitly unavailable and not presented as functional.
+- The same account, device/session model and authorization rules power both skins and the browser; there are no theme-specific backends or fake preview services.
+- All eight pages (four per theme) pass action, lifecycle, telemetry-freshness and accessibility checks.
 
 ## Stage 8 — Firebase/browser security audit and release acceptance
 
@@ -198,7 +250,7 @@
 
 ## Execution rules
 
-1. Stage 0 is complete as a source inventory. Stage 1 is the next and only implementation stage until its gate passes.
+1. Stage 0 is complete as a source inventory. Stage 1 is shared-account auto-enrolment (not QR pairing) and is the next implementation stage until its gate passes.
 2. Each stage gets its own PR/small reviewable commit group and a dated progress entry.
 3. Do not merge a later stage's UI or mock metrics as proof that the underlying device capability works.
 4. Do not remove legacy code until a parity test proves the replacement path works.
