@@ -1,6 +1,6 @@
 # External sound-source index and expansion candidates
 
-This is a provenance index, not a claim that these third-party binary files are present in the repository. The SFX files currently bundled in `SFX-Library-CC0.zip` are original procedural audio and are separately dedicated under CC0.
+This is a provenance index. The original procedural SFX masters are in `SFX-Library-CC0.zip`; four selected third-party CC0 game-music tracks are separately staged in `assets/audio/music/` with exact hashes. Third-party source archives are not represented as bundled.
 
 ## Open CC0 effects found during acquisition research
 
@@ -25,3 +25,8 @@ This is a provenance index, not a claim that these third-party binary files are 
 - **Cute Mode:** [Bubble Mallet UI SFX — Eight Lanes Co.](https://eightlanesco.itch.io/bubble-mallet-ui-sfx). Owner-approved source in the sound register; paid pack and its raw archive are not copied here.
 
 The public repository must not include paid source archives or preview files without the creator's redistribution permission. When later acquired for runtime use, select only the permitted individual files, retain their notices and hashes, and record the exact licence/version.
+
+
+## Individually staged game background tracks
+
+The four selected music files (Maze, Tetris, Snake and Minesweeper) are committed individually under [`music/`](music/README.md), not as source archives. Their creator, source URL, licence, source filename, final repository path and SHA-256 are recorded in [`music/manifest.json`](music/manifest.json). Sudoku's approved *Quiet Hours* pack is paid and remains external until purchase is explicitly authorised.

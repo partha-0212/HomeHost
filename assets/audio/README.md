@@ -41,3 +41,8 @@ The `SOURCES-AND-EXPANSIONS.md` file records additional external CC0 packs and p
 - No automatic looping or autoplay is implied. Incoming calls/OS notifications must use Android notification-channel policies, not an arbitrary app SoundPool loop.
 - Background music is not included in this SFX ZIP. The six-game music source mapping remains in the sound asset register; paid pack archives are not copied into this public repository.
 - Nothing in this folder is currently played by the app. Integration remains a separate, explicitly accepted goal.
+
+
+## Selected game music masters
+
+Four selected CC0 game-specific background tracks are staged separately under [`music/`](music/README.md). They are not part of the SFX ZIP and are not yet wired into playback. Sudoku's paid track remains pending acquisition.
