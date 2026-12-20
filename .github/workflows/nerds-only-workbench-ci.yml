@@ -44,6 +44,7 @@ jobs:
       - name: Test feature modules and package the visual preview
         run: |
           gradle -p workbench/nerds-only --no-daemon \
+            :device-status:test \
             :feature:testDebugUnitTest \
             :feature:assembleDebug \
             :cute-theme:assembleDebug \

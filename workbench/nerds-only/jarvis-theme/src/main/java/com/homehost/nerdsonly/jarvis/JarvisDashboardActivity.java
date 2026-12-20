@@ -69,15 +69,22 @@ public final class JarvisDashboardActivity extends Activity {
         navContainer.addView(navigation, new LinearLayout.LayoutParams(-1, dp(62)));
         root.addView(navContainer, JarvisComponents.matchWrap());
         renderPage();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
         statusSubscription = DeviceStatusRegistry.observe(this::runOnUiThread, next -> {
             snapshot = next;
             if (!isFinishing() && pageHost != null) renderPage();
         });
     }
 
-    @Override protected void onDestroy() {
-        if (statusSubscription != null) statusSubscription.close();
-        super.onDestroy();
+    @Override protected void onStop() {
+        if (statusSubscription != null) {
+            statusSubscription.close();
+            statusSubscription = null;
+        }
+        super.onStop();
     }
 
     @Override protected void onResume() {

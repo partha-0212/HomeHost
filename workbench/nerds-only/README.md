@@ -11,9 +11,9 @@ This is a self-contained Android workbench for the first slice of the future Ner
 5. A correct passcode launches a short forward-facing warp-drive animation: a central vanishing point, star trails accelerating outward past the viewer.
 6. The next screen asks the user to choose **J.A.R.V.I.S.** or **Mochi Mode**.
 7. The selection is saved locally. In the workbench preview, choosing a theme opens its own visual-only screen tour.
-8. Both themes are separate Android library modules. Their screens are presentation prototypes; they do not call the existing device/file protocols.
+8. Both themes are separate Android library modules. The skins consume one shared, read-only device-status snapshot; the live provider is installed by the host app and does not give the UI direct Firebase or device-control access.
 
-**The work intentionally stops at visual prototypes.** No device controls, messages, files, camera UI, pairing, diagnostics or production HomeHost Settings integration is implemented by these skins.
+**The visual dashboards are data-driven, not mock dashboards.** They display only reported device, permission, connection, storage, browser-session, TURN and transfer state. They are read-only; file browsing, messages, camera and call actions still require their respective live service flows and authorization.
 
 ## Folder layout
 
@@ -52,6 +52,7 @@ Every later entry shows a normal passcode prompt. Five consecutive incorrect att
 The repo CI uses Gradle 8.11.1, JDK 17, Android SDK Platform 35 and Build Tools 35.0.0.
 
     gradle -p workbench/nerds-only --no-daemon \
+      :device-status:test \
       :feature:testDebugUnitTest \
       :feature:assembleDebug \
       :cute-theme:assembleDebug \
@@ -67,7 +68,7 @@ workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
 
 CI also uploads this isolated preview APK as the short-lived artifact
 nerds-only-visual-workbench-preview. It is only a visual harness with the
-passcode gate and sample theme screens, not the merged HomeHost production APK.
+passcode gate and unavailable-state theme dashboards, not the merged HomeHost production APK.
 
 The preview APK is a disposable UI harness, **not** the merged HomeHost release APK. The separate release/build workflow requested for the eventual combined project is intentionally deferred until the workbench feature is integrated and the rest of the app is ready.
 
@@ -77,7 +78,7 @@ This is a **developer/beta convenience gate**, not strong authentication. A six-
 
 ## Theme name
 
-The cute option is named **Mochi Mode**. It is original to this product's existing Mochi mascot identity rather than reusing the Bubu & Dudu characters or their brand. This work only stores the user's selection; the two complete themes are later milestones.
+The cute option is named **Mochi Mode**. It is original to this product's existing Mochi mascot identity rather than reusing the Bubu & Dudu characters or their brand.
 
 ## Integration handoff
 
@@ -88,8 +89,8 @@ See INTEGRATION.md for the exact later steps to add the feature library to andro
 The first visual skin is being built as a separate cute-theme Android library, not mixed into the access-gate code. It uses two original mascots only: **Mochi**, a cream mochi companion, and **Pip**, a small cocoa bear. The palette stays warm and pastel, but text remains dark and readable; mascot art is reserved for the welcome hero and selected empty states.
 
 - Fredoka Variable is used for short headings; Nunito Variable for body text and controls.
-- The sample UI includes Home, Devices, Shared Shelf and Connect screens, with shared components, soft cards, rounded-line icons, file rows, a transfer-progress treatment and a simple bottom navigation.
-- The preview navigation changes between visual samples only. Folder names, file rows and transfer progress are illustrative sample data; pairing, file listing, transfer, camera, messaging and other device operations are not implemented by this theme.
+- The dashboard includes Home, Devices, Shared Shelf and Connect screens. Device counts, session counts, battery, storage and transfer progress come from the shared status snapshot; missing values are shown as unavailable or unknown.
+- The preview harness is not authenticated to HomeHost and therefore shows an explicit unavailable state. The production theme consumes the same status snapshot as J.A.R.V.I.S.; it never draws sample folders, fake file rows or invented progress.
 - Future feature screens should supply real state and actions to these presentation components. The skin must never determine whether an underlying service or permission is available.
 
 See cute-theme/DESIGN.md for the visual rules and cute-theme/ for the reusable library.
@@ -104,7 +105,7 @@ The J.A.R.V.I.S. skin lives in the separate jarvis-theme/ Android library. Its d
 - Data: transfer queue, storage meters and recent file rows.
 - Comms: Home Watch, messages and calling presentation.
 
-Every value displayed in this tour is marked as sample or preview data. No camera is opened, no device is paired, no messages are sent and no files are transferred. The sample bottom navigation is the only live interaction. The visual component API accepts data from a future host/service layer; it does not decide whether a real capability is available.
+The dashboard consumes the shared device-status snapshot and does not create a parallel source of truth. Device cards, session counts, storage and transfer state are derived from real host reports. The isolated preview APK has no account session, so all live telemetry is displayed as unavailable. No camera is opened, no device is paired, no messages are sent and no files are transferred by the preview.
 
 The module includes the unchanged Orbitron Variable font under SIL Open Font License 1.1 and Lucide-derived Android vector icons under the ISC license. Their notices and source provenance are kept with the module. It does not include Marvel film stills, logos, character artwork, copied movie UI, proprietary soundtrack or dialogue.
 

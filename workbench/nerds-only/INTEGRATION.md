@@ -88,7 +88,7 @@ It never subscribes to the large WebRTC signalling/session subtree. The existing
 
 ### Published facts and freshness
 
-The tablet host publishes its actual Android model/manufacturer, Android release/API level, installed app version, online heartbeat, battery percentage and charging state, shared-storage capacity, file/storage access, camera/microphone permission state, notification-listener access, call-standby readiness, active call/session counts, TURN status and actual file-transfer progress. The heartbeat repeats every 30 seconds. An online report older than 90 seconds is marked **stale**, not treated as reachable.
+The tablet host publishes its actual Android model/manufacturer, Android release/API level, installed app version, online heartbeat, battery percentage and charging state, shared-storage capacity, file/storage access, camera/microphone permission state, notification-listener access, call-standby readiness, active call/session counts, TURN status and actual file-transfer progress. The heartbeat repeats every 30 seconds. An online report older than 90 seconds is marked **stale**, not treated as reachable. Active WebRTC browser sessions include their reported browser platform/model and connection state; if the browser withholds model data, the UI says so instead of guessing.
 
 Transfer progress is written at meaningful byte boundaries (approximately each MiB), plus start/completion/failure. The UI must not display a percentage when the total size is unknown or zero. A missing field is `UNKNOWN`; a provider-confirmed empty device/transfer list is an empty list; no provider or denied access is a separate availability state.
 
@@ -100,6 +100,16 @@ Transfer progress is written at meaningful byte boundaries (approximately each M
 - A camera preview or call exists only after the existing call/session API confirms it and the OS permissions/standby checks pass.
 - Messages/call history are not shown as cards until a real service stores and returns those records. No fake message counts or notification totals.
 - Every displayed metric should identify its source/freshness where useful. Unknown, stale, denied and unavailable are distinct visual states.
+- A confirmed empty list is only an empty state if the published count and actual child records agree. Inconsistent counts are stale/incomplete, never silently rendered as zero.
+- No fallback default may invent a battery, storage, relay cap, connection state or active-session count. Missing telemetry stays unknown.
+
+The app starts the provider after Firebase configuration and sign-in succeed:
+
+    DeviceStatusRuntime.startIfAuthenticated(context);
+
+It installs one authenticated `FirebaseDeviceStatusSource` into `DeviceStatusRegistry`. Both theme Activities subscribe to that registry while visible and close their subscriptions when stopped. On sign-out, call:
+
+    DeviceStatusRuntime.clear();
 
 The standalone visual preview is intentionally not signed in to Firebase, so it must show status as unavailable. It must not claim that the Galaxy M06 5G, Redmi Pad, or any other remote device is online merely because the design preview can draw a card.
 

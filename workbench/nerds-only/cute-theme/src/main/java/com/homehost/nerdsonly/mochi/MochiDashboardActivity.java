@@ -65,15 +65,22 @@ public final class MochiDashboardActivity extends Activity {
         root.addView(navWrapper, MochiComponents.matchWrap());
 
         renderPage();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
         statusSubscription = DeviceStatusRegistry.observe(this::runOnUiThread, next -> {
             snapshot = next;
             if (!isFinishing() && pageHost != null) renderPage();
         });
     }
 
-    @Override protected void onDestroy() {
-        if (statusSubscription != null) statusSubscription.close();
-        super.onDestroy();
+    @Override protected void onStop() {
+        if (statusSubscription != null) {
+            statusSubscription.close();
+            statusSubscription = null;
+        }
+        super.onStop();
     }
 
     private View buildHeader() {
@@ -129,7 +136,9 @@ public final class MochiDashboardActivity extends Activity {
 
     private void buildHome(LinearLayout content) {
         content.addView(buildWelcomeCard(), MochiComponents.matchWrap());
-        content.addView(MochiComponents.gap(this, 25));
+        content.addView(MochiComponents.gap(this, 14));
+        addOverviewMetrics(content);
+        content.addView(MochiComponents.gap(this, 22));
 
         content.addView(MochiComponents.displayText(
                 this, "Your little spaces", 22, MochiPalette.INK),
@@ -151,6 +160,67 @@ public final class MochiDashboardActivity extends Activity {
                 MochiPalette.SURFACE_MINT, MochiPalette.MINT,
                 MochiIconView.Kind.SHELF), weightedCardParams());
 
+    }
+
+    private void addOverviewMetrics(LinearLayout content) {
+        LinearLayout firstRow = MochiComponents.row(this);
+        content.addView(firstRow, MochiComponents.matchWrap());
+        firstRow.addView(overviewMetric("Registered devices",
+                reportText(snapshot.getDevices(), devices -> String.valueOf(devices.size())),
+                "Account inventory", MochiPalette.SURFACE_LILAC), weightedCardParams());
+        firstRow.addView(new View(this), new LinearLayout.LayoutParams(dp(10), 1));
+        firstRow.addView(overviewMetric("Active sessions",
+                aggregateCount(device -> device.getActiveSessionCount()),
+                "Current browser links", MochiPalette.SURFACE_MINT), weightedCardParams());
+
+        LinearLayout.LayoutParams secondParams = MochiComponents.matchWrap();
+        secondParams.topMargin = dp(9);
+        content.addView(overviewMetric("Active transfers",
+                activeTransferCountText(),
+                "Live file activity", MochiPalette.SURFACE_PEACH), secondParams);
+    }
+
+    private View overviewMetric(String title, String value, String subtitle, int fill) {
+        LinearLayout card = MochiComponents.card(this, fill, 19, 12);
+        card.addView(MochiComponents.label(this, title, 10, MochiPalette.SOFT_MUTED),
+                MochiComponents.matchWrap());
+        TextView amount = MochiComponents.displayText(this, value, 19, MochiPalette.INK);
+        LinearLayout.LayoutParams amountParams = MochiComponents.matchWrap();
+        amountParams.topMargin = dp(5);
+        card.addView(amount, amountParams);
+        TextView note = MochiComponents.bodyText(this, subtitle, 10, MochiPalette.MUTED);
+        LinearLayout.LayoutParams noteParams = MochiComponents.matchWrap();
+        noteParams.topMargin = dp(2);
+        card.addView(note, noteParams);
+        return card;
+    }
+
+    private String aggregateCount(
+            Function<DeviceStatusSnapshot.Device, DeviceStatusSnapshot.Report<Integer>> selector) {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        int total = 0;
+        boolean stale = snapshot.getDevices().isStale();
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            DeviceStatusSnapshot.Report<Integer> report = selector.apply(device);
+            if (!report.hasValue()) return availabilityLabel(report);
+            total += report.getValue();
+            stale |= report.isStale();
+        }
+        return total + (stale ? " · stale" : "");
+    }
+
+    private String activeTransferCountText() {
+        if (!snapshot.getDevices().hasValue()) return availabilityLabel(snapshot.getDevices());
+        int count = 0;
+        boolean stale = snapshot.getDevices().isStale();
+        for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
+            DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> report =
+                    device.getActiveTransfers();
+            if (!report.hasValue()) return availabilityLabel(report);
+            count += report.getValue().size();
+            stale |= report.isStale();
+        }
+        return count + (stale ? " · stale" : "");
     }
 
     private View buildWelcomeCard() {

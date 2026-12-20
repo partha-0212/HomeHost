@@ -214,7 +214,7 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                 DeviceStatusSnapshot.ActiveSession item = parseSession(sessionNode, now);
                 if (item != null) items.add(item);
             }
-            if (sessionCountValue == 0L || items.size() == sessionCountValue.intValue()) {
+            if (items.size() == sessionCountValue.intValue()) {
                 sessions = valueWithFreshness(Collections.unmodifiableList(items),
                         observedAt(node, now), lastSeen, now);
             } else {
@@ -237,7 +237,7 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                         transferNode, id, DeviceStatusSnapshot.TransferState.ACTIVE, now);
                 if (transfer != null) items.add(transfer);
             }
-            if (transferCount == 0L || items.size() == transferCount.intValue()) {
+            if (items.size() == transferCount.intValue()) {
                 transfers = valueWithFreshness(Collections.unmodifiableList(items),
                         observedAt(node, now), lastSeen, now);
             } else {
@@ -277,12 +277,17 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
             DataSnapshot node, long now) {
         if (!node.exists()) return DeviceStatusSnapshot.Report.unknown(
                 "Relay usage has not been reported.", SOURCE);
-        boolean enabled = bool(node.child("enabled"), false);
-        long usage = number(node.child("monthEgressBytes"), -1L);
-        long cap = number(node.child("capBytes"), 250_000_000_000L);
+        Boolean enabledValue = node.child("enabled").getValue(Boolean.class);
+        Long usageValue = nullableNumber(node.child("monthEgressBytes"));
+        Long capValue = nullableNumber(node.child("capBytes"));
         long checked = number(node.child("checkedAt"), -1L);
-        if (checked <= 0L) return DeviceStatusSnapshot.Report.unknown(
-                "Relay usage has not been verified yet.", SOURCE);
+        if (enabledValue == null || usageValue == null || capValue == null || capValue <= 0L || checked <= 0L) {
+            return DeviceStatusSnapshot.Report.unknown(
+                    "Relay usage has not been verified yet.", SOURCE);
+        }
+        boolean enabled = enabledValue;
+        long usage = usageValue;
+        long cap = capValue;
         DeviceStatusSnapshot.TurnStatus turn = new DeviceStatusSnapshot.TurnStatus(
                 enabled, usage, cap, string(node.child("detail"), ""), checked);
         if (now - checked > STALE_AFTER_MILLIS * 5L) {
@@ -305,7 +310,7 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                     string(node.child("platform"), ""),
                     string(node.child("model"), ""),
                     string(node.child("userAgent"), ""),
-                    string(node.child("connectionState"), "CONNECTING"),
+                    string(node.child("connectionState"), ""),
                     started, updated);
         } catch (IllegalArgumentException invalid) {
             return null;
@@ -331,7 +336,8 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
         long done = number(node.child("bytesTransferred"), -1L);
         long started = number(node.child("startedAt"), -1L);
         long updated = number(node.child("updatedAt"), -1L);
-        if (total < 0L || done < 0L || done > total || started <= 0L || updated <= 0L) return null;
+        if (total < 0L || done < 0L || (total > 0L && done > total)
+                || started <= 0L || updated <= 0L) return null;
         try {
             return new DeviceStatusSnapshot.Transfer(id, deviceId,
                     string(node.child("fileName"), ""), direction, state,
