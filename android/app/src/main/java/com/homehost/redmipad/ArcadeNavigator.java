@@ -11,8 +11,8 @@ import java.util.Objects;
 /**
  * Small, UI-toolkit-independent navigation stack for the public arcade shell.
  *
- * Games and Settings own their own screens in later milestones. The shell owns
- * only route identity, history and system-back behaviour.
+ * Each game and Settings own their own screens. The shell owns route identity,
+ * history and system-back behaviour for all six playable game modules.
  */
 public final class ArcadeNavigator {
     private static final String STATE_CURRENT = "arcade.navigation.current";
