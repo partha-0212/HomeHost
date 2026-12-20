@@ -1179,3 +1179,29 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - The verifier checks the pinned target public key, expected session/device/account/transfer/size/hash and a bounded receipt age. It returns an immutable `Verified` type only after signature verification.
 - `ResumableFileSender.verifyFinalReceipt` now requires that immutable verified receipt. Raw byte counts or hash strings cannot clear the sender outbox.
 - Added tests for valid receipt, altered signature, wrong session, wrong content digest and expiry.
+
+
+---
+
+## Remote-access foundation — sender outbox and receiver-signed completion
+
+**Date:** 2026-12-20  
+**Status:** Both file-transfer endpoints and signed final receipt are now implemented as isolated primitives; WebRTC adaptation and multi-GB real-device tests remain pending.
+
+### Delivered
+
+- Added `ResumableFileSender.java`: reads the original source file in bounded chunks and maintains an app-private atomic outbox manifest. It does not duplicate multi-GB source files.
+- The manifest binds transfer ID, source name, size, modified time, full SHA-256 fingerprint, chunk size, highest frame boundary emitted and last durable ACK.
+- The sender persists its highest emitted frame boundary before returning a frame to the transport. On resume, the receiver's authenticated durable offset must be no lower than the last durable ACK and no higher than that persisted send watermark.
+- The sender refuses resume or continued reads if the source path, metadata or content fingerprint changes; it retains the original source until a final receiver receipt is verified.
+- Added `FileTransferReceipt.java`: P-256 signed final receipt binds owner, sender/receiver device IDs, session, transfer ID, final filename, exact size, full SHA-256 and completion time.
+- Sender completion now requires an immutable `FileTransferReceipt.Verified` object produced only after signature verification against the pinned receiver key and expected account/device/session/transfer context. Raw size/hash strings cannot clear the sender journal.
+- Resumable receiver v1 now requires a whole-file SHA-256 manifest; it can no longer silently skip whole-file verification.
+- Added sender/receipt tests for pause/resume, source mutation, ACK bounds, preserving the source on cancel, receiver offset beyond sent watermark, signed receipt, wrong session/content, tampered signature and expiry.
+
+### Remaining integration
+
+- [ ] Adapt WebRTC DataChannel binary messages to MHX1 and add authenticated ACK/resume/receipt envelopes.
+- [ ] Preserve existing directory listing/upload/download operations through a compatibility adapter.
+- [ ] Move receiver checkpoint metadata into app-private storage if required by final threat review; the partial file remains in the user-selected destination filesystem so finalisation can be atomic.
+- [ ] Exercise multi-GB transfers, storage full, permission revocation, process death, transfer cancellation and filesystem atomic-move behaviour on both target phones.
