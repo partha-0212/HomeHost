@@ -2,23 +2,23 @@
 <resources>
     <!-- Shared Mochi Hub arcade and ordinary Settings palette. -->
 
-    <color name="arcade_background">#FFF8F3</color>
+    <color name="arcade_background">#FAF4F0</color>
     <color name="arcade_surface">#FFFFFF</color>
-    <color name="arcade_surface_subtle">#F6EDF5</color>
-    <color name="arcade_surface_selected">#F0E5F3</color>
+    <color name="arcade_surface_subtle">#F2E7F1</color>
+    <color name="arcade_surface_selected">#EBDDEB</color>
     <color name="arcade_surface_disabled">#EAE4E8</color>
 
     <color name="arcade_ink">#302936</color>
-    <color name="arcade_ink_muted">#6D6472</color>
+    <color name="arcade_ink_muted">#625A67</color>
     <color name="arcade_ink_disabled">#777078</color>
-    <color name="arcade_outline">#E8DDE5</color>
-    <color name="arcade_outline_strong">#CBBCC8</color>
+    <color name="arcade_outline">#DED0DC</color>
+    <color name="arcade_outline_strong">#BEACBD</color>
 
     <color name="arcade_accent_primary">#684A91</color>
     <color name="arcade_accent_secondary">#B84770</color>
     <color name="arcade_accent_teal">#277A72</color>
     <color name="arcade_accent_warm">#8A5A16</color>
-    <color name="arcade_on_accent">#FFF8F3</color>
+    <color name="arcade_on_accent">#FAF4F0</color>
 
     <color name="arcade_state_success">#26734D</color>
     <color name="arcade_state_warning">#8A5A16</color>
@@ -26,30 +26,30 @@
     <color name="arcade_focus_ring">#395E9B</color>
 
     <!-- Consistent but individually identifiable game-card colour families. -->
-    <color name="arcade_tile_4096_background">#EEE7F8</color>
-    <color name="arcade_tile_4096_foreground">#46345D</color>
+    <color name="arcade_tile_4096_background">#E9DFF4</color>
+    <color name="arcade_tile_4096_foreground">#443155</color>
 
-    <color name="arcade_tile_maze_background">#DDEFEA</color>
-    <color name="arcade_tile_maze_foreground">#24564F</color>
+    <color name="arcade_tile_maze_background">#D6EAE4</color>
+    <color name="arcade_tile_maze_foreground">#234F48</color>
 
-    <color name="arcade_tile_tetris_background">#DEEAF9</color>
-    <color name="arcade_tile_tetris_foreground">#2F496C</color>
+    <color name="arcade_tile_tetris_background">#DAE7F7</color>
+    <color name="arcade_tile_tetris_foreground">#2D476C</color>
 
-    <color name="arcade_tile_snake_background">#E1F0DF</color>
-    <color name="arcade_tile_snake_foreground">#315831</color>
+    <color name="arcade_tile_snake_background">#DCEBDD</color>
+    <color name="arcade_tile_snake_foreground">#315530</color>
 
-    <color name="arcade_tile_sudoku_background">#F8EBD2</color>
-    <color name="arcade_tile_sudoku_foreground">#63481F</color>
+    <color name="arcade_tile_sudoku_background">#F5E7CB</color>
+    <color name="arcade_tile_sudoku_foreground">#60451E</color>
 
-    <color name="arcade_tile_minesweeper_background">#F6E1E8</color>
-    <color name="arcade_tile_minesweeper_foreground">#65394B</color>
+    <color name="arcade_tile_minesweeper_background">#F3DDE5</color>
+    <color name="arcade_tile_minesweeper_foreground">#61364B</color>
 
     <!-- 4096's value ladder: one readable colour family for each tile milestone. -->
-    <color name="game4096_board">#E6DFF0</color>
-    <color name="game4096_cell_outline">#D8CDE2</color>
-    <color name="game4096_cell_empty">#F4EFF8</color>
-    <color name="game4096_cell_2">#FBF6FE</color>
-    <color name="game4096_cell_4">#F3EBFC</color>
+    <color name="game4096_board">#E1D7EC</color>
+    <color name="game4096_cell_outline">#C9BCD5</color>
+    <color name="game4096_cell_empty">#EEE9F4</color>
+    <color name="game4096_cell_2">#FAF7FD</color>
+    <color name="game4096_cell_4">#F2EBF8</color>
     <color name="game4096_cell_8">#E9E1F7</color>
     <color name="game4096_cell_16">#FBE6EF</color>
     <color name="game4096_cell_32">#F6DCE9</color>

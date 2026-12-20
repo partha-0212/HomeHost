@@ -509,6 +509,29 @@ check("Mochi welcome phrase safety tests are present",
       "greetingCopyDoesNotMentionPrivateAppCapabilities" in welcome_test
       and "phraseBankContainsBetweenTwoHundredAndThreeHundredUniqueLines" in welcome_test)
 
+# Premium arcade game marks: every game uses a valid layered vector drawable.
+game_art_paths = [
+    "android/app/src/main/res/drawable/ic_game_4096.xml",
+    "android/app/src/main/res/drawable/ic_game_maze.xml",
+    "android/app/src/main/res/drawable/ic_game_tetris.xml",
+    "android/app/src/main/res/drawable/ic_game_snake.xml",
+    "android/app/src/main/res/drawable/ic_game_sudoku.xml",
+    "android/app/src/main/res/drawable/ic_game_minesweeper.xml",
+]
+game_art_valid = True
+game_art_details = []
+for rel in game_art_paths:
+    try:
+        root = ET.parse(ROOT / rel).getroot()
+        valid = root.tag == "vector" and len(root.findall("path")) >= 6
+        game_art_valid = game_art_valid and valid
+        game_art_details.append(f"{rel}: {len(root.findall('path'))} layers")
+    except (ET.ParseError, OSError) as exc:
+        game_art_valid = False
+        game_art_details.append(f"{rel}: {exc}")
+check("six premium arcade game marks are valid layered vector assets",
+      game_art_valid, "; ".join(game_art_details))
+
 # Goal 06 — isolated, playable 4096 game module.
 goal06_required = [
     "android/app/src/main/java/com/homehost/redmipad/Game4096Engine.java",
@@ -548,17 +571,35 @@ try:
           and "SettingsStore.AUTO_SAVE" in game_store
           and "KEY_BEST_SCORE" in game_store
           and "loadSavedGame" in game_store)
-    check("4096 screen supports swipe, directional pad and keyboard movement",
-          "handleSwipe" in game_screen and "buildMovementPanel" in game_screen
-          and "GridLayout" in game_screen and "KEYCODE_DPAD_LEFT" in game_screen
-          and "Move right" in game_screen)
+    check("4096 is touch-swipe controlled with no visible pad or keyboard movement",
+          "handleSwipe" in game_screen
+          and "Math.min(pageWidthDp, 520)" in game_screen
+          and "buildMovementPanel" not in game_screen
+          and "GridLayout" not in game_screen
+          and "KeyEvent" not in game_screen
+          and "ACCESSIBILITY_MOVE_LEFT" in game_screen
+          and "Swipe in any direction" in game_screen)
     check("4096 integrates the shared floating Mochi companion rather than a static card",
           "new MochiCompanionView" in game_screen
-          and "MochiCompanionSizing.useSideRail" in game_screen
+          and "MochiCompanionView.Placement.LOWER_DOCK" in game_screen
           and "MochiCompanionBrain.Game.NUMBER_GARDEN" in game_screen
           and "showCompanionReaction" in game_screen
           and "MOCHI'S NUMBER GARDEN" in game_screen
           and "buildCompanionCard" not in game_screen)
+    check("4096 board accessibility retains directional actions without visible arrow controls",
+          "configureBoardAccessibility" in game_screen
+          and "buildBoardAccessibilityDescription" in game_screen
+          and "Move tiles up" in game_screen
+          and "Move tiles right" in game_screen)
+    arcade_components = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text()
+    check("Arcade tiles and icon actions install the shared tactile press motion",
+          "installPressMotion(tile, context)" in arcade_components
+          and "installPressMotion(action, context)" in arcade_components
+          and "PathInterpolator(0.2f, 0f, 0f, 1f)" in arcade_components)
+    check("Route transitions use a fluid enter/exit transform and respect Reduced Motion",
+          "PathInterpolator(0.2f, 0f, 0f, 1f)" in game_activity
+          and "setTranslationY(dp(10))" in game_activity
+          and "SettingsStore.reducedMotion(this)" in game_activity)
     check("4096 UI uses the semantic tile-value ladder and score ribbon",
           all(("game4096_cell_" + suffix) in game_screen for suffix in (
               "empty", "2", "4", "8", "16", "32", "64", "128",

@@ -6,12 +6,12 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.KeyEvent;
+import android.os.Bundle;
 import android.view.MotionEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -20,6 +20,7 @@ import android.widget.TextView;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.Random;
+import android.view.animation.DecelerateInterpolator;
 
 /**
  * Character-led native play surface for the 4x4 4096 merge game.
@@ -43,6 +44,10 @@ public final class Game4096Screen extends ScrollView {
 
     private float touchStartX;
     private float touchStartY;
+    private static final int ACCESSIBILITY_MOVE_UP = 0x00F40961;
+    private static final int ACCESSIBILITY_MOVE_DOWN = 0x00F40962;
+    private static final int ACCESSIBILITY_MOVE_LEFT = 0x00F40963;
+    private static final int ACCESSIBILITY_MOVE_RIGHT = 0x00F40964;
     private final View.OnTouchListener swipeListener = this::handleSwipe;
 
     public Game4096Screen(Activity activity, Runnable onBack, String restoredState) {
@@ -107,50 +112,34 @@ public final class Game4096Screen extends ScrollView {
         page.addView(buildScorePanel(), topMargin(matchWrap(), 14));
         page.addView(buildBoardHeading(), topMargin(matchWrap(), 18));
 
-        int boardSizeDp = Math.min(pageWidthDp, 456);
+        int boardSizeDp = Math.min(pageWidthDp, 520);
         boardFrame = new FrameLayout(activity);
         boardFrame.setBackground(surface(color(R.color.game4096_board),
                 color(R.color.game4096_cell_outline), 24, 1));
         boardFrame.setElevation(dp(2));
         boardFrame.setPadding(dp(8), dp(8), dp(8), dp(8));
-        boardFrame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        boardFrame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        boardFrame.setFocusable(true);
         boardFrame.setOnTouchListener(swipeListener);
+        configureBoardAccessibility();
 
-        boolean sideRail = MochiCompanionSizing.useSideRail(
-                screenWidthDp, pageWidthDp, boardSizeDp);
         companion = new MochiCompanionView(
                 activity,
                 MochiCompanionBrain.Game.NUMBER_GARDEN,
                 boardSizeDp,
-                sideRail ? MochiCompanionView.Placement.SIDE_RAIL
-                        : MochiCompanionView.Placement.LOWER_DOCK,
+                MochiCompanionView.Placement.LOWER_DOCK,
                 animationsEnabled());
 
-        if (sideRail) {
-            LinearLayout boardStage = new LinearLayout(activity);
-            boardStage.setOrientation(LinearLayout.HORIZONTAL);
-            boardStage.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams stageParams = matchWrap();
-            stageParams.topMargin = dp(10);
-            page.addView(boardStage, stageParams);
-            boardStage.addView(boardFrame, new LinearLayout.LayoutParams(
-                    dp(boardSizeDp), dp(boardSizeDp)));
-            LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
-                    0, dp(boardSizeDp), 1f);
-            companionParams.leftMargin = dp(MochiCompanionSizing.RAIL_GAP_DP);
-            boardStage.addView(companion, companionParams);
-        } else {
-            LinearLayout.LayoutParams boardParams = new LinearLayout.LayoutParams(
-                    dp(boardSizeDp), dp(boardSizeDp));
-            boardParams.gravity = Gravity.CENTER_HORIZONTAL;
-            boardParams.topMargin = dp(10);
-            page.addView(boardFrame, boardParams);
-            LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            companionParams.topMargin = dp(5);
-            companionParams.gravity = Gravity.END;
-            page.addView(companion, companionParams);
-        }
+        LinearLayout.LayoutParams boardParams = new LinearLayout.LayoutParams(
+                dp(boardSizeDp), dp(boardSizeDp));
+        boardParams.gravity = Gravity.CENTER_HORIZONTAL;
+        boardParams.topMargin = dp(10);
+        page.addView(boardFrame, boardParams);
+        LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        companionParams.topMargin = dp(5);
+        companionParams.gravity = Gravity.END;
+        page.addView(companion, companionParams);
 
         boardGrid = new LinearLayout(activity);
         boardGrid.setOrientation(LinearLayout.VERTICAL);
@@ -167,7 +156,6 @@ public final class Game4096Screen extends ScrollView {
         page.addView(statusCard, statusParams);
 
         page.addView(buildActions(), topMargin(matchWrap(), 14));
-        page.addView(buildMovementPanel(), topMargin(matchWrap(), 12));
 
         TextView footer = text(
                 "Swipe in any direction to slide. Matching neighbours merge; each tile can merge only once per move.",
@@ -180,25 +168,6 @@ public final class Game4096Screen extends ScrollView {
         footerParams.rightMargin = dp(4);
         page.addView(footer, footerParams);
 
-        setOnKeyListener((view, keyCode, event) -> {
-            if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_DPAD_LEFT:
-                case KeyEvent.KEYCODE_A:
-                    return performMove(Game4096Engine.Direction.LEFT);
-                case KeyEvent.KEYCODE_DPAD_RIGHT:
-                case KeyEvent.KEYCODE_D:
-                    return performMove(Game4096Engine.Direction.RIGHT);
-                case KeyEvent.KEYCODE_DPAD_UP:
-                case KeyEvent.KEYCODE_W:
-                    return performMove(Game4096Engine.Direction.UP);
-                case KeyEvent.KEYCODE_DPAD_DOWN:
-                case KeyEvent.KEYCODE_S:
-                    return performMove(Game4096Engine.Direction.DOWN);
-                default:
-                    return false;
-            }
-        });
     }
 
     private View buildToolbar() {
@@ -309,7 +278,7 @@ public final class Game4096Screen extends ScrollView {
         row.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView target = text("4 × 4  ·  16 SPACES", 10, true,
+        TextView target = text("SWIPE TO PLAY", 10, true,
                 R.color.arcade_ink_muted);
         target.setLetterSpacing(0.04f);
         row.addView(target, new LinearLayout.LayoutParams(
@@ -354,90 +323,6 @@ public final class Game4096Screen extends ScrollView {
         return actions;
     }
 
-    private View buildMovementPanel() {
-        LinearLayout panel = new LinearLayout(activity);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(14), dp(12), dp(14), dp(12));
-        panel.setBackground(surface(color(R.color.arcade_surface_subtle),
-                color(R.color.arcade_outline), 20, 1));
-
-        LinearLayout intro = new LinearLayout(activity);
-        intro.setOrientation(LinearLayout.HORIZONTAL);
-        intro.setGravity(Gravity.CENTER_VERTICAL);
-        panel.addView(intro, matchWrap());
-
-        LinearLayout copy = new LinearLayout(activity);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        intro.addView(copy, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView label = text("MAKE A MOVE", 10, true, R.color.arcade_accent_secondary);
-        label.setLetterSpacing(0.10f);
-        copy.addView(label, matchWrap());
-
-        TextView instruction = text("Swipe the board or tap the pad.", 12, false,
-                R.color.arcade_ink_muted);
-        LinearLayout.LayoutParams instructionParams = matchWrap();
-        instructionParams.topMargin = dp(3);
-        copy.addView(instruction, instructionParams);
-
-        TextView keyHint = text("ARROWS  ·  WASD", 9, true, R.color.arcade_ink_muted);
-        keyHint.setLetterSpacing(0.05f);
-        keyHint.setGravity(Gravity.CENTER);
-        keyHint.setPadding(dp(8), dp(7), dp(8), dp(7));
-        keyHint.setBackground(surface(color(R.color.arcade_surface),
-                color(R.color.arcade_outline), 12, 1));
-        intro.addView(keyHint);
-
-        GridLayout pad = new GridLayout(activity);
-        pad.setColumnCount(3);
-        pad.setRowCount(3);
-        LinearLayout.LayoutParams padParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        padParams.gravity = Gravity.CENTER_HORIZONTAL;
-        padParams.topMargin = dp(8);
-        panel.addView(pad, padParams);
-
-        addPadButton(pad, 0, 1, "↑", "Move up", Game4096Engine.Direction.UP);
-        addPadButton(pad, 1, 0, "←", "Move left", Game4096Engine.Direction.LEFT);
-        addPadCenter(pad);
-        addPadButton(pad, 1, 2, "→", "Move right", Game4096Engine.Direction.RIGHT);
-        addPadButton(pad, 2, 1, "↓", "Move down", Game4096Engine.Direction.DOWN);
-        return panel;
-    }
-
-    private void addPadButton(GridLayout pad, int row, int column, String glyph,
-                              String description, Game4096Engine.Direction direction) {
-        TextView button = actionSurface(glyph, false);
-        button.setTextSize(22);
-        button.setContentDescription(description);
-        GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row), GridLayout.spec(column));
-        params.width = dp(48);
-        params.height = dp(48);
-        params.setMargins(dp(3), dp(3), dp(3), dp(3));
-        pad.addView(button, params);
-        button.setOnClickListener(view -> performMove(direction));
-    }
-
-    private void addPadCenter(GridLayout pad) {
-        FrameLayout center = new FrameLayout(activity);
-        center.setBackground(surface(color(R.color.arcade_tile_4096_background),
-                color(R.color.arcade_outline), 16, 1));
-        ImageView sparkle = new ImageView(activity);
-        sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
-        sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        center.addView(sparkle, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(1), GridLayout.spec(1));
-        params.width = dp(48);
-        params.height = dp(48);
-        params.setMargins(dp(3), dp(3), dp(3), dp(3));
-        pad.addView(center, params);
-        center.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-    }
-
     private void renderBoard(boolean animate) {
         boardGrid.removeAllViews();
         for (int row = 0; row < Game4096Engine.SIZE; row++) {
@@ -464,6 +349,7 @@ public final class Game4096Screen extends ScrollView {
                 tile.setContentDescription("Row " + (row + 1) + ", column " + (column + 1)
                         + (value == 0L ? ", empty" : ", " + value));
                 tile.setFocusable(false);
+                tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 tile.setOnTouchListener(swipeListener);
 
                 LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(
@@ -473,13 +359,70 @@ public final class Game4096Screen extends ScrollView {
 
                 if (animate && value > 0L && animationsEnabled()) {
                     tile.setAlpha(0f);
-                    tile.setScaleX(0.90f);
-                    tile.setScaleY(0.90f);
+                    tile.setScaleX(0.92f);
+                    tile.setScaleY(0.92f);
                     tile.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                            .setDuration(150).start();
+                            .setStartDelay(((row + column) % 4) * 12L)
+                            .setDuration(200L)
+                            .setInterpolator(new DecelerateInterpolator(1.4f)).start();
                 }
             }
         }
+        boardFrame.setContentDescription(buildBoardAccessibilityDescription());
+    }
+
+    private void configureBoardAccessibility() {
+        boardFrame.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(
+                    View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        ACCESSIBILITY_MOVE_UP, "Move tiles up"));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        ACCESSIBILITY_MOVE_DOWN, "Move tiles down"));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        ACCESSIBILITY_MOVE_LEFT, "Move tiles left"));
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        ACCESSIBILITY_MOVE_RIGHT, "Move tiles right"));
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                if (action == ACCESSIBILITY_MOVE_UP) {
+                    performMove(Game4096Engine.Direction.UP);
+                    return true;
+                }
+                if (action == ACCESSIBILITY_MOVE_DOWN) {
+                    performMove(Game4096Engine.Direction.DOWN);
+                    return true;
+                }
+                if (action == ACCESSIBILITY_MOVE_LEFT) {
+                    performMove(Game4096Engine.Direction.LEFT);
+                    return true;
+                }
+                if (action == ACCESSIBILITY_MOVE_RIGHT) {
+                    performMove(Game4096Engine.Direction.RIGHT);
+                    return true;
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
+    }
+
+    private String buildBoardAccessibilityDescription() {
+        StringBuilder description = new StringBuilder(
+                "4096 game board. Swipe in any direction to slide and merge tiles. ");
+        for (int row = 0; row < Game4096Engine.SIZE; row++) {
+            description.append("Row ").append(row + 1).append(": ");
+            for (int column = 0; column < Game4096Engine.SIZE; column++) {
+                long value = engine.tileAt(row, column);
+                description.append(value == 0L ? "empty" : Long.toString(value));
+                if (column < Game4096Engine.SIZE - 1) description.append(", ");
+            }
+            if (row < Game4096Engine.SIZE - 1) description.append(". ");
+        }
+        return description.toString();
     }
 
     private void updateGameUi(boolean animate) {
@@ -627,11 +570,13 @@ public final class Game4096Screen extends ScrollView {
             case MotionEvent.ACTION_DOWN:
                 touchStartX = event.getX();
                 touchStartY = event.getY();
+                animateBoardContact(true);
                 return true;
             case MotionEvent.ACTION_UP:
                 float deltaX = event.getX() - touchStartX;
                 float deltaY = event.getY() - touchStartY;
                 float threshold = dp(26);
+                animateBoardContact(false);
                 if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < threshold) return true;
                 if (Math.abs(deltaX) > Math.abs(deltaY)) {
                     performMove(deltaX < 0
@@ -642,10 +587,20 @@ public final class Game4096Screen extends ScrollView {
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                animateBoardContact(false);
                 return true;
             default:
                 return true;
         }
+    }
+
+    private void animateBoardContact(boolean pressed) {
+        if (!animationsEnabled() || boardFrame == null) return;
+        boardFrame.animate().cancel();
+        float scale = pressed ? 0.994f : 1f;
+        boardFrame.animate().scaleX(scale).scaleY(scale)
+                .setDuration(pressed ? 85L : 190L)
+                .setInterpolator(new DecelerateInterpolator(1.4f)).start();
     }
 
     private TextView actionSurface(String label, boolean primary) {
@@ -665,6 +620,7 @@ public final class Game4096Screen extends ScrollView {
         button.setOnFocusChangeListener((view, focused) -> view.setBackground(surface(
                 fill, focused ? color(R.color.arcade_focus_ring) : outline,
                 14, focused ? 2 : 1)));
+        ArcadeComponents.installPressMotion(button, activity);
         return button;
     }
 

@@ -14,6 +14,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -107,6 +108,10 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     private void renderRoute(ArcadeNavigator.Route route) {
+        View outgoing = contentHost.getChildCount() == 0
+                ? null : contentHost.getChildAt(contentHost.getChildCount() - 1);
+        if (outgoing != null) outgoing.animate().cancel();
+
         homeScroll = null;
         View next;
         if (route.destination() == ArcadeNavigator.Destination.HOME) {
@@ -118,7 +123,24 @@ public final class ArcadeActivity extends android.app.Activity {
             next = buildHandoffScreen(route);
         }
 
-        contentHost.removeAllViews();
+        float durationScale = 1f;
+        try {
+            durationScale = Settings.Global.getFloat(
+                    getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        } catch (Exception ignored) {
+            // A system setting may be unavailable on a restricted device profile.
+        }
+        boolean animateTransition = outgoing != null && durationScale > 0f
+                && !SettingsStore.reducedMotion(this);
+        if (outgoing != null) {
+            for (int index = contentHost.getChildCount() - 1; index >= 0; index--) {
+                View existing = contentHost.getChildAt(index);
+                if (existing != outgoing) contentHost.removeViewAt(index);
+            }
+            outgoing.setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            outgoing.setEnabled(false);
+        }
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         contentHost.addView(next, params);
@@ -127,18 +149,35 @@ public final class ArcadeActivity extends android.app.Activity {
             homeScroll.post(() -> homeScroll.scrollTo(0, homeScrollPosition));
         }
 
-        float durationScale = 1f;
-        try {
-            durationScale = Settings.Global.getFloat(
-                    getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
-        } catch (Exception ignored) {
-            // A system setting may be unavailable on a restricted device profile.
-        }
-        if (durationScale > 0f && !SettingsStore.reducedMotion(this)) {
+        if (animateTransition) {
+            PathInterpolator curve = new PathInterpolator(0.2f, 0f, 0f, 1f);
             next.setAlpha(0f);
-            next.animate().alpha(1f).setDuration(150).setInterpolator(new DecelerateInterpolator()).start();
+            next.setScaleX(0.985f);
+            next.setScaleY(0.985f);
+            next.setTranslationY(dp(10));
+            next.setImportantForAccessibility(
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            next.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                    .setDuration(Math.round(260f * durationScale))
+                    .setInterpolator(curve)
+                    .withStartAction(() -> next.setImportantForAccessibility(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_AUTO))
+                    .withEndAction(() -> {
+                        if (outgoing.getParent() == contentHost) {
+                            contentHost.removeView(outgoing);
+                        }
+                    }).start();
+            outgoing.animate().alpha(0f).scaleX(0.99f).scaleY(0.99f)
+                    .translationY(-dp(4))
+                    .setDuration(Math.round(150f * durationScale))
+                    .setInterpolator(curve).start();
         } else {
             next.setAlpha(1f);
+            next.setScaleX(1f);
+            next.setScaleY(1f);
+            next.setTranslationY(0f);
+            if (outgoing != null) contentHost.removeView(outgoing);
+            next.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         }
     }
 
