@@ -29,7 +29,7 @@ public final class RemoteCapabilityPolicy {
 
     public enum Denial {
         NONE, MISSING_ACCOUNT_AUTH, WRONG_ACCOUNT, WRONG_TARGET_DEVICE,
-        SESSION_NOT_VERIFIED, PAIRING_NOT_APPROVED, SESSION_EXPIRED,
+        SESSION_NOT_VERIFIED, CONTROLLER_NOT_AUTHORIZED, SESSION_EXPIRED,
         SESSION_REVOKED, REPLAY_DETECTED, CAPABILITY_NOT_GRANTED,
         OPERATION_NOT_ALLOWED, LOCAL_PERMISSION_MISSING, STORAGE_SCOPE_MISSING,
         MONITORING_NOT_ARMED, FOREGROUND_SERVICE_INACTIVE, HARDWARE_UNAVAILABLE,
@@ -66,7 +66,7 @@ public final class RemoteCapabilityPolicy {
         public final String localDeviceId;
         public final boolean accountAuthenticated;
         public final boolean sessionVerified;
-        public final boolean pairingApproved;
+        public final boolean controllerApproved; // pinned Android peer OR verified browser controller session
         public final boolean sessionRevoked;
         public final long sessionExpiresAtMillis;
         public final long lastAcceptedSequence;
@@ -84,7 +84,7 @@ public final class RemoteCapabilityPolicy {
         public final Set<Capability> grantedCapabilities;
 
         public Context(String ownerUid, String localDeviceId, boolean accountAuthenticated,
-                       boolean sessionVerified, boolean pairingApproved, boolean sessionRevoked,
+                       boolean sessionVerified, boolean controllerApproved, boolean sessionRevoked,
                        long sessionExpiresAtMillis, long lastAcceptedSequence,
                        boolean storageScopeGranted, boolean notificationAccessGranted,
                        boolean cameraPermissionGranted, boolean microphonePermissionGranted,
@@ -96,7 +96,7 @@ public final class RemoteCapabilityPolicy {
             this.localDeviceId = clean(localDeviceId);
             this.accountAuthenticated = accountAuthenticated;
             this.sessionVerified = sessionVerified;
-            this.pairingApproved = pairingApproved;
+            this.controllerApproved = controllerApproved;
             this.sessionRevoked = sessionRevoked;
             this.sessionExpiresAtMillis = sessionExpiresAtMillis;
             this.lastAcceptedSequence = lastAcceptedSequence;
@@ -145,13 +145,13 @@ public final class RemoteCapabilityPolicy {
             return Decision.deny(request.nonceFresh ? Denial.SESSION_NOT_VERIFIED : Denial.REPLAY_DETECTED);
         }
         if (context.sessionRevoked) return Decision.deny(Denial.SESSION_REVOKED);
-        if (!context.pairingApproved) return Decision.deny(Denial.PAIRING_NOT_APPROVED);
+        if (!context.controllerApproved) return Decision.deny(Denial.CONTROLLER_NOT_AUTHORIZED);
         if (context.sessionExpiresAtMillis <= nowMillis
                 || request.issuedAtMillis < nowMillis - 30_000L
                 || request.issuedAtMillis > nowMillis + 30_000L) {
             return Decision.deny(Denial.SESSION_EXPIRED);
         }
-        if (request.sequence <= context.lastAcceptedSequence || request.sequence < 1L) {
+        if (request.sequence <= context.lastAcceptedSequence || request.sequence < 1L || request.sequence == Long.MAX_VALUE) {
             return Decision.deny(Denial.REPLAY_DETECTED);
         }
         if (!context.grantedCapabilities.contains(request.capability)) {
