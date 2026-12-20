@@ -49,6 +49,25 @@ public class SettingsCatalogTest {
     }
 
     @Test
+    public void puzzleGameSettingsMatchTheirActualDifficultyAndRecordModels() {
+        assertArrayEquals(new String[]{"Beginner", "Medium", "Hard", "Expert"},
+                SettingsCatalog.difficultyChoices("sudoku"));
+        assertArrayEquals(new String[]{"Beginner", "Intermediate", "Expert"},
+                SettingsCatalog.difficultyChoices("minesweeper"));
+
+        SettingsCatalog.Entry sudokuRecords = SettingsCatalog.findEntry("game_sudoku", "scores");
+        SettingsCatalog.Entry minesweeperRecords =
+                SettingsCatalog.findEntry("game_minesweeper", "scores");
+        assertNotNull(sudokuRecords);
+        assertNotNull(minesweeperRecords);
+        assertTrue(sudokuRecords.summary.contains("Fastest solve times"));
+        assertTrue(sudokuRecords.information.contains("pencil notes"));
+        assertTrue(minesweeperRecords.summary.contains("Fastest clear times"));
+        assertTrue(minesweeperRecords.information.contains("mine layout"));
+        assertTrue(minesweeperRecords.information.contains("total wins"));
+    }
+
+    @Test
     public void resetAndRecoveryAreVisibleButRemainWithinOrdinaryPreferences() {
         boolean foundReset = false;
         for (SettingsCatalog.Entry entry : SettingsCatalog.entries("support")) {
