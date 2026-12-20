@@ -233,10 +233,11 @@ public final class JarvisDashboardActivity extends Activity {
         private void buildNodesPage(LinearLayout content) {
         addPageHeading(content, "DEVICE MESH",
                 "Registered HomeHost devices and their last reported state.");
+        addPartialFeedWarning(content);
         addDeviceCards(content);
 
         addGap(content, 16);
-        addSectionHeader(content, "RELAY FALLBACK", "LIVE HOST REPORT");
+        addSectionHeader(content, "RELAY FALLBACK", availabilityLabel(snapshot.getDevices()));
         HudPanel network = JarvisComponents.panel(this, JarvisPalette.SURFACE);
         if (!snapshot.getDevices().hasValue()) {
             network.addView(JarvisComponents.bodyText(this,
@@ -272,6 +273,7 @@ public final class JarvisDashboardActivity extends Activity {
         private void buildDataPage(LinearLayout content) {
         addPageHeading(content, "DATA & STORAGE",
                 "Capacity comes from shared storage telemetry. Files load only through an authenticated live session.");
+        addPartialFeedWarning(content);
 
         addSectionHeader(content, "STORAGE", availabilityLabel(snapshot.getDevices()));
         if (!snapshot.getDevices().hasValue()) {
@@ -315,8 +317,8 @@ public final class JarvisDashboardActivity extends Activity {
             boolean shown = false;
             for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
                 if (device.getLastTransfer().hasValue()) {
-                    content.addView(transferCard(device.getLastTransfer().getValue(), deviceName(device)),
-                            JarvisComponents.matchWrap());
+                    content.addView(transferCard(device.getLastTransfer().getValue(), deviceName(device),
+                            device.getLastTransfer().isStale()), JarvisComponents.matchWrap());
                     shown = true;
                 }
             }
@@ -334,6 +336,7 @@ public final class JarvisDashboardActivity extends Activity {
         private void buildCommsPage(LinearLayout content) {
         addPageHeading(content, "CALLS & ACCESS",
                 "Actual Android permission and call-session reports. No camera or microphone is opened by this dashboard.");
+        addPartialFeedWarning(content);
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Device access status unavailable",
                     availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
@@ -448,14 +451,25 @@ public final class JarvisDashboardActivity extends Activity {
         }
     }
 
-    private HudPanel transferCard(DeviceStatusSnapshot.Transfer transfer, String deviceLabel) {
+    private void addPartialFeedWarning(LinearLayout content) {
+        if (snapshot.getDevices().hasValue() && snapshot.getDevices().isStale()
+                && !snapshot.getDevices().getValue().isEmpty()) {
+            content.addView(statusPanel("DEVICE LIST MAY BE INCOMPLETE",
+                    availabilityDetail(snapshot.getDevices())), JarvisComponents.matchWrap());
+        }
+    }
+
+    private HudPanel transferCard(DeviceStatusSnapshot.Transfer transfer, String deviceLabel,
+                                  boolean telemetryStale) {
         HudPanel card = JarvisComponents.panel(this, JarvisPalette.SURFACE);
         card.addView(JarvisComponents.bodyText(this,
                 transfer.getFileName().isEmpty() ? "Unnamed file" : transfer.getFileName(),
                 12, JarvisPalette.ICE), JarvisComponents.matchWrap());
         addFactRow(card, "Device", deviceLabel);
         addFactRow(card, "Direction", transfer.getDirection().name());
-        addFactRow(card, "State", transfer.getState().name());
+        addFactRow(card, "State", transfer.getState().name()
+                + (telemetryStale ? " · STALE" : ""));
+        addFactRow(card, "Progress updated", relativeTime(transfer.getUpdatedAtMillis()));
         addFactRow(card, "Progress", transfer.getProgressPercent().isPresent()
                 ? transfer.getProgressPercent().getAsInt() + "%"
                 : formatBytes(transfer.getBytesTransferred()) + " transferred · total unknown");
@@ -485,7 +499,8 @@ public final class JarvisDashboardActivity extends Activity {
                 continue;
             }
             for (DeviceStatusSnapshot.Transfer transfer : device.getActiveTransfers().getValue()) {
-                content.addView(transferCard(transfer, deviceName(device)), JarvisComponents.matchWrap());
+                content.addView(transferCard(transfer, deviceName(device),
+                        device.getActiveTransfers().isStale()), JarvisComponents.matchWrap());
                 addGap(content, 8);
                 any = true;
             }

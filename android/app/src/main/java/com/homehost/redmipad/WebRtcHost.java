@@ -252,6 +252,12 @@ public final class WebRtcHost {
         legacy.put("callStandbyEnabled",
                 FirebaseRuntime.isCallStandbyEnabled(context) && cameraGranted && microphoneGranted);
 
+        // Keep active browser-session observations fresh independently of device inventory.
+        for (PeerSession peer : peers.values()) {
+            Map<String, Object> sessionHeartbeat = new HashMap<>();
+            sessionHeartbeat.put("updatedAt", ServerValue.TIMESTAMP);
+            peer.statusRef.updateChildren(sessionHeartbeat);
+        }
         deviceStatusRef.updateChildren(status);
         deviceRef.updateChildren(legacy);
     }
@@ -463,8 +469,6 @@ public final class WebRtcHost {
 
     private void publishActiveSession(DataSnapshot browserSession, PeerSession peer, boolean callSession) {
         long now = System.currentTimeMillis();
-        Long createdAt = browserSession.child("createdAt").getValue(Long.class);
-        if (createdAt == null || createdAt <= 0L) createdAt = now;
         DataSnapshot clientInfo = browserSession.child("clientInfo");
         Map<String, Object> session = new HashMap<>();
         session.put("kind", callSession ? "CALL" : "FILE");
@@ -472,7 +476,7 @@ public final class WebRtcHost {
         session.put("model", cleanClientValue(clientInfo.child("model").getValue(String.class)));
         session.put("userAgent", cleanClientValue(clientInfo.child("userAgent").getValue(String.class)));
         session.put("connectionState", "CONNECTING");
-        session.put("startedAt", createdAt);
+        session.put("startedAt", now);
         session.put("updatedAt", ServerValue.TIMESTAMP);
         peer.statusRef.setValue(session);
     }
@@ -818,7 +822,7 @@ public final class WebRtcHost {
                 sendJson(end);
                 finishTransfer("completed");
             } catch (Exception ex) {
-                finishTransfer("failed");
+                finishTransfer(downloadCancelled.get() ? "cancelled" : "failed");
                 sendError(ex.getMessage() == null ? "File transfer failed." : ex.getMessage());
             }
         }

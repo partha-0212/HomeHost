@@ -231,8 +231,20 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                 if (item != null) items.add(item);
             }
             if (items.size() == sessionCountValue.intValue()) {
-                sessions = valueWithFreshness(Collections.unmodifiableList(items),
-                        observedAt(node, now), lastSeen, now);
+                List<DeviceStatusSnapshot.ActiveSession> immutable = Collections.unmodifiableList(items);
+                DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.ActiveSession>> freshness =
+                        valueWithFreshness(immutable, observedAt(node, now), lastSeen, now);
+                boolean sessionStale = false;
+                for (DeviceStatusSnapshot.ActiveSession item : items) {
+                    if (now - item.getUpdatedAtMillis() > STALE_AFTER_MILLIS) {
+                        sessionStale = true;
+                        break;
+                    }
+                }
+                sessions = freshness.hasValue() && freshness.isCurrent() && sessionStale
+                        ? DeviceStatusSnapshot.Report.stale(immutable, observedAt(node, now), SOURCE,
+                                "One or more active browser sessions have not refreshed for 90 seconds.")
+                        : freshness;
             } else {
                 sessions = DeviceStatusSnapshot.Report.stale(Collections.unmodifiableList(items),
                         observedAt(node, now), SOURCE,
@@ -254,8 +266,21 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                 if (transfer != null) items.add(transfer);
             }
             if (items.size() == transferCount.intValue()) {
-                transfers = valueWithFreshness(Collections.unmodifiableList(items),
-                        observedAt(node, now), lastSeen, now);
+                List<DeviceStatusSnapshot.Transfer> immutable = Collections.unmodifiableList(items);
+                DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> freshness =
+                        valueWithFreshness(immutable, observedAt(node, now), lastSeen, now);
+                boolean transferStalled = false;
+                for (DeviceStatusSnapshot.Transfer item : items) {
+                    if (item.getState() == DeviceStatusSnapshot.TransferState.ACTIVE
+                            && now - item.getUpdatedAtMillis() > STALE_AFTER_MILLIS) {
+                        transferStalled = true;
+                        break;
+                    }
+                }
+                transfers = freshness.hasValue() && freshness.isCurrent() && transferStalled
+                        ? DeviceStatusSnapshot.Report.stale(immutable, observedAt(node, now), SOURCE,
+                                "Active transfer progress has not updated for 90 seconds.")
+                        : freshness;
             } else {
                 transfers = DeviceStatusSnapshot.Report.stale(Collections.unmodifiableList(items),
                         observedAt(node, now), SOURCE,

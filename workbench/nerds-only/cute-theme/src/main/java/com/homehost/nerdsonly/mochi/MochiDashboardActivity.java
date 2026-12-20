@@ -308,6 +308,7 @@ public final class MochiDashboardActivity extends Activity {
     private void buildDevices(LinearLayout content) {
         addPageHeading(content, "Your little team",
                 "Registered devices and their actual reported state.");
+        addPartialFeedWarning(content);
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Device status is unavailable",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
@@ -346,6 +347,7 @@ public final class MochiDashboardActivity extends Activity {
         private void buildShelf(LinearLayout content) {
         addPageHeading(content, "Shared shelf",
                 "Real storage capacity and transfer activity from your registered hosts.");
+        addPartialFeedWarning(content);
 
         content.addView(MochiComponents.displayText(
                 this, "Storage", 18, MochiPalette.INK), MochiComponents.matchWrap());
@@ -393,8 +395,8 @@ public final class MochiDashboardActivity extends Activity {
             boolean shown = false;
             for (DeviceStatusSnapshot.Device device : snapshot.getDevices().getValue()) {
                 if (device.getLastTransfer().hasValue()) {
-                    content.addView(transferCard(device.getLastTransfer().getValue(), deviceName(device)),
-                            MochiComponents.matchWrap());
+                    content.addView(transferCard(device.getLastTransfer().getValue(), deviceName(device),
+                            device.getLastTransfer().isStale()), MochiComponents.matchWrap());
                     shown = true;
                 }
             }
@@ -414,6 +416,7 @@ public final class MochiDashboardActivity extends Activity {
     private void buildConnect(LinearLayout content) {
         addPageHeading(content, "Stay close, softly",
                 "Permission and call readiness reported by each device. No camera or microphone starts here.");
+        addPartialFeedWarning(content);
         if (!snapshot.getDevices().hasValue()) {
             content.addView(statusPanel("Connection status unavailable",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
@@ -512,7 +515,8 @@ public final class MochiDashboardActivity extends Activity {
                 continue;
             }
             for (DeviceStatusSnapshot.Transfer transfer : device.getActiveTransfers().getValue()) {
-                content.addView(transferCard(transfer, deviceName(device)), MochiComponents.matchWrap());
+                content.addView(transferCard(transfer, deviceName(device),
+                        device.getActiveTransfers().isStale()), MochiComponents.matchWrap());
                 content.addView(MochiComponents.gap(this, 8));
                 any = true;
             }
@@ -525,14 +529,25 @@ public final class MochiDashboardActivity extends Activity {
         }
     }
 
-    private View transferCard(DeviceStatusSnapshot.Transfer transfer, String deviceLabel) {
+    private void addPartialFeedWarning(LinearLayout content) {
+        if (snapshot.getDevices().hasValue() && snapshot.getDevices().isStale()
+                && !snapshot.getDevices().getValue().isEmpty()) {
+            content.addView(statusPanel("Some device records may be missing",
+                    availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
+        }
+    }
+
+    private View transferCard(DeviceStatusSnapshot.Transfer transfer, String deviceLabel,
+                              boolean telemetryStale) {
         LinearLayout card = MochiComponents.card(this, MochiPalette.SURFACE, 20, 14);
         card.addView(MochiComponents.displayText(this,
                 transfer.getFileName().isEmpty() ? "Unnamed file" : transfer.getFileName(),
                 15, MochiPalette.INK), MochiComponents.matchWrap());
         addFactRow(card, "Device", deviceLabel);
         addFactRow(card, "Direction", transfer.getDirection().name());
-        addFactRow(card, "State", transfer.getState().name());
+        addFactRow(card, "State", transfer.getState().name()
+                + (telemetryStale ? " · stale" : ""));
+        addFactRow(card, "Progress updated", relativeTime(transfer.getUpdatedAtMillis()));
         addFactRow(card, "Progress", transfer.getProgressPercent().isPresent()
                 ? transfer.getProgressPercent().getAsInt() + "%"
                 : formatBytes(transfer.getBytesTransferred()) + " transferred · total unknown");
