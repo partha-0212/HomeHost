@@ -131,16 +131,18 @@ public final class ResumableFileSender implements AutoCloseable {
         persistManifest();
     }
 
-    public synchronized void verifyFinalReceipt(long receivedSize, String receivedSha256Hex) throws Exception {
+    public synchronized void verifyFinalReceipt(FileTransferReceipt.Verified receipt) throws Exception {
         ensureOpen();
-        if (acknowledgedBytes != expectedSize || receivedSize != expectedSize) {
-            throw new SecurityException("Receiver has not durably acknowledged the complete file.");
+        if (receipt == null || acknowledgedBytes != expectedSize
+                || receipt.sizeBytes() != expectedSize
+                || !MessageDigest.isEqual(transferId, receipt.transferId())
+                || !MessageDigest.isEqual(expectedSha256, receipt.sha256())) {
+            throw new SecurityException("A verified receiver receipt for this complete transfer is required.");
         }
         verifySourceMetadata();
         byte[] currentHash = sha256(sourceFile);
-        if (!MessageDigest.isEqual(expectedSha256, currentHash)
-                || !toHex(expectedSha256).equalsIgnoreCase(receivedSha256Hex == null ? "" : receivedSha256Hex)) {
-            throw new SecurityException("Final receiver receipt does not match the original source file.");
+        if (!MessageDigest.isEqual(expectedSha256, currentHash)) {
+            throw new SecurityException("Original source file changed before completion.");
         }
         input.close();
         input = null;
