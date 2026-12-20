@@ -4,6 +4,7 @@ compatibility_date = "2026-12-20"
 
 [vars]
 FIREBASE_PROJECT_ID = "replace-with-firebase-project-id"
+OWNER_UID = "replace-with-the-owner-firebase-uid"
 CF_ACCOUNT_ID = "replace-with-cloudflare-account-id"
 ALLOWED_WEB_ORIGIN = "https://replace-with-your-pages-domain"
 
