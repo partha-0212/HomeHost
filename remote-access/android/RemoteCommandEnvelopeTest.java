@@ -99,10 +99,10 @@ public final class RemoteCommandEnvelopeTest {
         RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
         for (int i = 1; i <= 32; i++) {
             String id = String.format(java.util.Locale.ROOT, "session_%012d", i);
-            RemoteCommandEnvelope envelope = create(p256(), new byte[0], 1, nonce(), id);
+            RemoteCommandEnvelope envelope = create(p256(), new byte[0], 1, randomNonce(), id);
             check(guard.accept(envelope), "session " + i + " admitted under cap");
         }
-        RemoteCommandEnvelope overflow = create(p256(), new byte[0], 1, nonce(), "session_000000000033");
+        RemoteCommandEnvelope overflow = create(p256(), new byte[0], 1, randomNonce(), "session_000000000033");
         check(!guard.accept(overflow), "33rd active session refused instead of evicting replay history");
         check(guard.lastSequence("session_000000000001") == 1L, "oldest live session replay window retained");
     }
@@ -110,10 +110,10 @@ public final class RemoteCommandEnvelopeTest {
     private static void testPerSessionCommandLimitFailsClosed() throws Exception {
         RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
         for (int i = 1; i <= 4096; i++) {
-            RemoteCommandEnvelope envelope = create(p256(), new byte[0], i, nonce(), SESSION);
+            RemoteCommandEnvelope envelope = create(p256(), new byte[0], i, randomNonce(), SESSION);
             check(guard.accept(envelope), "command " + i + " accepted under per-session cap");
         }
-        RemoteCommandEnvelope overflow = create(p256(), new byte[0], 4097, nonce(), SESSION);
+        RemoteCommandEnvelope overflow = create(p256(), new byte[0], 4097, randomNonce(), SESSION);
         check(!guard.accept(overflow), "commands beyond per-session cap refused");
         check(guard.lastSequence(SESSION) == 4096L, "last accepted sequence preserved");
     }
