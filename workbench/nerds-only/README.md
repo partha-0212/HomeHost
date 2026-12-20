@@ -37,7 +37,6 @@ This is a self-contained Android workbench for the first slice of the future Ner
     │       └── test/java/.../PinVerifierTest.java
     ├── preview/                         # disposable Settings-like preview app
     │   └── src/main/java/.../WorkbenchActivity.java
-    └── tools/                            # reserved for future build helpers
 
 The reusable feature is in feature/; preview/ is only a harness for reviewing the screen flow. The workbench has its own Gradle settings and does not change android/settings.gradle.kts.
 
