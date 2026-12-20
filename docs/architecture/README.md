@@ -11,6 +11,7 @@
 
 - [Arcade design system](ARCADE-DESIGN-SYSTEM.md) — Soft Arcade tokens, component and layout rules, motion, typography and accessibility.
 - [4096 game module](GAME-4096.md) — rules engine, local persistence, difficulty mapping, input and acceptance tests.
+- [Maze game module](GAME-MAZE.md) — Amaze GO-style arrow-clearance rules, deterministic solvable level generation, native Canvas input, local persistence, accessibility and acceptance tests.
 - [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) — staged open-eyed greeting, live typewriter reveal, final wink, local warm-up and Android service-start boundaries.
 - [Mochi cross-game companion](MOCHI-COMPANION.md) — shared local reaction bank, floating buddy, board-relative sizing and placement/trigger contract for all six games.
 - Android resource tokens under `android/app/src/main/res/values/` define semantic colours, dimensions and motion durations. They remain inactive until the arcade shell is introduced as a complete UI.
@@ -19,8 +20,8 @@
 
 ## Planned evolution
 
-The game-first application shell, six independent game modules, nested Android-style settings and protected device-control area will be introduced in separate accepted goals. The two-device account/pairing model, durable message synchronisation, calls and home-monitoring service will remain distinct capabilities rather than being mixed into the launcher or game code. The future third-phone browser portal will reuse the current Firebase authentication/signalling and WebRTC paths, not replace them.
+The game-first application shell and nested Android-style Settings are implemented. The 4096 and Maze modules are implemented and CI-verified; Tetris, Snake, Sudoku and Minesweeper remain separate queued game goals. The protected device-control area will be introduced in later accepted goals. The two-device account/pairing model, durable message synchronisation, calls and home-monitoring service will remain distinct capabilities rather than being mixed into the launcher or game code. The future third-phone browser portal will reuse the current Firebase authentication/signalling and WebRTC paths, not replace them.
 
 No future capability should be described as implemented until its code, permission flow, automated checks and real-device acceptance tests exist.
 
-- [Queued-game resource handoff](GAME-RESOURCE-HANDOFF.md) — pre-staged icons, per-game effects and selected music for the five queued games; no game code or playback integration.
+- [Queued-game resource handoff](GAME-RESOURCE-HANDOFF.md) — staged icons, effects and selected music for Maze and the four queued games. Maze gameplay is implemented separately; its staged audio is not connected to playback.
