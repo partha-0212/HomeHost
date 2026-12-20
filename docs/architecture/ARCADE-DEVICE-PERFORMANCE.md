@@ -35,7 +35,7 @@ Sources: [Samsung Galaxy M06 5G specifications](https://www.samsung.com/in/smart
 
 ## Automated release gates
 
-1. `scripts/validate-source.py` checks the hardware-accelerated rendering baseline and prevents reintroduction of per-cell `RectF` allocations in Tetris/Snake and per-draw Maze `Path` allocation.
+1. `scripts/validate-source.py` checks the HWUI-by-default baseline, the isolated Minesweeper compatibility fallback, explicit board measurement, and the Tetris/Snake/Maze allocation guards.
 2. `scripts/validate-game-assets.py` checks provenance, source/runtime byte identity, hashes and audio media signatures.
 3. `gradle -p android --no-daemon testDebugUnitTest assembleDebug` runs the JVM tests, compiles app/test code and assembles the real debug APK in CI.
 
