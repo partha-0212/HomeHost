@@ -71,7 +71,6 @@ final class MochiTypewriter {
     private void finish(TextView view, String phrase, Runnable onComplete) {
         view.setText(phrase);
         view.setContentDescription("Mochi says: " + phrase);
-        view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         view.announceForAccessibility("Mochi says: " + phrase);
         if (onComplete != null) onComplete.run();
     }
