@@ -487,6 +487,17 @@ public final class MinesweeperGameScreen extends ScrollView {
 
         MineBoardView() {
             super(activity);
+            // Keep this horizontally scrolling Canvas board reliable on OEM renderers.
+            // The footprint is bounded to the largest 30 × 16 Expert board.
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            setWillNotDraw(false);
+            setBackgroundColor(color(R.color.mine_cell_closed));
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            // HorizontalScrollView can supply an unconstrained width and an AT_MOST height.
+            // This board owns its natural grid dimensions and the parent ScrollView pans vertically.
+            setMeasuredDimension(dp(engine.columns() * CELL_DP), dp(engine.rows() * CELL_DP));
         }
 
         @Override protected void onDraw(Canvas canvas) {
