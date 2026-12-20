@@ -58,8 +58,20 @@ public final class ResumableFileSenderTest {
             lastAck = resumedReceiver.checkpoint();
             resumedSender.acknowledge(lastAck.durableBytes);
         }
-        ResumableFileReceiver.Receipt receipt = resumedReceiver.finish();
-        resumedSender.verifyFinalReceipt(receipt.sizeBytes, receipt.sha256);
+        ResumableFileReceiver.Receipt receiverResult = resumedReceiver.finish();
+        KeyPairHolder targetIdentity = KeyPairHolder.create();
+        FileTransferReceipt unsignedReceipt = FileTransferReceipt.create(
+                "owner-uid", "sender_device_0000001", "receiver_device_0000001",
+                "session_000000000001", id, receiverResult.destination.getName(),
+                receiverResult.sizeBytes, hexBytes(receiverResult.sha256), System.currentTimeMillis());
+        byte[] receiptSignature = unsignedReceipt.sign(targetIdentity.privateKey);
+        FileTransferReceipt.Verified verifiedReceipt = FileTransferReceipt.verify(
+                unsignedReceipt, targetIdentity.publicKey, receiptSignature,
+                "owner-uid", "sender_device_0000001", "receiver_device_0000001",
+                "session_000000000001", id, data.length, hexBytes(hex(receiverResult.sha256)),
+                System.currentTimeMillis());
+        resumedSender.verifyFinalReceipt(verifiedReceipt);
+        ResumableFileReceiver.Receipt receipt = receiverResult;
         check(resumedSender.isCompleted(), "sender completed after verified receiver receipt");
         check(!new File(journal, "mochi-send-" + hex(id) + ".journal").exists(), "sender journal removed after receipt");
         check(Arrays.equals(Files.readAllBytes(receipt.destination.toPath()), data), "receiver bytes match original source");
@@ -134,6 +146,20 @@ public final class ResumableFileSenderTest {
         catch (SecurityException expected) { rejected = true; }
         check(rejected, "source mutation during active transfer rejected");
         sender.cancel();
+    }
+
+    private static final class KeyPairHolder {
+        final java.security.PrivateKey privateKey;
+        final java.security.PublicKey publicKey;
+        private KeyPairHolder(java.security.KeyPair pair) {
+            privateKey = pair.getPrivate();
+            publicKey = pair.getPublic();
+        }
+        static KeyPairHolder create() throws Exception {
+            java.security.KeyPairGenerator generator = java.security.KeyPairGenerator.getInstance("EC");
+            generator.initialize(new java.security.spec.ECGenParameterSpec("secp256r1"));
+            return new KeyPairHolder(generator.generateKeyPair());
+        }
     }
 
     private static byte[] data(int size) {
