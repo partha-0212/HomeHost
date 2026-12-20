@@ -1034,3 +1034,14 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 
 This is a requirements/documentation update only. No app code, permission flow, note adapter, APK or live notes access has been implemented or tested. Goal 16 remains queued and must follow the project's one-goal-at-a-time process.
 
+
+
+## Runtime SFX implementation update — 2026-12-20
+
+- Replaced the first-pass Android runtime WAV effects with 33 individually selected PlinkFX OGG files under the same existing `R.raw` resource IDs. The existing `MochiAudioController` event APIs, 4-stream UI/game SoundPools, value-aware 4096 merge progression, global/per-game volume routing and mute behaviour are unchanged.
+- Coverage is recorded as 12 shared UI cues; six 4096 events; two Maze events; three each for Tetris, Snake and Sudoku; and four Minesweeper events.
+- Source/licence: PlinkFX by Maximilian Feix, CC0-1.0. The selected files are copied individually from the curated Free SFX Library mirror; the full 2,192-file source pack is not bundled. The exact CC0 sound licence is copied into `assets/audio/licenses/plinkfx/LICENSE-SOUNDS.txt`.
+- `assets/audio/runtime-sfx/manifest.json` records source paths, SHA-256, Git blob identities, byte lengths, durations and audio format. `scripts/validate-game-assets.py` now verifies all 33 runtime files, source identities, mono 48 kHz OGG format and expected per-game coverage.
+- Repository-level cross-check: all 33 destination blobs match their upstream source blobs and catalogue SHA-256 values; the Mochi startup puff and six existing game tracks remain in the tree.
+- CI caveat: the push did not produce an Actions run for commit `d319fe825d7a39c3edddfa4b6b0bf2f15b27b3e0`. The Actions web page requires sign-in for manual dispatch; no new APK build is claimed. The most recent attached APK predates this SFX payload refresh.
+- Physical audition, relative loudness, loop seam, speaker/headphone balance and Galaxy M06 5G / original Redmi Pad testing remain pending.
