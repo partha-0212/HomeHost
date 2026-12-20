@@ -37,6 +37,8 @@ public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_MAZE_GAME = "arcade.maze.game";
     private static final String STATE_TETRIS_GAME = "arcade.tetris.game";
     private static final String STATE_SNAKE_GAME = "arcade.snake.game";
+    private static final String STATE_SUDOKU_GAME = "arcade.sudoku.game";
+    private static final String STATE_MINESWEEPER_GAME = "arcade.minesweeper.game";
     // Timing is centralised and covered by JVM tests.
 
 
@@ -53,6 +55,10 @@ public final class ArcadeActivity extends android.app.Activity {
     private String restoredTetrisState;
     private SnakeGameScreen snakeGameScreen;
     private String restoredSnakeState;
+    private SudokuGameScreen sudokuGameScreen;
+    private String restoredSudokuState;
+    private MinesweeperGameScreen minesweeperGameScreen;
+    private String restoredMinesweeperState;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,6 +81,8 @@ public final class ArcadeActivity extends android.app.Activity {
             restoredMazeState = savedInstanceState.getString(STATE_MAZE_GAME);
             restoredTetrisState = savedInstanceState.getString(STATE_TETRIS_GAME);
             restoredSnakeState = savedInstanceState.getString(STATE_SNAKE_GAME);
+            restoredSudokuState = savedInstanceState.getString(STATE_SUDOKU_GAME);
+            restoredMinesweeperState = savedInstanceState.getString(STATE_MINESWEEPER_GAME);
             navigator.restoreState(savedInstanceState);
             renderRoute(navigator.current());
         } else {
@@ -92,6 +100,12 @@ public final class ArcadeActivity extends android.app.Activity {
                 && navigator.current().destination() == ArcadeNavigator.Destination.HOME) {
             renderRoute(ArcadeNavigator.Route.home());
         }
+        if (navigator != null && navigator.current().destination() == ArcadeNavigator.Destination.GAME) {
+            if (navigator.current().game() == ArcadeNavigator.GameId.SUDOKU
+                    && sudokuGameScreen != null) sudokuGameScreen.onShown();
+            if (navigator.current().game() == ArcadeNavigator.GameId.MINESWEEPER
+                    && minesweeperGameScreen != null) minesweeperGameScreen.onShown();
+        }
         hasResumedOnce = true;
         MochiAudioController.resumeForLifecycle(this, activeGameId());
     }
@@ -100,6 +114,8 @@ public final class ArcadeActivity extends android.app.Activity {
     protected void onPause() {
         if (tetrisGameScreen != null) tetrisGameScreen.pauseForLifecycle();
         if (snakeGameScreen != null) snakeGameScreen.pauseForLifecycle();
+        if (sudokuGameScreen != null) sudokuGameScreen.pauseForLifecycle();
+        if (minesweeperGameScreen != null) minesweeperGameScreen.pauseForLifecycle();
         MochiAudioController.pauseForLifecycle(this);
         super.onPause();
     }
@@ -108,6 +124,8 @@ public final class ArcadeActivity extends android.app.Activity {
     protected void onDestroy() {
         if (tetrisGameScreen != null) tetrisGameScreen.shutdown();
         if (snakeGameScreen != null) snakeGameScreen.shutdown();
+        if (sudokuGameScreen != null) sudokuGameScreen.shutdown();
+        if (minesweeperGameScreen != null) minesweeperGameScreen.shutdown();
         MochiAudioController.release(this);
         super.onDestroy();
     }
@@ -122,6 +140,10 @@ public final class ArcadeActivity extends android.app.Activity {
                 && tetrisGameScreen != null && !tetrisGameScreen.isPaused()) return "tetris";
         if (navigator.current().game() == ArcadeNavigator.GameId.SNAKE
                 && snakeGameScreen != null && !snakeGameScreen.isPaused()) return "snake";
+        if (navigator.current().game() == ArcadeNavigator.GameId.SUDOKU
+                && sudokuGameScreen != null && !sudokuGameScreen.isPaused()) return "sudoku";
+        if (navigator.current().game() == ArcadeNavigator.GameId.MINESWEEPER
+                && minesweeperGameScreen != null && !minesweeperGameScreen.isPaused()) return "minesweeper";
         return null;
     }
 
@@ -141,6 +163,12 @@ public final class ArcadeActivity extends android.app.Activity {
         String snakeState = snakeGameScreen != null
                 ? snakeGameScreen.saveState() : restoredSnakeState;
         if (snakeState != null) outState.putString(STATE_SNAKE_GAME, snakeState);
+        String sudokuState = sudokuGameScreen != null
+                ? sudokuGameScreen.saveState() : restoredSudokuState;
+        if (sudokuState != null) outState.putString(STATE_SUDOKU_GAME, sudokuState);
+        String minesweeperState = minesweeperGameScreen != null
+                ? minesweeperGameScreen.saveState() : restoredMinesweeperState;
+        if (minesweeperState != null) outState.putString(STATE_MINESWEEPER_GAME, minesweeperState);
         outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
         super.onSaveInstanceState(outState);
     }
@@ -176,6 +204,22 @@ public final class ArcadeActivity extends android.app.Activity {
             tetrisGameScreen.shutdown();
             tetrisGameScreen = null;
         }
+        if (sudokuGameScreen != null
+                && !(route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SUDOKU)) {
+            sudokuGameScreen.pauseForRouteChange();
+            restoredSudokuState = sudokuGameScreen.saveState();
+            sudokuGameScreen.shutdown();
+            sudokuGameScreen = null;
+        }
+        if (minesweeperGameScreen != null
+                && !(route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.MINESWEEPER)) {
+            minesweeperGameScreen.pauseForRouteChange();
+            restoredMinesweeperState = minesweeperGameScreen.saveState();
+            minesweeperGameScreen.shutdown();
+            minesweeperGameScreen = null;
+        }
         View outgoing = contentHost.getChildCount() == 0
                 ? null : contentHost.getChildAt(contentHost.getChildCount() - 1);
         if (route.destination() == ArcadeNavigator.Destination.GAME
@@ -190,6 +234,12 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.SNAKE) {
             MochiAudioController.startGameMusic(this, "snake");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SUDOKU) {
+            MochiAudioController.startGameMusic(this, "sudoku");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.MINESWEEPER) {
+            MochiAudioController.startGameMusic(this, "minesweeper");
         } else {
             MochiAudioController.stopMusic(this);
         }
@@ -218,6 +268,12 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.SNAKE) {
             next = buildSnakeGameScreen();
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SUDOKU) {
+            next = buildSudokuGameScreen();
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.MINESWEEPER) {
+            next = buildMinesweeperGameScreen();
         } else {
             next = buildHandoffScreen(route);
         }
@@ -798,6 +854,25 @@ public final class ArcadeActivity extends android.app.Activity {
         restoredSnakeState = null;
         snakeGameScreen.onShown();
         return snakeGameScreen;
+    }
+
+    private View buildSudokuGameScreen() {
+        String savedGame = sudokuGameScreen != null
+                ? sudokuGameScreen.saveState() : restoredSudokuState;
+        sudokuGameScreen = new SudokuGameScreen(this, () -> navigator.goBack(), savedGame);
+        restoredSudokuState = null;
+        sudokuGameScreen.onShown();
+        return sudokuGameScreen;
+    }
+
+    private View buildMinesweeperGameScreen() {
+        String savedGame = minesweeperGameScreen != null
+                ? minesweeperGameScreen.saveState() : restoredMinesweeperState;
+        minesweeperGameScreen = new MinesweeperGameScreen(this,
+                () -> navigator.goBack(), savedGame);
+        restoredMinesweeperState = null;
+        minesweeperGameScreen.onShown();
+        return minesweeperGameScreen;
     }
 
     private View buildHandoffScreen(ArcadeNavigator.Route route) {
