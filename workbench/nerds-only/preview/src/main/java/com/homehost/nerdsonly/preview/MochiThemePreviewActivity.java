@@ -135,23 +135,6 @@ public final class MochiThemePreviewActivity extends Activity {
                 MochiPalette.SURFACE_MINT, MochiPalette.MINT,
                 MochiIconView.Kind.SHELF), weightedCardParams());
 
-        content.addView(MochiComponents.gap(this, 18));
-        LinearLayout note = MochiComponents.card(this, MochiPalette.SURFACE_WARM, 22, 16);
-        LinearLayout noteRow = MochiComponents.row(this);
-        note.addView(noteRow, MochiComponents.matchWrap());
-        LinearLayout copy = MochiComponents.column(this);
-        noteRow.addView(copy, new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        copy.addView(MochiComponents.label(this, "A softer kind of smart", 12,
-                MochiPalette.ROSE_DARK), MochiComponents.matchWrap());
-        TextView noteText = MochiComponents.bodyText(this,
-                "Simple on the surface. Thoughtful underneath.", 13, MochiPalette.INK);
-        LinearLayout.LayoutParams noteTextParams = MochiComponents.matchWrap();
-        noteTextParams.topMargin = dp(5);
-        copy.addView(noteText, noteTextParams);
-        noteRow.addView(new MochiMascotView(this, MochiMascotView.Scene.MARK),
-                new LinearLayout.LayoutParams(dp(54), dp(54)));
-        content.addView(note, MochiComponents.matchWrap());
     }
 
     private View buildWelcomeCard() {

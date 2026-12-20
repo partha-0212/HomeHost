@@ -16,7 +16,7 @@ They appear in the welcome moment and selected empty states. They do not sit on 
 | Warm canvas | #FFF9F3 | Main app background |
 | Surface | #FFFFFF | Cards and sheets |
 | Oat | #FFF0E5 | Warm secondary panels |
-| Blush | #FF EAF0 | Selected / friendly surfaces |
+| Blush | #FFEAF0 | Selected / friendly surfaces |
 | Soft lilac | #F1EDFF | Devices and secondary grouping |
 | Soft mint | #EDF6EC | Files and calm success states |
 | Cocoa ink | #493733 | Main text |
