@@ -40,6 +40,9 @@ public final class RemoteCommandEnvelope {
                                   byte[] nonce, byte[] payloadDigest) {
         this.ownerUid = required(ownerUid, 128, "owner UID");
         this.controllerId = required(controllerId, 128, "controller ID");
+        if (!this.controllerId.matches("[A-Za-z0-9_-]{1,128}")) {
+            throw new IllegalArgumentException("Controller ID is invalid.");
+        }
         this.targetDeviceId = deviceId(targetDeviceId);
         this.sessionId = identifier(sessionId, "session ID");
         this.operationId = identifier(operationId, "operation ID");
