@@ -85,8 +85,10 @@ public final class FileTransferReceipt {
             byte[] signatureP1363, String expectedOwnerUid, String expectedSenderDeviceId,
             String expectedReceiverDeviceId, String expectedSessionId, byte[] expectedTransferId,
             long expectedSizeBytes, byte[] expectedSha256, long nowMillis) throws Exception {
-        if (receipt == null || !P256KeyValidator.isP256(receiverPublicKey)) {
-            throw new SecurityException("Receipt or receiver key is invalid.");
+        if (receipt == null || !P256KeyValidator.isP256(receiverPublicKey)
+                || expectedTransferId == null || expectedTransferId.length != FileTransferChunkCodec.TRANSFER_ID_BYTES
+                || expectedSha256 == null || expectedSha256.length != 32) {
+            throw new SecurityException("Receipt, transfer context or receiver key is invalid.");
         }
         if (!receipt.ownerUid.equals(expectedOwnerUid)
                 || !receipt.senderDeviceId.equals(expectedSenderDeviceId)
@@ -169,8 +171,12 @@ public final class FileTransferReceipt {
 
     private static String safeName(String value) {
         String name = required(value, 180, "filename");
-        if (!name.matches("[^/\\\\\\x00-\\x1f]+") || ".".equals(name) || "..".equals(name)) {
-            throw new IllegalArgumentException("Receipt filename is invalid.");
+        if (".".equals(name) || "..".equals(name)) throw new IllegalArgumentException("Receipt filename is invalid.");
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '/' || c == '\\\\' || Character.isISOControl(c)) {
+                throw new IllegalArgumentException("Receipt filename is invalid.");
+            }
         }
         return name;
     }
