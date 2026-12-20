@@ -38,9 +38,8 @@ public final class Game4096Screen extends ScrollView {
     private TextView bestValue;
     private TextView difficultyValue;
     private TextView undoButton;
-    private TextView companionMessage;
-    private ImageView companionMascot;
-    private Runnable restoreMochiEyes;
+    private MochiCompanionView companion;
+    private int movesSinceCompanionLine;
 
     private float touchStartX;
     private float touchStartY;
@@ -78,6 +77,11 @@ public final class Game4096Screen extends ScrollView {
     public void onShown() {
         engine.setFourTileChancePercent(currentFourTileChance());
         updateGameUi(false);
+        if (companion != null) {
+            companion.start(engine.isGameOver()
+                    ? MochiCompanionBrain.Event.GAME_OVER
+                    : MochiCompanionBrain.Event.GAME_START);
+        }
         post(this::requestFocus);
     }
 
@@ -100,7 +104,6 @@ public final class Game4096Screen extends ScrollView {
         addView(page, pageParams);
 
         page.addView(buildToolbar(), matchWrap());
-        page.addView(buildCompanionCard(), topMargin(matchWrap(), 14));
         page.addView(buildScorePanel(), topMargin(matchWrap(), 14));
         page.addView(buildBoardHeading(), topMargin(matchWrap(), 18));
 
@@ -112,11 +115,42 @@ public final class Game4096Screen extends ScrollView {
         boardFrame.setPadding(dp(8), dp(8), dp(8), dp(8));
         boardFrame.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         boardFrame.setOnTouchListener(swipeListener);
-        LinearLayout.LayoutParams boardParams = new LinearLayout.LayoutParams(
-                dp(boardSizeDp), dp(boardSizeDp));
-        boardParams.gravity = Gravity.CENTER_HORIZONTAL;
-        boardParams.topMargin = dp(10);
-        page.addView(boardFrame, boardParams);
+
+        boolean sideRail = MochiCompanionSizing.useSideRail(
+                screenWidthDp, pageWidthDp, boardSizeDp);
+        companion = new MochiCompanionView(
+                activity,
+                MochiCompanionBrain.Game.NUMBER_GARDEN,
+                boardSizeDp,
+                sideRail ? MochiCompanionView.Placement.SIDE_RAIL
+                        : MochiCompanionView.Placement.LOWER_DOCK,
+                animationsEnabled());
+
+        if (sideRail) {
+            LinearLayout boardStage = new LinearLayout(activity);
+            boardStage.setOrientation(LinearLayout.HORIZONTAL);
+            boardStage.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams stageParams = matchWrap();
+            stageParams.topMargin = dp(10);
+            page.addView(boardStage, stageParams);
+            boardStage.addView(boardFrame, new LinearLayout.LayoutParams(
+                    dp(boardSizeDp), dp(boardSizeDp)));
+            LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
+                    0, dp(boardSizeDp), 1f);
+            companionParams.leftMargin = dp(MochiCompanionSizing.RAIL_GAP_DP);
+            boardStage.addView(companion, companionParams);
+        } else {
+            LinearLayout.LayoutParams boardParams = new LinearLayout.LayoutParams(
+                    dp(boardSizeDp), dp(boardSizeDp));
+            boardParams.gravity = Gravity.CENTER_HORIZONTAL;
+            boardParams.topMargin = dp(10);
+            page.addView(boardFrame, boardParams);
+            LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(companion.avatarSizeDp() + 12));
+            companionParams.topMargin = dp(5);
+            companionParams.gravity = Gravity.END;
+            page.addView(companion, companionParams);
+        }
 
         boardGrid = new LinearLayout(activity);
         boardGrid.setOrientation(LinearLayout.VERTICAL);
@@ -209,64 +243,6 @@ public final class Game4096Screen extends ScrollView {
         return toolbar;
     }
 
-    /** Mochi becomes the on-screen guide rather than a decorative title image. */
-    private View buildCompanionCard() {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(14), dp(12));
-        card.setBackground(surface(color(R.color.arcade_tile_4096_background),
-                color(R.color.arcade_outline), 22, 1));
-
-        FrameLayout mascotDisc = new FrameLayout(activity);
-        mascotDisc.setBackground(surface(color(R.color.arcade_surface),
-                color(R.color.arcade_outline), 40, 1));
-        LinearLayout.LayoutParams mascotParams = new LinearLayout.LayoutParams(dp(76), dp(76));
-        card.addView(mascotDisc, mascotParams);
-
-        companionMascot = new ImageView(activity);
-        companionMascot.setImageResource(R.drawable.ic_mochi_mascot);
-        companionMascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        companionMascot.setContentDescription("Mochi, your 4096 game companion");
-        mascotDisc.addView(companionMascot, new FrameLayout.LayoutParams(
-                dp(68), dp(68), Gravity.CENTER));
-
-        LinearLayout copy = new LinearLayout(activity);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        copyParams.leftMargin = dp(13);
-        card.addView(copy, copyParams);
-
-        TextView heading = text("MOCHI'S NUMBER GARDEN", 10, true,
-                R.color.arcade_accent_secondary);
-        heading.setLetterSpacing(0.10f);
-        copy.addView(heading, matchWrap());
-
-        TextView title = text("Let's build something big.", 17, true, R.color.arcade_ink);
-        title.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
-        LinearLayout.LayoutParams titleParams = matchWrap();
-        titleParams.topMargin = dp(4);
-        copy.addView(title, titleParams);
-
-        companionMessage = text("Find a pair. I'll cheer you on!", 12, false,
-                R.color.arcade_tile_4096_foreground);
-        companionMessage.setLineSpacing(dp(2), 1f);
-        companionMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        LinearLayout.LayoutParams messageParams = matchWrap();
-        messageParams.topMargin = dp(4);
-        copy.addView(companionMessage, messageParams);
-
-        difficultyValue = text(currentDifficulty().toUpperCase(Locale.ROOT)
-                + "  ·  " + currentFourTileChance() + "% FOURS", 9, true,
-                R.color.arcade_ink_muted);
-        difficultyValue.setLetterSpacing(0.04f);
-        LinearLayout.LayoutParams difficultyParams = matchWrap();
-        difficultyParams.topMargin = dp(7);
-        copy.addView(difficultyValue, difficultyParams);
-        return card;
-    }
-
     private View buildScorePanel() {
         LinearLayout scores = new LinearLayout(activity);
         scores.setOrientation(LinearLayout.HORIZONTAL);
@@ -321,6 +297,9 @@ public final class Game4096Screen extends ScrollView {
     }
 
     private View buildBoardHeading() {
+        LinearLayout group = new LinearLayout(activity);
+        group.setOrientation(LinearLayout.VERTICAL);
+
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -335,7 +314,16 @@ public final class Game4096Screen extends ScrollView {
         target.setLetterSpacing(0.04f);
         row.addView(target, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
+        group.addView(row, matchWrap());
+
+        difficultyValue = text(currentDifficulty().toUpperCase(Locale.ROOT)
+                + "  ·  " + currentFourTileChance() + "% FOURS", 9, true,
+                R.color.arcade_ink_muted);
+        difficultyValue.setLetterSpacing(0.05f);
+        LinearLayout.LayoutParams difficultyParams = matchWrap();
+        difficultyParams.topMargin = dp(4);
+        group.addView(difficultyValue, difficultyParams);
+        return group;
     }
 
     private View buildActions() {
@@ -349,7 +337,7 @@ public final class Game4096Screen extends ScrollView {
         undoButton.setOnClickListener(view -> {
             SettingsStore.performTapHaptic(view);
             if (engine.undo()) {
-                showCompanionReaction("One step back. No judgement from me.", false);
+                showCompanionReaction(MochiCompanionBrain.Event.UNDO, 0L);
                 persistAndRefresh(false);
             }
         });
@@ -517,7 +505,7 @@ public final class Game4096Screen extends ScrollView {
             keepPlaying.setOnClickListener(view -> {
                 SettingsStore.performTapHaptic(view);
                 if (engine.continueAfterWin()) {
-                    showCompanionReaction("Beyond 4096? You're fearless. Let's go!", true);
+                    showCompanionReaction(MochiCompanionBrain.Event.CONTINUE, 4096L);
                     persistAndRefresh(false);
                 }
             });
@@ -549,43 +537,47 @@ public final class Game4096Screen extends ScrollView {
 
     private boolean performMove(Game4096Engine.Direction direction) {
         long scoreBefore = engine.score();
+        long highestBefore = engine.highestTile();
+        int emptyBefore = Game4096Engine.SIZE * Game4096Engine.SIZE - engine.occupiedCellCount();
         if (!engine.move(direction)) {
             if (engine.isGameOver()) {
-                showCompanionReaction("We're out of moves. One more try?", false);
+                showCompanionReaction(MochiCompanionBrain.Event.GAME_OVER, 0L);
                 renderStatus();
-            } else {
-                showCompanionReaction("That lane is full. Try another direction!", false);
             }
             return false;
         }
 
         SettingsStore.performTapHaptic(boardFrame);
-        long gained = engine.score() - scoreBefore;
-        if (gained >= 512L) {
-            showCompanionReaction("MEGA MERGE! +" + NumberFormat.getIntegerInstance(
-                    Locale.getDefault()).format(gained) + " points!", true);
-        } else if (gained >= 32L) {
-            showCompanionReaction("Ooh, a lovely merge! +" + NumberFormat.getIntegerInstance(
-                    Locale.getDefault()).format(gained) + ".", false);
-        } else if (gained > 0L) {
-            showCompanionReaction("Nice merge! +" + NumberFormat.getIntegerInstance(
-                    Locale.getDefault()).format(gained) + ".", false);
-        } else {
-            showCompanionReaction("Good shuffle. Let's make room for more!", false);
+        MochiCompanionBrain.Event event = null;
+        long highestAfter = engine.highestTile();
+        int emptyAfter = Game4096Engine.SIZE * Game4096Engine.SIZE - engine.occupiedCellCount();
+        if (engine.hasWon() && !engine.isKeepingPlaying()) {
+            event = MochiCompanionBrain.Event.WIN;
+        } else if (engine.isGameOver()) {
+            event = MochiCompanionBrain.Event.GAME_OVER;
+        } else if (engine.lastMergedValue() >= 256L) {
+            event = MochiCompanionBrain.Event.MERGE_LARGE;
+        } else if (engine.lastMergedValue() > 0L) {
+            event = MochiCompanionBrain.Event.MERGE_SMALL;
+        } else if (engine.lastSpawnedValue() == 4L) {
+            event = MochiCompanionBrain.Event.SPAWN_FOUR;
+        } else if (highestAfter > highestBefore && highestAfter >= 256L) {
+            event = MochiCompanionBrain.Event.HIGH_TILE;
+        } else if (emptyBefore > 3 && emptyAfter <= 3) {
+            event = MochiCompanionBrain.Event.BOARD_CROWDED;
+        } else if (++movesSinceCompanionLine % 3 == 0) {
+            event = engine.lastSpawnedValue() == 2L
+                    ? MochiCompanionBrain.Event.SPAWN_TWO
+                    : MochiCompanionBrain.Event.PROGRESS;
         }
+        if (event != null) showCompanionReaction(event, highestAfter);
+
         persistAndRefresh(true);
         return true;
     }
 
-    private void showCompanionReaction(String message, boolean wink) {
-        companionMessage.setText(message);
-        if (restoreMochiEyes != null) companionMascot.removeCallbacks(restoreMochiEyes);
-        companionMascot.setImageResource(wink && animationsEnabled()
-                ? R.drawable.ic_mochi_wink : R.drawable.ic_mochi_mascot);
-        if (wink && animationsEnabled()) {
-            restoreMochiEyes = () -> companionMascot.setImageResource(R.drawable.ic_mochi_mascot);
-            companionMascot.postDelayed(restoreMochiEyes, 720L);
-        }
+    private void showCompanionReaction(MochiCompanionBrain.Event event, long value) {
+        if (companion != null) companion.say(event, value);
     }
 
     private void persistAndRefresh(boolean animate) {
@@ -610,7 +602,8 @@ public final class Game4096Screen extends ScrollView {
     private void startNewGame() {
         engine.setFourTileChancePercent(currentFourTileChance());
         engine.newGame();
-        showCompanionReaction("Fresh tiles! Let's grow something brilliant.", false);
+        movesSinceCompanionLine = 0;
+        showCompanionReaction(MochiCompanionBrain.Event.NEW_BOARD, 0L);
         persistAndRefresh(false);
     }
 
