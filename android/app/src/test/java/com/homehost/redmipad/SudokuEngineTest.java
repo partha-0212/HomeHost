@@ -89,9 +89,15 @@ public class SudokuEngineTest {
     @Test
     public void saveRestorePreservesCluesValuesNotesAndRejectsCorruption() {
         SudokuEngine engine = SudokuEngine.create("Expert", 123456L);
-        int editable = firstEditable(engine);
-        int digit = engine.solutionAt(editable);
-        assertTrue(engine.toggleNote(editable, digit));
+        int editable = -1;
+        for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
+            if (!engine.isGiven(index) && (engine.candidateMaskAt(index) & (1 << 9)) != 0) {
+                editable = index;
+                break;
+            }
+        }
+        assertTrue("Expected a cell where 9 is a candidate", editable >= 0);
+        assertTrue(engine.toggleNote(editable, 9));
         String save = engine.serialize();
         SudokuEngine restored = SudokuEngine.restore(save);
         assertEquals(save, restored.serialize());
