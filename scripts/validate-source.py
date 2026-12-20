@@ -752,6 +752,59 @@ except Exception as exc:
     check("staged audio library validates", False, str(exc))
 
 
+# Goal 07 — Amaze-style arrow-clearance Maze module.
+maze_required = [
+    "android/app/src/main/java/com/homehost/redmipad/MazeEngine.java",
+    "android/app/src/main/java/com/homehost/redmipad/MazeStore.java",
+    "android/app/src/main/java/com/homehost/redmipad/MazeGameScreen.java",
+    "android/app/src/test/java/com/homehost/redmipad/MazeEngineTest.java",
+    "docs/architecture/GAME-MAZE.md",
+]
+check("Goal 07 Maze engine, screen, local store, tests and specification exist",
+      all((ROOT / rel).is_file() for rel in maze_required))
+try:
+    maze_engine = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MazeEngine.java").read_text()
+    maze_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MazeStore.java").read_text()
+    maze_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MazeGameScreen.java").read_text()
+    maze_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    maze_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MazeEngineTest.java").read_text()
+    maze_spec = (ROOT / "docs/architecture/GAME-MAZE.md").read_text()
+    check("Maze rules require a clear line to the grid edge and remove only legal arrows",
+          "firstBlocker" in maze_engine and "clearArrow" in maze_engine
+          and "rayHasNoArrows" in maze_engine)
+    check("Maze generator verifies every generated board is solvable",
+          "generateDirections" in maze_engine and "canComplete(best, allActive, size)" in maze_engine
+          and "GENERATION_ATTEMPTS" in maze_engine)
+    check("Maze saves are versioned, validated and isolated from 4096/host data",
+          "MAZE1" in maze_engine and "mochi_maze_game" in maze_store
+          and "SettingsStore.AUTO_SAVE" in maze_store)
+    check("Maze is connected only to its typed arcade route and survives Activity recreation",
+          "route.game() == ArcadeNavigator.GameId.MAZE" in maze_activity
+          and "new MazeGameScreen" in maze_activity
+          and "STATE_MAZE_GAME" in maze_activity)
+    check("Maze board is touch-first with spoken actions for every currently clear arrow",
+          "onTouchEvent" in maze_screen and "ACCESSIBILITY_ACTION_BASE" in maze_screen
+          and "Clear arrow at row" in maze_screen
+          and "performAccessibilityAction" in maze_screen)
+    check("Maze settings difficulty and animation preferences affect the game",
+          'gameKey("maze", "difficulty")' in maze_screen
+          and 'gameKey("maze", "animations")' in maze_screen
+          and '"Calm"' in (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text())
+    check("Maze tests cover solvability, blockers, clears, progression and save validation",
+          all(name in maze_tests for name in (
+              "generatedBoardsAreSolvableAtEveryDifficulty",
+              "blockedArrowReportsItsFirstBlockerAndCannotBeCleared",
+              "clearingArrowIncreasesMovesAndNeverAllowsItToBeClearedTwice",
+              "saveAndRestorePreserveTheExactPuzzleAndProgress",
+              "restoreRejectsMalformedOrImpossibleStates",
+              "restartRestoresTheOriginalLayoutAndNextPuzzleIncrementsLevel")))
+    check("Maze uses the shared Mochi companion and keeps staged audio disconnected",
+          "MochiCompanionBrain.Game.MAZE" in maze_screen
+          and "MochiCompanionBrain.Event.ARROW_CLEARED" in maze_screen
+          and "audio playback has not been connected" in maze_spec.lower())
+except Exception as exc:
+    check("Goal 07 Maze source and specification validate", False, str(exc))
+
 # Shared press feedback must honour the live Reduced Motion preference.
 try:
     arcade_components = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text()
