@@ -539,10 +539,9 @@ public final class Game4096Screen extends ScrollView {
         long highestBefore = engine.highestTile();
         int emptyBefore = Game4096Engine.SIZE * Game4096Engine.SIZE - engine.occupiedCellCount();
         if (!engine.move(direction)) {
-            if (engine.isGameOver()) {
-                showCompanionReaction(MochiCompanionBrain.Event.GAME_OVER, 0L);
-                renderStatus();
-            }
+            // A terminal-state reaction is emitted by the valid move that caused
+            // game over (or by the companion's opening state after restoration).
+            // Do not replay it for every later swipe on the finished board.
             return false;
         }
 
