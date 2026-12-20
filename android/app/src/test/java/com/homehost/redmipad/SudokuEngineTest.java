@@ -21,6 +21,19 @@ public class SudokuEngineTest {
     }
 
     @Test
+    public void interruptedWorkerCancelsGenerationImmediately() {
+        Thread.currentThread().interrupt();
+        try {
+            SudokuEngine.create("Expert", 33L);
+            fail("An interrupted generator must stop before searching.");
+        } catch (java.util.concurrent.CancellationException expected) {
+            assertNotNull(expected.getMessage());
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    @Test
     public void fixedCluesCannotBeChangedAndDuplicateEntriesAreRejected() {
         SudokuEngine engine = SudokuEngine.create("Beginner", 14L);
         int fixed = firstGiven(engine);
