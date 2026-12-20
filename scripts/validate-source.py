@@ -938,7 +938,7 @@ try:
         "minesweeper_mine_hit.wav", "minesweeper_board_cleared.wav",
         "music_4096_quiet_gears.ogg", "music_maze_moonwell_glade.ogg",
         "music_tetris_peak_performance.mp3", "music_snake_harmony_in_the_mists.mp3",
-        "music_minesweeper_dark_woods.ogg",
+        "music_minesweeper_dark_woods.ogg", "music_sudoku_slow_stride.ogg",
     ]
     missing_raw = [name for name in expected_raw if not (raw_dir / name).is_file()]
     invalid_wav = []
@@ -1054,7 +1054,7 @@ try:
           and all(music_tracks[name].get("status") == "INTEGRATED_RUNTIME"
                   for name in ("4096", "maze", "tetris", "snake", "sudoku", "minesweeper"))
           and music_tracks["sudoku"].get("sourceUrl") == "https://opengameart.org/content/slow-stride"
-          and music_tracks["sudoku"].get("license") == "CC0 1.0")
+          and music_tracks["sudoku"].get("licence") == "CC0 1.0")
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))
 
