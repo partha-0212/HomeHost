@@ -1205,3 +1205,11 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Preserve existing directory listing/upload/download operations through a compatibility adapter.
 - [ ] Move receiver checkpoint metadata into app-private storage if required by final threat review; the partial file remains in the user-selected destination filesystem so finalisation can be atomic.
 - [ ] Exercise multi-GB transfers, storage full, permission revocation, process death, transfer cancellation and filesystem atomic-move behaviour on both target phones.
+
+
+### Transfer binding hardening
+
+- Bound the sender outbox to account UID, sender/receiver device IDs and the active signed session ID; the binding is stored in the journal and checked on resume.
+- The immutable signed completion receipt must match the sender's stored binding, transfer ID, size and source SHA-256 before the outbox can be removed.
+- A full-file SHA-256 is mandatory for resumable transfer v1, including zero-length files; missing hashes are rejected.
+- The sender persists its highest emitted frame boundary before handing the frame to transport, and rolls back in-memory progress if the journal write fails.
