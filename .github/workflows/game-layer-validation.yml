@@ -1,0 +1,61 @@
+name: Game Layer Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/complete-arcade-layer-current-main
+    paths:
+      - 'android/**'
+      - 'scripts/**'
+      - 'assets/**'
+      - 'docs/**'
+      - '.github/workflows/game-layer-validation.yml'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-game-layer:
+    name: Source, assets and JVM tests (no APK assembly)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Set up Python and validator dependency
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install PyYAML for workflow/source validation
+        run: python -m pip install --disable-pip-version-check pyyaml
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android compile SDK packages
+        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Validate source tree
+        run: python3 scripts/validate-source.py
+
+      - name: Validate CC0 game resources and source/runtime hashes
+        run: python3 scripts/validate-game-assets.py
+
+      - name: Run JVM unit tests and compile application/test sources
+        run: gradle -p android --no-daemon testDebugUnitTest
