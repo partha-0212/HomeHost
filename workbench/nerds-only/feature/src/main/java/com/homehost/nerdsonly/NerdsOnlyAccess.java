@@ -20,6 +20,16 @@ public final class NerdsOnlyAccess {
             View settingsRow,
             boolean reducedMotion,
             OnThemeSelectedListener listener) {
+        bindToSettingsRow(activity, settingsRow, reducedMotion, listener, null);
+    }
+
+    /** Optional local UI feedback is invoked only after the row is safely activated. */
+    public static void bindToSettingsRow(
+            Activity activity,
+            View settingsRow,
+            boolean reducedMotion,
+            OnThemeSelectedListener listener,
+            Runnable beforeOpen) {
         if (activity == null || settingsRow == null) {
             throw new IllegalArgumentException("Activity and Settings row are required.");
         }
@@ -28,6 +38,7 @@ public final class NerdsOnlyAccess {
         PinAttemptLimiter limiter = new PinAttemptLimiter(activity);
         settingsRow.setOnClickListener(view -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (beforeOpen != null) beforeOpen.run();
             AccessCodeDialog gate = new AccessCodeDialog(
                     activity,
                     passcodeStore,

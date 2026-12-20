@@ -26,6 +26,9 @@ android {
 
 dependencies {
     implementation(project(":device-status"))
+    implementation(project(":nerds-only-access"))
+    implementation(project(":nerds-only-jarvis"))
+    implementation(project(":nerds-only-mochi"))
     implementation("androidx.core:core:1.15.0")
     testImplementation("junit:junit:4.13.2")
 
