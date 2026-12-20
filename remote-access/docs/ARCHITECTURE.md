@@ -48,7 +48,7 @@ The relay candidates are gathered from the beginning deliberately. Waiting until
 
 ## 3. Device identity and mutual pairing
 
-Each Android installation retains its stable random device ID and generates a non-exportable P-256 signing key using Android Keystore (hardware-backed where the device supports it). The current isolated implementation uses a versioned alias, SHA-256 ECDSA and a SHA-256 fingerprint of the X.509 SubjectPublicKeyInfo public key. The private key is never serialised into QR, Firebase, preferences or logs.
+Each Android installation retains its stable random device ID and generates a non-exportable P-256 signing key using Android Keystore (hardware-backed where the device supports it). The current isolated implementation uses a versioned alias, SHA-256 ECDSA and a SHA-256 fingerprint of the X.509 SubjectPublicKeyInfo public key. Incoming peer keys are strictly checked against the secp256r1/P-256 curve parameters; P-384/P-521 or other EC keys are rejected before transcript verification. The private key is never serialised into QR, Firebase, preferences or logs.
 
 The one-time QR payload is versioned and size-bounded. It contains the account UID, initiator device ID, public key, key fingerprint, 256-bit cryptographic nonce and a three-minute expiry. The QR is an invitation, not approval.
 
