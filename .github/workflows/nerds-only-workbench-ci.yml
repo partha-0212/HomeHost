@@ -41,9 +41,19 @@ jobs:
       - name: Install required Android SDK packages
         run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Test passcode hashing and compile feature library
+      - name: Test feature modules and package the visual preview
         run: |
           gradle -p workbench/nerds-only --no-daemon \
             :feature:testDebugUnitTest \
             :feature:assembleDebug \
-            :preview:compileDebugJavaWithJavac
+            :cute-theme:assembleDebug \
+            :jarvis-theme:assembleDebug \
+            :preview:assembleDebug
+
+      - name: Upload isolated visual preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nerds-only-visual-workbench-preview
+          path: workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
+          if-no-files-found: error
+          retention-days: 14
