@@ -16,9 +16,25 @@ Every message includes:
 - bounded type-specific payload;
 - P-256 ECDSA signature over deterministic canonical serialization of all preceding fields.
 
-Use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
+Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Device pairing transcripts are encoded as a domain-separated, fixed-order, length-prefixed binary record that includes both device IDs, both key fingerprints, the one-time nonce and invitation times. Do not sign a parsed and re-serialized object with unspecified property order.
 
-## 2. Session handshake
+For JSON control envelopes use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
+
+## 2. Mutual pairing handshake
+
+The QR invitation is a one-time, three-minute bearer invitation, not an authorisation token. It transports the initiator account UID, device ID, X.509 EC public key, SHA-256 key fingerprint, 256-bit nonce and expiry in a size-bounded versioned binary payload.
+
+1. Responder scans and validates the payload and displays the initiator identity/key fingerprint.
+2. Responder owner explicitly approves locally.
+3. Both sides construct the exact same fixed-field pairing transcript, binding UID, initiator/responder device IDs, both key fingerprints, nonce, issued time and expiry.
+4. Responder signs the transcript and sends its public key/signature through the authenticated pairing channel.
+5. Initiator verifies the signature against the QR-pinned key, presents the responder identity and requires local approval.
+6. Initiator signs the same transcript; responder verifies and returns a final signed acknowledgement.
+7. The two devices persist the versioned trust record only after the proof exchange; pending records remain unusable. The nonce is consumed and revocation deletes trust and closes sessions.
+
+The first runtime integration must implement this as an explicit state machine with idempotent retries. A connection drop during the final acknowledgement must leave a pending record that can safely resume; it must not silently mark one side fully paired.
+
+## 3. Session handshake
 
 1. session.request: controller public key, target device, requested capabilities, fresh client nonce and expiry.
 2. session.challenge: target nonce, target device key version and signed transcript digest.
@@ -29,7 +45,7 @@ Use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical ser
 
 Pairing and high-impact capability changes use their own message types, never a generic command escape hatch.
 
-## 3. Commands
+## 4. Commands
 
 Each command includes capability, operation name, operation ID, bounded arguments and deadline. Responses include the same operation ID, status and stable safe error code.
 
@@ -37,7 +53,7 @@ Allowed operations include file list/download/upload/mkdir/rename/delete; camera
 
 There is no shell.exec, root.exec, arbitrary activity launch, arbitrary file path, app install, permission grant or stealth-capture operation.
 
-## 4. File transfer
+## 5. File transfer
 
 Offer contains a random 128-bit transfer ID, direction, display name, receiver-local relative path, size, MIME hint, source fingerprint, negotiated chunk size and optional expected full SHA-256. MIME is a hint only. No-overwrite is the default.
 
@@ -56,12 +72,12 @@ Receiver writes to a same-volume temporary file and checkpoints durable length b
 
 Completion requires exact byte count, final SHA-256, fsync/close and atomic rename. Receiver sends a final receipt with size/hash/name; sender deletes its retained outbox only after verifying the receipt. Cancel deletes partial data only when the user explicitly cancels; disconnect pauses and retains a resumable checkpoint.
 
-## 5. Flow control and limits
+## 6. Flow control and limits
 
 Use ordered/reliable DataChannel. Pause when bufferedAmount crosses the high-water mark; resume on bufferedamountlow. Keep one large transfer per peer initially, a bounded receiver queue, an initial 1 MiB ACK window, and finite offer/ACK/idle/hash/completion deadlines. Real device tests determine later tuning.
 
 Network interruption means paused/retryable, not complete. Corrupt chunk, policy denial or hash mismatch means failed. No success state before receiver durable final receipt.
 
-## 6. Versioning
+## 7. Versioning
 
 Version 1 maps the current list/upload/download semantics through an adapter. During migration, old and new handlers can coexist only after explicit protocol negotiation. Unknown operation names are rejected; breaking protocol changes increment the version.
