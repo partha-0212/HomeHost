@@ -1227,3 +1227,19 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - Explicitly recorded that the current live runtime still uses unsigned legacy DataChannel commands and client-held TURN credentials; the new code in this PR is scaffolding until each stage is integrated.
 - Explicitly recorded the broad current `users/{uid}` Realtime Database grant and the rule-cascade issue; no live rules were changed.
 - Set the execution rule: finish and validate one stage before starting the next; no fake status values, no feature removal, no claiming physical device acceptance from CI alone.
+
+
+---
+
+## Remote-access requirements aligned with Nerds Only themes
+
+**Date:** 2026-12-20  
+**Status:** architecture and integration contract updated; runtime changes remain pending.
+
+- Replaced the product's QR/mutual-pairing proposal with automatic enrolment under one shared Firebase email/password account. Both Android installations and the third-phone browser use the same UID; stable per-installation IDs distinguish devices.
+- Confirmed the existing six-digit Nerds Only passcode is the local workspace gate, not a second network login. Firebase credentials remain persisted after first sign-in; the PIN opens the chosen workspace.
+- Reviewed the stacked feature workbenches: PR #25 (access gate/theme chooser), PR #27 (Mochi pages), PR #29 (J.A.R.V.I.S. pages), and PR #30 (shared immutable device-status feed).
+- Added a theme integration contract mapping Mochi Home/Devices/Shared Shelf/Connect and J.A.R.V.I.S. Core/Nodes/Data/Comms to one shared command/service layer. DeviceStatusSnapshot remains read-only telemetry; a separate gateway will execute actions.
+- Promoted camera, microphone, calls and Home Watch to first-class remote-access capabilities. Removed the proposed separate eight-hour call-standby user toggle. One-time OS permissions and foreground-service eligibility remain mandatory; sensors only open after an explicit remote action and remain visibly active through Android's notification/privacy indicators.
+- Recorded the Android background-start/while-in-use restriction: a sensor-capable foreground service must be started while the app is visibly open. After reboot/process death, sensor access may require reopening the app. This is an OS boundary, not a product opt-in step.
+- No runtime code, Firebase rules, production APK or device acceptance is claimed by this requirements/architecture update.
