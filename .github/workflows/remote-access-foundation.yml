@@ -64,6 +64,9 @@ jobs:
       - name: Test browser controller signing protocol
         run: node remote-access/web/controller-session-crypto.test.js
 
+      - name: Test browser signed remote commands
+        run: node remote-access/web/signed-command.test.js
+
       - name: Install Worker dependencies
         working-directory: remote-access/cloudflare/worker
         run: npm install
