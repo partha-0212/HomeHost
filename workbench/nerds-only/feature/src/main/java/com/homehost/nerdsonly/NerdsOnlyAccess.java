@@ -53,15 +53,21 @@ public final class NerdsOnlyAccess {
             boolean reducedMotion,
             OnThemeSelectedListener listener) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        WarpDriveDialog transition = new WarpDriveDialog(activity, reducedMotion, () -> {
-            if (activity.isFinishing() || activity.isDestroyed()) return;
-            ThemeChoiceDialog chooser = new ThemeChoiceDialog(activity, theme -> {
-                ThemePreferenceStore.saveSelectedTheme(activity, theme);
-                if (listener != null) listener.onThemeSelected(theme);
-            });
-            chooser.show();
+        ThemeChoiceDialog chooser = new ThemeChoiceDialog(activity, theme -> {
+            if (activity.isFinishing() || activity.isDestroyed() || theme == null) return;
+            ThemePreferenceStore.saveSelectedTheme(activity, theme);
+            Runnable enterTheme = () -> {
+                if (listener != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                    listener.onThemeSelected(theme);
+                }
+            };
+            if (theme == NerdsOnlyTheme.JARVIS) {
+                new WarpDriveDialog(activity, reducedMotion, enterTheme).show();
+            } else {
+                new MochiEntryDialog(activity, reducedMotion, enterTheme).show();
+            }
         });
-        transition.show();
+        chooser.show();
     }
 
     public static String selectedThemeLabel(Activity activity) {

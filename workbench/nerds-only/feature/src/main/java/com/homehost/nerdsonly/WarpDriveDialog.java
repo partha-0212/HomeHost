@@ -6,7 +6,7 @@ import android.graphics.Color;
 import android.view.Window;
 import android.view.WindowManager;
 
-/** Full-screen bridge from successful access-code entry to theme selection. */
+/** Full-screen J.A.R.V.I.S.-specific boot sequence shown after the theme is selected. */
 final class WarpDriveDialog {
     private final Activity activity;
     private final boolean reducedMotion;
