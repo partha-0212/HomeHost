@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NerdsOnlyWorkbench"
-include(":feature", ":preview")
+include(":feature", ":cute-theme", ":preview")

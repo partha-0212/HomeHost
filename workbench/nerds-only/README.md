@@ -75,3 +75,14 @@ The cute option is named **Mochi Mode**. It is original to this product's existi
 ## Integration handoff
 
 See INTEGRATION.md for the exact later steps to add the feature library to android/, connect the existing Settings row, and read the selected theme. Do not copy the preview app into the production project.
+
+## Cute theme — Mochi Mode
+
+The first visual skin is being built as a separate cute-theme Android library, not mixed into the access-gate code. It uses two original mascots only: **Mochi**, a cream mochi companion, and **Pip**, a small cocoa bear. The palette stays warm and pastel, but text remains dark and readable; mascot art is reserved for the welcome hero and selected empty states.
+
+- Fredoka Variable is used for short headings; Nunito Variable for body text and controls.
+- The sample UI includes Home, Devices, Shared Shelf and Connect screens, with shared components, soft cards, rounded-line icons, file rows, a transfer-progress treatment and a simple bottom navigation.
+- The preview navigation changes between visual samples only. Folder names, file rows and transfer progress are illustrative sample data; pairing, file listing, transfer, camera, messaging and other device operations are not implemented by this theme.
+- Future feature screens should supply real state and actions to these presentation components. The skin must never determine whether an underlying service or permission is available.
+
+See cute-theme/DESIGN.md for the visual rules and cute-theme/ for the reusable library.
