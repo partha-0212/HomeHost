@@ -54,7 +54,9 @@ jobs:
             remote-access/android/PairingCrypto.java \
             remote-access/android/MutualPairingHandshake.java \
             remote-access/android/RemoteDeviceKeyStore.java \
-            remote-access/android/PairingTrustStore.java
+            remote-access/android/PairingTrustStore.java \
+            remote-access/android/FileTransferChunkCodec.java \
+            remote-access/android/ResumableFileReceiver.java
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
