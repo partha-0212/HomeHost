@@ -22,6 +22,7 @@ public final class ResumableFileSender implements AutoCloseable {
     private static final int MAX_MANIFEST_BYTES = 16 * 1024;
 
     private final File sourceFile;
+    private final String sourceCanonicalPath;
     private final File journalFile;
     private final byte[] transferId;
     private final String transferIdHex;
@@ -57,6 +58,7 @@ public final class ResumableFileSender implements AutoCloseable {
         FileTransferChunkCodec.validateTransferId(transferId);
         if (source == null || journalDirectory == null) throw new IllegalArgumentException("Source and journal directory are required.");
         this.sourceFile = source.getCanonicalFile();
+        this.sourceCanonicalPath = this.sourceFile.getPath();
         if (!sourceFile.isFile() || !sourceFile.canRead()) throw new SecurityException("Source file is unavailable.");
         if (chunkSize < 1024 || chunkSize > FileTransferChunkCodec.MAX_CHUNK_BYTES) {
             throw new IllegalArgumentException("Chunk size is outside protocol bounds.");
@@ -83,7 +85,8 @@ public final class ResumableFileSender implements AutoCloseable {
 
         if (resume) {
             loadManifest();
-            if (remoteDurableOffset < acknowledgedBytes || remoteDurableOffset > expectedSize
+            if (remoteDurableOffset < acknowledgedBytes || remoteDurableOffset > sentBytes
+                    || remoteDurableOffset > expectedSize
                     || (remoteDurableOffset != expectedSize && remoteDurableOffset % chunkSize != 0L)) {
                 throw new SecurityException("Receiver durable offset conflicts with the sender outbox checkpoint.");
             }
@@ -111,6 +114,9 @@ public final class ResumableFileSender implements AutoCloseable {
         input.readFully(payload);
         byte[] frame = FileTransferChunkCodec.encode(transferId, sentBytes / chunkSize, sentBytes, payload);
         sentBytes = Math.addExact(sentBytes, count);
+        // Persist the highest frame boundary before handing bytes to the transport. On resume,
+        // the receiver's authenticated durable offset must not exceed this recorded watermark.
+        persistManifest();
         return frame;
     }
 
@@ -192,10 +198,13 @@ public final class ResumableFileSender implements AutoCloseable {
                 || !toHex(expectedSha256).equals(properties.getProperty("expectedSha256"))) {
             throw new SecurityException("Source file or transfer manifest changed; resume is unsafe.");
         }
+        sentBytes = Long.parseLong(properties.getProperty("sentBytes", "-1"));
         acknowledgedBytes = Long.parseLong(properties.getProperty("acknowledgedBytes", "-1"));
-        if (acknowledgedBytes < 0L || acknowledgedBytes > expectedSize
+        if (sentBytes < 0L || sentBytes > expectedSize
+                || (sentBytes != expectedSize && sentBytes % chunkSize != 0L)
+                || acknowledgedBytes < 0L || acknowledgedBytes > sentBytes
                 || (acknowledgedBytes != expectedSize && acknowledgedBytes % chunkSize != 0L)) {
-            throw new SecurityException("Sender outbox ACK checkpoint is invalid.");
+            throw new SecurityException("Sender outbox sent/ACK checkpoint is invalid.");
         }
     }
 
@@ -208,6 +217,7 @@ public final class ResumableFileSender implements AutoCloseable {
         properties.setProperty("sourceFingerprint", sourceFingerprint);
         properties.setProperty("expectedSha256", toHex(expectedSha256));
         properties.setProperty("chunkSize", Integer.toString(chunkSize));
+        properties.setProperty("sentBytes", Long.toString(sentBytes));
         properties.setProperty("acknowledgedBytes", Long.toString(acknowledgedBytes));
         File temporary = new File(journalFile.getParentFile(), journalFile.getName() + ".tmp");
         try (FileOutputStream output = new FileOutputStream(temporary, false)) {
@@ -224,7 +234,8 @@ public final class ResumableFileSender implements AutoCloseable {
     }
 
     private void verifySourceMetadata() throws Exception {
-        if (!sourceFile.isFile() || sourceFile.length() != expectedSize
+        if (!sourceFile.getCanonicalPath().equals(sourceCanonicalPath)
+                || !sourceFile.isFile() || sourceFile.length() != expectedSize
                 || sourceFile.lastModified() != sourceModifiedAt) {
             throw new SecurityException("Source file changed during transfer; refusing to send an inconsistent file.");
         }
