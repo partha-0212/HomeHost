@@ -91,7 +91,7 @@ public class SudokuEngineTest {
         SudokuEngine engine = SudokuEngine.create("Expert", 123456L);
         int editable = -1;
         for (int index = 0; index < SudokuEngine.CELL_COUNT; index++) {
-            if (!engine.isGiven(index) && (engine.candidateMaskAt(index) & (1 << 9)) != 0) {
+            if (!engine.isGiven(index) && engine.solutionAt(index) == 9) {
                 editable = index;
                 break;
             }
