@@ -22,14 +22,14 @@ Save format: `MNS1|difficulty|seed|rows|columns|mines|initialized|gameOver|won|f
 
 ## Audio and visual resources
 
-The existing Minesweeper music master and four event effects were already staged in the repository. The screen connects reveal, flag, mine-hit and board-cleared feedback to the shared `MochiAudioController`; no extra third-party assets were introduced.
+The game uses the dedicated CC0 *Dark Woods Loop* by beardalaxy (OpenGameArt), plus its four original Mochi Hub CC0 event effects for reveal, flag, mine-hit and board-cleared feedback. Music and effects are routed through the shared `MochiAudioController` and obey global/per-game levels.
 
 ## Remaining acceptance work
 
-1. Integrate into `ArcadeActivity` with Activity saved-state handling and route-change pause/shutdown.
+1. Run the Minesweeper JVM test suite and the full source/resource validators in CI.
 2. Test all presets and first-click positions, including edges/corners; confirm the safe-opening constraint and flood fill on real devices.
 3. Review expert board panning, small screens, accessibility focus/actions and larger text.
 4. Check touch-target comfort, visual density, timer accuracy and audio levels on supported phones/tablets.
-5. Run JVM tests, repository source/resource validation and full functional/lifecycle/performance acceptance.
+5. Verify lifecycle, saved-instance restoration, Auto Save on/off, and best-time/win persistence on device.
 
 This draft does not modify the home launcher, game navigation, settings catalog or build workflow.
