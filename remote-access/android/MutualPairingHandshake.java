@@ -29,6 +29,36 @@ public final class MutualPairingHandshake {
         EXPIRED
     }
 
+    public static final class VerifiedPairing {
+        private final String ownerUid;
+        private final String localDeviceId;
+        private final String peerDeviceId;
+        private final String peerPublicKeyBase64Url;
+        private final String peerFingerprint;
+        private final String pairingId;
+        private final long pairedAtMillis;
+
+        private VerifiedPairing(String ownerUid, String localDeviceId, String peerDeviceId,
+                                String peerPublicKeyBase64Url, String peerFingerprint,
+                                String pairingId, long pairedAtMillis) {
+            this.ownerUid = ownerUid;
+            this.localDeviceId = localDeviceId;
+            this.peerDeviceId = peerDeviceId;
+            this.peerPublicKeyBase64Url = peerPublicKeyBase64Url;
+            this.peerFingerprint = peerFingerprint;
+            this.pairingId = pairingId;
+            this.pairedAtMillis = pairedAtMillis;
+        }
+
+        public String ownerUid() { return ownerUid; }
+        public String localDeviceId() { return localDeviceId; }
+        public String peerDeviceId() { return peerDeviceId; }
+        public String peerPublicKeyBase64Url() { return peerPublicKeyBase64Url; }
+        public String peerFingerprint() { return peerFingerprint; }
+        public String pairingId() { return pairingId; }
+        public long pairedAtMillis() { return pairedAtMillis; }
+    }
+
     public static final class ResponderProof {
         public final String responderDeviceId;
         public final String publicKeyBase64Url;
@@ -49,6 +79,7 @@ public final class MutualPairingHandshake {
         private State state = State.WAITING_LOCAL_APPROVAL;
         private byte[] acceptedInitiatorFinalAck;
         private byte[] cachedResponderCommittedProof;
+        private long committedAtMillis;
 
         public Responder(String signedInUid, String localDeviceId, KeyPair localIdentity,
                          PairingQrPayload invitation, long nowMillis) throws Exception {
@@ -135,8 +166,18 @@ public final class MutualPairingHandshake {
             acceptedInitiatorFinalAck = signature.clone();
             cachedResponderCommittedProof = PairingCrypto.sign(identity.getPrivate(),
                     transcript.encodeForProof("responder-pair-committed"));
+            committedAtMillis = nowMillis;
             state = State.PAIRED;
             return cachedResponderCommittedProof.clone();
+        }
+
+        public synchronized VerifiedPairing verifiedPairing() throws Exception {
+            if (state != State.PAIRED || transcript == null || committedAtMillis <= 0L) {
+                throw new IllegalStateException("Pairing is not fully committed on the responder.");
+            }
+            return new VerifiedPairing(transcript.ownerUid, localDeviceId, invitation.initiatorDeviceId,
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(invitation.publicKeyEncoded),
+                    invitation.publicKeyFingerprint, pairingId(transcript), committedAtMillis);
         }
 
         private void requireNotExpired(long nowMillis) {
@@ -158,6 +199,8 @@ public final class MutualPairingHandshake {
         private PublicKey responderPublicKey;
         private State state = State.WAITING_RESPONDER_PROOF;
         private byte[] cachedInitiatorFinalAck;
+        private byte[] responderPublicKeyEncoded;
+        private long committedAtMillis;
 
         public Initiator(String signedInUid, String localDeviceId, KeyPair localIdentity,
                          PairingQrPayload invitation, long nowMillis) throws Exception {
@@ -204,6 +247,7 @@ public final class MutualPairingHandshake {
                 throw new SecurityException("Responder pairing proof is invalid.");
             }
             responderPublicKey = candidate;
+            responderPublicKeyEncoded = encoded.clone();
             state = State.WAITING_LOCAL_APPROVAL;
         }
 
@@ -260,7 +304,19 @@ public final class MutualPairingHandshake {
                 state = State.REJECTED;
                 throw new SecurityException("Responder commit receipt is invalid.");
             }
+            committedAtMillis = nowMillis;
             state = State.PAIRED;
+        }
+
+        public synchronized VerifiedPairing verifiedPairing() throws Exception {
+            if (state != State.PAIRED || transcript == null || responderPublicKeyEncoded == null
+                    || committedAtMillis <= 0L) {
+                throw new IllegalStateException("Pairing is not fully committed on the initiator.");
+            }
+            return new VerifiedPairing(transcript.ownerUid, invitation.initiatorDeviceId,
+                    transcript.responderDeviceId,
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(responderPublicKeyEncoded),
+                    transcript.responderKeyFingerprint, pairingId(transcript), committedAtMillis);
         }
 
         private void requireNotExpired(long nowMillis) {
@@ -273,6 +329,11 @@ public final class MutualPairingHandshake {
         private void requireState(State required) {
             if (state != required) throw new IllegalStateException("Pairing is in state " + state + ", expected " + required + ".");
         }
+    }
+
+    private static String pairingId(PairingTranscript transcript) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(transcript.encode());
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
     }
 
     private static KeyPair requireIdentity(KeyPair identity) {
