@@ -1,0 +1,8 @@
+{
+  "name": "mochi-hub-remote-access",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:controller-crypto": "node web/controller-session-crypto.test.js"
+  }
+}
