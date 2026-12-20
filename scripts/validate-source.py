@@ -1114,6 +1114,11 @@ try:
               "Mode: Reveal", "Mode: Flag", "HorizontalScrollView",
               "updateBoardSizeIfNeeded", "ACTION_REVEAL_CELL_BASE",
               "pauseForLifecycle", "shutdown", "playMinesweeperBoardCleared")))
+    check("Minesweeper board has explicit natural measurement and OEM-safe Canvas drawing",
+          "setWillNotDraw(false)" in mine_screen_source
+              and "setLayerType(View.LAYER_TYPE_SOFTWARE, null)" in mine_screen_source
+              and "setMeasuredDimension(dp(engine.columns() * CELL_DP), dp(engine.rows() * CELL_DP))"
+                  in mine_screen_source)
     check("Sudoku generation runs on a cancellable background worker instead of blocking the UI thread",
           all(term in sudoku_screen_source for term in (
               "Executors.newSingleThreadExecutor", "PUZZLE_GENERATOR.submit",
