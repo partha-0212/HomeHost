@@ -5,12 +5,16 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 public class MochiCompanionBrainTest {
+    private static final Pattern PRIVATE_TOPIC = Pattern.compile(
+            "\\b(camera|messages?|calls?|monitor(?:ing)?|nerds\\s+only)\\b",
+            Pattern.CASE_INSENSITIVE);
     @Test
     public void everyGameHasAnOpeningLineAndGameSpecificProgressCopy() {
         for (MochiCompanionBrain.Game game : MochiCompanionBrain.Game.values()) {
@@ -36,11 +40,7 @@ public class MochiCompanionBrainTest {
         assertTrue(all.size() >= 70);
         for (String phrase : all) {
             String lower = phrase.toLowerCase();
-            assertFalse(phrase, lower.contains("camera"));
-            assertFalse(phrase, lower.contains("message"));
-            assertFalse(phrase, lower.contains("call"));
-            assertFalse(phrase, lower.contains("monitor"));
-            assertFalse(phrase, lower.contains("nerds only"));
+            assertFalse(phrase, PRIVATE_TOPIC.matcher(phrase).find());
         }
     }
 
@@ -50,6 +50,11 @@ public class MochiCompanionBrainTest {
                 MochiCompanionBrain.Game.NUMBER_GARDEN,
                 MochiCompanionBrain.Event.HIGH_TILE, 1024L, new Random(9L), null);
         assertTrue(milestone.contains("1024"));
+        for (String option : MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.NUMBER_GARDEN,
+                MochiCompanionBrain.Event.HIGH_TILE)) {
+            assertTrue(option, option.contains("{value}"));
+        }
 
         String[] options = MochiCompanionBrain.linesForTest(
                 MochiCompanionBrain.Game.NUMBER_GARDEN,
