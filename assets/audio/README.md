@@ -31,7 +31,7 @@ Technical format: mono, 24 kHz, 16-bit PCM WAV. These are compact integration ma
 
 ## Licence and authorship
 
-The original 70-effect ZIP is preserved as a source/staging archive and is not loaded directly by the app. The 70 WAVs inside that archive were created from simple oscillators, pitch envelopes and generated noise for this project. They are dedicated under **CC0 1.0**; see [LICENSE-CC0-1.0.md](LICENSE-CC0-1.0.md). Separate selected community assets are identified individually in the game-effects and music manifests; they are not represented as original Mochi Hub creations.
+The 70 WAVs inside the original source archive were created from simple oscillators, pitch envelopes and generated noise for this project. They are dedicated under **CC0 1.0**; see [LICENSE-CC0-1.0.md](LICENSE-CC0-1.0.md). Separate selected community assets are identified individually in the game-effects and music manifests; they are not represented as original Mochi Hub creations.
 
 The `SOURCES-AND-EXPANSIONS.md` file records additional external CC0 packs and previously owner-approved music/theme sources. Those third-party binaries are not represented as bundled here unless explicitly listed in the manifest.
 
