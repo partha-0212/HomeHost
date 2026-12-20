@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -598,17 +597,18 @@ public final class SnakeGameScreen extends ScrollView {
     private void drawSegment(Canvas canvas, Paint paint, float x, float y,
                              float cell, int fill, boolean head) {
         float inset = cell * (head ? 0.065f : 0.105f);
-        RectF segment = new RectF(x + inset, y + inset,
-                x + cell - inset, y + cell - inset);
+        float left = x + inset;
+        float top = y + inset;
+        float right = x + cell - inset;
+        float bottom = y + cell - inset;
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(fill);
-        canvas.drawRoundRect(segment, cell * (head ? 0.34f : 0.28f),
-                cell * (head ? 0.34f : 0.28f), paint);
+        float radius = cell * (head ? 0.34f : 0.28f);
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
         paint.setColor(head ? color(R.color.snake_head_highlight)
                 : color(R.color.snake_body_highlight));
-        canvas.drawRoundRect(new RectF(segment.left + cell * 0.12f,
-                        segment.top + cell * 0.10f, segment.right - cell * 0.12f,
-                        segment.top + cell * 0.24f),
+        canvas.drawRoundRect(left + cell * 0.12f, top + cell * 0.10f,
+                right - cell * 0.12f, top + cell * 0.24f,
                 cell * 0.12f, cell * 0.12f, paint);
     }
 
@@ -625,8 +625,8 @@ public final class SnakeGameScreen extends ScrollView {
         paint.setColor(color(R.color.snake_food_leaf));
         canvas.save();
         canvas.rotate(-28f, cx + cell * 0.10f, cy - cell * 0.27f);
-        canvas.drawOval(new RectF(cx + cell * 0.02f, cy - cell * 0.43f,
-                cx + cell * 0.30f, cy - cell * 0.22f), paint);
+        canvas.drawOval(cx + cell * 0.02f, cy - cell * 0.43f,
+                cx + cell * 0.30f, cy - cell * 0.22f, paint);
         canvas.restore();
     }
 
@@ -696,7 +696,7 @@ public final class SnakeGameScreen extends ScrollView {
 
         BoardView() {
             super(activity);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            // Keep the default HWUI path; repaint only after a real game-state change.
         }
 
         @Override
