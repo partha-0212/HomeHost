@@ -189,7 +189,9 @@ public final class RemoteCapabilityPolicy {
             case CALLS_MANAGE:
                 if (!c.callStandbyEnabled) return Denial.CALL_STANDBY_DISABLED;
                 if (!c.cameraPermissionGranted || !c.microphonePermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
-                if (!c.monitoringArmed || !c.cameraForegroundServiceActive || !c.microphoneForegroundServiceActive) {
+                // Calls have their own explicit, time-bounded standby state. They do not
+                // require the separate persistent home-monitoring arm switch.
+                if (!c.cameraForegroundServiceActive || !c.microphoneForegroundServiceActive) {
                     return Denial.FOREGROUND_SERVICE_INACTIVE;
                 }
                 return c.cameraAvailable && c.microphoneAvailable ? Denial.NONE : Denial.HARDWARE_UNAVAILABLE;
