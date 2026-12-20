@@ -4,10 +4,10 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Six-game public arcade implementation and optimized debug APK build are complete on `main`. The six games are 4096, Maze, Tetris, Snake, Sudoku and Minesweeper.
-- **Current state:** All six have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, distinct CC0 soundtracks and dedicated effects. The renderer hardening keeps game boards on hardware-accelerated Canvas, avoids per-cell `RectF` allocations in Tetris/Snake and reuses the Maze arrow `Path`. Sudoku puzzle generation runs on a cancellable background worker, leaving the main thread free for UI and touch input.
-- **Final verification:** [Android CI run 50589016779](https://github.com/partha-0212/HomeHost/actions/runs/50589016779) passed **154/154 source checks**, CC0 source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Final debug APK artifact: [HomeHost-debug-APK #17350862693](https://github.com/partha-0212/HomeHost/actions/runs/50589016779/artifacts/17350862693). APK SHA-256: `398d4b8c8c44e00a85b7c51db8cdac2e7602a6fbc7c45720f36c69c19e391909`.
-- **Remaining physical acceptance:** Touch latency/accuracy, board layout, TalkBack/focus, save/resume and process recreation, reduced motion, thermal/battery behaviour, audio focus and real speaker/headphone playback must be checked on the Galaxy M06 5G and original Redmi Pad. CI does not claim measurements on either physical device.
+- **Current milestone:** Step 1 — six-game public arcade implementation and runtime polish. The six games are integrated; automated build acceptance has passed. Physical-device acceptance remains owner-pending.
+- **Current state:** All six games have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, six distinct CC0 soundtracks and event-specific effects. The runtime uses 33 selected PlinkFX CC0 OGG effects across shared UI and all six games; the original Mochi startup puff remains separate. Renderer hardening avoids per-cell `RectF` allocations in Tetris/Snake, reuses Maze arrow geometry, runs Sudoku generation on a cancellable worker, and isolates Minesweeper's software-rendering compatibility fallback to its board view.
+- **Final verification:** [Android CI run #237](https://github.com/partha-0212/HomeHost/actions/runs/50606080608) passed **158/158 source checks**, game-asset source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Fresh debug APK: [HomeHost-debug-APK #17357134324](https://github.com/partha-0212/HomeHost/actions/runs/50606080608/artifacts/17357134324). The run tested Step 1 close-out commit `a4bf322f74e02cf739beb33bd17544c0d5c14a1c` in PR #31.
+- **Remaining physical acceptance:** Touch latency/accuracy, board layout, TalkBack/focus, save/resume and process recreation, reduced motion, thermal/battery behaviour, audio focus and real speaker/headphone playback still need to be checked on the Galaxy M06 5G and original Redmi Pad. CI does not claim measurements on either physical device.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 ## Status legend
@@ -1045,3 +1045,33 @@ This is a requirements/documentation update only. No app code, permission flow, 
 - Repository-level cross-check: all 33 destination blobs match their upstream source blobs and catalogue SHA-256 values; the Mochi startup puff and six existing game tracks remain in the tree.
 - CI caveat: the push did not produce an Actions run for commit `d319fe825d7a39c3edddfa4b6b0bf2f15b27b3e0`. The Actions web page requires sign-in for manual dispatch; no new APK build is claimed. The most recent attached APK predates this SFX payload refresh.
 - Physical audition, relative loudness, loop seam, speaker/headphone balance and Galaxy M06 5G / original Redmi Pad testing remain pending.
+
+
+---
+
+## Step 1 close-out — arcade runtime audio validation and documentation polish
+
+**Date:** 2026-12-20  
+**Pull request:** [#31 — Complete Step 1: fix arcade audio validation and polish runtime contract](https://github.com/partha-0212/HomeHost/pull/31)  
+**Status:** Automated acceptance passed; physical-device acceptance remains owner-pending.
+
+### What was completed
+
+- Repaired the source validator after the runtime SFX refresh changed the 33 shared/game effects from WAV payloads to OGG payloads under the same Android resource identifiers. The validator now derives runtime effect expectations from the runtime SFX manifest rather than requiring obsolete `.wav` filenames.
+- Validated exactly 33 unique PlinkFX CC0 OGG assets and their mapping to the shared UI and six game event routes. A short invalid-action cue is intentionally reused for blocked Maze movement, so validation compares the unique resource set rather than treating that second route reference as a 34th asset.
+- Reconciled `assets/audio/runtime-manifest.json` with the actual OGG filenames, paths, source, creator and licence metadata while preserving the original Mochi startup puff and all six soundtrack routes.
+- Added source checks that Sudoku and Minesweeper emit their effects from actual gameplay events, not merely from registered controller methods.
+- Rewrote `assets/audio/README.md` and `docs/audio/RUNTIME-AUDIO-CONTRACT.md` to distinguish runtime assets from preserved reference/staging files and to document the real six-game audio routing, 4096 value-aware merge progression, shared volume/mute rules and lifecycle behaviour.
+- No game rules, visual layout, remote-access, Firebase, WebRTC or Nerds Only code was changed.
+
+### Verification
+
+- [x] `scripts/validate-source.py`: **158/158 checks passed**.
+- [x] `scripts/validate-game-assets.py`: passed all six-game resource, licence/provenance, source/runtime hash and media-signature checks.
+- [x] `gradle -p android --no-daemon testDebugUnitTest assembleDebug`: **BUILD SUCCESSFUL**.
+- [x] Fresh debug APK uploaded as [HomeHost-debug-APK #17357134324](https://github.com/partha-0212/HomeHost/actions/runs/50606080608/artifacts/17357134324); CI run [#237](https://github.com/partha-0212/HomeHost/actions/runs/50606080608).
+- [ ] Install and play all six games on the physical Galaxy M06 5G and original Redmi Pad.
+- [ ] Audition each soundtrack and event family on both speakers and headphones; verify the 4096 merge ladder, perceived loudness, loop seams, global mute, per-game volumes and audio-focus interruption/resume.
+- [ ] Check touch/layout, TalkBack/focus, reduced motion, autosave/process recreation and battery/thermal behaviour on both devices.
+
+**Acceptance boundary:** The source, asset, JVM and APK build gates are green. The arcade is not marked physically accepted until the owner completes the device checks above. CI cannot substitute for those observations.

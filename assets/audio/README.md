@@ -1,48 +1,41 @@
-# Mochi Hub — staged sound-effects library
+# Mochi Hub audio assets
 
-**Status:** The original 70-effect ZIP remains a source/staging archive and is not loaded directly by the app. Selected shared Soft Arcade cues, the Mochi startup puff, and dedicated event effects for all six games are installed as Android raw resources and used by `MochiAudioController`. J.A.R.V.I.S., Cute Mode and other Nerds Only sound families remain staged for their later theme/functionality goals.
+This directory separates preserved source/staging material from the files the Android app actually plays.
 
-## Included
+## Runtime audio
 
-`SFX-Library-CC0.zip` is the original, procedurally synthesised SFX collection. It contains 70 short WAV assets, grouped by semantic family:
+The public arcade uses `MochiAudioController` and the selected runtime assets below:
 
-- `soft-arcade/`: 12 sounds
-- `cute-mode/`: 12 sounds
-- `jarvis/`: 11 sounds
-- `loading/`: 3 sounds
-- `games/4096/`: 6 sounds
-- `games/maze/`: 2 sounds
-- `games/tetris/`: 3 sounds
-- `games/snake/`: 3 sounds
-- `games/sudoku/`: 3 sounds
-- `games/minesweeper/`: 4 sounds
-- `nerds-only/`: 11 sounds
+- **33 PlinkFX OGG effects** by Maximilian Feix, CC0 1.0: 12 shared Soft Arcade UI cues and event-specific effects for all six games. The complete upstream library is not bundled.
+- **Six distinct game soundtracks**, one source/creator per game, each mapped to its own playable route.
+- **One original Mochi startup puff WAV**, separate from the PlinkFX set.
 
-Technical format: mono, 24 kHz, 16-bit PCM WAV. These are compact integration masters; they can later be listened to, gain-matched, trimmed and converted to OGG for runtime packaging.
+See [runtime-sfx/manifest.json](runtime-sfx/manifest.json), [runtime-manifest.json](runtime-manifest.json), and [music/manifest.json](music/manifest.json) for exact asset paths, provenance, licence, hashes and technical metadata.
 
-## Sound identity
+## Preserved source and reference libraries
 
-- **Soft Arcade:** subtle everyday taps, selects, toggles, open/close, confirmation and non-urgent status.
-- **Cute Mode:** warm pops, boops, mallet-like confirms, sparkles, Mochi wink, rubber boings and original comic stingers. The comic effects are generic procedural cues, not ripped movie/TV/meme clips.
-- **J.A.R.V.I.S.:** restrained relay clicks, scanner sweeps, access states, charge, boot, ready and data cues. It is not a pitch-shifted Cute Mode set.
-- **Loading:** finite startup accents for the existing Mochi welcome and a distinct J.A.R.V.I.S. boot sequence.
-- **Game effects:** event-level cues for 4096, Maze, Tetris, Snake, Sudoku and Minesweeper.
-- **Nerds Only:** pairing, camera/mic state, message, call pulse, transfers, connection and security events.
+`SFX-Library-CC0.zip` is the original Mochi Hub procedural collection of 70 short mono 24 kHz / 16-bit WAV assets. It includes candidate Soft Arcade, Cute Mode, J.A.R.V.I.S., loading, game and Nerds Only effects. The ZIP is a source/staging archive; it is not loaded directly by the application. The original assets are dedicated under CC0 1.0; see [LICENSE-CC0-1.0.md](LICENSE-CC0-1.0.md).
 
-## Licence and authorship
+The first-pass 15 game-specific procedural WAV extracts under [games/](games/) remain preserved for reference and provenance. They are not a second runtime playback family.
 
-The included WAVs were created from simple oscillators, pitch envelopes and generated noise for this project. No samples, sound fonts, third-party recordings, voices, recognisable copyrighted melodies or generative-audio model outputs were used. The included original sounds are dedicated under **CC0 1.0**; see [LICENSE-CC0-1.0.md](LICENSE-CC0-1.0.md).
+## Sound identity boundaries
 
-The `SOURCES-AND-EXPANSIONS.md` file records additional external CC0 packs and previously owner-approved music/theme sources. Those third-party binaries are not represented as bundled here unless explicitly listed in the manifest.
+- **Soft Arcade:** short, restrained everyday taps, selects, toggles, navigation, confirmation and success.
+- **Cute Mode:** a separate warm, rounded sound identity for the later Nerds Only theme.
+- **J.A.R.V.I.S.:** a separate restrained electronic sound identity for the later Nerds Only theme.
+- **Startup:** Mochi's original finite welcome accent; future J.A.R.V.I.S. boot remains distinct.
+- **Nerds Only:** future pairing, camera/microphone, messaging, calls, transfers, connection and security event sounds.
+
+The two Nerds Only theme packs are not wired into the public arcade. No theme pack is represented as complete by these arcade assets.
+
+## Music and licensing
+
+Six CC0 game tracks are stored individually under [music/](music/), each with its own creator/source and runtime mapping. Music does not autoplay on the arcade home screen, obeys the separate music volume setting and Android audio-focus/lifecycle handling.
+
+All third-party runtime files are selected individually. Full third-party ZIPs/source archives are not redistributed. The [source index](SOURCES-AND-EXPANSIONS.md) and per-asset manifests record provenance and reuse terms.
 
 ## Important boundaries
 
-- The bundle is a curated **source/staging library**, not the runtime playback map. Selected effects are installed separately; unused cues remain optional alternatives and are not loaded just because they are present.
-- No automatic looping or autoplay is implied. Incoming calls/OS notifications must use Android notification-channel policies, not an arbitrary app SoundPool loop.
-- Background music is not included in this SFX ZIP. The six-game music source mapping remains in the sound asset register; paid pack archives are not copied into this public repository.
-- The source ZIP is not loaded by the app. Selected runtime copies and event roles are listed in `runtime-manifest.json`. All six game modules now emit their dedicated effects; Nerds Only theme/functionality sounds remain staged until those goals.
-
-
-## Selected game music masters
-
-Six distinct CC0 game-specific tracks are listed under [`music/`](music/README.md), copied into Android `res/raw` and mapped to their own playable game routes: 4096 (*Quiet Gears*), Maze (*Moonwell Glade*), Tetris (*Peak Performance*), Snake (*Harmony in the Mists*), Sudoku (*Slow Stride*) and Minesweeper (*Dark Woods Loop*).
+- App effects use in-app SoundPool playback; Android OS notification-channel audio remains separate.
+- The preserved original source archive is not automatically loaded just because its assets are present.
+- CI verifies files, hashes, licences recorded in the manifests and container signatures. Physical listening, loudness balance, loop seams and target-device sound remain owner acceptance checks.
