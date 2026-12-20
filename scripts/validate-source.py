@@ -1079,8 +1079,8 @@ try:
     game_catalog = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text()
     colors_root = ET.parse(ROOT / "android/app/src/main/res/values/game_draft_colors.xml").getroot()
     color_names = {entry.get("name") for entry in colors_root.findall("color")}
-    sudoku_color_refs = set(re.findall(r"R\\.color\\.(sudoku_[a-z0-9_]+)", sudoku_screen_source))
-    mine_color_refs = set(re.findall(r"R\\.color\\.(mine_[a-z0-9_]+)", mine_screen_source))
+    sudoku_color_refs = set(re.findall(r"R\.color\.(sudoku_[a-z0-9_]+)", sudoku_screen_source))
+    mine_color_refs = set(re.findall(r"R\.color\.(mine_[a-z0-9_]+)", mine_screen_source))
     check("Sudoku engine generates unique seeded 9x9 puzzles and supports notes, hints and mistake detection",
           all(term in sudoku_engine_source for term in (
               "SIZE = 9", "countSolutions(puzzle, 2) == 1",
@@ -1138,7 +1138,7 @@ try:
           all(term in game_catalog for term in (
               "Beginner", "Fastest solve times are stored locally",
               "Fastest clear times and total wins are stored locally",
-              "exact active mine layout")))
+              "exact mine layout, flags")))
     check("new puzzle-game colour tokens parse and all screen colour references are defined",
           sudoku_color_refs.issubset(color_names)
           and mine_color_refs.issubset(color_names)
