@@ -84,11 +84,6 @@ public final class JarvisDashboardActivity extends Activity {
         renderPage();
     }
 
-    @Override protected void onResume() {
-        super.onResume();
-        setVolumeControlStream(AudioManager.STREAM_MUSIC);
-    }
-
     @Override protected void onStart() {
         super.onStart();
         if (themeAudio != null) themeAudio.setActive(true);
@@ -145,6 +140,7 @@ public final class JarvisDashboardActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (activeCore != null) activeCore.setMotionEnabled(
                 android.animation.ValueAnimator.areAnimatorsEnabled());
     }
