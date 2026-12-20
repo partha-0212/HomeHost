@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "FOUR_NATIVE_GAME_MODULES_IMPLEMENTED_RUNTIME_AUDIO_CONNECTED",
+  "status": "SIX_NATIVE_GAME_MODULES_IMPLEMENTED_RUNTIME_AUDIO_CONNECTED",
   "games": [
     {
       "game": "maze",
@@ -61,11 +61,13 @@
         "assets/audio/games/sudoku/sudoku_entry_invalid.wav",
         "assets/audio/games/sudoku/sudoku_puzzle_solved.wav"
       ],
-      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
-      "backgroundMusic": null,
-      "backgroundMusicStatus": "PENDING_PAID_ACQUISITION",
+      "gameEffectsStatus": "INTEGRATED_RUNTIME",
+      "backgroundMusic": "assets/audio/music/sudoku/slow_stride_loop.ogg",
+      "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
-      "externalRuntimeDependency": "None selected or added."
+      "externalRuntimeDependency": "None selected or added.",
+      "implementationStatus": "GOAL_10_NATIVE_MODULE_IMPLEMENTED",
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "minesweeper",
@@ -77,18 +79,21 @@
         "assets/audio/games/minesweeper/minesweeper_mine_hit.wav",
         "assets/audio/games/minesweeper/minesweeper_reveal.wav"
       ],
-      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "gameEffectsStatus": "INTEGRATED_RUNTIME",
       "backgroundMusic": "assets/audio/music/minesweeper/dark_woods_in_game.ogg",
-      "backgroundMusicStatus": "STAGED",
+      "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
-      "externalRuntimeDependency": "None selected or added."
+      "externalRuntimeDependency": "None selected or added.",
+      "implementationStatus": "GOAL_11_NATIVE_MODULE_IMPLEMENTED",
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
     }
   ],
   "sharedAudio": "Existing assets/audio/SFX-Library-CC0.zip and its global Soft Arcade/Cute Mode/J.A.R.V.I.S. groups remain available.",
   "constraints": [
-    "Goals 06–09 (4096, Maze, Tetris and Snake) are implemented as isolated native Java modules.",
-    "All four implemented games use native Canvas or View rendering with no external game-engine dependency.",
-    "Sudoku and Minesweeper remain the two queued game goals.",
-    "Sudoku's selected paid music source remains unacquired; the game must remain silent until an approved source is available."
+    "Goals 06–11 (4096, Maze, Tetris, Snake, Sudoku and Minesweeper) are implemented as isolated native Java modules.",
+    "All six games use native Android Canvas/View rendering; no external game-engine dependency is added.",
+    "All six games have local, device-scoped saves or records where applicable, difficulty-specific preferences, accessible controls and dedicated gameplay feedback.",
+    "Each game has a distinct licensed CC0 soundtrack and its own per-event sound effects.",
+    "Third-party runtime audio assets are tracked with source URLs, authors, exact licenses and SHA-256 hashes."
   ]
 }
