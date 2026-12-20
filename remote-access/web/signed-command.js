@@ -4,6 +4,16 @@
 const DOMAIN = new TextEncoder().encode("MOCHI-HUB-REMOTE-COMMAND-V1");
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_LIFETIME_MS = 120_000;
+const CAPABILITIES = new Set([
+  "DEVICE_STATUS_READ", "FILES_LIST", "FILES_READ", "FILES_WRITE", "FILES_DELETE",
+  "NOTIFICATIONS_READ", "CAMERA_VIEW", "MICROPHONE_STREAM", "CALLS_MANAGE",
+  "MESSAGES_SYNC", "NOTES_SYNC", "NETWORK_STATUS_READ", "STORAGE_STATUS_READ",
+  "SECURITY_STATUS_READ", "DIAGNOSTICS_READ"
+]);
+const OPERATIONS = new Set([
+  "READ", "LIST", "DOWNLOAD", "UPLOAD", "MKDIR", "RENAME", "DELETE",
+  "OPEN", "CLOSE", "START", "END", "SYNC", "ACK"
+]);
 
 function concat(parts) {
   const total = parts.reduce((n, part) => n + part.length, 0);
@@ -35,11 +45,21 @@ export async function createSignedRemoteCommand(identity, fields, payloadBytes) 
   if (!(payloadBytes instanceof Uint8Array) || payloadBytes.length > MAX_PAYLOAD_BYTES) {
     throw new Error("Command payload exceeds the protocol limit.");
   }
+  const ownerUid = requiredString(fields.ownerUid, 128, "owner UID");
+  const controllerId = identifier(fields.controllerId, 128, "controller ID");
+  const targetDeviceId = identifier(fields.targetDeviceId, 64, "target device ID", 16);
+  const sessionId = identifier(fields.sessionId, 128, "session ID", 16);
+  const operationId = identifier(fields.operationId, 128, "operation ID", 16);
+  if (!CAPABILITIES.has(fields.capability) || !OPERATIONS.has(fields.operation)) {
+    throw new Error("Unknown capability or operation.");
+  }
+  const sequence = Number(fields.sequence);
   const issuedAt = Number(fields.issuedAt);
   const expiresAt = Number(fields.expiresAt);
-  if (!Number.isSafeInteger(issuedAt) || !Number.isSafeInteger(expiresAt)
+  if (!Number.isSafeInteger(sequence) || sequence < 1
+      || !Number.isSafeInteger(issuedAt) || !Number.isSafeInteger(expiresAt)
       || expiresAt <= issuedAt || expiresAt - issuedAt > MAX_LIFETIME_MS) {
-    throw new Error("Command time window is invalid.");
+    throw new Error("Command sequence or time window is invalid.");
   }
   const nonce = decodeBase64Url(fields.nonce);
   if (nonce.length !== 32) throw new Error("Command nonce must contain 256 bits.");
@@ -48,11 +68,11 @@ export async function createSignedRemoteCommand(identity, fields, payloadBytes) 
   const signed = concat([
     DOMAIN,
     new Uint8Array([0, 0, 0, 1]),
-    encodeString(fields.ownerUid),
-    encodeString(fields.controllerId),
-    encodeString(fields.targetDeviceId),
-    encodeString(fields.sessionId),
-    encodeString(fields.operationId),
+    encodeString(ownerUid),
+    encodeString(controllerId),
+    encodeString(targetDeviceId),
+    encodeString(sessionId),
+    encodeString(operationId),
     encodeString(fields.capability),
     encodeString(fields.operation),
     encodeLong(fields.sequence),
@@ -78,7 +98,7 @@ export async function createSignedRemoteCommand(identity, fields, payloadBytes) 
     operationId: fields.operationId,
     capability: fields.capability,
     operation: fields.operation,
-    sequence: Number(fields.sequence),
+    sequence,
     issuedAt,
     expiresAt,
     nonce: fields.nonce,
@@ -90,7 +110,22 @@ export async function createSignedRemoteCommand(identity, fields, payloadBytes) 
 
 function decodeBase64Url(value) {
   const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
-  return Uint8Array.from(atob(text), character => character.charCodeAt(0));
+  const padded = text + "=".repeat((4 - text.length % 4) % 4);
+  return Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+}
+
+function requiredString(value, maximum, label) {
+  if (typeof value !== "string" || value.length < 1 || value.length > maximum
+      || value !== value.trim()) throw new Error("Invalid " + label + ".");
+  return value;
+}
+
+function identifier(value, maximum, label, minimum = 1) {
+  const result = requiredString(value, maximum, label);
+  if (result.length < minimum || !/^[A-Za-z0-9_-]+$/.test(result)) {
+    throw new Error("Invalid " + label + ".");
+  }
+  return result;
 }
 
 function toBase64Url(bytes) {
