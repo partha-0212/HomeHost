@@ -1014,3 +1014,23 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Install the new APK and confirm the 16×16 Intermediate grid is visible and tappable on the physical Redmi Pad; also spot-check Beginner and Expert and the Samsung Galaxy M06 5G.
 
 **Acceptance boundary:** The code and APK build are verified, but I cannot confirm the visual fix on the physical tablet from CI alone.
+
+---
+
+## Requirements update — unified notes access across both phones
+
+**Date:** 2026-12-20  
+**Status:** Requirements recorded; implementation remains queued under Goal 16.
+
+### Added to the product requirements
+
+- One unified notes area must surface text-based notes from either paired phone, including built-in and installed third-party notes apps where a legitimate supported interface exposes the content.
+- Add source adapters for documented app APIs/providers, user-selected SAF documents/folders, and explicit share/export/import flows. Preserve source device/app, note metadata and sync freshness.
+- Make remote note access read-only by default, with explicit local consent per source and secure, durable synchronisation through the existing device architecture.
+- Record the Android platform boundary: another app's sandboxed or encrypted private note database is not generally readable by a normal app. Such sources must be reported as unsupported/export-required, not accessed through root, UI scraping, private APIs or encryption bypasses.
+- Expand README Goal 16 so implementation and acceptance tests explicitly include cross-app notes ingestion and reconnect synchronisation.
+
+### Scope and verification boundary
+
+This is a requirements/documentation update only. No app code, permission flow, note adapter, APK or live notes access has been implemented or tested. Goal 16 remains queued and must follow the project's one-goal-at-a-time process.
+
