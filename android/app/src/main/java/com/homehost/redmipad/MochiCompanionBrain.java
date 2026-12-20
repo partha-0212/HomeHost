@@ -77,8 +77,8 @@ final class MochiCompanionBrain {
                     };
                     case HIGH_TILE: return new String[]{
                             "A {value}! Now that's a proper garden milestone.",
-                            "Look how high those numbers are growing. You're brilliant.",
-                            "The tiles are getting ambitious. So are we."
+                            "Look at those {value} tiles. You're growing something brilliant.",
+                            "We're building toward {value}. The numbers are getting exciting."
                     };
                     case BOARD_CROWDED: return new String[]{
                             "It's getting cosy in here. Make a little room, clever one.",
