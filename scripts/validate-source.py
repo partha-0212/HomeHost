@@ -552,12 +552,13 @@ try:
           "handleSwipe" in game_screen and "buildMovementPanel" in game_screen
           and "GridLayout" in game_screen and "KEYCODE_DPAD_LEFT" in game_screen
           and "Move right" in game_screen)
-    check("4096 UI now has a character-led layout and state-aware Mochi reactions",
-          "buildCompanionCard" in game_screen
-          and "MOCHI'S NUMBER GARDEN" in game_screen
-          and "companionMessage" in game_screen
+    check("4096 integrates the shared floating Mochi companion rather than a static card",
+          "new MochiCompanionView" in game_screen
+          and "MochiCompanionSizing.useSideRail" in game_screen
+          and "MochiCompanionBrain.Game.NUMBER_GARDEN" in game_screen
           and "showCompanionReaction" in game_screen
-          and "MEGA MERGE!" in game_screen)
+          and "MOCHI'S NUMBER GARDEN" in game_screen
+          and "buildCompanionCard" not in game_screen)
     check("4096 UI uses the semantic tile-value ladder and score ribbon",
           all(("game4096_cell_" + suffix) in game_screen for suffix in (
               "empty", "2", "4", "8", "16", "32", "64", "128",
@@ -592,6 +593,82 @@ try:
               "owner to install and review", "Goal 07")))
 except Exception as exc:
     check("Goal 06 4096 source and specification validate", False, str(exc))
+
+# Shared Mochi companion and live typewriter: the same presentation system serves games and startup.
+companion_required = [
+    "android/app/src/main/java/com/homehost/redmipad/MochiCompanionBrain.java",
+    "android/app/src/main/java/com/homehost/redmipad/MochiCompanionSizing.java",
+    "android/app/src/main/java/com/homehost/redmipad/MochiCompanionView.java",
+    "android/app/src/main/java/com/homehost/redmipad/MochiTypewriter.java",
+    "android/app/src/main/java/com/homehost/redmipad/MochiTypingTiming.java",
+    "android/app/src/test/java/com/homehost/redmipad/MochiCompanionBrainTest.java",
+    "android/app/src/test/java/com/homehost/redmipad/MochiCompanionSizingTest.java",
+    "android/app/src/test/java/com/homehost/redmipad/MochiTypingTimingTest.java",
+    "docs/architecture/MOCHI-COMPANION.md",
+]
+check("Shared Mochi companion, typewriter, sizing, tests and architecture spec exist",
+      all((ROOT / rel).is_file() for rel in companion_required))
+try:
+    companion_brain = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiCompanionBrain.java").read_text()
+    companion_sizing = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiCompanionSizing.java").read_text()
+    companion_view = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiCompanionView.java").read_text()
+    typewriter = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiTypewriter.java").read_text()
+    typing_timing = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiTypingTiming.java").read_text()
+    companion_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiCompanionBrainTest.java").read_text()
+    sizing_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiCompanionSizingTest.java").read_text()
+    typing_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiTypingTimingTest.java").read_text()
+    companion_spec = (ROOT / "docs/architecture/MOCHI-COMPANION.md").read_text()
+    startup_timing = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiWelcomeTiming.java").read_text()
+    startup_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiWelcomeTimingTest.java").read_text()
+
+    check("Mochi copy banks define all six game identities and their event categories",
+          all(name in companion_brain for name in (
+              "NUMBER_GARDEN", "MAZE", "TETRIS", "SNAKE", "SUDOKU", "MINESWEEPER"))
+          and all(event in companion_brain for event in (
+              "SPAWN_TWO", "SPAWN_FOUR", "MERGE_LARGE", "DEAD_END", "EXIT_REACHED",
+              "FOUR_LINE_CLEAR", "LEVEL_UP", "FOOD_EATEN", "WALL_DANGER",
+              "REGION_COMPLETE", "SOLVED", "SAFE_REVEAL", "FLAG_PLACED", "CLEARED")))
+    check("Mochi selects locally authored lines without a model or network dependency",
+          "chooseLine(" in companion_brain
+          and "new Random()" in companion_brain
+          and "linesFor(" in companion_brain)
+    check("Mochi companion enters after one second and throttles ordinary speech",
+          "ENTRY_DELAY_MS = 1000L" in companion_view
+          and "MESSAGE_COOLDOWN_MS = 1900L" in companion_view
+          and "isHighPriority(event)" in companion_view)
+    check("Mochi avatar is one quarter of the board with bounded responsive sizing",
+          "BOARD_RATIO_PERCENT = 25" in companion_sizing
+          and "MIN_AVATAR_DP = 64" in companion_sizing
+          and "MAX_AVATAR_DP = 120" in companion_sizing
+          and "useSideRail(" in companion_sizing
+          and "avatarSizeDp" in sizing_tests)
+    check("Mochi speech types at 25ms per character and announces only the completed line",
+          "CHARACTER_DELAY_MS = 25L" in typing_timing
+          and "MochiTypingTiming.CHARACTER_DELAY_MS" in typewriter
+          and "announceForAccessibility" in typewriter
+          and "setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE)" in typewriter
+          and "eachCharacterGetsAConsistentTwentyFiveMillisecondBeat" in typing_tests)
+    check("Startup uses the shared typewriter before starting the full reading window",
+          "typewriter.reveal(speech, phrase, shouldAnimateWelcome()" in game_activity
+          and "MochiWelcomeTiming.GREETING_HOLD_MS" in game_activity
+          and "MochiTypingTiming.durationForCharacterCount" in startup_timing
+          and "typedGreetingAddsItsOwnTimeBeforeTheFullReadingWindow" in startup_tests)
+    check("4096 transient event metadata is exposed without changing the v1 save schema",
+          "public long lastSpawnedValue()" in game_engine
+          and "public long lastMergedValue()" in game_engine
+          and "public long highestTile()" in game_engine
+          and "lastMoveExposesMergeAndSpawnSignalsForMochiWithoutChangingSaveData" in game_tests
+          and "transientCompanionSignalsResetOnUndoAndRestore" in game_tests)
+    check("Mochi companion tests cover all game pools and private-feature copy boundaries",
+          "everyGameHasAnOpeningLineAndGameSpecificProgressCopy" in companion_tests
+          and "everyPublishedCompanionLineAvoidsPrivateControlTopics" in companion_tests
+          and "contextualValueCanBeInsertedAndAdjacentLinesDoNotRepeat" in companion_tests)
+    check("Mochi companion specification records placements and truthful integration status",
+          all(term in companion_spec for term in (
+              "Amaze-style Maze", "Tetris", "Snake", "Sudoku", "Minesweeper",
+              "25% of the shorter side", "not an LLM", "4096 Number Garden screen")))
+except Exception as exc:
+    check("Mochi companion and typewriter source validate", False, str(exc))
 
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
