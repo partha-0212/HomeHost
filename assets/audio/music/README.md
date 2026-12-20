@@ -7,8 +7,8 @@
 | Game | Track | File | Source / licence |
 |---|---|---|---|
 | Maze | Moonwell Glade | [maze/moonwell_glade.ogg](maze/moonwell_glade.ogg) | [Rune Halls — Sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), CC0 1.0 |
-| Tetris | Peak Performance | [tetris/peak_performance_loopable.mp3](tetris/peak_performance_loopable.wav) | [Not Jam Music Pack 2](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0 |
-| Snake | Harmony in the Mists | [snake/harmony_in_the_mists_loop.mp3](snake/harmony_in_the_mists_loop.flac) | [OpenGameArt — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists), CC0 1.0 |
+| Tetris | Peak Performance | [tetris/peak_performance_loopable.mp3](tetris/peak_performance_loopable.mp3) | [Not Jam Music Pack 2](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0 |
+| Snake | Harmony in the Mists | [snake/harmony_in_the_mists_loop.mp3](snake/harmony_in_the_mists_loop.mp3) | [OpenGameArt — Tsorthan Grove](https://opengameart.org/content/harmony-in-the-mists), CC0 1.0 |
 | Minesweeper | Dark Woods Loop | [minesweeper/dark_woods_in_game.ogg](minesweeper/dark_woods_in_game.ogg) | [OpenGameArt — beardalaxy](https://opengameart.org/content/dark-woods-loop), CC0 1.0 |
 | Sudoku | Reading family | Not acquired | [Quiet Hours — CSAF](https://csaf.itch.io/quiet-hours), paid pack; see below |
 
