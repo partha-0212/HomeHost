@@ -32,7 +32,7 @@ public final class MutualPairingHandshake {
         public final String publicKeyBase64Url;
         public final byte[] signatureP1363;
 
-        private ResponderProof(String deviceId, String publicKey, byte[] signature) {
+        ResponderProof(String deviceId, String publicKey, byte[] signature) {
             this.responderDeviceId = deviceId;
             this.publicKeyBase64Url = publicKey;
             this.signatureP1363 = signature.clone();
