@@ -106,7 +106,10 @@ final class AccessCodeDialog {
         dialog.setContentView(panel);
         dialog.setCancelable(true);
         dialog.setCanceledOnTouchOutside(true);
-        dialog.setOnDismissListener(ignored -> clearPendingPasscode());
+        dialog.setOnDismissListener(ignored -> {
+            clearPendingPasscode();
+            if (pinInput != null) pinInput.setText("");
+        });
         dialog.show();
 
         Window window = dialog.getWindow();
