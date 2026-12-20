@@ -16,23 +16,19 @@ Every message includes:
 - bounded type-specific payload;
 - P-256 ECDSA signature over deterministic canonical serialization of all preceding fields.
 
-Only secp256r1/P-256 keys are accepted. Curve parameters are checked rather than trusting a caller-supplied algorithm label. Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Device pairing transcripts are encoded as a domain-separated, fixed-order, length-prefixed binary record that includes both device IDs, both key fingerprints, the one-time nonce and invitation times. Do not sign a parsed and re-serialized object with unspecified property order.
+Only secp256r1/P-256 keys are accepted. Curve parameters are checked rather than trusting a caller-supplied algorithm label. Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Product device keys are generated automatically and bound to the authenticated account/device record; no QR-pairing transcript is used. Do not sign a parsed and re-serialized object with unspecified property order.
 
 For JSON control envelopes use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
 
-## 2. Mutual pairing handshake
+## 2. Automatic account/device enrollment
 
-The QR invitation is a one-time, three-minute bearer invitation, not an authorisation token. It transports the initiator account UID, device ID, X.509 EC public key, SHA-256 key fingerprint, 256-bit nonce and expiry in a size-bounded versioned binary payload.
+The product uses one Firebase email/password account across both Android installations and the optional third-phone browser. The authenticated Firebase UID is the account boundary. Each Android installation preserves its stable local device ID and automatically registers under `/users/{uid}/devices/{deviceId}` after sign-in. There is no QR invitation, scan, manual owner approval, per-device account or separate pairing channel.
 
-1. Responder scans and validates the payload and displays the initiator identity/key fingerprint.
-2. Responder owner explicitly approves locally.
-3. Both sides construct the exact same fixed-field pairing transcript, binding UID, initiator/responder device IDs, both key fingerprints, nonce, issued time and expiry.
-4. Responder signs the transcript and sends its public key/signature through the authenticated pairing channel.
-5. Initiator verifies the signature against the QR-pinned key, presents the responder identity and requires local approval.
-6. Initiator signs the same transcript; responder verifies and returns a final signed acknowledgement.
-7. The two devices persist the versioned trust record only after the proof exchange; pending records remain unusable. The nonce is consumed and revocation deletes trust and closes sessions.
+An Android installation may generate a non-exportable P-256 signing key in Android Keystore as part of setup. It is bound automatically to that installation's authenticated device record and used for signed session proofs; the private key never leaves Keystore. The browser generates a session-scoped ephemeral P-256 key. Key creation is automatic and must not become a user-facing pairing wizard.
 
-The isolated `MutualPairingHandshake` implements responder/initiator approvals, proof/commit phases and a final two-sided receipt; neither side becomes paired before receiving the other side's final state receipt. It rejects out-of-order proof messages. The Firebase transport/persistence adapter must store pending stage and cached proof IDs so a connection drop during final acknowledgement can safely resume; it must not silently mark one side fully paired.
+The common account model intentionally means any client with the account credentials can enrol. A local Nerds Only six-digit PIN only gates the native workspace; it does not establish remote device trust or replace Firebase Auth. The receiving device still validates the authenticated UID, exact source/controller ID, target ID, signed session challenge, expiry, capability and replay state.
+
+The QR invitation, mutual-pairing and local pairing-trust classes retained in this repository are experimental leftovers from an earlier proposal. They are not part of product onboarding or the session protocol and must not be imported into runtime flows.
 
 ## 3. Session handshake
 
@@ -43,7 +39,7 @@ The isolated `MutualPairingHandshake` implements responder/initiator approvals, 
 5. capabilities.update: signed changes when permission, service or hardware availability changes.
 6. session.close: signed close reason; peers stop media and close channels.
 
-Pairing and high-impact capability changes use their own message types, never a generic command escape hatch.
+Account sign-in and automatic device enrollment happen before session negotiation. High-impact actions remain specific allow-listed operation types, never a generic command escape hatch.
 
 ## 4. Commands
 
@@ -121,7 +117,7 @@ Resume requires exact transfer ID, destination name, declared size, chunk size, 
 
 Resumable transfer v1 requires a whole-file SHA-256 manifest; it is not optional. Completion requires the exact declared file size and a matching full-file SHA-256. The receiver then performs a same-directory atomic move into the first free collision-safe filename; if atomic move is not supported, it fails without presenting the partial as complete. The sender should retain its outbox until it receives the final receipt. The sender-side `ResumableFileSender` keeps the original source file in place and writes an app-private durable outbox journal, avoiding a second copy of multi-GB files. It stores a source fingerprint and hash, the highest frame boundary emitted and the last durable receiver ACK. The source is revalidated on resume and before each read. A receiver resume offset must be aligned, at least as new as the sender's prior durable ACK, and no farther than the sender's persisted sent watermark.
 
-After the receiver commits the file, it issues a P-256 signed `FileTransferReceipt` binding owner, sender/receiver devices, session, transfer ID, final filename, byte count, SHA-256 and completion time. The sender verifies this receipt against the pinned target public key and the expected active-session context. The sender outbox journal is removed only after this verification, matching the sender's persisted account/device/session binding, and a final source re-hash.
+After the receiver commits the file, it issues a P-256 signed `FileTransferReceipt` binding owner, sender/receiver devices, session, transfer ID, final filename, byte count, SHA-256 and completion time. The sender verifies this receipt against the registered target device public key and the expected active-session context. The sender outbox journal is removed only after this verification, matching the sender's persisted account/device/session binding, and a final source re-hash.
 
 This isolated implementation does not yet connect to the existing WebRTC DataChannel. The adapter must source the receiver's resume offset and final receipt only from authenticated messages in the active signed session; caller-supplied offsets, unsigned ACKs or UI completion events are not trusted.
 
@@ -137,4 +133,4 @@ Transfer completion is not established by a UI percentage or an unsigned DataCha
 - full-file SHA-256;
 - completion timestamp.
 
-The receiver signs the fixed-order, domain-separated binary receipt with its P-256 device key. Sender verifies it against the pinned receiver public key and expected account, device, session, transfer ID, size and SHA-256. The sender outbox journal is removed only after the receipt becomes a verified immutable result and matches its source manifest. A receipt for another session, device, transfer, hash or expired time window is rejected.
+The receiver signs the fixed-order, domain-separated binary receipt with its P-256 device key. Sender verifies it against the registered receiver device public key and expected account, device, session, transfer ID, size and SHA-256. The sender outbox journal is removed only after the receipt becomes a verified immutable result and matches its source manifest. A receipt for another session, device, transfer, hash or expired time window is rejected.
