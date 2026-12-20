@@ -47,6 +47,8 @@ public final class MutualPairingHandshake {
         private final KeyPair identity;
         private PairingTranscript transcript;
         private State state = State.WAITING_LOCAL_APPROVAL;
+        private byte[] acceptedInitiatorFinalAck;
+        private byte[] cachedResponderCommittedProof;
 
         public Responder(String signedInUid, String localDeviceId, KeyPair localIdentity,
                          PairingQrPayload invitation, long nowMillis) throws Exception {
