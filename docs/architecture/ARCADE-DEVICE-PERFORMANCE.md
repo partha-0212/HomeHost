@@ -20,6 +20,7 @@ Sources: [Samsung Galaxy M06 5G specifications](https://www.samsung.com/in/smart
 - Use Android's normal hardware-accelerated Canvas/HWUI path. Game board views must not force `LAYER_TYPE_SOFTWARE`; explicit software layers move drawing away from the GPU-backed path and are unnecessary for the primitives used here.
 - Do not set `largeHeap`. The game layer should remain within the normal app heap and coexist with the existing HomeHost host/transport code.
 - Redraw boards only on input, game-state changes or intentional short animations. Sudoku and Minesweeper clocks update once per second; Snake and Tetris use difficulty/level-specific game ticks rather than a continuous animation loop.
+- Sudoku puzzle creation (solution fill plus uniqueness-preserving clue removal) runs on a single cancellable background worker at Android background priority. The UI thread only receives the finished model; lifecycle/route changes interrupt the search.
 - Keep per-frame/per-cell rendering allocation-free where practical. Tetris and Snake use Canvas float-coordinate overloads instead of allocating a new `RectF` for every rendered cell. Maze keeps one reusable arrow-head `Path` per board view.
 - Cache `Paint`, `RectF` and `Path` objects as view fields where they are reused. Avoid bitmap snapshots or full-screen software caches for simple vector boards.
 - Keep the existing shared audio design: bounded UI/game `SoundPool` streams, asynchronous `MediaPlayer` preparation for one active game soundtrack, audio-focus handling and lifecycle pause/release.
