@@ -99,45 +99,64 @@ public final class ArcadeComponents {
             int artworkSizeDp,
             int labelSizeSp,
             View.OnClickListener listener) {
-        int radiusDp = 18;
+        final int radiusDp = 20;
         FrameLayout tile = new FrameLayout(context);
-        tile.setBackground(roundedSurface(context, background, outline, radiusDp, 1));
-        tile.setForeground(ripple(context, ColorStateList.valueOf(0x28704C92), radiusDp));
+        tile.setBackground(roundedSurface(context,
+                context.getColor(R.color.arcade_surface), outline, radiusDp, 1));
+        tile.setForeground(ripple(context, ColorStateList.valueOf(0x22684A91), radiusDp));
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setDefaultFocusHighlightEnabled(false);
         tile.setContentDescription("Open " + title);
-        tile.setOnFocusChangeListener((view, focused) -> view.setBackground(
-                roundedSurface(context, background, focused ? focusRing : outline,
-                        radiusDp, focused ? 2 : 1)));
+        tile.setElevation(dp(context, 1));
+        tile.setOnFocusChangeListener((view, focused) -> {
+            view.setBackground(roundedSurface(context,
+                    context.getColor(R.color.arcade_surface),
+                    focused ? focusRing : outline, radiusDp, focused ? 2 : 1));
+            view.setElevation(dp(context, focused ? 3 : 1));
+        });
         installPressMotion(tile, context);
         tile.setOnClickListener(view -> {
             SettingsStore.performTapHaptic(view);
             listener.onClick(view);
         });
 
+        // Every game uses the same white card; its own pastel colour lives in
+        // one contained artwork well, keeping the six tiles visually related.
         LinearLayout content = new LinearLayout(context);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER);
-        content.setPadding(dp(context, 10), dp(context, 12), dp(context, 10), dp(context, 12));
+        content.setPadding(dp(context, 10), dp(context, 8), dp(context, 10), dp(context, 8));
         tile.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        int wellSizeDp = artworkSizeDp + 18;
+        FrameLayout artWell = new FrameLayout(context);
+        GradientDrawable wellBackground = new GradientDrawable();
+        wellBackground.setColor(background);
+        wellBackground.setCornerRadius(dp(context, 20));
+        artWell.setBackground(wellBackground);
+        artWell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams wellParams = new LinearLayout.LayoutParams(
+                dp(context, wellSizeDp), dp(context, wellSizeDp));
+        wellParams.bottomMargin = dp(context, 8);
+        content.addView(artWell, wellParams);
 
         ImageView artwork = new ImageView(context);
         artwork.setImageResource(artworkResource);
         artwork.setScaleType(ImageView.ScaleType.FIT_CENTER);
         artwork.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        content.addView(artwork, new LinearLayout.LayoutParams(
-                dp(context, artworkSizeDp), dp(context, artworkSizeDp)));
+        artWell.addView(artwork, new FrameLayout.LayoutParams(
+                dp(context, artworkSizeDp), dp(context, artworkSizeDp), Gravity.CENTER));
 
         TextView label = text(context, title, labelSizeSp, foreground,
                 Typeface.create("sans-serif-rounded", Typeface.BOLD));
         label.setGravity(Gravity.CENTER);
         label.setMaxLines(1);
+        label.setIncludeFontPadding(false);
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        labelParams.topMargin = dp(context, 8);
         content.addView(label, labelParams);
         return tile;
     }
