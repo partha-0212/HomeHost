@@ -30,7 +30,7 @@ public class MochiWelcomeTimingTest {
     public void typedGreetingAddsItsOwnTimeBeforeTheFullReadingWindow() {
         assertEquals(1375L, MochiWelcomeTiming.typingMs(55));
         assertEquals(4575L, MochiWelcomeTiming.greetingCompleteMs(55));
-        assertEquals(9575L, MochiWelcomeTiming.winkStartMs(55));
+        assertEquals(10_175L, MochiWelcomeTiming.winkStartMs(55));
         assertEquals(11_675L, MochiWelcomeTiming.animatedTotalMs(55));
         assertEquals(MochiWelcomeTiming.animatedTotalMs(55),
                 MochiWelcomeTiming.reducedMotionTotalMs(55));
