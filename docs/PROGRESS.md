@@ -1030,3 +1030,33 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Run real-device network, storage, battery and camera lifecycle acceptance.
 
 **Important boundary:** no UI redesign, APK build or live Cloudflare Worker deployment was attempted. Existing runtime features were not deleted or replaced. The Worker has no secrets configured and is not deployed.
+
+
+---
+
+## Remote-access foundation — device identity and pairing primitives
+
+**Date:** 2026-12-20  
+**Branch:** `feature/remote-access-foundation-review`  
+**Status:** Additional cryptographic primitives and TURN controls implemented in isolation; Firebase pairing state-machine integration remains pending.
+
+### Delivered
+
+- Added `RemoteDeviceKeyStore.java`: versioned P-256 signing identity generated and stored inside Android Keystore, with private key export disabled.
+- Added `P256SignatureCodec.java`: converts Java/JCA ASN.1 DER ECDSA signatures to the 64-byte P1363 `r || s` format used by browser WebCrypto, and back for verification.
+- Added `PairingQrPayload.java`: versioned, size-bounded `mochi-pair:v1:` QR payload with account UID, initiating device ID, public key, verified SHA-256 fingerprint, 256-bit nonce and maximum three-minute expiry.
+- Added `PairingTranscript.java`: deterministic, domain-separated, length-prefixed transcript binding the owner UID, both device IDs, both key fingerprints, nonce and expiry.
+- Added browser controller crypto using a per-session non-extractable P-256 WebCrypto key; private key remains in memory and public JWK only is shared.
+- Added Java signature/QR tests and a Node WebCrypto signature test. The first expanded run passed the Java transcript and policy tests; the browser test exposed a Node 22 read-only global crypto property, which has been corrected in the current head and is being rerun.
+- Tightened Cloudflare TURN credential issuance to the exact owner Firebase UID and reduced issued credential TTL to 10 minutes. Long-lived sessions must renew around minute 8; after budget stop, renewals cease and current credentials expire.
+
+### Remaining
+
+- [ ] Confirm the latest CI run passes QR payload tests, browser WebCrypto test and Worker typecheck.
+- [ ] Implement the Firebase pairing-record state machine with dual local approval, signed proof exchange, pending/paired commit semantics, revocation and replay cache.
+- [ ] Integrate the Android Keystore identity into each Android device record and the session handshake.
+- [ ] Integrate the browser ephemeral key into the existing browser session and controller proof path.
+- [ ] Implement credential refresh timers and ICE-server refresh in Android and browser.
+- [ ] Continue with the bounded ICE restart state machine and the verified resumable file-transfer implementation.
+
+**Boundary remains unchanged:** the new code is not yet wired into `WebRtcHost` or the live browser app; the Cloudflare Worker is not deployed and no secrets were configured. No APK build or UI change was made by this foundation work.
