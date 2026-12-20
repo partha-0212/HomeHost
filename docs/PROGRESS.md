@@ -1243,3 +1243,18 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - Promoted camera, microphone, calls and Home Watch to first-class remote-access capabilities. Removed the proposed separate eight-hour call-standby user toggle. One-time OS permissions and foreground-service eligibility remain mandatory; sensors only open after an explicit remote action and remain visibly active through Android's notification/privacy indicators.
 - Recorded the Android background-start/while-in-use restriction: a sensor-capable foreground service must be started while the app is visibly open. After reboot/process death, sensor access may require reopening the app. This is an OS boundary, not a product opt-in step.
 - No runtime code, Firebase rules, production APK or device acceptance is claimed by this requirements/architecture update.
+
+
+---
+
+## Nerds Only source-of-truth review
+
+**Date:** 2026-12-21  
+**Status:** theme/backend contract corrected; no remote runtime implementation is claimed by this documentation change.
+
+- Re-inspected the merged production theme source: PRs #25, #27, #29 and #30 are merged into `main`; `SettingsActivity` already routes through `NerdsOnlyAccess` into native J.A.R.V.I.S. or Mochi dashboard Activities.
+- Corrected the theme integration contract to reflect the actual six shared workspaces in both themes: CORE/Home, NODES/Devices, DATA/Shared Shelf, NOTES, COMMS/Connect and SYSTEMS. Removed the outdated four-page/eight-page description.
+- Set the existing native dashboards as the in-app remote-control surface. Both themes will call one shared app-owned action gateway; `DeviceStatusSnapshot` remains read-only telemetry.
+- Preserved the same-account automatic enrollment model, the local six-digit convenience gate, persistent Firebase sign-in, two-way phone roles and the third-phone browser controller. No QR/manual pairing UI is part of the product.
+- Confirmed camera and microphone are standard remote capabilities after one-time Android permission grants, with no separate call-standby/arming toggle. Remote capture remains explicit per View/Listen/Call action; Android foreground-service and privacy indicators remain mandatory.
+- Updated architecture, protocol and threat-model docs accordingly. Runtime code, Firebase rules, production APK, deployed Worker and physical-device acceptance remain outstanding.
