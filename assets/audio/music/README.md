@@ -1,6 +1,6 @@
 # Selected game background music
 
-**Status:** Five individually selected CC0 tracks are bundled as Android runtime resources and mapped by the shared controller. Music playback is active only in the two implemented game screens (4096 and Maze); Tetris, Snake and Minesweeper tracks are ready for their future game modules. Sudoku source remains pending paid acquisition.
+**Status:** Five individually selected CC0 tracks are bundled as Android runtime resources and mapped by the shared controller. Music playback is active only in implemented game screens: 4096, Maze, Tetris and Snake. Minesweeper remains runtime-ready for its future module; Sudoku source remains pending paid acquisition.
 
 ## Files
 
@@ -29,5 +29,5 @@ Quiet Hours is the owner-approved source, but it is a paid pack. No purchase was
 
 - Tetris and Snake are 96 kbps stereo MP3 derivatives of the licensed source masters. Their original source formats, byte sizes and SHA-256 values are recorded in the manifest; the complete track durations are retained.
 - Confirm sample metadata, loop boundaries and audible quality on actual target devices before accepting any runtime mapping. No listening/device test is claimed here.
-- *Quiet Gears* and *Moonwell Glade* start only inside their respective implemented games; the arcade home never autoplays music. The shared controller applies global mute, category and per-game volume, asynchronous MediaPlayer preparation, looping, fades, audio focus and app lifecycle pause/resume. Other game tracks remain staged until their game modules are authorised.
+- Each implemented game's distinct track starts only inside its own game; the arcade home never autoplays music. The shared controller applies global mute, category and per-game volume, asynchronous MediaPlayer preparation, looping, fades, audio focus and app lifecycle pause/resume. Only the Minesweeper track remains prepared for its future module.
 - See [manifest.json](manifest.json) for exact byte sizes and SHA-256 hashes, and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for provenance and credit guidance.

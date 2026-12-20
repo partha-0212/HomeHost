@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "status": "THREE_GAME_TRACKS_INTEGRATED_TWO_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING",
-  "note": "4096, Maze and Tetris are active in playable modules. Snake and Minesweeper masters are copied into Android raw resources and mapped for their future modules. Sudoku remains silent: the owner-approved Quiet Hours pack is paid and has not been acquired.",
+  "status": "FOUR_GAME_TRACKS_INTEGRATED_ONE_GAME_TRACK_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING",
+  "note": "4096, Maze, Tetris and Snake are active in playable modules. Minesweeper's master is copied into Android raw resources and mapped for its future module. Sudoku remains silent: the owner-approved Quiet Hours pack is paid and has not been acquired.",
   "tracks": [
     {
       "game": "4096",
@@ -72,7 +72,7 @@
     },
     {
       "game": "snake",
-      "status": "RUNTIME_READY",
+      "status": "INTEGRATED_RUNTIME",
       "path": "assets/audio/music/snake/harmony_in_the_mists_loop.mp3",
       "format": "MP3 (MPEG Layer III)",
       "bytes": 1843776,

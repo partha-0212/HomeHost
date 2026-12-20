@@ -1,6 +1,6 @@
 # Mochi Hub — staged sound-effects library
 
-**Status:** The original 70-effect ZIP remains a source/staging archive and is not wired directly to playback (the ZIP itself is not loaded by the app). Selected shared Soft Arcade cues, the Mochi startup puff, 4096 effects and Maze effects are installed as Android raw resources and used by `MochiAudioController`. Effects for Tetris, Snake, Sudoku and Minesweeper are also copied into Android raw resources and preloaded with event APIs; they remain dormant until their respective game modules exist. J.A.R.V.I.S., Cute Mode and other Nerds Only sound families remain staged for their later theme/functionality goals.
+**Status:** The original 70-effect ZIP remains a source/staging archive and is not loaded directly by the app. Selected shared Soft Arcade cues, the Mochi startup puff, and event-specific effects for 4096, Maze, Tetris and Snake are installed as Android raw resources and used by `MochiAudioController`. Effects for Sudoku and Minesweeper remain preloaded until those game modules exist. J.A.R.V.I.S., Cute Mode and other Nerds Only sound families remain staged for their later theme/functionality goals.
 
 ## Included
 

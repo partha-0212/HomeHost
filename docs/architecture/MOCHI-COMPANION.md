@@ -1,6 +1,6 @@
 # Mochi's cross-game companion
 
-**Status:** Shared companion foundation and 4096 integration implemented on the feature branch; automated CI and owner device review pending.  
+**Status:** Shared companion foundation and runtime event producers for 4096, Maze, Tetris and Snake are implemented; automated CI and owner device review pending.  
 **Applies to:** All six games in the Mochi Hub launch library.  
 **Implementation boundary:** The companion uses curated offline phrases selected from game events. The live text animation imitates token streaming; it is not an LLM, does not call a model, and does not use the network.
 
@@ -57,8 +57,8 @@ For the existing 40–70-character phrase range, typing takes 1.0–1.75 seconds
 ## Implementation status and acceptance boundary
 
 - The shared copy banks, view, responsive sizing, typewriter and timing helpers are implemented.
-- The 4096 Number Garden screen is the first runtime integration and has event-driven reactions.
-- Maze, Tetris, Snake, Sudoku and Minesweeper have defined copy/placement contracts, but their playable modules and event producers have not been implemented. They will adopt the shared view from their respective game goals. No non-existent game screen is presented as integrated.
+- 4096, Maze, Tetris and Snake have runtime event producers and use the shared view; Snake reports confirmed food, length milestones, speed changes, near-wall danger and run completion.
+- Sudoku and Minesweeper retain defined copy/placement contracts but their playable modules and event producers have not been implemented. They will adopt the shared view from their respective game goals. No non-existent game screen is presented as integrated.
 - The feature is not accepted until source validation, JVM tests and Android CI pass, followed by owner review on a phone and a wider-screen device.
 
 ### Acceptance checks

@@ -81,5 +81,17 @@
     <color name="maze_arrow_ink">#234F48</color>
     <color name="maze_arrow_blocked">#8A5A16</color>
 
+    <!-- Snake: calm garden-green board with high-contrast apple and character. -->
+    <color name="snake_board_background">#F5FAF2</color>
+    <color name="snake_board_outline">#BFCFBA</color>
+    <color name="snake_grid_line">#E1EBDD</color>
+    <color name="snake_body">#5B9659</color>
+    <color name="snake_body_highlight">#8CC182</color>
+    <color name="snake_head">#3F7945</color>
+    <color name="snake_head_highlight">#76AF65</color>
+    <color name="snake_food">#D95D57</color>
+    <color name="snake_food_leaf">#5C9C57</color>
+    <color name="snake_eye">#263B2A</color>
+
     <color name="launcher_background">#684A91</color>
 </resources>
