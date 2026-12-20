@@ -1060,3 +1060,31 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Continue with the bounded ICE restart state machine and the verified resumable file-transfer implementation.
 
 **Boundary remains unchanged:** the new code is not yet wired into `WebRtcHost` or the live browser app; the Cloudflare Worker is not deployed and no secrets were configured. No APK build or UI change was made by this foundation work.
+
+
+---
+
+## Remote-access foundation — mutual pairing handshake
+
+**Date:** 2026-12-20  
+**Branch:** `feature/remote-access-foundation-review`  
+**Status:** Transport-independent two-owner-approval handshake implemented; Firebase persistence/transport integration pending.
+
+### Delivered
+
+- Added `P256KeyValidator` to accept only secp256r1/P-256, rejecting P-384/P-521 before key trust.
+- Enforced P-256 curve validation in QR invitation parsing and remote key verification.
+- Added `PairingCrypto` to sign and verify domain-separated proof payloads in the cross-platform P1363 format.
+- Added `MutualPairingHandshake` with distinct responder approval, initiator approval, responder commit acknowledgement, initiator commit and final responder confirmation phases.
+- The initiator and responder both require an explicit local approval method call. Both sides bind UID, both device IDs, both public-key fingerprints, nonce and expiry into the same transcript.
+- Added tests for successful pairing, both-side rejection, tampered proof, wrong account, expired invitation and out-of-order messages.
+
+### Security boundaries still outstanding
+
+- Firebase transport must carry the typed proof messages and persist pending stage/cached outputs to make retries idempotent across process death.
+- Device trust records must be stored locally with version/revocation state. A device is not considered paired merely because a Firebase node says so.
+- Session establishment must verify a fresh nonce/sequence and both local trust records before publishing capabilities.
+- Real-device Android Keystore generation, key invalidation, restore/reinstall, rotation and revocation tests are still pending.
+- Latest PR CI must include the state-machine suite and Android API 35 compile of the Keystore adapter; previous combined run 50588813986 passed transcript/QR/policy/browser/Worker checks before this additional state machine landed.
+
+**No runtime integration, UI changes, or APK build were made in this slice.**
