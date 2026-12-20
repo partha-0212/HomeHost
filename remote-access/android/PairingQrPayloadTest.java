@@ -14,8 +14,9 @@ public final class PairingQrPayloadTest {
         testWrongPrefixRejected();
         testTamperingRejected();
         testResponderTranscriptBindsBothKeys();
+        testNonP256KeyRejected();
         testShortNonceRejected();
-        System.out.println("PairingQrPayloadTest: 6/6 checks passed");
+        System.out.println("PairingQrPayloadTest: 7/7 checks passed");
     }
 
     private static void testValidQrRoundTrip() throws Exception {
@@ -58,6 +59,18 @@ public final class PairingQrPayloadTest {
         PairingTranscript transcript = invite.transcriptFor("device_B_000000002", responder.getPublic().getEncoded());
         check(transcript.initiatorKeyFingerprint.equals(invite.publicKeyFingerprint), "initiator key fingerprint bound");
         check(!transcript.responderKeyFingerprint.equals(invite.publicKeyFingerprint), "responder key fingerprint bound");
+    }
+
+    private static void testNonP256KeyRejected() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+        generator.initialize(new java.security.spec.ECGenParameterSpec("secp384r1"));
+        KeyPair pair = generator.generateKeyPair();
+        boolean rejected = false;
+        try {
+            PairingQrPayload.create("owner-uid", "device_A_000000001",
+                    pair.getPublic().getEncoded(), new byte[32], NOW, NOW + 60_000L);
+        } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "non-P-256 public key rejected");
     }
 
     private static void testShortNonceRejected() throws Exception {
