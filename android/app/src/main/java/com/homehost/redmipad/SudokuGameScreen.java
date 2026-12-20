@@ -48,6 +48,7 @@ public final class SudokuGameScreen extends ScrollView {
     private TextView statusValue;
     private TextView difficultyButton;
     private TextView notesButton;
+    private MochiCompanionView companion;
     private boolean notesEnabled;
     private boolean timerRunning;
     private boolean shuttingDown;
@@ -81,6 +82,8 @@ public final class SudokuGameScreen extends ScrollView {
 
     /** Starts/resumes the elapsed-time clock when this route becomes visible. */
     public void onShown() {
+        if (companion != null) companion.start(engine.isSolved()
+                ? MochiCompanionBrain.Event.SOLVED : MochiCompanionBrain.Event.GAME_START);
         if (!engine.isSolved() && !shuttingDown && !timerRunning) {
             timerRunning = true;
             handler.postDelayed(clockTick, 1000L);
@@ -235,6 +238,13 @@ public final class SudokuGameScreen extends ScrollView {
 
         TextView newPuzzle = actionButton("New puzzle", false, this::confirmNewPuzzle);
         page.addView(newPuzzle, topMargin(matchWrap(), 12));
+
+        companion = new MochiCompanionView(activity, MochiCompanionBrain.Game.SUDOKU,
+                boardDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled());
+        LinearLayout.LayoutParams companionParams = matchWrap();
+        companionParams.topMargin = dp(5);
+        companionParams.gravity = Gravity.END;
+        page.addView(companion, companionParams);
     }
 
     private View buildToolbar() {
@@ -296,6 +306,13 @@ public final class SudokuGameScreen extends ScrollView {
             return;
         }
         MochiAudioController.playSudokuCellSelect(activity);
+        if (companion != null) {
+            companion.say(engine.hasMistake(selectedIndex)
+                    ? MochiCompanionBrain.Event.PROGRESS
+                    : engine.remainingCells() <= 4
+                        ? MochiCompanionBrain.Event.FINAL_CELLS
+                        : MochiCompanionBrain.Event.CORRECT_ENTRY, digit);
+        }
         afterBoardChange();
     }
 
@@ -316,6 +333,7 @@ public final class SudokuGameScreen extends ScrollView {
         selectedIndex = index;
         notesEnabled = false;
         MochiAudioController.playSudokuCellSelect(activity);
+        if (companion != null) companion.say(MochiCompanionBrain.Event.HINT_USED, 0L);
         afterBoardChange();
         status("Mochi gave you one cell. Keep solving the rest.");
     }
@@ -347,6 +365,7 @@ public final class SudokuGameScreen extends ScrollView {
             stopClock();
             SudokuStore.recordSolved(activity, engine, elapsedSeconds);
             MochiAudioController.playSudokuSolved(activity);
+            if (companion != null) companion.say(MochiCompanionBrain.Event.SOLVED, 0L);
             status("Puzzle solved. A clean sweep!");
             refreshStats();
         }
@@ -381,6 +400,7 @@ public final class SudokuGameScreen extends ScrollView {
         SudokuStore.clearActiveGame(activity);
         SettingsStore.putChoice(activity, SettingsStore.gameKey("sudoku", "difficulty"), difficulty);
         engine = SudokuEngine.newPuzzle(difficulty, new Random());
+        if (companion != null) companion.say(MochiCompanionBrain.Event.GAME_START, 0L);
         selectedIndex = 40;
         elapsedSeconds = 0L;
         notesEnabled = false;
@@ -426,6 +446,12 @@ public final class SudokuGameScreen extends ScrollView {
         timerRunning = false;
         handler.removeCallbacks(clockTick);
         if (engine != null) SudokuStore.saveProgress(activity, engine, elapsedSeconds);
+    }
+
+    private boolean animationsEnabled() {
+        return !SettingsStore.reducedMotion(activity)
+                && SettingsStore.getBoolean(activity,
+                SettingsStore.gameKey("sudoku", "animations"), true);
     }
 
     private static String formatTime(long seconds) {
