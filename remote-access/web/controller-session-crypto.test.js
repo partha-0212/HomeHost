@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { webcrypto } from "node:crypto";
 
-globalThis.crypto = webcrypto;
+if (!globalThis.crypto?.subtle) Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
 
 const { createEphemeralControllerIdentity, signControllerSession, verifyControllerSession } =
   await import("./controller-session-crypto.js");
