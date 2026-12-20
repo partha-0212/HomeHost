@@ -1148,6 +1148,37 @@ try:
 except Exception as exc:
     check("Goals 10–11 completed puzzle-game source and integration validate", False, str(exc))
 
+# Device performance baseline — Galaxy M06 5G / original Redmi Pad.
+try:
+    game_screen_paths = {
+        "4096": ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Screen.java",
+        "maze": ROOT / "android/app/src/main/java/com/homehost/redmipad/MazeGameScreen.java",
+        "tetris": ROOT / "android/app/src/main/java/com/homehost/redmipad/TetrisGameScreen.java",
+        "snake": ROOT / "android/app/src/main/java/com/homehost/redmipad/SnakeGameScreen.java",
+        "sudoku": ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuGameScreen.java",
+        "minesweeper": ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperGameScreen.java",
+    }
+    game_screens = {name: path.read_text() for name, path in game_screen_paths.items()}
+    manifest_root = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
+    android_ns = "{http://schemas.android.com/apk/res/android}"
+    application = manifest_root.find("application")
+    check("all six game screens retain the Android hardware-accelerated Canvas path",
+          all("setLayerType(View.LAYER_TYPE_SOFTWARE" not in source
+              for source in game_screens.values())
+          and application is not None
+          and application.get(android_ns + "hardwareAccelerated") == "true")
+    check("Tetris and Snake cell drawing avoids per-cell RectF allocations",
+          "new RectF(" not in game_screens["tetris"]
+          and "new RectF(" not in game_screens["snake"])
+    check("Maze reuses one arrow-head Path across board draws",
+          "private final Path arrowHeadPath = new Path();" in game_screens["maze"]
+          and "arrowHeadPath.reset();" in game_screens["maze"]
+          and game_screens["maze"].count("new Path()") == 1)
+    check("application does not request a larger heap for the six-game layer",
+          application is not None and application.get(android_ns + "largeHeap") != "true")
+except Exception as exc:
+    check("target-device game performance baseline validates", False, str(exc))
+
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
 print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")
