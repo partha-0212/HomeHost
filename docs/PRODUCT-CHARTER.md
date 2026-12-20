@@ -52,7 +52,7 @@ Nerds Only is an authenticated/protected internal control area. It contains all 
 - Camera/microphone controls and permissions.
 - Notification listener access and history.
 - Shared-storage access, remote file browsing and transfers.
-- Messaging and notes.
+- Messaging, a unified notes view and source-specific notes integrations.
 - Audio/video calls.
 - Peer-to-peer connection status, signalling and relay fallback.
 - Storage, message queues and synchronisation.
@@ -176,6 +176,26 @@ Use direct peer-to-peer transport for suitable live sessions and large transfers
 P2P does not itself provide offline delivery. Messages and notes need durable local storage and a synchronisation/forwarding strategy. Large offline attachments require retained sender outbox data or encrypted remote storage. Document storage retention, retry, duplicate handling and deletion semantics.
 
 Call and transfer interfaces must expose useful states: connecting, connected, reconnecting, failed, sending, paused, completed and retry available. Never show a success state before the underlying operation succeeds.
+
+
+### 5.1 Unified notes access across both paired phones
+
+The Nerds Only notes area must provide one searchable, source-aware view of text-based notes from **either paired Android phone**, with access from the Android control suite and the authenticated third-phone J.A.R.V.I.S. portal wherever the relevant source has been explicitly enabled.
+
+- **Coverage target:** include each phone's built-in Notes app and installed third-party notes apps when their content is exposed through a supported, user-authorised integration. Also support text notes and exports stored in user-selected shared folders or document providers, including plain-text and Markdown files and other text formats the app can safely parse.
+- **Source adapters, not filesystem guessing:** use documented public interfaces supplied by the notes app or storage provider, such as a public ContentProvider/API, Android Sharesheet or export flow, a supported cloud/export API, or the Storage Access Framework (SAF) and its user-selected document URIs. Build device/OEM-specific adapters only after confirming the app exposes a legitimate supported route.
+- **Do not promise impossible universal access:** Android does not provide a generic permission that lets one app read every other app's private notes database. App-private directories may be sandboxed, and note stores may be encrypted or proprietary. When a notes app exposes no supported read/export interface, mark that source as unavailable or export-required and provide a user-initiated share/export/import route. Never imply that every installed notes app is automatically readable.
+- **No bypasses:** do not use root, exploit private APIs, scrape another app's UI with Accessibility, bypass encryption, extract private databases, or evade Android storage restrictions. Do not request broad all-files access merely to reach private app data.
+- **Explicit per-device consent:** each phone owner enables each notes source locally and can review or revoke it. Explain whether a source is live-linked, periodically refreshed, or imported as a snapshot. The remote phone or browser cannot grant permissions on behalf of the source phone.
+- **Preserve provenance and freshness:** show the originating device, notes app/provider, note title, last-updated information where exposed, and last successful sync/import time. Keep source identifiers where available, avoid duplicate copies, and clearly label stale, unavailable, export-required and sync-error states.
+- **Read-only by default:** remote viewing and search must not silently alter or delete original notes. Editing or write-back is allowed only through a documented source API that supports it, after a separate explicit user opt-in and conflict handling. Deleting a remote cache must not delete the original source note.
+- **Durable, private synchronisation:** reuse the existing authenticated device identity and encrypted transport architecture. Queue authorised note updates while offline and reconcile them after reconnect without duplicate notes or silent overwrites. Encrypt retained note content at rest and in transit; never place note bodies in analytics, diagnostics or routine logs. Revoking a source must stop future reads/sync and clear remote cached copies according to the documented retention policy.
+- **Acceptance evidence:** test the source adapters on both supported phones and record app name/version, device/Android version, access method, read/import behaviour, refresh behaviour and limitations. A source is not marked supported based solely on being installed or listed.
+
+Android implementation references:
+- [Storage Access Framework and document providers](https://developer.android.com/guide/topics/providers/document-provider)
+- [Android storage privacy and app-private-directory restrictions](https://developer.android.com/about/versions/11/privacy/storage)
+- [Receiving shared text/content from other apps](https://developer.android.com/develop/ui/compose/sharing/receive)
 
 ## 6. Home-monitoring and Android permission boundary
 
