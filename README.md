@@ -109,12 +109,12 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 12 | Build the Nerds Only entry, access gate and internal navigation | Queued |
 | 13 | Design and finish the complete J.A.R.V.I.S. internal theme | Queued |
 | 14 | Design and finish the complete Cute Mode internal theme | Queued |
-| 15 | Implement account/device identity, mutual pairing and permission state | Queued |
-| 16 | Implement durable messages and notes with reconnect synchronisation | Queued |
-| 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | Queued |
-| 18 | Integrate notifications, storage and bidirectional device capabilities | Queued |
-| 19 | Implement transparent home monitoring within Android's supported lifecycle | Queued |
-| 20 | Build the third-phone J.A.R.V.I.S. web control portal on the existing Firebase/WebRTC core, with access to both Android phones | Queued |
+| 15 | Implement account/device identity, mutual pairing and permission state | Architecture foundation started in isolated branch; device-key/pairing integration pending |
+| 16 | Implement durable messages and notes with reconnect synchronisation | Protocol and sync design specified; runtime implementation pending |
+| 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | TURN Worker and client adapters scaffolded; WebRTC fallback/file-resume integration pending |
+| 18 | Integrate notifications, storage and bidirectional device capabilities | Capability catalogue and receiving-side policy scaffolded; app integration pending |
+| 19 | Implement transparent home monitoring within Android's supported lifecycle | Lifecycle and local-arm security design specified; runtime integration pending |
+| 20 | Build the third-phone J.A.R.V.I.S. web control portal on the existing Firebase/WebRTC core, with access to both Android phones | Worker/browser transport adapter scaffolded; two-device portal and UI work pending |
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 
@@ -154,6 +154,7 @@ See [docs/legacy/](docs/legacy/) for historical 2.1.2 release notes. They descri
 │   ├── legacy/               Historical HomeHost 2.1.2 documents
 │   ├── PRODUCT-CHARTER.md    Detailed requirements and quality gates
 │   └── PROGRESS.md           Dated implementation and decision log
+├── remote-access/           Isolated device-control, P2P, TURN and transfer foundation
 ├── scripts/                 Validation and maintenance tools
 ├── .github/workflows/       Android CI and GitHub Pages deployment
 ├── database.rules.json      Firebase Realtime Database rules
