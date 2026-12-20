@@ -719,10 +719,11 @@ try:
           "everyGameHasAnOpeningLineAndGameSpecificProgressCopy" in companion_tests
           and "everyPublishedCompanionLineAvoidsPrivateControlTopics" in companion_tests
           and "contextualValueCanBeInsertedAndAdjacentLinesDoNotRepeat" in companion_tests)
-    check("Mochi companion specification records placements and truthful integration status",
+    check("Mochi companion specification records placements and four integrated game identities",
           all(term in companion_spec for term in (
               "Amaze-style Maze", "Tetris", "Snake", "Sudoku", "Minesweeper",
-              "25% of the shorter side", "not an LLM", "4096 Number Garden screen")))
+              "25% of the shorter side", "not an LLM",
+              "4096, Maze, Tetris and Snake", "Sudoku and Minesweeper")))
 except Exception as exc:
     check("Mochi companion and typewriter source validate", False, str(exc))
 
@@ -759,9 +760,10 @@ try:
               and len(audio_data.get("sounds", [])) == len(audio_names)
               and not bad_audio,
               f"{len(audio_names)} WAV files; invalid: {bad_audio[:6]}")
-        check("staged SFX are explicitly marked as not wired to playback",
+        check("original SFX source archive is retained without being loaded directly by the app",
               audio_data.get("status") == "STAGING_ONLY_NOT_WIRED"
-              and "not wired" in audio_readme.read_text().lower())
+              and "source/staging archive" in audio_readme.read_text().lower()
+              and "not loaded directly" in audio_readme.read_text().lower())
 except Exception as exc:
     check("staged audio library validates", False, str(exc))
 
