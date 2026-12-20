@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "THREE_NATIVE_GAME_MODULES_IMPLEMENTED_RUNTIME_AUDIO_CONNECTED",
+  "status": "FOUR_NATIVE_GAME_MODULES_IMPLEMENTED_RUNTIME_AUDIO_CONNECTED",
   "games": [
     {
       "game": "maze",
@@ -44,11 +44,13 @@
         "assets/audio/games/snake/snake_growth.wav",
         "assets/audio/games/snake/snake_wall_bump.wav"
       ],
-      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "gameEffectsStatus": "INTEGRATED_RUNTIME",
       "backgroundMusic": "assets/audio/music/snake/harmony_in_the_mists_loop.mp3",
-      "backgroundMusicStatus": "STAGED",
+      "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
-      "externalRuntimeDependency": "None selected or added."
+      "externalRuntimeDependency": "None selected or added.",
+      "implementationStatus": "GOAL_09_NATIVE_MODULE_IMPLEMENTED",
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "sudoku",
@@ -84,9 +86,9 @@
   ],
   "sharedAudio": "Existing assets/audio/SFX-Library-CC0.zip and its global Soft Arcade/Cute Mode/J.A.R.V.I.S. groups remain available.",
   "constraints": [
-    "Goals 06, 07 and 08 (4096, Maze and Tetris) are implemented as isolated native Java modules.",
-    "Tetris, 4096 and Maze use native Canvas or View rendering with no external game-engine dependency.",
-    "Snake, Sudoku and Minesweeper remain separate queued game goals.",
+    "Goals 06–09 (4096, Maze, Tetris and Snake) are implemented as isolated native Java modules.",
+    "All four implemented games use native Canvas or View rendering with no external game-engine dependency.",
+    "Sudoku and Minesweeper remain the two queued game goals.",
     "Sudoku's selected paid music source remains unacquired; the game must remain silent until an approved source is available."
   ]
 }

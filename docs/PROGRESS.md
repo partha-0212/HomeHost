@@ -908,3 +908,41 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Owner accepts Goal 08 and gives a separate explicit **Go** before Goal 09 — Snake begins.
 
 **Unchanged scope:** Snake, Sudoku, Minesweeper, Nerds Only, device pairing, communications, monitoring and the browser portal have not been started by this goal. Sudoku's paid music acquisition remains pending.
+
+
+---
+
+## Goal 09 — Snake Garden
+
+**Date:** 2026-12-20  
+**Branch:** `feature/goal-09-snake`  
+**Status:** Native implementation and automated acceptance coverage added; CI verification and owner device review pending.
+
+### Delivered in this goal
+
+- Added a deterministic, UI-independent 20×22 Snake engine with bounded unbiased food placement, four-segment start, one-turn input queue, reverse-turn protection, +10 food scoring, growth and level progression every five apples, difficulty-based speed curves, wall/self collision, legal tail-vacating movement and a full-board win condition.
+- Added a validated versioned save format that preserves ordered body cells, direction and pending direction, food, score, progression, pause/game-over state and PRNG continuation. Invalid, overlapping, disconnected or inconsistent saves are rejected.
+- Added a native Canvas garden with a segmented character snake, directional eyes and an apple/leaf drawing; swipe and D-pad steering; keyboard arrows/WASD; TalkBack directional actions; visible score/best/length/level; pause/resume and confirmed new-run controls.
+- Added device-local best score and longest length records per Slow / Standard / Fast difficulty. The active run follows the global Automatic saves setting; Activity recreation still preserves the run through saved-instance state.
+- Connected Mochi's existing Snake phrase bank to actual food, length milestone, speed-up, near-wall, win and loss events. Mochi stays in its reserved dock below the board.
+- Integrated the three prepared Snake CC0 effects into actual events: food pickup, growth milestone and wall collision. Activated the separate *Harmony in the Mists* CC0 soundtrack only while Snake gameplay is active. Shared global mute, category volume, per-game volume, audio focus and lifecycle handling remain in the common controller.
+- Updated the game, audio and runtime-resource manifests; source and asset validators; the game Settings record description; the resource handoff; the audio asset register; the companion specification; the architecture index; and this roadmap.
+
+### Decisions and boundaries
+
+1. Kept the existing native Android / Java architecture; no external game engine, third-party code, level pack or unlicensed asset was added.
+2. Kept the game focused on classic survival rather than introducing unimplemented modes, boosts or online mechanics.
+3. One queued turn is accepted per grid step. Immediate reversal and rapid second queued turns are rejected, preventing double input from reversing the snake before it has moved.
+4. Entering the current tail cell is legal only on a non-eating step, because that tail segment vacates the cell in the same tick. A food-eating move cannot use that exception.
+5. Sound effects are event-driven: the wall-bump sample is not played for self-collision, and the growth cue is reserved for level/length milestones rather than every generic input.
+6. Minesweeper remains runtime-ready but unimplemented. Sudoku remains pending acquisition of the owner-approved paid music source; no purchase or substitute track was made.
+
+### Verification
+
+- [ ] Source validator, game-asset validator, JVM unit tests, Java compilation and debug APK build pass in CI.
+- [ ] Confirm actual touch feel and edge-turn fairness on the Redmi Pad and Samsung Galaxy M06 5G.
+- [ ] Check difficulty pacing, growth milestones, wall/self collision, full-board win and keyboard/TalkBack steering.
+- [ ] Check save/resume with Automatic saves both on and off, route exit/re-entry, Activity recreation and app background/foreground.
+- [ ] Audition the *Harmony in the Mists* loop and all three event effects, including global mute and per-game levels, on both devices and headphones.
+
+**Unchanged scope:** Sudoku, Minesweeper, Nerds Only themes, device pairing, messaging/calls, home monitoring and the third-phone browser portal remain future goals. No physical-device or audible acceptance is claimed by CI.

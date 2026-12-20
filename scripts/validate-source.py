@@ -33,6 +33,11 @@ required = [
     ".github/workflows/homehost-pages.yml",
     "config/firebase-web.template.js",
     "docs/architecture/README.md",
+    "android/app/src/main/java/com/homehost/redmipad/SnakeEngine.java",
+    "android/app/src/main/java/com/homehost/redmipad/SnakeGameScreen.java",
+    "android/app/src/main/java/com/homehost/redmipad/SnakeStore.java",
+    "android/app/src/test/java/com/homehost/redmipad/SnakeEngineTest.java",
+    "docs/architecture/GAME-SNAKE.md",
 ]
 check("required files exist", all((ROOT / f).is_file() for f in required))
 webrtc_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/WebRtcHost.java").read_text()
@@ -71,6 +76,9 @@ try:
         "game4096_cell_16", "game4096_cell_32", "game4096_cell_64",
         "game4096_cell_128", "game4096_cell_256", "game4096_cell_512",
         "game4096_cell_1024", "game4096_cell_2048", "game4096_cell_4096",
+        "snake_board_background", "snake_board_outline", "snake_grid_line",
+        "snake_body", "snake_body_highlight", "snake_head", "snake_head_highlight",
+        "snake_food", "snake_food_leaf", "snake_eye",
     ]
     check("required semantic arcade colour tokens exist",
           all(name in arcade_colors for name in required_colors))
@@ -953,13 +961,12 @@ try:
           f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}; invalid MP3={invalid_mp3}")
     runtime_games = {item.get("game"): item for item in runtime_manifest.get("games", [])}
     check("runtime manifest distinguishes active gameplay from preloaded future modules",
-          runtime_manifest.get("status") == "THREE_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED"
+          runtime_manifest.get("status") == "FOUR_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED"
           and set(runtime_games) == {"4096", "Maze", "Tetris", "Snake", "Sudoku", "Minesweeper"}
-          and runtime_games["4096"].get("status") == "INTEGRATED_GAMEPLAY"
-          and runtime_games["Maze"].get("status") == "INTEGRATED_GAMEPLAY"
-          and runtime_games["Tetris"].get("status") == "INTEGRATED_GAMEPLAY"
+          and all(runtime_games[name].get("status") == "INTEGRATED_GAMEPLAY"
+                  for name in ("4096", "Maze", "Tetris", "Snake"))
           and all(runtime_games[name].get("status") == "PRELOADED_AWAITING_GAME_MODULE"
-                  for name in ("Snake", "Sudoku", "Minesweeper"))
+                  for name in ("Sudoku", "Minesweeper"))
           and any("Sudoku" in item and "paid" in item for item in runtime_manifest.get("notActivated", [])))
     check("audio controller bounds separate SoundPools and streams looped music asynchronously",
           "setMaxStreams(4)" in audio_controller and "setOnLoadCompleteListener" in audio_controller
@@ -989,6 +996,7 @@ try:
           'startGameMusic(this, "4096")' in activity_audio
           and 'startGameMusic(this, "maze")' in activity_audio
           and 'startGameMusic(this, "tetris")' in activity_audio
+          and 'startGameMusic(this, "snake")' in activity_audio
           and "pauseForLifecycle(this)" in activity_audio
           and "MochiAudioController.release(this)" in activity_audio
           and "playStartupPuff" in activity_audio)
@@ -1002,13 +1010,29 @@ try:
           all(term in tetris_audio for term in (
               "playTetrisBlockLand", "playTetrisLineClear", "playTetrisLevelUp",
               "lastPieceLocked()", "lastClearedLines()", "lastLevelUp()")))
+    snake_engine_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SnakeEngine.java").read_text()
+    snake_screen_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SnakeGameScreen.java").read_text()
+    snake_test_source = (ROOT / "android/app/src/test/java/com/homehost/redmipad/SnakeEngineTest.java").read_text()
+    check("Snake rules cover queued turns, tail-vacating collision, speed progression and validated saves",
+          all(term in snake_engine_source for term in (
+              "WIDTH = 20", "HEIGHT = 22", "queueDirection", "collisionLimit",
+              "lastSpeedUp", "serialize()", "restore(String encoded)", "nextRandomInt"))
+          and all(term in snake_test_source for term in (
+              "directionQueueRejectsImmediateReverse", "ordinaryMoveMayEnterTheTailCell",
+              "selfCollisionEndsRun", "savedRandomStateContinuesTheSameFoodSequence",
+              "malformedOrInconsistentSavesAreRejected")))
+    check("Snake screen connects swipe, D-pad, keyboard, TalkBack, companion and real audio events",
+          all(term in snake_screen_source for term in (
+              "playSnakeFoodPickup", "playSnakeGrowth", "playSnakeWallBump",
+              "MochiCompanionBrain.Game.SNAKE", "handleBoardTouch", "onKeyDown",
+              "AccessibilityNodeInfo.AccessibilityAction", "pauseForRouteChange",
+              "SnakeStore.saveProgress")))
     queued_audio_events = (
-        "playSnakeFoodPickup", "playSnakeGrowth", "playSnakeWallBump",
         "playSudokuCellSelect", "playSudokuInvalid", "playSudokuSolved",
         "playMinesweeperReveal", "playMinesweeperFlag", "playMinesweeperMineHit",
         "playMinesweeperBoardCleared",
     )
-    check("queued game modules have preloaded event-specific audio APIs",
+    check("remaining queued game modules retain their preloaded event-specific audio APIs",
           all(term in audio_controller for term in queued_audio_events)
           and "float intensityMultiplier, float playbackRate" in audio_controller)
     check("UI sound effects are separate from preference-gated haptics and settings apply live",
@@ -1022,11 +1046,10 @@ try:
     music_manifest = json.loads((audio_root / "music/manifest.json").read_text())
     music_tracks = {track.get("game"): track for track in music_manifest.get("tracks", [])}
     check("music manifest distinguishes integrated tracks, prepared tracks and Sudoku acquisition blocker",
-          music_manifest.get("status") == "THREE_GAME_TRACKS_INTEGRATED_TWO_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING"
+          music_manifest.get("status") == "FOUR_GAME_TRACKS_INTEGRATED_ONE_GAME_TRACK_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING"
           and all(music_tracks[name].get("status") == "INTEGRATED_RUNTIME"
-                  for name in ("4096", "maze", "tetris"))
-          and all(music_tracks[name].get("status") == "RUNTIME_READY"
-                  for name in ("snake", "minesweeper"))
+                  for name in ("4096", "maze", "tetris", "snake"))
+          and music_tracks["minesweeper"].get("status") == "RUNTIME_READY"
           and music_tracks["sudoku"].get("status") == "PENDING_PAID_ACQUISITION")
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))

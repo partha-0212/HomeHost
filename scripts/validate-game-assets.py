@@ -139,7 +139,7 @@ def main() -> int:
             continue
 
         if status == "INTEGRATED_RUNTIME":
-            if game not in {"4096", "maze", "tetris"}:
+            if game not in {"4096", "maze", "tetris", "snake"}:
                 fail(f"unexpected runtime music integration: {game}")
             source_data = verify_hash(track["path"], track["bytes"], track["sha256"])
             runtime_path = track.get("runtimePath", track["path"])
@@ -189,9 +189,9 @@ def main() -> int:
             fail(f"unsupported staged music format: {track['path']}")
         staged_music += 1
 
-    if staged_music != 0 or integrated_music != 3 or runtime_ready_music != 2 or "sudoku" not in music_by_game:
+    if staged_music != 0 or integrated_music != 4 or runtime_ready_music != 1 or "sudoku" not in music_by_game:
         fail(
-            "expected three integrated tracks, two runtime-ready tracks and one Sudoku pending entry; "
+            "expected four integrated tracks, one runtime-ready track and one Sudoku pending entry; "
             f"got runtime_ready={runtime_ready_music}, staged={staged_music}, integrated={integrated_music}"
         )
 

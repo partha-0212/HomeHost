@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "status": "THREE_GAME_MODULES_INTEGRATED_FUTURE_GAME_SFX_PRELOADED",
+  "status": "FOUR_GAME_MODULES_INTEGRATED_SUDOKU_AND_MINESWEEPER_SFX_PRELOADED",
   "source": "Original procedural WAVs created for Mochi Hub and dedicated under CC0 1.0; source master is assets/audio/SFX-Library-CC0.zip; see assets/audio/LICENSE-CC0-1.0.md.",
   "format": "WAV PCM, mono, 24000 Hz, 16-bit",
   "effects": [
@@ -56,7 +56,7 @@
       "sha256": "bb12313cf9db94caadbcb90cee9c7616fd16e833d00ada1b8e8bcabc9c20e356",
       "id": "snake_food_pickup",
       "plannedRole": "Food pickup",
-      "status": "PRELOADED_AWAITING_GAME_MODULE"
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "snake",
@@ -65,7 +65,7 @@
       "sha256": "135c9526319bcae008454c1a6c7906d47052856235678f7dffa46c5f0a194c6b",
       "id": "snake_growth",
       "plannedRole": "Snake grows",
-      "status": "PRELOADED_AWAITING_GAME_MODULE"
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "snake",
@@ -74,7 +74,7 @@
       "sha256": "568bcfb26875c29593f989900b874921f1b9d622dd9faed1ad06069242e754c3",
       "id": "snake_wall_bump",
       "plannedRole": "Wall collision / game hazard",
-      "status": "PRELOADED_AWAITING_GAME_MODULE"
+      "status": "INTEGRATED_RUNTIME"
     },
     {
       "game": "sudoku",

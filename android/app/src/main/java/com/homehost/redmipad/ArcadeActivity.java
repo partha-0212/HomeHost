@@ -36,6 +36,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_4096_GAME = "arcade.4096.game";
     private static final String STATE_MAZE_GAME = "arcade.maze.game";
     private static final String STATE_TETRIS_GAME = "arcade.tetris.game";
+    private static final String STATE_SNAKE_GAME = "arcade.snake.game";
     // Timing is centralised and covered by JVM tests.
 
 
@@ -50,6 +51,8 @@ public final class ArcadeActivity extends android.app.Activity {
     private String restoredMazeState;
     private TetrisGameScreen tetrisGameScreen;
     private String restoredTetrisState;
+    private SnakeGameScreen snakeGameScreen;
+    private String restoredSnakeState;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,6 +74,7 @@ public final class ArcadeActivity extends android.app.Activity {
             restored4096State = savedInstanceState.getString(STATE_4096_GAME);
             restoredMazeState = savedInstanceState.getString(STATE_MAZE_GAME);
             restoredTetrisState = savedInstanceState.getString(STATE_TETRIS_GAME);
+            restoredSnakeState = savedInstanceState.getString(STATE_SNAKE_GAME);
             navigator.restoreState(savedInstanceState);
             renderRoute(navigator.current());
         } else {
@@ -95,6 +99,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onPause() {
         if (tetrisGameScreen != null) tetrisGameScreen.pauseForLifecycle();
+        if (snakeGameScreen != null) snakeGameScreen.pauseForLifecycle();
         MochiAudioController.pauseForLifecycle(this);
         super.onPause();
     }
@@ -102,6 +107,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onDestroy() {
         if (tetrisGameScreen != null) tetrisGameScreen.shutdown();
+        if (snakeGameScreen != null) snakeGameScreen.shutdown();
         MochiAudioController.release(this);
         super.onDestroy();
     }
@@ -114,6 +120,8 @@ public final class ArcadeActivity extends android.app.Activity {
         if (navigator.current().game() == ArcadeNavigator.GameId.MAZE) return "maze";
         if (navigator.current().game() == ArcadeNavigator.GameId.TETRIS
                 && tetrisGameScreen != null && !tetrisGameScreen.isPaused()) return "tetris";
+        if (navigator.current().game() == ArcadeNavigator.GameId.SNAKE
+                && snakeGameScreen != null && !snakeGameScreen.isPaused()) return "snake";
         return null;
     }
 
@@ -130,6 +138,9 @@ public final class ArcadeActivity extends android.app.Activity {
         String tetrisState = tetrisGameScreen != null
                 ? tetrisGameScreen.saveState() : restoredTetrisState;
         if (tetrisState != null) outState.putString(STATE_TETRIS_GAME, tetrisState);
+        String snakeState = snakeGameScreen != null
+                ? snakeGameScreen.saveState() : restoredSnakeState;
+        if (snakeState != null) outState.putString(STATE_SNAKE_GAME, snakeState);
         outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
         super.onSaveInstanceState(outState);
     }
@@ -149,6 +160,14 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     private void renderRoute(ArcadeNavigator.Route route) {
+        if (snakeGameScreen != null
+                && !(route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SNAKE)) {
+            snakeGameScreen.pauseForRouteChange();
+            restoredSnakeState = snakeGameScreen.saveState();
+            snakeGameScreen.shutdown();
+            snakeGameScreen = null;
+        }
         if (tetrisGameScreen != null
                 && !(route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.TETRIS)) {
@@ -168,6 +187,9 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.TETRIS) {
             MochiAudioController.startGameMusic(this, "tetris");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SNAKE) {
+            MochiAudioController.startGameMusic(this, "snake");
         } else {
             MochiAudioController.stopMusic(this);
         }
@@ -193,6 +215,9 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.TETRIS) {
             next = buildTetrisGameScreen();
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SNAKE) {
+            next = buildSnakeGameScreen();
         } else {
             next = buildHandoffScreen(route);
         }
@@ -763,6 +788,16 @@ public final class ArcadeActivity extends android.app.Activity {
         restoredTetrisState = null;
         tetrisGameScreen.onShown();
         return tetrisGameScreen;
+    }
+
+    private View buildSnakeGameScreen() {
+        String savedGame = snakeGameScreen != null
+                ? snakeGameScreen.saveState() : restoredSnakeState;
+        snakeGameScreen = new SnakeGameScreen(this,
+                () -> navigator.goBack(), savedGame);
+        restoredSnakeState = null;
+        snakeGameScreen.onShown();
+        return snakeGameScreen;
     }
 
     private View buildHandoffScreen(ArcadeNavigator.Route route) {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "status": "THREE_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED",
+  "status": "FOUR_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED",
   "lastUpdated": "2026-12-20",
   "runtime": {
     "uiEffects": "Dedicated four-stream SoundPool with asynchronous sample loading and ASSISTANCE_SONIFICATION attributes.",
@@ -177,7 +177,7 @@
     },
     {
       "game": "Snake",
-      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "status": "INTEGRATED_GAMEPLAY",
       "music": {
         "file": "music_snake_harmony_in_the_mists.mp3",
         "track": "Harmony in the Mists",
@@ -238,16 +238,25 @@
       ]
     }
   ],
-  "queuedModuleApi": {
+  "notActivated": [
+    "Sudoku and Minesweeper screens are not built; their effects and event APIs remain preloaded pending their modules.",
+    "Sudoku's approved Quiet Hours music pack is paid and not acquired; music remains silent pending acquisition or an explicitly approved replacement.",
+    "J.A.R.V.I.S. and Cute Mode independent touch/loading sound families remain assigned to the Nerds Only theme goals.",
+    "Android OS notification-channel audio remains separate from in-app effects."
+  ],
+  "acceptancePending": [
+    "Owner installs and tests the APK on Redmi Pad and Samsung Galaxy M06 5G.",
+    "Check all 4096, Maze, Tetris and Snake gameplay effects at low and normal volume.",
+    "Verify each 4096 merge from 4 through 4096 sounds progressively stronger and remains clean on device.",
+    "Verify all four integrated music loop seams, fades and audio-focus interruption/resume.",
+    "Check global mute, UI/music/effects volume and per-game overrides.",
+    "Check speaker and headphone balance."
+  ],
+  "gameAudioEventApi": {
     "tetris": [
       "playTetrisBlockLand",
       "playTetrisLineClear",
       "playTetrisLevelUp"
-    ],
-    "snake": [
-      "playSnakeFoodPickup",
-      "playSnakeGrowth",
-      "playSnakeWallBump"
     ],
     "sudoku": [
       "playSudokuCellSelect",
@@ -260,19 +269,5 @@
       "playMinesweeperMineHit",
       "playMinesweeperBoardCleared"
     ]
-  },
-  "notActivated": [
-    "Snake, Sudoku and Minesweeper screens are not built; their effects and event APIs are preloaded but cannot emit gameplay cues until those modules exist.",
-    "Sudoku's approved Quiet Hours music pack is paid and not acquired; music remains silent pending acquisition or an explicitly approved replacement.",
-    "J.A.R.V.I.S. and Cute Mode independent touch/loading sound families remain assigned to the Nerds Only theme goals.",
-    "Android OS notification-channel audio remains separate from in-app effects."
-  ],
-  "acceptancePending": [
-    "Owner installs and tests the APK on Redmi Pad and Samsung Galaxy M06 5G.",
-    "Listen to the active 4096 and Maze effects at low and normal volume.",
-    "Verify each 4096 merge from 4 through 4096 sounds progressively stronger and remains clean on device.",
-    "Verify integrated music loop seams, fades and audio-focus interruption/resume.",
-    "Check global mute, UI/music/effects volume and per-game overrides.",
-    "Check speaker and headphone balance."
-  ]
+  }
 }
