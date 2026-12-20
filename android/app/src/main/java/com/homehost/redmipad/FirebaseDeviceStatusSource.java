@@ -51,25 +51,27 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
     public FirebaseDeviceStatusSource(android.content.Context context) {
         android.content.Context appContext = context.getApplicationContext();
         this.localDeviceId = FirebaseRuntime.deviceId(appContext);
+        DatabaseReference resolvedRoot = null;
+        DeviceStatusSnapshot initial;
         try {
             com.google.firebase.FirebaseApp app = FirebaseRuntime.getApp(appContext);
             FirebaseAuth auth = FirebaseAuth.getInstance(app);
             if (auth.getCurrentUser() == null) {
-                root = null;
-                current = DeviceStatusSnapshot.notAuthorized(localDeviceId,
+                initial = DeviceStatusSnapshot.notAuthorized(localDeviceId,
                         "Sign in to the HomeHost account that owns these devices.");
             } else {
-                root = FirebaseDatabase.getInstance(app).getReference()
+                resolvedRoot = FirebaseDatabase.getInstance(app).getReference()
                         .child("users").child(auth.getCurrentUser().getUid())
                         .child("deviceStatus");
-                current = DeviceStatusSnapshot.unavailable(localDeviceId,
+                initial = DeviceStatusSnapshot.unavailable(localDeviceId,
                         "Waiting for the authenticated device-status feed.");
             }
         } catch (Exception error) {
-            root = null;
-            current = DeviceStatusSnapshot.error(localDeviceId,
+            initial = DeviceStatusSnapshot.error(localDeviceId,
                     error.getMessage() == null ? "HomeHost status source could not initialise." : error.getMessage());
         }
+        root = resolvedRoot;
+        current = initial;
     }
 
     @Override public DeviceStatusSnapshot currentSnapshot() {
@@ -149,9 +151,16 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
         if (id == null || id.trim().isEmpty()) return null;
         long lastSeen = number(node.child("lastSeen"), -1L);
         String rawStatus = string(node.child("status"), "").toLowerCase();
-        DeviceStatusSnapshot.Report<Long> lastSeenReport = lastSeen > 0L
-                ? DeviceStatusSnapshot.Report.current(lastSeen, lastSeen, SOURCE)
-                : DeviceStatusSnapshot.Report.unknown("No heartbeat timestamp has been reported.", SOURCE);
+        DeviceStatusSnapshot.Report<Long> lastSeenReport;
+        if (lastSeen <= 0L) {
+            lastSeenReport = DeviceStatusSnapshot.Report.unknown(
+                    "No heartbeat timestamp has been reported.", SOURCE);
+        } else if (now - lastSeen > STALE_AFTER_MILLIS) {
+            lastSeenReport = DeviceStatusSnapshot.Report.stale(lastSeen, lastSeen, SOURCE,
+                    "The last heartbeat is older than 90 seconds.");
+        } else {
+            lastSeenReport = DeviceStatusSnapshot.Report.current(lastSeen, lastSeen, SOURCE);
+        }
 
         DeviceStatusSnapshot.Report<DeviceStatusSnapshot.ConnectionState> connection;
         if ("offline".equals(rawStatus)) {
@@ -175,27 +184,49 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                     "The device has not published a recognised connection state.", SOURCE);
         }
 
-        DeviceStatusSnapshot.Report<Integer> battery = intReport(node, "batteryPercent", 0, 100, now);
-        DeviceStatusSnapshot.Report<Boolean> charging = boolReport(node, "charging", now);
-        DeviceStatusSnapshot.Report<Boolean> callStandby = boolReport(node, "callStandbyEnabled", now);
-        DeviceStatusSnapshot.Report<Boolean> activeCall = boolReport(node, "activeCall", now);
-        DeviceStatusSnapshot.Report<Boolean> cameraPermission = boolReport(node, "cameraPermission", now);
-        DeviceStatusSnapshot.Report<Boolean> microphonePermission = boolReport(node, "microphonePermission", now);
-        DeviceStatusSnapshot.Report<Boolean> notificationAccess = boolReport(node, "notificationAccess", now);
-        DeviceStatusSnapshot.Report<Boolean> storageAccess = boolReport(node, "sharedStorageAccess", now);
+        DeviceStatusSnapshot.Report<Integer> battery = intReport(node, "batteryPercent", 0, 100, now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> charging = boolReport(node, "charging", now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> callStandby = boolReport(node, "callStandbyEnabled", now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> activeCall = boolReport(node, "activeCall", now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> cameraPermission = boolReport(node, "cameraPermission", now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> microphonePermission = boolReport(node, "microphonePermission", now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> notificationAccess = boolReport(node, "notificationAccess", now, lastSeen);
+        DeviceStatusSnapshot.Report<Boolean> storageAccess = boolReport(node, "sharedStorageAccess", now, lastSeen);
 
         Long total = nullableNumber(node.child("storageTotalBytes"));
         Long available = nullableNumber(node.child("storageAvailableBytes"));
         DeviceStatusSnapshot.Report<DeviceStatusSnapshot.Storage> storage;
         if (total != null && available != null && total > 0L && available >= 0L && available <= total) {
-            storage = DeviceStatusSnapshot.Report.current(
-                    new DeviceStatusSnapshot.Storage(total, available), observedAt(node, now), SOURCE);
+            storage = valueWithFreshness(
+                    new DeviceStatusSnapshot.Storage(total, available), observedAt(node, now), lastSeen, now);
         } else {
             storage = DeviceStatusSnapshot.Report.unknown(
                     "Shared-storage capacity has not been reported.", SOURCE);
         }
 
-        DeviceStatusSnapshot.Report<Integer> sessionCount = intReport(node, "activeSessionCount", 0, Integer.MAX_VALUE, now);
+        DeviceStatusSnapshot.Report<Integer> sessionCount = intReport(
+                node, "activeSessionCount", 0, Integer.MAX_VALUE, now, lastSeen);
+        DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.ActiveSession>> sessions;
+        Long sessionCountValue = nullableNumber(node.child("activeSessionCount"));
+        if (sessionCountValue != null && sessionCountValue >= 0L) {
+            List<DeviceStatusSnapshot.ActiveSession> items = new ArrayList<>();
+            for (DataSnapshot sessionNode : node.child("activeSessions").getChildren()) {
+                DeviceStatusSnapshot.ActiveSession item = parseSession(sessionNode, now);
+                if (item != null) items.add(item);
+            }
+            if (sessionCountValue == 0L || items.size() == sessionCountValue.intValue()) {
+                sessions = valueWithFreshness(Collections.unmodifiableList(items),
+                        observedAt(node, now), lastSeen, now);
+            } else {
+                sessions = DeviceStatusSnapshot.Report.stale(Collections.unmodifiableList(items),
+                        observedAt(node, now), SOURCE,
+                        "The published active-session count and session details do not match.");
+            }
+        } else {
+            sessions = DeviceStatusSnapshot.Report.unknown(
+                    "Active session details have not been reported.", SOURCE);
+        }
+
         DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> transfers;
         Long transferCount = nullableNumber(node.child("activeTransferCount"));
         if (transferCount != null && transferCount >= 0L) {
@@ -206,8 +237,14 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                         transferNode, id, DeviceStatusSnapshot.TransferState.ACTIVE, now);
                 if (transfer != null) items.add(transfer);
             }
-            transfers = DeviceStatusSnapshot.Report.current(
-                    Collections.unmodifiableList(items), observedAt(node, now), SOURCE);
+            if (transferCount == 0L || items.size() == transferCount.intValue()) {
+                transfers = valueWithFreshness(Collections.unmodifiableList(items),
+                        observedAt(node, now), lastSeen, now);
+            } else {
+                transfers = DeviceStatusSnapshot.Report.stale(Collections.unmodifiableList(items),
+                        observedAt(node, now), SOURCE,
+                        "The published active-transfer count and transfer details do not match.");
+            }
         } else {
             transfers = DeviceStatusSnapshot.Report.unknown(
                     "No transfer telemetry has been published yet.", SOURCE);
@@ -232,7 +269,7 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                 string(node.child("osVersion"), ""),
                 string(node.child("appVersion"), ""),
                 connection, lastSeenReport, battery, charging, storage,
-                callStandby, activeCall, sessionCount, transfers, lastTransfer,
+                callStandby, activeCall, sessionCount, sessions, transfers, lastTransfer,
                 cameraPermission, microphonePermission, notificationAccess, storageAccess, turn);
     }
 
@@ -253,6 +290,26 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
                     "Relay budget report is older than 7.5 minutes.");
         }
         return DeviceStatusSnapshot.Report.current(turn, checked, SOURCE);
+    }
+
+    private DeviceStatusSnapshot.ActiveSession parseSession(DataSnapshot node, long now) {
+        String id = node.getKey();
+        if (id == null || id.trim().isEmpty()) return null;
+        long started = number(node.child("startedAt"), -1L);
+        long updated = number(node.child("updatedAt"), -1L);
+        if (started <= 0L || updated <= 0L) return null;
+        try {
+            return new DeviceStatusSnapshot.ActiveSession(
+                    id,
+                    string(node.child("kind"), "unknown"),
+                    string(node.child("platform"), ""),
+                    string(node.child("model"), ""),
+                    string(node.child("userAgent"), ""),
+                    string(node.child("connectionState"), "CONNECTING"),
+                    started, updated);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
     }
 
     private DeviceStatusSnapshot.Transfer parseTransfer(
@@ -285,21 +342,31 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
     }
 
     private DeviceStatusSnapshot.Report<Boolean> boolReport(
-            DataSnapshot node, String field, long now) {
+            DataSnapshot node, String field, long now, long lastSeen) {
         Object value = node.child(field).getValue();
         if (!(value instanceof Boolean)) {
             return DeviceStatusSnapshot.Report.unknown(field + " has not been reported.", SOURCE);
         }
-        return DeviceStatusSnapshot.Report.current((Boolean) value, observedAt(node, now), SOURCE);
+        return valueWithFreshness((Boolean) value, observedAt(node, now), lastSeen, now);
     }
 
     private DeviceStatusSnapshot.Report<Integer> intReport(
-            DataSnapshot node, String field, int min, int max, long now) {
+            DataSnapshot node, String field, int min, int max, long now, long lastSeen) {
         Long value = nullableNumber(node.child(field));
         if (value == null || value < min || value > max) {
             return DeviceStatusSnapshot.Report.unknown(field + " has not been reported.", SOURCE);
         }
-        return DeviceStatusSnapshot.Report.current(value.intValue(), observedAt(node, now), SOURCE);
+        return valueWithFreshness(value.intValue(), observedAt(node, now), lastSeen, now);
+    }
+
+    private <T> DeviceStatusSnapshot.Report<T> valueWithFreshness(
+            T value, long observedAt, long lastSeen, long now) {
+        long timestamp = observedAt > 0L ? observedAt : Math.max(1L, now);
+        if (lastSeen > 0L && now - lastSeen > STALE_AFTER_MILLIS) {
+            return DeviceStatusSnapshot.Report.stale(value, timestamp, SOURCE,
+                    "Device heartbeat is older than 90 seconds.");
+        }
+        return DeviceStatusSnapshot.Report.current(value, timestamp, SOURCE);
     }
 
     private static long observedAt(DataSnapshot node, long fallback) {

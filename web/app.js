@@ -106,6 +106,25 @@ function updateTransfer(done, total) {
 function hideTransfer() { $("transferPanel").classList.add("hidden"); }
 function safeText(value) { return String(value ?? ""); }
 
+async function collectClientInfo() {
+  const info = {
+    platform: navigator.userAgentData?.platform || navigator.platform || "",
+    model: "",
+    userAgent: navigator.userAgent || "",
+    language: navigator.language || ""
+  };
+  // High-entropy model data is optional and may be withheld by the browser.
+  // Missing model information stays blank; the UI must not guess a handset.
+  if (navigator.userAgentData?.getHighEntropyValues) {
+    try {
+      const hints = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]);
+      info.model = hints.model || "";
+      if (!info.platform && hints.platform) info.platform = hints.platform;
+    } catch { }
+  }
+  return info;
+}
+
 if (!configReady) {
   authError("Firebase is not configured yet. Complete the Firebase setup and edit web/firebase-config.js as described in START-HERE.md.");
   show("authPanel");
@@ -292,6 +311,7 @@ async function connectDevice(deviceId, name) {
     await set(activeSessionRef, {
       createdAt: Date.now(),
       status: "waiting",
+      clientInfo: await collectClientInfo(),
       offer: { type: peer.localDescription.type, sdp: peer.localDescription.sdp }
     });
     sessionReady = true;
@@ -488,6 +508,7 @@ async function startVideoCall() {
     await callPeer.setLocalDescription(offer);
     await set(callSessionRef, {
       kind: "call", createdAt: Date.now(), status: "waiting",
+      clientInfo: await collectClientInfo(),
       offer: { type: callPeer.localDescription.type, sdp: callPeer.localDescription.sdp }
     });
     sessionReady = true;

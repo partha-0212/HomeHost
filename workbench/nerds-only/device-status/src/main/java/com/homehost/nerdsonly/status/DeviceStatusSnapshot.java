@@ -163,6 +163,47 @@ public final class DeviceStatusSnapshot {
         }
     }
 
+    public static final class ActiveSession {
+        private final String id;
+        private final String kind;
+        private final String platform;
+        private final String model;
+        private final String userAgent;
+        private final String connectionState;
+        private final long startedAtMillis;
+        private final long updatedAtMillis;
+
+        public ActiveSession(String id, String kind, String platform, String model,
+                             String userAgent, String connectionState,
+                             long startedAtMillis, long updatedAtMillis) {
+            if (startedAtMillis <= 0L || updatedAtMillis <= 0L) {
+                throw new IllegalArgumentException("Session timestamps are invalid.");
+            }
+            this.id = clean(id);
+            this.kind = clean(kind);
+            this.platform = clean(platform);
+            this.model = clean(model);
+            this.userAgent = clean(userAgent);
+            this.connectionState = clean(connectionState);
+            this.startedAtMillis = startedAtMillis;
+            this.updatedAtMillis = updatedAtMillis;
+        }
+
+        public String getId() { return id; }
+        public String getKind() { return kind; }
+        public String getPlatform() { return platform; }
+        public String getModel() { return model; }
+        public String getUserAgent() { return userAgent; }
+        public String getConnectionState() { return connectionState; }
+        public long getStartedAtMillis() { return startedAtMillis; }
+        public long getUpdatedAtMillis() { return updatedAtMillis; }
+        public String getClientLabel() {
+            if (!model.isEmpty()) return model;
+            if (!platform.isEmpty()) return platform + " browser";
+            return "Unidentified browser";
+        }
+    }
+
     public static final class Device {
         private final String id;
         private final String name;
@@ -179,6 +220,7 @@ public final class DeviceStatusSnapshot {
         private final Report<Boolean> callStandbyEnabled;
         private final Report<Boolean> activeCall;
         private final Report<Integer> activeSessionCount;
+        private final Report<List<ActiveSession>> activeSessions;
         private final Report<List<Transfer>> activeTransfers;
         private final Report<Transfer> lastTransfer;
         private final Report<Boolean> cameraPermission;
@@ -193,6 +235,7 @@ public final class DeviceStatusSnapshot {
                       Report<Integer> batteryPercent, Report<Boolean> charging,
                       Report<Storage> storage, Report<Boolean> callStandbyEnabled,
                       Report<Boolean> activeCall, Report<Integer> activeSessionCount,
+                      Report<List<ActiveSession>> activeSessions,
                       Report<List<Transfer>> activeTransfers, Report<Transfer> lastTransfer,
                       Report<Boolean> cameraPermission, Report<Boolean> microphonePermission,
                       Report<Boolean> notificationAccess, Report<Boolean> sharedStorageAccess,
@@ -212,6 +255,7 @@ public final class DeviceStatusSnapshot {
             this.callStandbyEnabled = require(callStandbyEnabled, "callStandbyEnabled");
             this.activeCall = require(activeCall, "activeCall");
             this.activeSessionCount = require(activeSessionCount, "activeSessionCount");
+            this.activeSessions = immutableSessionReport(activeSessions);
             this.activeTransfers = immutableTransferReport(activeTransfers);
             this.lastTransfer = require(lastTransfer, "lastTransfer");
             this.cameraPermission = require(cameraPermission, "cameraPermission");
@@ -219,6 +263,16 @@ public final class DeviceStatusSnapshot {
             this.notificationAccess = require(notificationAccess, "notificationAccess");
             this.sharedStorageAccess = require(sharedStorageAccess, "sharedStorageAccess");
             this.turnStatus = require(turnStatus, "turnStatus");
+        }
+
+        private static Report<List<ActiveSession>> immutableSessionReport(
+                Report<List<ActiveSession>> report) {
+            require(report, "activeSessions");
+            if (!report.hasValue()) return report;
+            List<ActiveSession> copy = Collections.unmodifiableList(new ArrayList<>(report.getValue()));
+            return report.isStale()
+                    ? Report.stale(copy, report.getObservedAtMillis(), report.getSource(), report.getDetail())
+                    : Report.current(copy, report.getObservedAtMillis(), report.getSource());
         }
 
         private static Report<List<Transfer>> immutableTransferReport(Report<List<Transfer>> report) {
@@ -245,6 +299,7 @@ public final class DeviceStatusSnapshot {
         public Report<Boolean> getCallStandbyEnabled() { return callStandbyEnabled; }
         public Report<Boolean> getActiveCall() { return activeCall; }
         public Report<Integer> getActiveSessionCount() { return activeSessionCount; }
+        public Report<List<ActiveSession>> getActiveSessions() { return activeSessions; }
         public Report<List<Transfer>> getActiveTransfers() { return activeTransfers; }
         public Report<Transfer> getLastTransfer() { return lastTransfer; }
         public Report<Boolean> getCameraPermission() { return cameraPermission; }
