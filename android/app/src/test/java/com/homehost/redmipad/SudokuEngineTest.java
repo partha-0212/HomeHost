@@ -109,9 +109,13 @@ public class SudokuEngineTest {
     @Test
     public void restartRestoresOriginalCluesAndClearsPlayerState() {
         SudokuEngine engine = SudokuEngine.create("Medium", 444L);
+        int fixed = firstGiven(engine);
+        int fixedValue = engine.valueAt(fixed);
         int editable = firstEditable(engine);
         assertTrue(engine.setValue(editable, engine.solutionAt(editable)));
         engine.restart();
+        assertTrue(engine.isGiven(fixed));
+        assertEquals(fixedValue, engine.valueAt(fixed));
         assertFalse(engine.isGiven(editable));
         assertEquals(0, engine.valueAt(editable));
         assertEquals(0, engine.notesAt(editable));
