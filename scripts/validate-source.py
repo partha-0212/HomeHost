@@ -1061,7 +1061,7 @@ try:
     arcade_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
     draft_colors = ET.parse(ROOT / "android/app/src/main/res/values/game_draft_colors.xml").getroot()
     color_names = {node.get("name") for node in draft_colors.findall("color")}
-    sudoku_color_refs = set(re.findall(r"R\\.color\\.(sudoku_[a-z0-9_]+)", sudoku_screen))
+    sudoku_color_refs = set(re.findall(r"R\.color\.(sudoku_[a-z0-9_]+)", sudoku_screen))
     mine_color_refs = set(re.findall(r"R\\.color\\.(mine_[a-z0-9_]+)", mine_screen))
     check("Sudoku engine includes unique-solution generation, candidates, notes, hints and versioned restore",
           all(term in sudoku_engine for term in (
