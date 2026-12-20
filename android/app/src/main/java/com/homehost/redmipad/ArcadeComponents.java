@@ -165,6 +165,15 @@ public final class ArcadeComponents {
     public static void installPressMotion(View view, Context context) {
         PathInterpolator motion = new PathInterpolator(0.2f, 0f, 0f, 1f);
         view.setOnTouchListener((target, event) -> {
+            // Respect the app-level accessibility preference even when this listener
+            // was installed before the user changed the setting.
+            if (SettingsStore.reducedMotion(context)) {
+                target.animate().cancel();
+                target.setScaleX(1f);
+                target.setScaleY(1f);
+                target.setTranslationY(0f);
+                return false;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     target.animate().cancel();
