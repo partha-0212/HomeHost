@@ -51,7 +51,7 @@ public final class PairingQrPayload {
                 throw new IllegalArgumentException("Pairing QR public-key fingerprint does not match its key.");
             }
             PublicKey decoded = KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(this.publicKeyEncoded));
-            if (!"EC".equalsIgnoreCase(decoded.getAlgorithm())) throw new IllegalArgumentException("Pairing key is not EC.");
+            if (!P256KeyValidator.isP256(decoded)) throw new IllegalArgumentException("Pairing key is not secp256r1/P-256.");
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {
