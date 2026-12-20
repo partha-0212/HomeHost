@@ -20,3 +20,9 @@
 .remote-video.hidden { display:none; }
 .device-status { white-space:nowrap; }
 @media (max-width:560px) { .feature-heading { align-items:flex-start; } .call-controls button { flex:1; } }
+
+.note-item{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fafbfe}
+.note-meta{min-width:0;flex:1;overflow-wrap:anywhere}
+.note-reader{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#f8fafe}
+.note-reader h3{margin:3px 0;font-size:16px}
+.note-content{margin:10px 0 0;padding:12px;border-radius:9px;background:#fff;border:1px solid var(--line);color:var(--ink);font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;user-select:text}
