@@ -51,6 +51,16 @@ public final class MutualPairingHandshakeTest {
                 "duplicate final ack returns the same cached commit receipt");
         initiator.acceptResponderPairCommitted(responderCommitted, NOW);
         equal(MutualPairingHandshake.State.PAIRED, initiator.state(), "initiator committed");
+
+        MutualPairingHandshake.VerifiedPairing responderRecord = responder.verifiedPairing();
+        MutualPairingHandshake.VerifiedPairing initiatorRecord = initiator.verifiedPairing();
+        equal(responderRecord.pairingId(), initiatorRecord.pairingId(), "both devices bind the same pairing transcript");
+        equal(responderRecord.peerFingerprint(), PairingQrPayload.fingerprintOf(a.getPublic().getEncoded()),
+                "responder records initiator's pinned public key");
+        equal(initiatorRecord.peerFingerprint(), PairingQrPayload.fingerprintOf(b.getPublic().getEncoded()),
+                "initiator records responder's pinned public key");
+        equal(DEVICE_B, initiatorRecord.peerDeviceId(), "initiator records exact remote device ID");
+        equal(DEVICE_A, responderRecord.peerDeviceId(), "responder records exact remote device ID");
     }
 
     private static void testResponderConsentIsRequired() throws Exception {
