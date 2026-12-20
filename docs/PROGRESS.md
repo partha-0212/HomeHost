@@ -4,10 +4,11 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Active goal:** Premium arcade marks, swipe-first Number Garden and tactile motion refinement (**REVIEW**; merged to `main` in PR #15, CI green, owner phone/tablet review pending). This is a bounded UI-polish pass, not the start of Goal 07.
-- **Current state:** Goals 02–05 are complete. Goal 06's playable 4096 module and Number Garden presentation are merged and CI-verified. The shared Mochi companion and startup typewriter are merged via PR #13; bubble/accessibility polish via PR #14; premium game art, swipe-first play, touch motion and palette refinement via PR #15. PR #15 CI run 50560708821 passed 98/98 source checks, the JVM unit-test task, Android debug APK assembly and artifact upload. Owner device acceptance remains pending. The other five game modules remain queued; no Goal 07 implementation has started.
-- **Next queued roadmap goal:** 07 — Amaze-style Maze module. It must not start until the current companion/startup refinement is accepted and the owner gives separate explicit **Go**.
-- **Execution rule:** one goal per job. Do not begin the next goal until the owner reviews the current result and says **Go**.
+- **Current milestone:** Goal 07 — Amaze GO-style arrow-clearance Maze — is implemented, merged to `main` in [PR #19](https://github.com/partha-0212/HomeHost/pull/19), and CI-verified. Its physical phone/tablet review remains pending.
+- **Current state:** Goals 02–05 are complete. Goal 06 (4096) is implemented and CI-verified; owner device review remains pending. Goal 07 adds a deterministic solvable arrow-grid engine, native touch-first Canvas board, blocker feedback, TalkBack actions, isolated local saves and best-move records, difficulty/progression, and Maze-specific Mochi reactions. It does not add runtime audio playback or any of the later game/device-control systems.
+- **Verification:** [Goal 07 Android CI run 50569211744](https://github.com/partha-0212/HomeHost/actions/runs/50569211744) passed source validation, staged-resource validation, JVM tests, Java compilation, debug APK assembly and artifact upload. The APK is available from the run's `HomeHost-debug-APK` artifact. Maze music/effects remain staged and have not been auditioned on physical devices.
+- **Next queued roadmap goal:** 08 — Tetris module. Do not begin it until the owner reviews the Maze APK and gives explicit **Go**.
+- **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
 
 ## Status legend
@@ -125,10 +126,10 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | 01 | Product charter and progress discipline | **COMPLETE — owner approved by starting Goal 02** | Public README, detailed charter, roadmap and progress log committed and verified |
 | 02 | Arcade visual system + sound/haptic curation | **COMPLETE** | Soft Arcade design tokens, component rules, motion/haptic/audio specifications, owner-approved six-source game soundtrack mapping and separate Nerds Only theme SFX packs; runtime file/device checks deferred to integration goals |
 | 03 | Cute arcade mascot, icon family and home-screen visual design | **COMPLETE** | Approved icon and complete responsive arcade-screen specification |
-| 04 | Arcade shell and shared navigation foundation | QUEUED | Functional game-first launcher and reusable shared components |
-| 05 | Nested Android-style Settings experience | QUEUED | Full settings hierarchy with final Nerds Only destination |
-| 06 | 4096 game module | QUEUED | Complete gameplay, preferences, save state, animations and tests |
-| 07 | Amaze-style Maze module | QUEUED | Source choice/licence audit, complete gameplay and tests |
+| 04 | Arcade shell and shared navigation foundation | **COMPLETE** | Functional game-first launcher and reusable shared components |
+| 05 | Nested Android-style Settings experience | **COMPLETE** | Full settings hierarchy with final Nerds Only destination |
+| 06 | 4096 game module | **REVIEW — implemented and CI-verified; owner device review pending** | Complete gameplay, preferences, save state, animations and tests |
+| 07 | Amaze-style arrow-clearance Maze module | **REVIEW — merged in PR #19; CI-verified; owner device review pending** | Solvable generated puzzles, legal-arrow rules, touch/accessibility input, local saves, settings and tests |
 | 08 | Tetris module | QUEUED | Complete gameplay, controls, settings, save/score state and tests |
 | 09 | Snake module | QUEUED | Complete gameplay, settings and tests |
 | 10 | Sudoku module | QUEUED | Puzzle logic, notes, difficulty, validation and tests |
@@ -757,3 +758,45 @@ The owner approved the revised direction recorded above:
 **Boundary:** No game source, rules, screens, runtime audio code, dependencies, Gradle files or roadmap status changed. The five game goals remain queued; Goal 07 Maze has not started. The staged tracks have not been device-auditioned or wired into playback.
 
 See [Queued-game resource handoff](architecture/GAME-RESOURCE-HANDOFF.md).
+
+---
+
+## Goal 07 — Amaze GO-style arrow-clearance Maze
+
+**Status:** MERGED TO `main` — [PR #19](https://github.com/partha-0212/HomeHost/pull/19); Android CI passed; owner physical-device review pending  
+**Date:** 2026-12-20  
+**Merge commit:** [`bd6214c`](https://github.com/partha-0212/HomeHost/commit/bd6214cbbe2186f7896026cd792fb26bd2c1ac69)
+
+### Scope and implementation
+
+- Built the intended arrow-clearance puzzle, not a corridor-navigation maze. An arrow can leave only when all cells between it and the board edge are empty. A blocked tap consumes no move and identifies the first blocking arrow.
+- Added the pure-Java `MazeEngine` with deterministic seeded generation, a solver verification pass, Calm (5×5), Standard (6×6) and Tricky (7×7) starts, level-based growth every four levels and a 9×9 maximum.
+- Added the native Canvas board and touch-first input. Legal arrows animate out; no visible directional pad is added. TalkBack exposes an accessible custom action for each currently legal arrow.
+- Added `MazeStore`, a dedicated `mochi_maze_game` preference file, versioned `MAZE1` save data, strict restore validation, autosave preference handling and local best-move records per difficulty.
+- Connected the existing Maze arcade route, Activity recreation state, difficulty/animation settings and shared Mochi companion. Added Maze-specific start, blocked-arrow, arrow-cleared, board-opening and completion reactions.
+- Added six Maze-specific source validation assertions and JVM tests for generated-level solvability, blockers, clear rules, one-time removal, save/restore, malformed states, restart, progression and deterministic seeds.
+
+### Open-source and licence decision
+
+Reviewed current Arrow Escape (GPL-3.0) as a gameplay reference, plus MIT and Apache-2.0 Android maze candidates. The GPL implementation was not copied; the MIT and Apache candidates did not match the required arrow-clearance mechanic or carried obsolete dependencies. The delivered engine is independently authored Java and adds no game engine or Gradle dependency. No third-party gameplay code or assets were imported.
+
+### Audio and device boundary
+
+The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundPool, music player, audio-focus routing or autoplay was added. The tracks have not yet been auditioned on the Redmi Pad, Samsung Galaxy M06 5G or headphones. Physical touch, text scaling, TalkBack and Reduced Motion checks remain pending owner installation.
+
+### Verification
+
+- [Android CI run 50569211744 — success](https://github.com/partha-0212/HomeHost/actions/runs/50569211744).
+- Source validation and staged-resource validation passed.
+- `testDebugUnitTest`, Java compilation and `assembleDebug` passed.
+- Debug APK artifact: [HomeHost-debug-APK](https://github.com/partha-0212/HomeHost/actions/runs/50569211744/artifacts/17341873662).
+- Uploaded artifact ZIP SHA-256: `d5c3c4989a45aef5c164b3b3fd3730ce764c52a59d24e46de7812854f5de6e7d`. This is the uploaded ZIP digest, not a raw APK digest.
+
+### Problems encountered and resolutions
+
+1. The initial source scan included conventional maze projects. The required Amaze GO mechanic was confirmed as arrow extraction, so the implementation scope was corrected before gameplay code was written.
+2. The first generator draft over-restricted arrow placement and produced overly open boards. The insertion rule was revised so earlier-to-clear arrows may temporarily block later arrows; the reverse insertion order supplies a guaranteed clear sequence, which is independently verified before a level is accepted.
+3. GPL-3.0 source code was deliberately not imported. The game stays native, lightweight and dependency-free rather than silently changing repository licence obligations.
+
+**Next queued roadmap goal:** 08 — Tetris. It remains queued until the owner installs and reviews the Goal 07 build and gives explicit **Go**.
+
