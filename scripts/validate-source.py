@@ -814,6 +814,78 @@ try:
 except Exception as exc:
     check("Goal 07 Maze source and specification validate", False, str(exc))
 
+# Goal 08 — native Tetris module.
+tetris_required = [
+    "android/app/src/main/java/com/homehost/redmipad/TetrisEngine.java",
+    "android/app/src/main/java/com/homehost/redmipad/TetrisStore.java",
+    "android/app/src/main/java/com/homehost/redmipad/TetrisGameScreen.java",
+    "android/app/src/test/java/com/homehost/redmipad/TetrisEngineTest.java",
+    "docs/architecture/GAME-TETRIS.md",
+]
+check("Goal 08 Tetris engine, screen, local store, tests and specification exist",
+      all((ROOT / rel).is_file() for rel in tetris_required))
+try:
+    tetris_engine = (ROOT / "android/app/src/main/java/com/homehost/redmipad/TetrisEngine.java").read_text()
+    tetris_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/TetrisStore.java").read_text()
+    tetris_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/TetrisGameScreen.java").read_text()
+    tetris_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    tetris_catalog = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsCatalog.java").read_text()
+    tetris_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/TetrisEngineTest.java").read_text()
+    tetris_spec = (ROOT / "docs/architecture/GAME-TETRIS.md").read_text()
+    check("Tetris engine defines a 10x20 well, seven-bag pieces, gravity, hold and rotation",
+          all(term in tetris_engine for term in (
+              "WIDTH = 10", "HEIGHT = 20", "addShuffledBag", "rotateClockwise",
+              "rotateCounterClockwise", "hardDrop", "softDrop", "boolean hold()",
+              "gravityDelayMs", "clearFullRows")))
+    check("Tetris versioned save includes board, active piece, held piece, preview queue and PRNG state",
+          "TETRIS1" in tetris_engine and "randomState" in tetris_engine
+          and "nextQueue" in tetris_engine and "public static TetrisEngine restore" in tetris_engine
+          and "mochi_tetris_game" in tetris_store and "SettingsStore.AUTO_SAVE" in tetris_store
+          and "best." in tetris_store)
+    check("Tetris gameplay connects touch controls, ghost landing preview and accessible actions",
+          "handleBoardTouch" in tetris_screen and "ghostY()" in tetris_screen
+          and "Move piece left" in tetris_screen and "Rotate clockwise" in tetris_screen
+          and "Hard drop" in tetris_screen and "Hold piece" in tetris_screen
+          and "setMinHeight(dp(48))" in tetris_screen)
+    check("Tetris responds to live animation preferences and Mochi companion events",
+          "SettingsStore.reducedMotion(activity)" in tetris_screen
+          and 'gameKey("tetris", "animations")' in tetris_screen
+          and "MochiCompanionBrain.Game.TETRIS" in tetris_screen
+          and "MochiCompanionBrain.Event.FOUR_LINE_CLEAR" in tetris_screen
+          and "MochiCompanionBrain.Event.STACK_HIGH" in tetris_screen)
+    check("Tetris uses existing difficulty choices and accurate local score settings",
+          'gameKey("tetris", "difficulty")' in tetris_screen
+          and '"Chill", "Standard", "Fast"' in tetris_catalog
+          and "High score and cleared-line records are stored locally" in tetris_catalog
+          and "Automatic saves preference" in tetris_catalog)
+    check("Tetris is wired to its typed arcade route and Activity lifecycle",
+          "route.game() == ArcadeNavigator.GameId.TETRIS" in tetris_activity
+          and "new TetrisGameScreen" in tetris_activity and "STATE_TETRIS_GAME" in tetris_activity
+          and "tetrisGameScreen.pauseForLifecycle()" in tetris_activity
+          and "tetrisGameScreen.shutdown()" in tetris_activity
+          and 'startGameMusic(this, "tetris")' in tetris_activity)
+    check("Tetris event sounds are tied to actual landing, line-clear and level-up events",
+          "playTetrisBlockLand" in tetris_screen and "playTetrisLineClear" in tetris_screen
+          and "playTetrisLevelUp" in tetris_screen and "lastPieceLocked()" in tetris_screen
+          and "lastClearedLines()" in tetris_screen and "lastLevelUp()" in tetris_screen)
+    check("Tetris JVM tests cover seven-bag, movement, rotation, drops, hold, scoring, levels and saves",
+          all(name in tetris_tests for name in (
+              "sevenBagContainsEachTetrominoExactlyOnceBeforeRepeating",
+              "horizontalAndVerticalMovementRespectBoardEdges",
+              "rotationUsesSafeWallKicksAndNeverOverlapsLockedCells",
+              "softDropMovesOneCellAndHardDropLocksAtGhostPosition",
+              "holdCanBeUsedOnceUntilThePieceLocks",
+              "oneTwoThreeAndFourLineClearsUseTraditionalScoring",
+              "tenthClearedLineAdvancesLevelAndGravityAccelerates",
+              "holdAndNextQueueRestoreExactly", "pauseStopsInputAndGravityUntilResumed",
+              "invalidAndCollidingSavesAreRejected")))
+    check("Tetris specification documents offline privacy, state, input and audio",
+          all(term in tetris_spec for term in (
+              "10 × 20", "seven-bag", "Automatic saves", "TalkBack",
+              "Peak Performance", "CC0", "No account access", "loop")))
+except Exception as exc:
+    check("Goal 08 Tetris source and specification validate", False, str(exc))
+
 # Shared press feedback must honour the live Reduced Motion preference.
 try:
     arcade_components = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text()
@@ -881,12 +953,13 @@ try:
           f"missing={missing_raw}; invalid WAV={invalid_wav}; invalid OGG={invalid_ogg}; invalid MP3={invalid_mp3}")
     runtime_games = {item.get("game"): item for item in runtime_manifest.get("games", [])}
     check("runtime manifest distinguishes active gameplay from preloaded future modules",
-          runtime_manifest.get("status") == "VALUE_AWARE_AUDIO_PRELOADED_FOR_ALL_GAMES_DEVICE_REVIEW_PENDING"
+          runtime_manifest.get("status") == "THREE_GAME_MODULES_INTEGRATED_AUDIO_REMAINING_STAGED"
           and set(runtime_games) == {"4096", "Maze", "Tetris", "Snake", "Sudoku", "Minesweeper"}
           and runtime_games["4096"].get("status") == "INTEGRATED_GAMEPLAY"
           and runtime_games["Maze"].get("status") == "INTEGRATED_GAMEPLAY"
+          and runtime_games["Tetris"].get("status") == "INTEGRATED_GAMEPLAY"
           and all(runtime_games[name].get("status") == "PRELOADED_AWAITING_GAME_MODULE"
-                  for name in ("Tetris", "Snake", "Sudoku", "Minesweeper"))
+                  for name in ("Snake", "Sudoku", "Minesweeper"))
           and any("Sudoku" in item and "paid" in item for item in runtime_manifest.get("notActivated", [])))
     check("audio controller bounds separate SoundPools and streams looped music asynchronously",
           "setMaxStreams(4)" in audio_controller and "setOnLoadCompleteListener" in audio_controller
@@ -911,9 +984,11 @@ try:
     settings_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsActivity.java").read_text()
     game_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/Game4096Screen.java").read_text()
     maze_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MazeGameScreen.java").read_text()
+    tetris_audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/TetrisGameScreen.java").read_text()
     check("music is routed only to implemented game routes and released with Activity lifecycle",
           'startGameMusic(this, "4096")' in activity_audio
           and 'startGameMusic(this, "maze")' in activity_audio
+          and 'startGameMusic(this, "tetris")' in activity_audio
           and "pauseForLifecycle(this)" in activity_audio
           and "MochiAudioController.release(this)" in activity_audio
           and "playStartupPuff" in activity_audio)
@@ -923,8 +998,11 @@ try:
           and "play4096Undo" in game_audio
           and "performHapticOnly(boardView)" in maze_audio and "playMazeStep" in maze_audio
           and "playMazeGoalReached" in maze_audio and "playMazeBlocked" in maze_audio)
+    check("Tetris cues are emitted only on piece lock, line clear and level-up events",
+          all(term in tetris_audio for term in (
+              "playTetrisBlockLand", "playTetrisLineClear", "playTetrisLevelUp",
+              "lastPieceLocked()", "lastClearedLines()", "lastLevelUp()")))
     queued_audio_events = (
-        "playTetrisBlockLand", "playTetrisLineClear", "playTetrisLevelUp",
         "playSnakeFoodPickup", "playSnakeGrowth", "playSnakeWallBump",
         "playSudokuCellSelect", "playSudokuInvalid", "playSudokuSolved",
         "playMinesweeperReveal", "playMinesweeperFlag", "playMinesweeperMineHit",
@@ -943,10 +1021,12 @@ try:
           and "effectivePercent" in audio_test)
     music_manifest = json.loads((audio_root / "music/manifest.json").read_text())
     music_tracks = {track.get("game"): track for track in music_manifest.get("tracks", [])}
-    check("music manifest lists five acquired unique tracks and preserves Sudoku acquisition blocker",
-          music_manifest.get("status") == "FIVE_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING"
+    check("music manifest distinguishes integrated tracks, prepared tracks and Sudoku acquisition blocker",
+          music_manifest.get("status") == "THREE_GAME_TRACKS_INTEGRATED_TWO_GAME_TRACKS_RUNTIME_READY_SUDOKU_ACQUISITION_PENDING"
+          and all(music_tracks[name].get("status") == "INTEGRATED_RUNTIME"
+                  for name in ("4096", "maze", "tetris"))
           and all(music_tracks[name].get("status") == "RUNTIME_READY"
-                  for name in ("4096", "maze", "tetris", "snake", "minesweeper"))
+                  for name in ("snake", "minesweeper"))
           and music_tracks["sudoku"].get("status") == "PENDING_PAID_ACQUISITION")
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))

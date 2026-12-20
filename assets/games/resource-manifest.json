@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "status": "MAZE_IMPLEMENTED_AUDIO_RUNTIME_INTEGRATED_OTHER_GAME_RESOURCES_STAGED",
+  "status": "THREE_NATIVE_GAME_MODULES_IMPLEMENTED_RUNTIME_AUDIO_CONNECTED",
   "games": [
     {
       "game": "maze",
       "implementationStatus": "GOAL_07_NATIVE_MODULE_IMPLEMENTED",
-      "audioPlaybackStatus": "STAGED_NOT_CONNECTED",
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME",
       "icon": "android/app/src/main/res/drawable/ic_game_maze.xml",
       "iconStatus": "ALREADY_IN_REPO",
       "gameEffects": [
         "assets/audio/games/maze/maze_goal_reached.wav",
         "assets/audio/games/maze/maze_step.wav"
       ],
-      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "gameEffectsStatus": "INTEGRATED_RUNTIME",
       "backgroundMusic": "assets/audio/music/maze/moonwell_glade.ogg",
-      "backgroundMusicStatus": "STAGED",
+      "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Maze uses a native Canvas arrow grid; no third-party sprite/board pack is required.",
       "externalRuntimeDependency": "None selected or added."
     },
@@ -27,11 +27,13 @@
         "assets/audio/games/tetris/tetris_level_up.wav",
         "assets/audio/games/tetris/tetris_line_clear.wav"
       ],
-      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "gameEffectsStatus": "INTEGRATED_RUNTIME",
       "backgroundMusic": "assets/audio/music/tetris/peak_performance_loopable.mp3",
-      "backgroundMusicStatus": "STAGED",
+      "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
-      "externalRuntimeDependency": "None selected or added."
+      "externalRuntimeDependency": "None selected or added.",
+      "implementationStatus": "GOAL_08_NATIVE_MODULE_IMPLEMENTED",
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "snake",
@@ -82,9 +84,9 @@
   ],
   "sharedAudio": "Existing assets/audio/SFX-Library-CC0.zip and its global Soft Arcade/Cute Mode/J.A.R.V.I.S. groups remain available.",
   "constraints": [
-    "Goal 07 Maze is implemented as an isolated native Java module; the other four modules remain unimplemented.",
-    "Maze audio files remain staged only; playback routing, SoundPool, music player and audio-focus code are not connected.",
-    "No external game engine or Gradle dependency was added.",
-    "Tetris, Snake, Sudoku and Minesweeper remain separate queued goals."
+    "Goals 06, 07 and 08 (4096, Maze and Tetris) are implemented as isolated native Java modules.",
+    "Tetris, 4096 and Maze use native Canvas or View rendering with no external game-engine dependency.",
+    "Snake, Sudoku and Minesweeper remain separate queued game goals.",
+    "Sudoku's selected paid music source remains unacquired; the game must remain silent until an approved source is available."
   ]
 }
