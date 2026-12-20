@@ -635,8 +635,9 @@ try:
               "MochiAudioController", "owner to install and review", "Goal 07")))
     check("4096 event audio is routed by the matching gameplay result",
           all(term in game_screen for term in (
-              "play4096Slide", "play4096SmallMerge", "play4096LargeMerge",
-              "play4096Undo", "play4096Victory", "play4096NoMoves")))
+              "play4096Slide", "play4096Merge", "play4096Undo",
+              "play4096Victory", "play4096NoMoves"))
+          and "engine.lastMergedValue()" in game_screen)
 except Exception as exc:
     check("Goal 06 4096 source and specification validate", False, str(exc))
 
@@ -809,7 +810,7 @@ try:
           and "audio playback is integrated for goal 07" in maze_spec.lower()
           and "playMazeGoalReached" in maze_screen
           and "playMazeStep" in maze_screen
-          and "playUiInvalid" in maze_screen)
+          and "playMazeBlocked" in maze_screen)
 except Exception as exc:
     check("Goal 07 Maze source and specification validate", False, str(exc))
 
