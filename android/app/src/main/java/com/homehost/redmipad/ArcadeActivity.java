@@ -104,9 +104,15 @@ public final class ArcadeActivity extends android.app.Activity {
         if (navigator == null || navigator.current().destination() != ArcadeNavigator.Destination.GAME) {
             return null;
         }
-        if (navigator.current().game() == ArcadeNavigator.GameId.GAME_4096) return "4096";
-        if (navigator.current().game() == ArcadeNavigator.GameId.MAZE) return "maze";
-        return null;
+        switch (navigator.current().game()) {
+            case GAME_4096: return "4096";
+            case MAZE: return "maze";
+            case TETRIS: return "tetris";
+            case SNAKE: return "snake";
+            case SUDOKU: return "sudoku";
+            case MINESWEEPER: return "minesweeper";
+            default: return null;
+        }
     }
 
     @Override
