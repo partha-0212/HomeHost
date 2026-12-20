@@ -1,8 +1,8 @@
 # Sudoku and Minesweeper — paired source drafts
 
-**Branch:** `goal-10-11-sudoku-minesweeper-drafts`
+**Branch:** `feature/complete-arcade-layer-current-main`
 
-This branch holds initial end-to-end native source drafts for both puzzle games. The work is intentionally isolated from `main`; neither screen is registered with `ArcadeActivity` yet. The existing six-tile home and route identities are preserved without pretending these games are integrated.
+This branch carries the two completed native puzzle modules on top of the newer `main`, preserving the Snake milestone. Both screens are registered with the existing arcade route stack and Activity lifecycle/state handling. The existing six-tile home and route identities are retained.
 
 | Area | Sudoku | Minesweeper |
 |---|---|---|
@@ -23,8 +23,8 @@ This branch holds initial end-to-end native source drafts for both puzzle games.
 - The staged audio event methods are reused rather than introducing a second sound path.
 - No third-party code, paid music archives, secrets or network dependency were introduced.
 
-## Review gate before integration
+## Integration and acceptance
 
-The source needs JVM execution and full source/resource validation in the repository environment, followed by device testing. The two XML colour families have been placed in a separate resource file to keep the design tokens isolated. Screen integration, launcher routing, Settings controls, saved-instance wiring and release acceptance remain deliberately out of scope for this draft turn.
+The source now includes per-game Settings descriptions, a separate Sudoku CC0 soundtrack, updated music/effects manifests, six minimal vector game marks and source-validation coverage. JVM tests, full source/resource validation and target-device review are the remaining verification gates.
 
 The standard repository CI workflow builds a debug APK on matching pushes and pull requests. This feature branch is outside the workflow's push branch filters. Do not open a pull request until an APK build is intentionally authorised; a pull request would trigger the existing APK workflow.
