@@ -34,7 +34,7 @@ public final class SudokuEngine {
     }
 
     public static String normalizeDifficulty(String value) {
-        if ("Beginner".equalsIgnoreCase(value)) return "Beginner";
+        if ("Easy".equalsIgnoreCase(value) || "Beginner".equalsIgnoreCase(value)) return "Beginner";
         if ("Hard".equalsIgnoreCase(value)) return "Hard";
         if ("Expert".equalsIgnoreCase(value)) return "Expert";
         return "Medium";
