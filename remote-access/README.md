@@ -10,7 +10,7 @@ This folder is the separately maintained foundation for Goals 15–20: automatic
 
 No intended user capability is removed to make security easier:
 - Two separately identified Android phones under one existing Firebase account.
-- Either paired phone can initiate an allowed session.
+- Either enrolled phone under the same authenticated Firebase account can initiate an allowed session.
 - A third phone's browser can sign in once, see both phones, select either and switch between them.
 - User-approved broad shared-storage access within Android's actual platform limits, with bidirectional large-file streaming and resumable transfers.
 - Camera/microphone and calls are first-class remote-access capabilities after one-time Android permission grants and foreground-service setup; sensors open only on an authenticated remote action, with Android privacy indicators visible. There is no separate eight-hour call-standby toggle.
@@ -31,14 +31,14 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 ## Architecture decisions
 
 1. Firebase Authentication remains the only account identity.
-2. Firebase Realtime Database carries identity metadata, presence, pairing metadata and WebRTC signalling only. No file bytes, audio or video go through Firebase.
+2. Firebase Realtime Database carries identity metadata, presence, device metadata and WebRTC signalling only. No file bytes, audio or video go through Firebase.
 3. Existing WebRTC PeerConnections and DataChannels remain the transport. Use ICE policy all with STUN and short-lived TURN credentials available in the first negotiation. ICE selects the best viable direct route; TURN is there when NAT/firewall conditions block direct connectivity.
 4. If initial ICE fails, preserve transfer state, fetch fresh TURN credentials and perform one bounded relay-only ICE restart. Do not retry forever or silently use an unknown paid relay.
 5. A Cloudflare Worker verifies Firebase ID tokens and issues short-lived TURN credentials. Permanent TURN key and Analytics token stay in Worker secrets, never in APK or browser code.
 6. The Worker checks monthly TURN egress and stops issuing new relay credentials at a conservative threshold. Analytics failure is fail-closed for TURN issuance; direct P2P/STUN remains available.
 7. Each Android device has a stable installation ID and may use a non-exportable P-256 signing key in Android Keystore. It enrols automatically beneath the authenticated Firebase UID; no QR scan or mutual pairing ceremony is required. The shared account is the owner boundary.
-8. The browser is a session-scoped controller, not a third paired Android device. It uses Firebase browser-session persistence and an ephemeral WebCrypto signing key. The browser cannot grant local Android permissions.
-9. Every remote operation is a signed, replay-resistant capability request. The receiver intersects requested capabilities with pairing/session grants, implemented features, local permissions, local arming and service/hardware availability.
+8. The browser is a same-account controller, not a separately paired device. It uses persistent Firebase browser authentication and an ephemeral WebCrypto session key. The browser cannot grant local Android permissions.
+9. Every remote operation is a signed, replay-resistant capability request. The receiver intersects requested capabilities with account/device/session grants, implemented features, local permissions, sensor foreground-service readiness and hardware availability.
 10. File transfers use bounded binary chunks, backpressure, chunk hashes, durable ACKs, resumable checkpoints, final SHA-256 verification and atomic destination commit.
 11. Camera/microphone are part of the normal remote-access capability after one-time OS permission grants. Start the sensor-capable foreground service while HomeHost is visibly open. A remote action opens sensors only for that session; notification and privacy indicators remain visible. Android 12+/14+ background-start restrictions mean process death/reboot may require the owner to reopen HomeHost before sensor access is available again.
 12. Keep all new files here until automated tests and integration gates pass. Then integrate in a dedicated branch without mixing in UI redesign or game work.
@@ -55,8 +55,8 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - android/RemoteCapabilityPolicyTest.java — executable plain-Java tests.
 - android/RemoteDeviceKeyStore.java — Android Keystore P-256 signing identity.
 - android/P256SignatureCodec.java — DER/P1363 cross-platform ECDSA encoding adapter.
-- android/PairingTranscript.java and PairingQrPayload.java — bounded, versioned pairing invitation/transcript primitives.
-- android/PairingTranscriptTest.java and PairingQrPayloadTest.java — executable crypto/QR tests.
+- PairingTranscript.java and PairingQrPayload.java — isolated experimental QR/pairing primitives retained in the foundation folder only; they are not used by the product flow.
+- PairingTranscriptTest.java and PairingQrPayloadTest.java — tests for those isolated experimental primitives, not product-flow acceptance tests.
 - web/controller-session-crypto.js — ephemeral browser controller signing identity and P1363 proof.
 - web/controller-session-crypto.test.js — Node/WebCrypto interoperability checks.
 - cloudflare/worker — Firebase-token-checked TURN credential issuer and usage guard.
