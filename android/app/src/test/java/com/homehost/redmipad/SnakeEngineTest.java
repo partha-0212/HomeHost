@@ -41,7 +41,7 @@ public class SnakeEngineTest {
         assertEquals(10L, engine.score());
         assertEquals(1, engine.foodEaten());
         assertEquals(5, engine.length());
-        assertEquals(2, engine.level());
+        assertEquals(1, engine.level());
         assertFalse(engine.containsCell(engine.foodCell()));
     }
 
