@@ -14,13 +14,14 @@ import com.homehost.nerdsonly.mochi.MochiComponents;
 import com.homehost.nerdsonly.mochi.MochiIconView;
 import com.homehost.nerdsonly.mochi.MochiMascotView;
 import com.homehost.nerdsonly.mochi.MochiPalette;
+import com.homehost.nerdsonly.mochi.MochiProgressView;
 
 /**
  * Visual-only tour of the Mochi skin. Navigation changes sample layouts only;
  * no device, camera, or file operation is performed from this preview.
  */
 public final class MochiThemePreviewActivity extends Activity {
-    private enum Page { HOME, DEVICES, SHELF }
+    private enum Page { HOME, DEVICES, SHELF, CONNECT }
 
     private FrameLayout pageHost;
     private LinearLayout navigation;
@@ -105,6 +106,7 @@ public final class MochiThemePreviewActivity extends Activity {
             case HOME: buildHome(content); break;
             case DEVICES: buildDevices(content); break;
             case SHELF: buildShelf(content); break;
+            case CONNECT: buildConnect(content); break;
         }
         pageHost.addView(scroll, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -243,34 +245,181 @@ public final class MochiThemePreviewActivity extends Activity {
     private void buildShelf(LinearLayout content) {
         addPageHeading(content, "Shared shelf",
                 "A tidy home for the things you move between devices.");
-        LinearLayout empty = MochiComponents.card(this, MochiPalette.SURFACE_WARM, 26, 17);
-        empty.addView(new MochiMascotView(this, MochiMascotView.Scene.SHELF),
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(170)));
-        TextView title = MochiComponents.displayText(
-                this, "A lovely empty shelf", 21, MochiPalette.INK);
-        title.setGravity(Gravity.CENTER);
-        empty.addView(title, MochiComponents.matchWrap());
-        TextView detail = MochiComponents.bodyText(this,
-                "Folders, shared files and transfers will find a home here.",
-                13, MochiPalette.MUTED);
-        detail.setGravity(Gravity.CENTER);
-        detail.setLineSpacing(dp(3), 1f);
-        LinearLayout.LayoutParams detailParams = MochiComponents.matchWrap();
-        detailParams.topMargin = dp(7);
-        empty.addView(detail, detailParams);
-        empty.addView(MochiComponents.gap(this, 16));
-        empty.addView(MochiComponents.button(this, "Create a folder", false),
+
+        content.addView(MochiComponents.displayText(
+                this, "Your folders", 18, MochiPalette.INK), MochiComponents.matchWrap());
+        LinearLayout folders = MochiComponents.row(this);
+        LinearLayout.LayoutParams foldersParams = MochiComponents.matchWrap();
+        foldersParams.topMargin = dp(10);
+        content.addView(folders, foldersParams);
+        folders.addView(buildFolderCard("Everyday", "8 items", MochiPalette.SURFACE_WARM),
+                weightedCardParams());
+        folders.addView(new View(this), new LinearLayout.LayoutParams(dp(10), 1));
+        folders.addView(buildFolderCard("Study stuff", "12 items", MochiPalette.SURFACE_LILAC),
+                weightedCardParams());
+
+        TextView transferHeading = MochiComponents.displayText(
+                this, "Recent transfer", 18, MochiPalette.INK);
+        LinearLayout.LayoutParams transferHeadingParams = MochiComponents.matchWrap();
+        transferHeadingParams.topMargin = dp(22);
+        content.addView(transferHeading, transferHeadingParams);
+
+        LinearLayout transfer = MochiComponents.card(this, MochiPalette.SURFACE, 22, 15);
+        LinearLayout transferTop = MochiComponents.row(this);
+        transfer.addView(transferTop, MochiComponents.matchWrap());
+        FrameLayout fileTile = new FrameLayout(this);
+        fileTile.setBackground(MochiComponents.surface(this, MochiPalette.SURFACE_ROSE, 14));
+        MochiIconView fileIcon = new MochiIconView(
+                this, MochiIconView.Kind.SHELF, MochiPalette.ROSE_DARK);
+        fileTile.addView(fileIcon, new FrameLayout.LayoutParams(
+                dp(24), dp(24), Gravity.CENTER));
+        transferTop.addView(fileTile, new LinearLayout.LayoutParams(dp(44), dp(44)));
+
+        LinearLayout fileCopy = MochiComponents.column(this);
+        LinearLayout.LayoutParams fileCopyParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        fileCopyParams.leftMargin = dp(11);
+        transferTop.addView(fileCopy, fileCopyParams);
+        fileCopy.addView(MochiComponents.label(
+                this, "Trip photos.zip", 14, MochiPalette.INK), MochiComponents.matchWrap());
+        fileCopy.addView(MochiComponents.bodyText(
+                this, "Sending to your other phone", 11, MochiPalette.MUTED),
+                MochiComponents.matchWrap());
+        transfer.addView(MochiComponents.gap(this, 14));
+
+        LinearLayout progressLabels = MochiComponents.row(this);
+        progressLabels.addView(MochiComponents.bodyText(
+                this, "Almost there", 11, MochiPalette.MUTED),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        progressLabels.addView(MochiComponents.label(
+                this, "68%", 11, MochiPalette.ROSE_DARK), MochiComponents.wrapWrap());
+        transfer.addView(progressLabels, MochiComponents.matchWrap());
+        MochiProgressView progress = new MochiProgressView(this, 0.68f);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(7));
+        progressParams.topMargin = dp(7);
+        transfer.addView(progress, progressParams);
+        content.addView(transfer, MochiComponents.matchWrap());
+
+        TextView recentHeading = MochiComponents.displayText(
+                this, "On your shelf", 18, MochiPalette.INK);
+        LinearLayout.LayoutParams recentHeadingParams = MochiComponents.matchWrap();
+        recentHeadingParams.topMargin = dp(22);
+        content.addView(recentHeading, recentHeadingParams);
+        content.addView(buildFileRow("Class notes.pdf", "PDF  ·  2.4 MB",
+                MochiPalette.SURFACE_LILAC), MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 8));
+        content.addView(buildFileRow("Weekend moments", "12 photos",
+                MochiPalette.SURFACE_MINT), MochiComponents.matchWrap());
+    }
+
+    private View buildFolderCard(String title, String subtitle, int fill) {
+        LinearLayout card = MochiComponents.column(this);
+        card.setPadding(dp(12), dp(13), dp(10), dp(13));
+        card.setBackground(MochiComponents.surface(this, fill, 20));
+        MochiIconView icon = new MochiIconView(
+                this, MochiIconView.Kind.SHELF, MochiPalette.COCOA);
+        card.addView(icon, new LinearLayout.LayoutParams(dp(25), dp(25)));
+        TextView name = MochiComponents.displayText(this, title, 15, MochiPalette.INK);
+        LinearLayout.LayoutParams nameParams = MochiComponents.matchWrap();
+        nameParams.topMargin = dp(11);
+        card.addView(name, nameParams);
+        TextView items = MochiComponents.bodyText(this, subtitle, 10, MochiPalette.MUTED);
+        LinearLayout.LayoutParams itemsParams = MochiComponents.matchWrap();
+        itemsParams.topMargin = dp(3);
+        card.addView(items, itemsParams);
+        return card;
+    }
+
+    private View buildFileRow(String title, String subtitle, int iconFill) {
+        LinearLayout row = MochiComponents.row(this);
+        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        row.setBackground(MochiComponents.surface(this, MochiPalette.SURFACE, 17));
+        FrameLayout tile = new FrameLayout(this);
+        tile.setBackground(MochiComponents.surface(this, iconFill, 13));
+        MochiIconView icon = new MochiIconView(
+                this, MochiIconView.Kind.SHELF, MochiPalette.COCOA);
+        tile.addView(icon, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        row.addView(tile, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout copy = MochiComponents.column(this);
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        copyParams.leftMargin = dp(10);
+        row.addView(copy, copyParams);
+        copy.addView(MochiComponents.label(this, title, 13, MochiPalette.INK),
+                MochiComponents.matchWrap());
+        copy.addView(MochiComponents.bodyText(this, subtitle, 10, MochiPalette.MUTED),
+                MochiComponents.matchWrap());
+        return row;
+    }
+
+    private void buildConnect(LinearLayout content) {
+        addPageHeading(content, "Stay close, softly",
+                "Little ways to check in with your home.");
+
+        LinearLayout camera = MochiComponents.card(this, MochiPalette.SURFACE_LILAC, 24, 16);
+        LinearLayout cameraTop = MochiComponents.row(this);
+        camera.addView(cameraTop, MochiComponents.matchWrap());
+        FrameLayout cameraTile = new FrameLayout(this);
+        cameraTile.setBackground(MochiComponents.surface(this, 0xFFE4DDF8, 14));
+        MochiIconView cameraIcon = new MochiIconView(
+                this, MochiIconView.Kind.CAMERA, MochiPalette.LILAC);
+        cameraTile.addView(cameraIcon, new FrameLayout.LayoutParams(
+                dp(24), dp(24), Gravity.CENTER));
+        cameraTop.addView(cameraTile, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout cameraCopy = MochiComponents.column(this);
+        LinearLayout.LayoutParams cameraCopyParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        cameraCopyParams.leftMargin = dp(11);
+        cameraTop.addView(cameraCopy, cameraCopyParams);
+        cameraCopy.addView(MochiComponents.displayText(
+                this, "Home watch", 18, MochiPalette.INK), MochiComponents.matchWrap());
+        cameraCopy.addView(MochiComponents.chip(
+                this, "PRIVATE BY DEFAULT", 0xFFE4DDF8, MochiPalette.LILAC),
+                MochiComponents.wrapWrap());
+        TextView cameraBody = MochiComponents.bodyText(this,
+                "Your cameras stay quiet until you choose to view them.",
+                12, MochiPalette.MUTED);
+        cameraBody.setLineSpacing(dp(3), 1f);
+        LinearLayout.LayoutParams cameraBodyParams = MochiComponents.matchWrap();
+        cameraBodyParams.topMargin = dp(14);
+        camera.addView(cameraBody, cameraBodyParams);
+        camera.addView(MochiComponents.gap(this, 13));
+        camera.addView(MochiComponents.button(this, "Open home watch", true),
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        content.addView(empty, MochiComponents.matchWrap());
-        content.addView(MochiComponents.gap(this, 16));
-        TextView helper = MochiComponents.bodyText(this,
-                "File progress and transfer details can appear here without changing how the protocol works.",
-                12, MochiPalette.SOFT_MUTED);
-        helper.setGravity(Gravity.CENTER);
-        helper.setLineSpacing(dp(3), 1f);
-        content.addView(helper, MochiComponents.matchWrap());
+        content.addView(camera, MochiComponents.matchWrap());
+
+        LinearLayout connect = MochiComponents.card(this, MochiPalette.SURFACE, 24, 16);
+        LinearLayout connectTop = MochiComponents.row(this);
+        connect.addView(connectTop, MochiComponents.matchWrap());
+        FrameLayout messageTile = new FrameLayout(this);
+        messageTile.setBackground(MochiComponents.surface(this, MochiPalette.SURFACE_ROSE, 14));
+        messageTile.addView(new MochiIconView(
+                this, MochiIconView.Kind.MESSAGE, MochiPalette.ROSE_DARK),
+                new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        connectTop.addView(messageTile, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout connectCopy = MochiComponents.column(this);
+        LinearLayout.LayoutParams connectCopyParams = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        connectCopyParams.leftMargin = dp(11);
+        connectTop.addView(connectCopy, connectCopyParams);
+        connectCopy.addView(MochiComponents.displayText(
+                this, "Messages & calls", 18, MochiPalette.INK), MochiComponents.matchWrap());
+        connectCopy.addView(MochiComponents.bodyText(
+                this, "Quick notes and voice check-ins between your phones.",
+                12, MochiPalette.MUTED), MochiComponents.matchWrap());
+        LinearLayout actions = MochiComponents.row(this);
+        LinearLayout.LayoutParams actionsParams = MochiComponents.matchWrap();
+        actionsParams.topMargin = dp(16);
+        connect.addView(actions, actionsParams);
+        actions.addView(MochiComponents.button(this, "Messages", false),
+                new LinearLayout.LayoutParams(0, dp(48), 1f));
+        actions.addView(new View(this), new LinearLayout.LayoutParams(dp(10), 1));
+        actions.addView(MochiComponents.button(this, "Call", false),
+                new LinearLayout.LayoutParams(0, dp(48), 1f));
+        content.addView(MochiComponents.gap(this, 14));
+        content.addView(connect, MochiComponents.matchWrap());
     }
 
     private void addPageHeading(LinearLayout content, String title, String subtitle) {
@@ -289,6 +438,7 @@ public final class MochiThemePreviewActivity extends Activity {
         addNavItem(Page.HOME, "Home", MochiIconView.Kind.HOME);
         addNavItem(Page.DEVICES, "Devices", MochiIconView.Kind.DEVICES);
         addNavItem(Page.SHELF, "Shelf", MochiIconView.Kind.SHELF);
+        addNavItem(Page.CONNECT, "Connect", MochiIconView.Kind.PHONE);
     }
 
     private void addNavItem(Page target, String label, MochiIconView.Kind icon) {

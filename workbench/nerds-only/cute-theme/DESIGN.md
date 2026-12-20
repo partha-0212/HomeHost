@@ -51,9 +51,10 @@ Mochi and Pip are drawn as original Android Canvas vector artwork in code, not d
 
 - Home: welcome hero + two clear destinations (Devices and Shared shelf).
 - Devices: calm empty state with a pair-of-phones illustration and one sample primary action.
-- Shared shelf: calm empty state with a folder illustration and one sample secondary action.
+- Shared shelf: folder cards, a recent transfer with progress, and tidy file rows.
+- Connect: privacy-first Home Watch and a restrained Messages & calls card.
 
-The sample bottom navigation is the only working interaction in the preview: it changes between static design samples. The buttons are visual examples only. No device pairing, file listing, transfer, camera, or messaging function is executed by this theme module.
+The sample bottom navigation is the only working interaction in the preview: it changes between static design samples. Transfer progress, folder contents and feature cards are sample presentation data. Buttons are visual examples only. No device pairing, file listing, transfer, camera, or messaging function is executed by this theme module.
 
 ## Functional contract
 
