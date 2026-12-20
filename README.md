@@ -6,7 +6,7 @@ Mochi Hub is the planned evolution of HomeHost. The repository is source-first a
 
 > **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
 
-> **Current status:** Goal 06 — the playable 4096 module and Mochi's Number Garden presentation — is merged and CI-verified. The shared Mochi companion and live text reveal are merged and CI-verified (PRs #13 and #14); owner phone/tablet review remains pending. Premium arcade artwork, swipe-first Number Garden, smoother touch/page transitions and the refined palette are also merged and CI-verified (PR #15). Owner device review remains pending. Game-aware local compliment banks cover all six games; runtime companion integration is live in 4096. The other five game modules are still queued.
+> **Current status:** Goal 06 — the playable 4096 module and Mochi's Number Garden presentation — is implemented and CI-verified; owner device review remains pending. Goal 07 — the native Amaze GO-style arrow-clearance Maze module — is merged in [PR #19](https://github.com/partha-0212/HomeHost/pull/19) and CI-verified in [run 50569211744](https://github.com/partha-0212/HomeHost/actions/runs/50569211744). Maze includes deterministic solvable level generation, touch-first arrow clearing, blocker feedback, local saves/best-move records, difficulty/progression, accessibility actions and Maze-specific Mochi reactions. Physical phone/tablet review remains pending. Its staged CC0 effects and *Moonwell Glade* music are not yet connected to playback or device-auditioned. Tetris, Snake, Sudoku and Minesweeper remain queued.
 
 ## Non-negotiable product requirements
 
@@ -101,7 +101,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — responsive six-tile launcher, adaptive icon, shared UI components, typed routes and tested back stack** |
 | 05 | Build the unified, nested Android-style Settings experience | **Complete — searchable categories, nested preference pages, local persistence, per-game defaults and scoped recovery** |
 | 06 | Build and polish the 4096 game module | **Core game and swipe-first visual refinement implemented and CI-verified; owner device review pending** |
-| 07 | Build and polish the Amaze-style maze module | Queued |
+| 07 | Build and polish the Amaze-style arrow-clearance Maze module | **Implemented and merged (PR #19); CI-verified; owner device review pending** |
 | 08 | Build and polish the Tetris module | Queued |
 | 09 | Build and polish the Snake module | Queued |
 | 10 | Build and polish the Sudoku module | Queued |
