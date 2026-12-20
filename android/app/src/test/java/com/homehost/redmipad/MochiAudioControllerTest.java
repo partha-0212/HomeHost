@@ -15,13 +15,13 @@ public class MochiAudioControllerTest {
   assertEquals(100,MochiAudioController.effectivePercent(false,180,130));
   assertEquals(25,MochiAudioController.effectivePercent(false,50,50));
  }
- @Test public void musicLookupCoversAcquiredGamesAndLeavesUnacquiredSudokuSilent(){
+ @Test public void musicLookupCoversAllSixIntegratedGameSoundtracks(){
   assertEquals(R.raw.music_4096_quiet_gears,MochiAudioController.musicResourceForGame("4096"));
   assertEquals(R.raw.music_maze_moonwell_glade,MochiAudioController.musicResourceForGame("maze"));
   assertEquals(R.raw.music_tetris_peak_performance,MochiAudioController.musicResourceForGame("tetris"));
   assertEquals(R.raw.music_snake_harmony_in_the_mists,MochiAudioController.musicResourceForGame("snake"));
   assertEquals(R.raw.music_minesweeper_dark_woods,MochiAudioController.musicResourceForGame("minesweeper"));
-  assertEquals(0,MochiAudioController.musicResourceForGame("sudoku"));
+  assertEquals(R.raw.music_sudoku_slow_stride,MochiAudioController.musicResourceForGame("sudoku"));
   assertEquals(0,MochiAudioController.musicResourceForGame("unknown"));
  }
 }
