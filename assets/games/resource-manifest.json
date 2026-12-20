@@ -5,16 +5,16 @@
     {
       "game": "maze",
       "implementationStatus": "GOAL_07_NATIVE_MODULE_IMPLEMENTED",
-      "audioPlaybackStatus": "STAGED_NOT_CONNECTED",
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME",
       "icon": "android/app/src/main/res/drawable/ic_game_maze.xml",
       "iconStatus": "ALREADY_IN_REPO",
       "gameEffects": [
         "assets/audio/games/maze/maze_goal_reached.wav",
         "assets/audio/games/maze/maze_step.wav"
       ],
-      "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
+      "gameEffectsStatus": "INTEGRATED_RUNTIME",
       "backgroundMusic": "assets/audio/music/maze/moonwell_glade.ogg",
-      "backgroundMusicStatus": "STAGED",
+      "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Maze uses a native Canvas arrow grid; no third-party sprite/board pack is required.",
       "externalRuntimeDependency": "None selected or added."
     },

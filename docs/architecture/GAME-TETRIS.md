@@ -34,7 +34,7 @@
 
 ## Audio and companion
 
-- `Peak Performance` is the selected CC0 soundtrack. It starts only while the Tetris module is open and uses the existing global/game-specific music level, mute, audio-focus and lifecycle policy.
+- `Peak Performance` is the selected CC0 loopable soundtrack. It starts only while the Tetris module is open and uses the existing global/game-specific music level, mute, audio-focus and lifecycle policy. Device acceptance must confirm the audible loop seam.
 - `tetris_block_land.wav`, `tetris_line_clear.wav` and `tetris_level_up.wav` are event-specific cues on the shared game-effects bus.
 - Mochi uses the dedicated Tetris copy bank for game start, piece landing, line clears, four-line clears, high-stack warnings and level-ups.
 
