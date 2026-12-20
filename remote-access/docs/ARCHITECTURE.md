@@ -148,3 +148,10 @@ Diagnostics should expose device IDs, paired-key fingerprints, session expiry, a
 8. Harden Firebase rules only after all existing database paths are inventoried and Firebase Emulator Suite tests cover every existing feature.
 
 The old path is not removed until the replacement has equivalent tests and real-device acceptance.
+
+
+## 12. Local trust persistence
+
+After the mutual pairing state machine reaches PAIRED, each device may persist the immutable `VerifiedPairing` it produces. `PairingTrustStore` stores peer device ID, P-256 public key, public-key fingerprint, transcript ID, paired time and revocation time in an app-private AtomicFile encrypted with AES-256-GCM using a separate Android Keystore key. AAD binds the ciphertext to the Firebase UID and local device ID. It rejects malformed, over-sized, wrong-account, wrong-device and invalid-key records.
+
+A Firebase `paired=true` field is never sufficient. The session receiver loads local trust, checks the pinned public key and revocation state, and verifies the fresh session challenge. Revoking a peer records a local tombstone and the integration layer must close active sessions immediately. Android Auto Backup is disabled in the current manifest; the store also fails closed if it cannot decrypt/validate.
