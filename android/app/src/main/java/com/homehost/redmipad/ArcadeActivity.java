@@ -146,6 +146,18 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.MAZE) {
             MochiAudioController.startGameMusic(this, "maze");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.TETRIS) {
+            MochiAudioController.startGameMusic(this, "tetris");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SNAKE) {
+            MochiAudioController.startGameMusic(this, "snake");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.SUDOKU) {
+            MochiAudioController.startGameMusic(this, "sudoku");
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.MINESWEEPER) {
+            MochiAudioController.startGameMusic(this, "minesweeper");
         } else {
             MochiAudioController.stopMusic(this);
         }
