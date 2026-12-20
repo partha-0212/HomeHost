@@ -28,6 +28,11 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Toast;
 
+import com.homehost.nerdsonly.NerdsOnlyAccess;
+import com.homehost.nerdsonly.NerdsOnlyTheme;
+import com.homehost.nerdsonly.jarvis.JarvisDashboardActivity;
+import com.homehost.nerdsonly.mochi.MochiDashboardActivity;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -126,7 +131,7 @@ public final class SettingsActivity extends Activity {
                 screen = buildGame(route.categoryId());
                 break;
             case NERDS:
-                screen = buildNerdsHandoff();
+                screen = buildNerdsEntry();
                 break;
             default:
                 screen = buildLanding();
@@ -584,11 +589,12 @@ public final class SettingsActivity extends Activity {
         });
     }
 
-    private View buildNerdsHandoff() {
+    /** Restores older saved Settings routes without exposing a placeholder destination. */
+    private View buildNerdsEntry() {
         LinearLayout[] holder = new LinearLayout[1];
         ScrollView scroll = newPage(holder);
         LinearLayout page = holder[0];
-        page.addView(buildTopBar("Nerds Only", "The final destination inside Settings.", false), matchWrap());
+        page.addView(buildTopBar("Nerds Only", "Your protected device workspace.", false), matchWrap());
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -604,19 +610,42 @@ public final class SettingsActivity extends Activity {
         lock.setScaleType(ImageView.ScaleType.FIT_CENTER);
         panel.addView(lock, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        TextView heading = text("Protected, by design.", 22, true, R.color.arcade_ink);
+        TextView heading = text("A separate space for your devices.", 21, true, R.color.arcade_ink);
         heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
         LinearLayout.LayoutParams headingParams = matchWrap();
-        headingParams.topMargin = dp(18);
+        headingParams.topMargin = dp(16);
         panel.addView(heading, headingParams);
 
-        TextView body = text("Nerds Only is the last Settings destination. Its local access gate, protected navigation and internal systems are implemented in Goal 12 and later. Nothing in this page exposes camera, files, messages, calls or remote-device controls.",
-                15, false, R.color.arcade_ink_muted);
+        TextView body = text("Unlock with your local passcode, then choose J.A.R.V.I.S. or Mochi Mode. Device permissions and your HomeHost account still protect the actual features.",
+                14, false, R.color.arcade_ink_muted);
         body.setLineSpacing(dp(5), 1f);
         LinearLayout.LayoutParams bodyParams = matchWrap();
-        bodyParams.topMargin = dp(10);
+        bodyParams.topMargin = dp(9);
         panel.addView(body, bodyParams);
+
+        Button open = button("Open Nerds Only");
+        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        openParams.topMargin = dp(20);
+        panel.addView(open, openParams);
+        bindNerdsAccess(open);
         return scroll;
+    }
+
+    private void bindNerdsAccess(View entry) {
+        NerdsOnlyAccess.bindToSettingsRow(
+                this,
+                entry,
+                SettingsStore.reducedMotion(this),
+                this::launchNerdsTheme,
+                () -> SettingsStore.performTapHaptic(entry));
+    }
+
+    private void launchNerdsTheme(NerdsOnlyTheme theme) {
+        if (theme == null || isFinishing() || isDestroyed()) return;
+        Class<?> destination = theme == NerdsOnlyTheme.JARVIS
+                ? JarvisDashboardActivity.class : MochiDashboardActivity.class;
+        startActivity(new Intent(this, destination));
     }
 
     private View buildTopBar(String title, String subtitle, boolean home) {
@@ -803,15 +832,12 @@ public final class SettingsActivity extends Activity {
         row.addView(copy, params);
         TextView title = text("Nerds Only", 15, true, R.color.arcade_ink);
         copy.addView(title, matchWrap());
-        TextView summary = text("Protected destination · implemented in a later milestone",
+        TextView summary = text("A separate workspace for your devices and advanced controls",
                 12, false, R.color.arcade_ink_muted);
         summary.setMaxLines(2);
         copy.addView(summary, matchWrap());
         addChevron(row);
-        row.setOnClickListener(v -> {
-            SettingsStore.performTapHaptic(v);
-            openRoute(SettingsNavigator.Route.nerds());
-        });
+        bindNerdsAccess(row);
         return row;
     }
 

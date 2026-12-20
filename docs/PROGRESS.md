@@ -7,6 +7,7 @@ This file is the chronological project record. Add a new dated entry after each 
 - **Current milestone:** Step 1 — six-game public arcade implementation and runtime polish. The six games are integrated; automated build acceptance has passed. Physical-device acceptance remains owner-pending.
 - **Current state:** All six games have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, six distinct CC0 soundtracks and event-specific effects. The runtime uses 33 selected PlinkFX CC0 OGG effects across shared UI and all six games; the original Mochi startup puff remains separate. Renderer hardening avoids per-cell `RectF` allocations in Tetris/Snake, reuses Maze arrow geometry, runs Sudoku generation on a cancellable worker, and isolates Minesweeper's software-rendering compatibility fallback to its board view.
 - **Final verification:** [Android CI run #237](https://github.com/partha-0212/HomeHost/actions/runs/50606080608) passed **158/158 source checks**, game-asset source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Fresh debug APK: [HomeHost-debug-APK #17357134324](https://github.com/partha-0212/HomeHost/actions/runs/50606080608/artifacts/17357134324). The run tested Step 1 close-out commit `a4bf322f74e02cf739beb33bd17544c0d5c14a1c` in PR #31.
+- **Nerds Only Goals 12–14:** The protected Settings gate, both six-workspace themes, shared live-status contract and read-only Notes integration are now part of the production source. Both the Android build/tests and Nerds Only module build passed on the integrated feature head; current-main integration checks are rerun after reconciling the newer six-game release history. Physical review and theme-specific sound-pack acquisition/playback remain owner acceptance items.
 - **Remaining physical acceptance:** Touch latency/accuracy, board layout, TalkBack/focus, save/resume and process recreation, reduced motion, thermal/battery behaviour, audio focus and real speaker/headphone playback still need to be checked on the Galaxy M06 5G and original Redmi Pad. CI does not claim measurements on either physical device.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -133,9 +134,9 @@ Goal 03 remains queued and has not started. The owner must explicitly say **Go**
 | 09 | Snake module | QUEUED | Complete gameplay, settings and tests |
 | 10 | Sudoku module | QUEUED | Puzzle logic, notes, difficulty, validation and tests |
 | 11 | Minesweeper module | QUEUED | Board generation, flags, difficulty, state and tests |
-| 12 | Nerds Only gate and navigation | QUEUED | Protected entry and complete internal route map |
-| 13 | J.A.R.V.I.S. internal theme | QUEUED | All internal views/states polished and visually verified |
-| 14 | Cute Mode internal theme | QUEUED | All internal views/states polished and visually verified |
+| 12 | Nerds Only gate and navigation | **IMPLEMENTED — integrated; final current-main CI pending; physical review pending** | Local passcode gate, theme chooser, protected Settings entry and non-exported theme routes |
+| 13 | J.A.R.V.I.S. internal theme | **IMPLEMENTED — final current-main CI pending; device review and theme SFX pending** | Six workspaces, honest telemetry states, Notes, diagnostics, HUD styling and J.A.R.V.I.S.-specific entry sequence |
+| 14 | Cute Mode internal theme | **IMPLEMENTED — final current-main CI pending; device review and theme SFX pending** | Same six workspaces, Notes/diagnostics parity, warm styling and Mochi-specific entry sequence |
 | 15 | Shared-account device identity and mutual pairing | QUEUED | Independent device identities, bilateral approval, revocation and permission checks |
 | 16 | Durable chat and notes | QUEUED | Local persistence, offline queue, sync, delivery/read states and tests |
 | 17 | Calls, P2P and resumable file transport | QUEUED | Direct negotiation, TURN fallback, lifecycle, retry and tests |
@@ -1075,3 +1076,45 @@ This is a requirements/documentation update only. No app code, permission flow, 
 - [ ] Check touch/layout, TalkBack/focus, reduced motion, autosave/process recreation and battery/thermal behaviour on both devices.
 
 **Acceptance boundary:** The source, asset, JVM and APK build gates are green. The arcade is not marked physically accepted until the owner completes the device checks above. CI cannot substitute for those observations.
+
+
+---
+
+## Goals 12–14 — Nerds Only gate and both internal themes
+
+**Date:** 2026-12-20  
+**Status:** Production integration implemented; feature-branch Android and module checks passed; final current-main CI is rerun after this merge reconciliation.
+
+### Goal 12 — protected entry and navigation
+
+- Wired the final Nerds Only row in the real `SettingsActivity` to the six-digit local gate.
+- Connected the gate library, J.A.R.V.I.S. library, Mochi library and shared device-status module to the production `android/app` Gradle project.
+- Successful passcode verification opens the theme chooser; the selected theme then runs its own entry animation.
+- Theme selection is stored in app-private preferences and launches the selected non-exported Activity.
+- The PBKDF2-HMAC-SHA256 verifier uses a per-install random salt; five failed unlock attempts trigger a 30-second local cooldown. This is a local convenience gate, not strong authentication.
+- The preview app remains separate and is not packaged into production.
+
+### Goal 13 — J.A.R.V.I.S. internal theme
+
+- Preserved the midnight-blue/cyan/ice/amber HUD, Orbitron typography, animated core, segmented meters, node map and fine reticle panels.
+- Connected Core, Nodes, Data, Notes, Comms and Systems.
+- Only a current report is displayed as live; stale and unavailable feeds use warning states.
+- Notes metadata comes from the shared SAF source and note bodies open on demand, read-only.
+- The power-core entry animation follows theme selection and respects reduced motion.
+
+### Goal 14 — Mochi Mode internal theme
+
+- Expanded the theme to the same six workspaces and route order as J.A.R.V.I.S.
+- Added owner-selected, read-only Notes folder selection, metadata list, selectable on-demand reader and honest empty/stale states.
+- Added a Systems diagnostics/capability matrix that labels full messaging, screen sharing and remote input as not implemented.
+- Added clickable Core workspace cards, six-item navigation and a status header that distinguishes current from stale/unavailable reports.
+- Added a separate, reduced-motion-aware warm sparkle entry instead of reusing the J.A.R.V.I.S. warp sequence.
+- Device cards show reported manufacturer/model and Android/app version where available.
+
+### Shared source and acceptance boundary
+
+- Both skins use the same immutable device-status snapshot and process-scoped Notes registry; neither maintains a separate Firebase source.
+- Notes use only owner-selected Storage Access Framework folder grants. App-private/encrypted Notes databases and protected Android/data or Android/obb paths are not bypassed.
+- Full messaging, screen sharing, remote input and later pairing/monitoring services remain outside Goals 12–14.
+- The selected theme sound packs are paid sources and have not been purchased or bundled. The visual entry transitions are implemented; theme-specific sound playback remains pending.
+- Physical UI review on Samsung Galaxy M06 5G and Redmi Pad has not been performed. CI/build success is not device visual acceptance.

@@ -13,6 +13,8 @@ import android.widget.TextView;
 
 import com.homehost.nerdsonly.NerdsOnlyAccess;
 import com.homehost.nerdsonly.NerdsOnlyTheme;
+import com.homehost.nerdsonly.jarvis.JarvisDashboardActivity;
+import com.homehost.nerdsonly.mochi.MochiDashboardActivity;
 
 /** Settings-like launch harness for the isolated Nerds Only gate. */
 public final class WorkbenchActivity extends Activity {
@@ -85,9 +87,9 @@ public final class WorkbenchActivity extends Activity {
         boolean reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled();
         NerdsOnlyAccess.bindToSettingsRow(this, nerdsRow, reducedMotion, theme -> {
             if (theme == NerdsOnlyTheme.MOCHI) {
-                startActivity(new Intent(this, MochiThemePreviewActivity.class));
+                startActivity(new Intent(this, MochiDashboardActivity.class));
             } else {
-                startActivity(new Intent(this, JarvisThemePreviewActivity.class));
+                startActivity(new Intent(this, JarvisDashboardActivity.class));
             }
         });
     }

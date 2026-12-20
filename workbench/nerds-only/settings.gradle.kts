@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "NerdsOnlyWorkbench"
-include(":feature", ":cute-theme", ":jarvis-theme", ":preview")
+include(":device-status", ":feature", ":cute-theme", ":jarvis-theme", ":preview")

@@ -219,3 +219,19 @@ Fifteen original CC0 game-specific effect WAVs remain preserved in `assets/audio
 **Source and terms:** PlinkFX sounds by Maximilian Feix, obtained from the curated Free SFX Library mirror at revision `813cc8a0956de622a273504a2d173e1462894e3b`. The mirrored source includes the PlinkFX sound licence, which dedicates rendered sound files under CC0 1.0, permits use in commercial and non-commercial projects, and requires no credit. The licence text is copied to `assets/audio/licenses/plinkfx/LICENSE-SOUNDS.txt`. Every selected file is recorded with its upstream path, SHA-256, Git blob checksum, byte length, duration and technical format in `assets/audio/runtime-sfx/manifest.json`.
 
 The OGG files replace the earlier WAV resources under the same Android resource IDs, so no parallel audio system or event API was introduced. The separate Mochi startup puff and all six already-integrated CC0 music tracks are unchanged. No device playback/loop-seam acceptance is claimed until tested on the Redmi Pad and Samsung Galaxy M06 5G.
+
+
+## 13. Nerds Only theme sound packs — verified source and acquisition boundary
+
+The selected theme sound sources are separate from the shared Soft Arcade/game effects:
+
+| Theme | Source | Licence / distribution notes | Acquisition state |
+|---|---|---|---|
+| J.A.R.V.I.S. | [Sci-Fi UI & Hologram — Lowbit Lab](https://lowbitlab-retrofx.itch.io/sci-fi-ui-hologram-sounds) | Royalty-free for commercial and non-commercial projects; credit appreciated but not required; raw pack cannot be resold or redistributed as-is. The listing offers a free 9-sound sample; the full 118-sound pack is paid. | Source selected; full pack not purchased; runtime files not acquired |
+| Mochi Mode | [Bubble Mallet UI SFX — Eight Lanes Co.](https://eightlanesco.itch.io/bubble-mallet-ui-sfx) | Royalty-free for personal and commercial projects; no credit required; raw files may not be resold or redistributed. The listing offers a free 24-sound sample; the full 364-sound pack is paid. | Source selected; full pack not purchased; runtime files not acquired |
+
+**Listing snapshot (2026-12-20):** Lowbit Lab listed the full pack at USD $4.99 regular (USD $3.49 sale shown at verification) and a 2.4 MB free sample. Eight Lanes listed the full pack at USD $3.99 regular (USD $2.79 sale shown at verification) and a 2.1 MB free sample. These are not purchases, and the repository does not contain either full pack.
+
+Before adding any sample or paid sound file, acquire it from the creator's page, retain the included licence/readme, verify that the exact sample files are covered by the stated terms, select only the needed cues, record exact filenames and SHA-256 hashes, then connect independent theme sound controllers with separate volume/focus/lifecycle handling. The two themes must not share one sound family or merely pitch-shift the same files.
+
+Until acquisition and playback work is complete, only the visual transition sequences are implemented. Theme-specific sound playback remains **pending**, not silently substituted with generic system tones.

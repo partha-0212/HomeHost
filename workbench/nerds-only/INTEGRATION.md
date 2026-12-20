@@ -1,78 +1,126 @@
-# Later integration handoff
+# Nerds Only integration — production wiring
 
-This workbench is isolated by design. When the rest of the app is ready, integrate only the reusable feature module and leave the preview app behind.
+The Nerds Only gate and both theme libraries are now integrated into the production HomeHost Android application. The disposable workbench preview remains separate and is not packaged into the production APK.
 
-## 1. Include the library module
+## Production module graph
 
-In android/settings.gradle.kts, add:
+```text
+android/app
+├── :nerds-only-access     local passcode, theme chooser, theme-specific entry transitions
+├── :nerds-only-jarvis     J.A.R.V.I.S. presentation and six workspaces
+├── :nerds-only-mochi      Mochi presentation and the same six workspaces
+└── :device-status         immutable shared telemetry and read-only Notes contracts
+```
 
-    include(":nerds-only-access")
-    project(":nerds-only-access").projectDir =
-        file("../workbench/nerds-only/feature")
+The production project includes the reusable libraries from the workbench:
 
-In android/app/build.gradle.kts, add:
+```kotlin
+include(":app", ":device-status", ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi")
+project(":device-status").projectDir = file("../workbench/nerds-only/device-status")
+project(":nerds-only-access").projectDir = file("../workbench/nerds-only/feature")
+project(":nerds-only-jarvis").projectDir = file("../workbench/nerds-only/jarvis-theme")
+project(":nerds-only-mochi").projectDir = file("../workbench/nerds-only/cute-theme")
+```
 
-    dependencies {
-        implementation(project(":nerds-only-access"))
-    }
+The app depends on all four modules. The preview module is intentionally excluded.
 
-Keep the existing dependencies. The feature library uses native Android APIs and adds no third-party runtime dependency.
+## Entry and access flow
 
-## 2. Bind the existing row
+The last row in ordinary Settings invokes `NerdsOnlyAccess.bindToSettingsRow(...)`. It does not navigate to a placeholder page.
 
-In the existing SettingsActivity.buildNerdsRow(), keep the ordinary row styling and existing title. Replace the old click handler that navigates to the placeholder Nerds handoff page with:
+1. First use: create and confirm a local six-digit numeric passcode.
+2. Later use: verify the same passcode. Five consecutive failures trigger a 30-second local cooldown.
+3. After successful verification, choose **J.A.R.V.I.S.** or **Mochi Mode**.
+4. The selected theme is stored in its own device-private preference file.
+5. J.A.R.V.I.S. plays its restrained power-core boot visual; Mochi plays its own warm animated sparkle entrance.
+6. The corresponding non-exported dashboard Activity opens.
 
-    NerdsOnlyAccess.bindToSettingsRow(
-        this,
-        row,
-        SettingsStore.reducedMotion(this),
-        theme -> {
-            // Theme choice is already saved in the Nerds Only private preferences.
-            // Future theme goals will open the chosen internal workspace here.
-        }
-    );
+There is no in-app reset or recovery path. Clearing app data or reinstalling resets this local convenience gate; it does not recover an old passcode. The selected theme and gate preferences do not touch ordinary game saves, Firebase credentials or device identity.
 
-Do not add "secret", "hidden", "unlock", "password-protected", or developer-only hints to the Settings row itself. The developer/beta wording belongs only inside the first-use and unlock prompts.
+### Passcode security boundary
 
-## 3. First-use passcode behaviour
+The passcode verifier uses PBKDF2-HMAC-SHA256 with a random 16-byte salt and 210,000 iterations. Plaintext is not stored. This is a **local convenience gate, not strong authentication**. It is not the security boundary for remote actions, camera, microphone, files, calls or account data. Each sensitive capability must still enforce Firebase account authorization, host-side policy, current Android permissions and service state.
 
-- On first entry, the user creates a six-digit numeric passcode and confirms it in the same translucent dialog.
-- The passcode is salted and hashed on-device with PBKDF2-HMAC-SHA256 (210,000 iterations). Only the salt and verifier are stored in app-private preferences.
-- On every later entry, the dialog asks for that passcode. Five consecutive failed attempts trigger the existing 30-second local cooldown.
-- There is intentionally no forgot-passcode, recovery, or in-app reset flow. If the passcode is forgotten, the protected area cannot be opened through the app. Clearing app data or reinstalling erases local app data and starts first-use setup again; it does not recover the old passcode.
+## Shared route and theme contract
 
-## 4. Read the chosen theme
+Both dashboard Activities expose the same six workspaces in the same order:
 
-    NerdsOnlyTheme theme = ThemePreferenceStore.getSelectedTheme(context);
-    if (theme == NerdsOnlyTheme.JARVIS) {
-        // Later J.A.R.V.I.S. theme implementation
-    } else if (theme == NerdsOnlyTheme.MOCHI) {
-        // Later Mochi Mode theme implementation
-    }
+| Route | J.A.R.V.I.S. | Mochi Mode |
+|---|---|---|
+| CORE | Fleet overview, live readiness and shortcuts | Friendly fleet overview and workspace shortcuts |
+| NODES | Device identity, freshness and session topology | The same device inventory and reported identity |
+| DATA | Measured storage, actual transfer state and boundaries | Shared shelf with measured storage and actual transfer state |
+| NOTES | Owner-selected, read-only text notes | The same Notes source, metadata and on-demand reader |
+| COMMS | Call/permission/session readiness; messaging boundary | The same call/permission/session readiness |
+| SYSTEMS | Diagnostics and capability matrix | Diagnostics, privacy boundary and capability matrix |
 
-The selected theme is stored in its own app-private preference file. It does not touch ordinary Settings, Firebase credentials, device identity, host-service state, or game saves.
+The themes only change presentation. They do not have separate telemetry stores, Firebase subscriptions, permission decisions or invented operational state. The same page names and order are kept in both navigation bars.
 
-## 5. Add a theme module only when its visual slice is ready
+## Live device status
 
-The two theme modules are independent from the access gate. When the matching visual layer is approved for integration, include only the module needed by the chosen feature set:
+The plain-Java `:device-status` module is the single source of truth. The host-side `FirebaseDeviceStatusSource` observes only:
 
-    include(":nerds-only-jarvis")
-    project(":nerds-only-jarvis").projectDir =
-        file("../workbench/nerds-only/jarvis-theme")
+```
+/users/{authenticatedUid}/deviceStatus/{deviceId}
+```
 
-    include(":nerds-only-mochi")
-    project(":nerds-only-mochi").projectDir =
-        file("../workbench/nerds-only/cute-theme")
+It does not subscribe to the large WebRTC signalling/session subtree. Auth state changes replace the source for the new UID; sign-out clears the device and Notes registries. `ArcadeActivity` starts the process-scoped runtime on launch and resume.
 
-Add the corresponding project dependencies in the Android app. Keep the preview app out of production. The existing feature/service layer must supply real device, permission, file, transfer, camera and communications state to these visual components; the theme must not invent it.
+The report contract preserves the difference between:
 
-## 6. Leave this out of the integration
+- current report;
+- stale report;
+- unknown or missing value;
+- not-authorized;
+- unavailable;
+- error.
 
-- Do not copy preview/ or its launcher Activity into the HomeHost app.
-- Do not treat the theme preview sample screens as working feature destinations.
-- Do not move staged fonts/icons from assets/themes/ into app resources merely because the module is integrated. Adopt only what the later theme implementation actually uses, with notices and provenance.
-- Do not add a production APK build workflow yet. The eventual combined app should receive a separate release/build workflow after the integration and full-project acceptance criteria are agreed.
+A stale device is not displayed as live. A missing field is not converted to zero. The themes do not claim successful file transfer, current connection, full messaging, screen sharing or remote input unless the host reports/implements it.
 
-## Security boundary
+## Read-only Notes
 
-This is a local developer/beta convenience gate, not strong authentication. A six-digit local passcode can be attacked by someone with control of the device or extracted app data. Do not treat this screen as the security boundary for camera, microphone, storage, messages, file transfer, calls, or remote-device actions. Every future sensitive capability must also enforce account authorization, device-side checks, and real Android permission/service state. Wider beta or production distribution should use a server-backed tester entitlement or authenticated allowlist.
+Both Android themes and the existing third-device J.A.R.V.I.S. dashboard consume the same process-scoped `NotesAccessRegistry` and host-side `SafNotesSource`.
+
+The owner explicitly selects document folders through Android's Storage Access Framework. Persisted **read** permission is used only for those selected trees. The index supports exposed text documents (plain text, Markdown, CSV, RTF and listed text extensions); metadata is indexed and note content is read on demand, with a 256 KB read cap. The Android dashboard and web portal do not write, edit or delete notes.
+
+This does **not** mean universal access to arbitrary Notes apps. A built-in or third-party Notes app is supported only if it exports or exposes readable documents. Android app-private databases, encrypted note stores and protected Android/data or Android/obb locations remain inaccessible. No root, sandbox bypass or decryption is attempted.
+
+## Theme visual and interaction standards
+
+- J.A.R.V.I.S. keeps the original midnight-blue, cyan/ice and restrained amber instrumentation, Orbitron type, animated core and thin HUD reticles.
+- Mochi keeps the warm cream, rose, mint and lilac palette, Fredoka/Nunito typography and original Mochi/Pip art.
+- Both have the same six routes, clear empty/stale/error states, 48 dp navigation/action targets and selectable read-only note content.
+- Theme entry motion is independent: power-core sequence for J.A.R.V.I.S.; warm sparkle sequence for Mochi. Both respect the reduced-motion preference.
+- The visual preview is not authenticated and must show unavailable/unknown telemetry. A drawn dashboard is not proof of a paired or reachable device.
+
+## Build and verify
+
+From the repo root:
+
+```bash
+python3 scripts/validate-source.py
+python3 scripts/validate-game-assets.py
+gradle -p android --no-daemon \
+  :device-status:test \
+  :nerds-only-access:testDebugUnitTest \
+  :app:testDebugUnitTest \
+  :app:assembleDebug
+```
+
+The separate workbench CI also verifies the access gate and both theme libraries:
+
+```bash
+gradle -p workbench/nerds-only --no-daemon \
+  :device-status:test \
+  :feature:testDebugUnitTest \
+  :feature:assembleDebug \
+  :cute-theme:assembleDebug \
+  :jarvis-theme:assembleDebug \
+  :preview:assembleDebug
+```
+
+## Explicitly outside Goals 12–14
+
+These workspaces report or label capability readiness; their existence does not implement the later services. Symmetric device pairing/approval, durable messaging, screen sharing, remote input, fully resumable transfer, home monitoring and complete third-phone control remain later roadmap work. Full messaging, screen sharing and remote input are visibly marked **NOT IMPLEMENTED**.
+
+Theme sound packs are also a separate external-asset gate. The approved full J.A.R.V.I.S. and Mochi packs are paid and were not purchased or added to the repository. Do not bundle sample downloads until each acquired file has its source, licence and checksum recorded in the asset register. The visual transitions are implemented; theme-specific sound playback is not yet claimed complete.

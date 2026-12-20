@@ -59,6 +59,18 @@
       </section>
 
       <section class="feature-panel">
+        <div class="feature-heading"><div><div class="eyebrow">NOTES / READ ONLY</div><h2>Accessible notes</h2></div><button id="loadNotes" class="secondary small">Refresh</button></div>
+        <p id="notesInfo" class="tiny muted">Note folders are selected on the host in J.A.R.V.I.S. → Notes. Only readable text files in selected folders are listed.</p>
+        <div id="notesList" class="notification-list"><p class="muted">Connect to the host to check its selected note sources.</p></div>
+        <div id="noteReader" class="note-reader hidden">
+          <div class="feature-heading"><div><div class="eyebrow">READ ONLY NOTE</div><h3 id="noteReaderTitle">Note</h3></div><button id="closeNoteReader" class="quiet small">Close</button></div>
+          <p id="noteReaderMeta" class="tiny muted"></p>
+          <pre id="noteContent" class="note-content"></pre>
+        </div>
+        <p class="tiny muted">This view cannot edit or delete notes. It cannot bypass Android app sandboxing or decrypt private note databases. Providers that expose readable documents can be selected on the host.</p>
+      </section>
+
+      <section class="feature-panel">
         <div class="feature-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>Call your tablet</h2></div><span id="callIndicator" class="device-status offline">STANDBY UNKNOWN</span></div>
         <p class="tiny muted">A call uses the tablet's front camera and microphone, plus this browser's microphone. Enable remote call standby on the tablet while HomeHost is open, before leaving home. The tablet must remain online and the 8-hour standby window must still be active.</p>
         <div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled>End call</button></div>
