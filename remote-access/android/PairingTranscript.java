@@ -48,6 +48,30 @@ public final class PairingTranscript {
         this.expiresAtMillis = expiresAtMillis;
     }
 
+    /** Purpose-separated payload so a signature from one handshake phase cannot be replayed as another. */
+    public byte[] encodeForProof(String purpose) {
+        if (!("responder-approval".equals(purpose)
+                || "initiator-approval".equals(purpose)
+                || "responder-commit-ack".equals(purpose)
+                || "initiator-commit".equals(purpose)
+                || "responder-commit-confirm".equals(purpose))) {
+            throw new IllegalArgumentException("Unknown pairing proof purpose.");
+        }
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(bytes);
+            out.write("MOCHI-HUB-PAIRING-PROOF-V1".getBytes(StandardCharsets.US_ASCII));
+            writeString(out, purpose);
+            byte[] transcript = encode();
+            out.writeInt(transcript.length);
+            out.write(transcript);
+            out.flush();
+            return bytes.toByteArray();
+        } catch (IOException impossible) {
+            throw new IllegalStateException("Could not encode pairing proof.", impossible);
+        }
+    }
+
     public byte[] encode() {
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
