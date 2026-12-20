@@ -34,6 +34,7 @@ import android.graphics.drawable.Drawable;
 public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
     private static final String STATE_4096_GAME = "arcade.4096.game";
+    private static final String STATE_MAZE_GAME = "arcade.maze.game";
     // Timing is centralised and covered by JVM tests.
 
 
@@ -44,6 +45,8 @@ public final class ArcadeActivity extends android.app.Activity {
     private boolean hasResumedOnce;
     private Game4096Screen game4096Screen;
     private String restored4096State;
+    private MazeGameScreen mazeGameScreen;
+    private String restoredMazeState;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +65,7 @@ public final class ArcadeActivity extends android.app.Activity {
         if (savedInstanceState != null) {
             homeScrollPosition = savedInstanceState.getInt(STATE_HOME_SCROLL, 0);
             restored4096State = savedInstanceState.getString(STATE_4096_GAME);
+            restoredMazeState = savedInstanceState.getString(STATE_MAZE_GAME);
             navigator.restoreState(savedInstanceState);
             renderRoute(navigator.current());
         } else {
@@ -89,6 +93,9 @@ public final class ArcadeActivity extends android.app.Activity {
         String gameState = game4096Screen != null
                 ? game4096Screen.saveState() : restored4096State;
         if (gameState != null) outState.putString(STATE_4096_GAME, gameState);
+        String mazeState = mazeGameScreen != null
+                ? mazeGameScreen.saveState() : restoredMazeState;
+        if (mazeState != null) outState.putString(STATE_MAZE_GAME, mazeState);
         outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
         super.onSaveInstanceState(outState);
     }
@@ -119,6 +126,9 @@ public final class ArcadeActivity extends android.app.Activity {
         } else if (route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.GAME_4096) {
             next = build4096GameScreen();
+        } else if (route.destination() == ArcadeNavigator.Destination.GAME
+                && route.game() == ArcadeNavigator.GameId.MAZE) {
+            next = buildMazeGameScreen();
         } else {
             next = buildHandoffScreen(route);
         }
@@ -665,6 +675,18 @@ public final class ArcadeActivity extends android.app.Activity {
         restored4096State = null;
         game4096Screen.onShown();
         return game4096Screen;
+    }
+
+    private View buildMazeGameScreen() {
+        // Keep the exact puzzle in memory across route changes and restore the
+        // serialized board after Activity recreation.
+        String savedGame = mazeGameScreen != null
+                ? mazeGameScreen.saveState() : restoredMazeState;
+        mazeGameScreen = new MazeGameScreen(this,
+                () -> navigator.goBack(), savedGame);
+        restoredMazeState = null;
+        mazeGameScreen.onShown();
+        return mazeGameScreen;
     }
 
     private View buildHandoffScreen(ArcadeNavigator.Route route) {
