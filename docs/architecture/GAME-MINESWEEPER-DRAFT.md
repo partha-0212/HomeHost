@@ -9,7 +9,7 @@
 - Reveal and Flag are explicit modes, so the same touch interaction is discoverable and works without relying on long-press timing.
 - Revealed numbers support chording when the number of adjacent flags matches the clue. Incorrect flags can still cause a mine hit, as in classic Minesweeper.
 - Empty regions expand through iterative flood fill. Mine hit reveals the mine layout; opening all safe cells wins.
-- The expert board is horizontally scrollable and each cell is a 34dp target. Accessibility actions describe row/column and covered/revealed/flagged state.
+- The expert board is horizontally scrollable and each cell is 40dp; narrow displays can pan horizontally. Accessibility actions describe row/column and covered/revealed/flagged state.
 - The clock starts with the first reveal. Best times and win counts are stored locally; Auto Save controls active-board persistence.
 
 ## Engine contract
