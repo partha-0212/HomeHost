@@ -10,7 +10,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.homehost.nerdsonly.NerdsOnlyAccess;
 import com.homehost.nerdsonly.NerdsOnlyTheme;
@@ -88,9 +87,7 @@ public final class WorkbenchActivity extends Activity {
             if (theme == NerdsOnlyTheme.MOCHI) {
                 startActivity(new Intent(this, MochiThemePreviewActivity.class));
             } else {
-                Toast.makeText(this,
-                        "J.A.R.V.I.S. theme preview is a separate milestone.",
-                        Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(this, JarvisThemePreviewActivity.class));
             }
         });
     }
