@@ -1031,6 +1031,101 @@ try:
 except Exception as exc:
     check("runtime audio integration and resource manifest validate", False, str(exc))
 
+
+# Goals 10–11 — Sudoku and Minesweeper native source drafts.
+puzzle_draft_required = [
+    "android/app/src/main/java/com/homehost/redmipad/SudokuEngine.java",
+    "android/app/src/main/java/com/homehost/redmipad/SudokuStore.java",
+    "android/app/src/main/java/com/homehost/redmipad/SudokuGameScreen.java",
+    "android/app/src/main/java/com/homehost/redmipad/MinesweeperEngine.java",
+    "android/app/src/main/java/com/homehost/redmipad/MinesweeperStore.java",
+    "android/app/src/main/java/com/homehost/redmipad/MinesweeperGameScreen.java",
+    "android/app/src/main/res/values/game_draft_colors.xml",
+    "android/app/src/test/java/com/homehost/redmipad/SudokuEngineTest.java",
+    "android/app/src/test/java/com/homehost/redmipad/MinesweeperEngineTest.java",
+    "docs/architecture/GAME-SUDOKU-DRAFT.md",
+    "docs/architecture/GAME-MINESWEEPER-DRAFT.md",
+    "docs/architecture/GAME-PAIR-DRAFTS.md",
+]
+check("Goals 10–11 Sudoku and Minesweeper source, resources, tests and draft specifications exist",
+      all((ROOT / rel).is_file() for rel in puzzle_draft_required))
+try:
+    sudoku_engine = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuEngine.java").read_text()
+    sudoku_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuStore.java").read_text()
+    sudoku_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SudokuGameScreen.java").read_text()
+    sudoku_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/SudokuEngineTest.java").read_text()
+    mine_engine = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperEngine.java").read_text()
+    mine_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperStore.java").read_text()
+    mine_screen = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MinesweeperGameScreen.java").read_text()
+    mine_tests = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MinesweeperEngineTest.java").read_text()
+    arcade_activity = (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java").read_text()
+    draft_colors = ET.parse(ROOT / "android/app/src/main/res/values/game_draft_colors.xml").getroot()
+    color_names = {node.get("name") for node in draft_colors.findall("color")}
+    sudoku_color_refs = set(re.findall(r"R\\.color\\.(sudoku_[a-z0-9_]+)", sudoku_screen))
+    mine_color_refs = set(re.findall(r"R\\.color\\.(mine_[a-z0-9_]+)", mine_screen))
+    check("Sudoku engine includes unique-solution generation, candidates, notes, hints and versioned restore",
+          all(term in sudoku_engine for term in (
+              "countSolutions(puzzle, 2) == 1", "candidateMaskAt", "toggleNote",
+              "revealHint", "SDK1", "isValidSolution")))
+    check("Sudoku save store follows Auto Save and records per-difficulty best times",
+          "SettingsStore.AUTO_SAVE" in sudoku_store
+          and "best_seconds." in sudoku_store
+          and "loadElapsedSeconds" in sudoku_store)
+    check("Sudoku native screen includes selection, keypad, notes, hints, checking and lifecycle state",
+          all(term in sudoku_screen for term in (
+              "SDKSCREEN2", "selectedIndex", "notesEnabled", "enterDigit",
+              "useHint", "checkBoard", "pauseForLifecycle", "shutdown")))
+    check("Sudoku JVM tests cover uniqueness, clue rules, candidates, mistakes, hints and saves",
+          all(term in sudoku_tests for term in (
+              "generatedPuzzleHasAValidUniqueSolutionAndKeepsItsSeed",
+              "fixedCluesCannotBeChangedAndDuplicateEntriesAreRejected",
+              "notesUseOnlyCandidatesAndCanBeToggledOff",
+              "nonConflictingWrongEntryIsAcceptedAndMarkedAsMistake",
+              "hintFillsAnEmptyCellWithItsSolutionValue",
+              "saveRestorePreservesCluesValuesNotesAndRejectsCorruption")))
+    check("Minesweeper engine includes first-click safety, 3x3 exclusion, flood fill, flags and chording",
+          all(term in mine_engine for term in (
+              "initializeBoard", "Math.abs(row - safeRow) <= 1",
+              "ArrayDeque<Integer>", "toggleFlag", "private int chord(",
+              "RESULT_EXPLODED", "RESULT_WON", "MNS1")))
+    check("Minesweeper presets preserve Beginner, Intermediate and Expert dimensions and densities",
+          all(term in mine_engine for term in (
+              'case "Expert": return 30;', 'case "Intermediate": return 16;',
+              'case "Expert": return 99;', 'case "Intermediate": return 40;')))
+    check("Minesweeper save store follows Auto Save and records wins and best times",
+          "SettingsStore.AUTO_SAVE" in mine_store
+          and "best_seconds." in mine_store and "wins." in mine_store)
+    check("Minesweeper native screen includes reveal/flag modes, pan, timer and preset resize",
+          all(term in mine_screen for term in (
+              "Mode: Reveal", "Mode: Flag", "HorizontalScrollView",
+              "updateBoardSizeIfNeeded", "styleDifficultyButtons",
+              "pauseForLifecycle", "shutdown")))
+    check("Minesweeper JVM tests cover safe opening, flood fill, persistence, chording, loss and win",
+          all(term in mine_tests for term in (
+              "firstRevealAlwaysHasAnEmptySafeThreeByThreeOpening",
+              "floodFillRevealsAConnectedEmptyRegion",
+              "flagsAndActiveBoardSurviveVersionedSaveRestore",
+              "correctChordRevealsUnflaggedNeighbours",
+              "mineHitEndsTheRoundRevealsMinesAndCanBeRestored",
+              "clearingEverySafeCellWinsAndCanRestart")))
+    check("all screen-specific colour references exist in the Android resource palette",
+          sudoku_color_refs.issubset(color_names)
+          and mine_color_refs.issubset(color_names)
+          and len(sudoku_color_refs) >= 8 and len(mine_color_refs) >= 6,
+          "Missing: " + ", ".join(sorted((sudoku_color_refs | mine_color_refs) - color_names)))
+    check("puzzle screens remain unintegrated until owner review",
+          "new SudokuGameScreen" not in arcade_activity
+          and "new MinesweeperGameScreen" not in arcade_activity)
+    audio = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiAudioController.java").read_text()
+    mine_music_start = audio.find('if ("minesweeper".equals(gameId))')
+    sudoku_music_start = audio.find('if ("sudoku".equals(gameId))')
+    check("Minesweeper reuses staged game audio while Sudoku paid music stays disabled",
+          "playMinesweeperReveal" in audio and "playMinesweeperBoardCleared" in audio
+          and "R.raw.music_minesweeper_dark_woods" in audio
+          and sudoku_music_start == -1)
+except Exception as exc:
+    check("Goals 10–11 Sudoku and Minesweeper source validation", False, str(exc))
+
 for name, ok, detail in checks:
     print(("PASS" if ok else "FAIL") + "  " + name + (f" — {detail}" if detail and not ok else ""))
 print(f"\n{sum(ok for _, ok, _ in checks)}/{len(checks)} checks passed")
