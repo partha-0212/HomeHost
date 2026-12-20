@@ -182,11 +182,11 @@ public final class JarvisThemePreviewActivity extends Activity {
         addGap(content, 17);
         addSectionHeader(content, "CONNECTED NODES", "02 / MOCK");
         HudPanel nodes = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-        nodes.addView(nodeRow(R.drawable.ic_jarvis_smartphone,
+        nodes.addView(nodeRow(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_smartphone,
                 "Galaxy M06 5G", "PRIMARY DEVICE", "LINKED · SAMPLE", JarvisPalette.GREEN),
                 JarvisComponents.matchWrap());
         nodes.addView(JarvisComponents.divider(this), new LinearLayout.LayoutParams(-1, dp(1)));
-        nodes.addView(nodeRow(R.drawable.ic_jarvis_smartphone,
+        nodes.addView(nodeRow(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_smartphone,
                 "Redmi Pad", "SECONDARY DEVICE", "LINKED · SAMPLE", JarvisPalette.GREEN),
                 JarvisComponents.matchWrap());
         content.addView(nodes, JarvisComponents.matchWrap());
@@ -195,13 +195,13 @@ public final class JarvisThemePreviewActivity extends Activity {
         addSectionHeader(content, "QUICK SYSTEMS", "PRESENTATION ONLY");
         LinearLayout quick = JarvisComponents.row(this);
         content.addView(quick, JarvisComponents.matchWrap());
-        quick.addView(moduleTile(R.drawable.ic_jarvis_folder, "DATA", "FILES",
+        quick.addView(moduleTile(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder, "DATA", "FILES",
                 JarvisPalette.BLUE), weighted());
         quick.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
-        quick.addView(moduleTile(R.drawable.ic_jarvis_camera, "WATCH", "CAMERAS",
+        quick.addView(moduleTile(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_camera, "WATCH", "CAMERAS",
                 JarvisPalette.AMBER), weighted());
         quick.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
-        quick.addView(moduleTile(R.drawable.ic_jarvis_message, "COMMS", "VOICE",
+        quick.addView(moduleTile(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_message, "COMMS", "VOICE",
                 JarvisPalette.CYAN), weighted());
 
         addGap(content, 17);
@@ -229,15 +229,15 @@ public final class JarvisThemePreviewActivity extends Activity {
         security.addView(JarvisComponents.label(this, "TRUST & PERMISSIONS"),
                 JarvisComponents.matchWrap());
         addGap(security, 10);
-        security.addView(statusLine(R.drawable.ic_jarvis_shield,
+        security.addView(statusLine(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_shield,
                 "Access boundary", "APP-LOCAL / SAMPLE", JarvisPalette.GREEN),
                 JarvisComponents.matchWrap());
         security.addView(JarvisComponents.divider(this), new LinearLayout.LayoutParams(-1, dp(1)));
-        security.addView(statusLine(R.drawable.ic_jarvis_network,
+        security.addView(statusLine(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_network,
                 "Network path", "NOT CONNECTED IN PREVIEW", JarvisPalette.AMBER),
                 JarvisComponents.matchWrap());
         security.addView(JarvisComponents.divider(this), new LinearLayout.LayoutParams(-1, dp(1)));
-        security.addView(statusLine(R.drawable.ic_jarvis_activity,
+        security.addView(statusLine(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_activity,
                 "Device services", "AWAITING LIVE STATE", JarvisPalette.MUTED),
                 JarvisComponents.matchWrap());
         content.addView(security, JarvisComponents.matchWrap());
@@ -254,7 +254,7 @@ public final class JarvisThemePreviewActivity extends Activity {
         HudPanel transfer = JarvisComponents.panel(this, JarvisPalette.SURFACE_RAISED);
         LinearLayout top = JarvisComponents.row(this);
         transfer.addView(top, JarvisComponents.matchWrap());
-        top.addView(JarvisComponents.iconTile(this, R.drawable.ic_jarvis_folder,
+        top.addView(JarvisComponents.iconTile(this, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder,
                 JarvisPalette.CYAN, 0xFF102B3C, 42), new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout fileInfo = JarvisComponents.column(this);
         LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -309,7 +309,7 @@ public final class JarvisThemePreviewActivity extends Activity {
         addGap(watch, 12);
         LinearLayout watchRow = JarvisComponents.row(this);
         watch.addView(watchRow, JarvisComponents.matchWrap());
-        watchRow.addView(JarvisComponents.iconTile(this, R.drawable.ic_jarvis_camera,
+        watchRow.addView(JarvisComponents.iconTile(this, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_camera,
                 JarvisPalette.BLUE, 0xFF10273A, 46), new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout watchCopy = JarvisComponents.column(this);
         LinearLayout.LayoutParams watchCopyParams = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -337,11 +337,11 @@ public final class JarvisThemePreviewActivity extends Activity {
         comms.addView(JarvisComponents.label(this, "MESSAGES & CALLS"),
                 JarvisComponents.matchWrap());
         addGap(comms, 12);
-        comms.addView(statusLine(R.drawable.ic_jarvis_message,
+        comms.addView(statusLine(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_message,
                 "Secure messages", "READY FOR SERVICE WIRING", JarvisPalette.CYAN),
                 JarvisComponents.matchWrap());
         comms.addView(JarvisComponents.divider(this), new LinearLayout.LayoutParams(-1, dp(1)));
-        comms.addView(statusLine(R.drawable.ic_jarvis_phone,
+        comms.addView(statusLine(com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_phone,
                 "Voice call", "NO ACTIVE SESSION", JarvisPalette.MUTED),
                 JarvisComponents.matchWrap());
         addGap(comms, 12);
@@ -412,7 +412,7 @@ public final class JarvisThemePreviewActivity extends Activity {
         HudPanel panel = JarvisComponents.panel(this, JarvisPalette.SURFACE);
         LinearLayout top = JarvisComponents.row(this);
         panel.addView(top, JarvisComponents.matchWrap());
-        top.addView(JarvisComponents.iconTile(this, R.drawable.ic_jarvis_smartphone,
+        top.addView(JarvisComponents.iconTile(this, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_smartphone,
                 accent, 0xFF10273A, 28), new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout copy = JarvisComponents.column(this);
         LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -469,7 +469,7 @@ public final class JarvisThemePreviewActivity extends Activity {
     private View fileRow(String name, String details) {
         LinearLayout row = JarvisComponents.row(this);
         row.setPadding(0, dp(9), 0, dp(9));
-        row.addView(JarvisComponents.iconTile(this, R.drawable.ic_jarvis_folder,
+        row.addView(JarvisComponents.iconTile(this, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder,
                 JarvisPalette.BLUE, 0xFF10273A, 21),
                 new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout copy = JarvisComponents.column(this);
@@ -527,10 +527,10 @@ public final class JarvisThemePreviewActivity extends Activity {
 
     private void refreshNavigation() {
         navigation.removeAllViews();
-        addNavItem(Page.CORE, "CORE", R.drawable.ic_jarvis_activity);
-        addNavItem(Page.NODES, "NODES", R.drawable.ic_jarvis_network);
-        addNavItem(Page.DATA, "DATA", R.drawable.ic_jarvis_folder);
-        addNavItem(Page.COMMS, "COMMS", R.drawable.ic_jarvis_message);
+        addNavItem(Page.CORE, "CORE", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_activity);
+        addNavItem(Page.NODES, "NODES", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_network);
+        addNavItem(Page.DATA, "DATA", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_folder);
+        addNavItem(Page.COMMS, "COMMS", com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_message);
     }
 
     private void addNavItem(Page target, String label, int icon) {
