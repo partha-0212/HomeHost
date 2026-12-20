@@ -1,14 +1,15 @@
 {
-  "schemaVersion": 1,
-  "status": "RUNTIME_INTEGRATED_FOR_GOALS_06_AND_07_DEVICE_REVIEW_PENDING",
+  "schemaVersion": 2,
+  "status": "VALUE_AWARE_AUDIO_PRELOADED_FOR_ALL_GAMES_DEVICE_REVIEW_PENDING",
   "lastUpdated": "2026-12-20",
   "runtime": {
-    "uiEffects": "SoundPool with ASSISTANCE_SONIFICATION audio attributes and a four-stream cap; samples are loaded asynchronously.",
-    "gameEffects": "Separate SoundPool with GAME audio attributes and a four-stream cap; samples are loaded asynchronously.",
-    "music": "MediaPlayer with prepareAsync, looping, fade in/out, and AudioFocusRequest.",
+    "uiEffects": "Dedicated four-stream SoundPool with asynchronous sample loading and ASSISTANCE_SONIFICATION attributes.",
+    "gameEffects": "Dedicated four-stream SoundPool shared by all six game modules; every event uses global Game effects and matching per-game effects volume. Per-event gain and playback-rate controls are bounded.",
+    "mergeProgression": "4096 uses the greatest tile merged during a move. Every power-of-two result from 4 through 4096 receives its own rising playback rate and intensity multiplier. The light/heavy sample changes at 256. Playback rate is capped at 1.65x; gain at 1.0.",
+    "music": "MediaPlayer prepareAsync, looping, fades and AudioFocusRequest. Only the track for an active, implemented game route starts playback.",
     "homeAutoplay": false,
-    "lifecycle": "Music fades and pauses when the Activity backgrounds. Transient focus loss pauses or ducks; focus gain resumes. Music is released on Activity destruction.",
-    "volumes": "Global mute overrides every app sound. UI effects use Interface sounds. Game music and game effects multiply their global category volume by their per-game level."
+    "lifecycle": "Music fades and pauses when the Activity backgrounds; audio focus loss pauses/ducks and focus gain resumes; player is released on Activity destruction.",
+    "volumes": "Global mute overrides all app audio. UI effects use Interface sounds. Game music/effects multiply global category volume by per-game volume."
   },
   "sharedUi": [
     {
@@ -50,7 +51,7 @@
     {
       "file": "ui_invalid_soft.wav",
       "path": "android/app/src/main/res/raw/ui_invalid_soft.wav",
-      "trigger": "Tapping a blocked Maze arrow.",
+      "trigger": "Invalid public UI action; Maze routes blocked-arrow feedback through the game-effects bus.",
       "license": "Original Mochi Hub CC0 1.0"
     },
     {
@@ -72,15 +73,15 @@
       "license": "Original Mochi Hub CC0 1.0"
     },
     {
-      "file": "ui_success_sparkle.wav",
-      "path": "android/app/src/main/res/raw/ui_success_sparkle.wav",
-      "trigger": "Mochi's startup wink.",
-      "license": "Original Mochi Hub CC0 1.0"
-    },
-    {
       "file": "ui_notification_bell.wav",
       "path": "android/app/src/main/res/raw/ui_notification_bell.wav",
       "trigger": "Loaded for a future app-owned status surface; not routed to Android OS notifications.",
+      "license": "Original Mochi Hub CC0 1.0"
+    },
+    {
+      "file": "ui_success_sparkle.wav",
+      "path": "android/app/src/main/res/raw/ui_success_sparkle.wav",
+      "trigger": "Mochi's startup wink.",
       "license": "Original Mochi Hub CC0 1.0"
     }
   ],
@@ -95,91 +96,183 @@
   "games": [
     {
       "game": "4096",
+      "status": "INTEGRATED_GAMEPLAY",
       "music": {
         "file": "music_4096_quiet_gears.ogg",
-        "path": "android/app/src/main/res/raw/music_4096_quiet_gears.ogg",
         "track": "Quiet Gears",
         "source": "yema7582 / Tiny Puzzle BGM Loops Vol.1",
-        "license": "CC0 1.0",
-        "loop": true
+        "license": "CC0 1.0"
       },
       "effects": [
         {
           "file": "game4096_tile_slide.wav",
-          "trigger": "Successful move without a merge.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/game4096_tile_slide.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         },
         {
           "file": "game4096_merge_small.wav",
-          "trigger": "Successful merge below 256.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/game4096_merge_small.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         },
         {
           "file": "game4096_merge_large.wav",
-          "trigger": "Successful merge of 256 or above.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/game4096_merge_large.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         },
         {
           "file": "game4096_undo.wav",
-          "trigger": "Successful undo.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/game4096_undo.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         },
         {
           "file": "game4096_victory.wav",
-          "trigger": "First reach of 4096.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/game4096_victory.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         },
         {
           "file": "game4096_no_moves.wav",
-          "trigger": "Terminal board with no legal moves.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/game4096_no_moves.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         }
       ]
     },
     {
       "game": "Maze",
+      "status": "INTEGRATED_GAMEPLAY",
       "music": {
         "file": "music_maze_moonwell_glade.ogg",
-        "path": "android/app/src/main/res/raw/music_maze_moonwell_glade.ogg",
         "track": "Moonwell Glade",
         "source": "Sheetwise Studio / Rune Halls",
-        "license": "CC0 1.0",
-        "loop": true
+        "license": "CC0 1.0"
       },
       "effects": [
         {
+          "file": "ui_invalid_soft.wav",
+          "license": "Original Mochi Hub CC0 1.0"
+        },
+        {
           "file": "maze_step.wav",
-          "trigger": "Successful arrow clear before the final arrow.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/maze_step.wav"
+          "license": "Original Mochi Hub CC0 1.0"
         },
         {
           "file": "maze_goal_reached.wav",
-          "trigger": "Puzzle completion.",
-          "license": "Original Mochi Hub CC0 1.0",
-          "path": "android/app/src/main/res/raw/maze_goal_reached.wav"
+          "license": "Original Mochi Hub CC0 1.0"
+        }
+      ]
+    },
+    {
+      "game": "Tetris",
+      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "music": {
+        "file": "music_tetris_peak_performance.mp3",
+        "track": "Peak Performance",
+        "source": "Not Jam Music Pack 2 / Not Jam",
+        "license": "CC0 1.0"
+      },
+      "effects": [
+        {
+          "file": "tetris_block_land.wav"
+        },
+        {
+          "file": "tetris_line_clear.wav"
+        },
+        {
+          "file": "tetris_level_up.wav"
+        }
+      ]
+    },
+    {
+      "game": "Snake",
+      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "music": {
+        "file": "music_snake_harmony_in_the_mists.mp3",
+        "track": "Harmony in the Mists",
+        "source": "Tsorthan Grove / OpenGameArt",
+        "license": "CC0 1.0"
+      },
+      "effects": [
+        {
+          "file": "snake_food_pickup.wav"
+        },
+        {
+          "file": "snake_growth.wav"
+        },
+        {
+          "file": "snake_wall_bump.wav"
+        }
+      ]
+    },
+    {
+      "game": "Sudoku",
+      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "music": null,
+      "musicBlocker": "Paid Quiet Hours soundtrack remains unacquired; no substitute has been silently used.",
+      "effects": [
+        {
+          "file": "sudoku_cell_select.wav"
+        },
+        {
+          "file": "sudoku_entry_invalid.wav"
+        },
+        {
+          "file": "sudoku_puzzle_solved.wav"
+        }
+      ]
+    },
+    {
+      "game": "Minesweeper",
+      "status": "PRELOADED_AWAITING_GAME_MODULE",
+      "music": {
+        "file": "music_minesweeper_dark_woods.ogg",
+        "track": "Dark Woods Loop",
+        "source": "beardalaxy / OpenGameArt",
+        "license": "CC0 1.0"
+      },
+      "effects": [
+        {
+          "file": "minesweeper_reveal.wav"
+        },
+        {
+          "file": "minesweeper_flag_place.wav"
+        },
+        {
+          "file": "minesweeper_mine_hit.wav"
+        },
+        {
+          "file": "minesweeper_board_cleared.wav"
         }
       ]
     }
   ],
+  "queuedModuleApi": {
+    "tetris": [
+      "playTetrisBlockLand",
+      "playTetrisLineClear",
+      "playTetrisLevelUp"
+    ],
+    "snake": [
+      "playSnakeFoodPickup",
+      "playSnakeGrowth",
+      "playSnakeWallBump"
+    ],
+    "sudoku": [
+      "playSudokuCellSelect",
+      "playSudokuInvalid",
+      "playSudokuSolved"
+    ],
+    "minesweeper": [
+      "playMinesweeperReveal",
+      "playMinesweeperFlag",
+      "playMinesweeperMineHit",
+      "playMinesweeperBoardCleared"
+    ]
+  },
   "notActivated": [
-    "Tetris effects and Peak Performance music",
-    "Snake effects and Harmony in the Mists music",
-    "Sudoku effects and paid Quiet Hours music",
-    "Minesweeper effects and Dark Woods Loop music",
-    "J.A.R.V.I.S. and Cute Mode theme/loading sound families"
+    "Tetris, Snake, Sudoku and Minesweeper screens are not built; their effects and event APIs are preloaded but cannot emit gameplay cues until those modules exist.",
+    "Sudoku's approved Quiet Hours music pack is paid and not acquired; music remains silent pending acquisition or an explicitly approved replacement.",
+    "J.A.R.V.I.S. and Cute Mode independent touch/loading sound families remain assigned to the Nerds Only theme goals.",
+    "Android OS notification-channel audio remains separate from in-app effects."
   ],
   "acceptancePending": [
-    "Install and test on Redmi Pad and Samsung Galaxy M06 5G.",
-    "Listen to every effect at low and normal volume.",
-    "Verify both music loop seams, fade timing and restart after audio-focus interruption.",
-    "Check mute, UI/music/effects volume and per-game overrides on device.",
-    "Test speaker and headphone balance."
+    "Owner installs and tests the APK on Redmi Pad and Samsung Galaxy M06 5G.",
+    "Listen to the active 4096 and Maze effects at low and normal volume.",
+    "Verify each 4096 merge from 4 through 4096 sounds progressively stronger and remains clean on device.",
+    "Verify integrated music loop seams, fades and audio-focus interruption/resume.",
+    "Check global mute, UI/music/effects volume and per-game overrides.",
+    "Check speaker and headphone balance."
   ]
 }

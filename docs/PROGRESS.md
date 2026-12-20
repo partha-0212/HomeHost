@@ -4,9 +4,9 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Runtime audio integration for Goals 06–07 is implemented on the review branch; combined build/CI and owner device review are pending.
-- **Current state:** Goals 02–05 are complete. Goal 06 supplies 4096; Goal 07 supplies the Amaze-style arrow-clearance Maze. This audio pass wires shared Soft Arcade feedback, Mochi welcome/wink accents, six 4096 effects and *Quiet Gears*, plus Maze arrow-step/goal effects and *Moonwell Glade*. Shared UI/game SoundPools, asynchronous looped MediaPlayer playback, global mute, category/per-game volume, fades, audio focus and app lifecycle pause/resume are included. Four unbuilt games and Nerds Only theme audio remain inactive.
-- **Verification:** Added raw-resource signature checks, runtime-audio manifest checks and JVM volume-composition tests to the existing gameplay tests and debug APK build. Physical-device audition, speaker/headphone balance and seamless-loop acceptance remain owner tests; no audible hardware result is claimed yet.
+- **Current milestone:** Value-aware 4096 merge audio and shared six-game audio preparation. The implementation is on `feature/value-aware-arcade-audio`; do not start Goal 08 (Tetris) until CI and owner device acceptance are complete.
+- **Current state:** Goals 02–05 are complete; Goals 06 and 07 are merged and CI-verified. 4096 and Maze are the two playable modules. Shared audio routing and separate UI/game buses are implemented. 4096 now receives a distinct bounded pitch/intensity profile for each power-of-two merged value. Tetris/Snake/Sudoku/Minesweeper effects are preloaded with event wrappers; Tetris/Snake/Minesweeper music is bundled and mapped. Sudoku music remains blocked on its unpurchased paid source. Nerds Only theme audio remains assigned to its theme milestones.
+- **Verification:** CI must pass source validation, WAV/OGG/MP3 signature checks, JVM tests for merge pitch/intensity tiers and music routing, Java compilation, and debug APK assembly. Physical playback, loop seams, speaker/headphone balance and device-specific quality remain owner tests; no audible hardware result is claimed.
 - **Next queued roadmap goal:** 08 — Tetris module. Do not begin it until the owner installs and tests the combined 4096/Maze audio build and gives explicit **Go**.
 - **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
 - **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
@@ -836,3 +836,30 @@ The Maze CC0 SFX and *Moonwell Glade* CC0 music are still staged only. No SoundP
 - [ ] Check no music on home, music fade on exit/background, focus interruption/resume and both loop boundaries.
 - [ ] Check sound balance on tablet speakers, Galaxy M06 5G speakers and headphones.
 - [ ] Owner gives a separate explicit **Go** before Goal 08 — Tetris begins.
+
+
+---
+
+## Audio follow-up — value-aware 4096 merge voice and six-game audio preparation
+
+**Date:** 2026-12-20  
+**Scope:** Correct the remaining audio implementation gap and align current-facing documentation. Do not begin Tetris gameplay or any Nerds Only/device-control milestone.
+
+### Changes
+
+- Replaced the two coarse 4096 merge calls with MergeAudioProfile, using the greatest tile created during the move. Every power-of-two result from 4 through 4096 receives its own monotonically increasing playback rate and intensity multiplier. The 256 boundary changes the source sample from the light merge to the heavier merge. Rate and gain are clamped to safe SoundPool bounds.
+- The audio controller now provides one per-game event API for 4096, Maze, Tetris, Snake, Sudoku and Minesweeper. Every game effect uses the shared game-effects bus and its own per-game volume preference.
+- Routed Maze's blocked-arrow cue through the game-effects bus instead of the unrelated Interface sounds volume.
+- Preloaded the previously staged Tetris, Snake, Sudoku and Minesweeper effects into Android resources and registered their event methods for their later game modules. No fake gameplay events are fired.
+- Added the selected Tetris, Snake and Minesweeper soundtrack masters to Android raw resources and the shared music lookup. Playback remains disabled on current handoff placeholders; each track starts only when its actual game screen is implemented. Sudoku remains silent until the paid Quiet Hours source is acquired or a replacement is explicitly approved.
+- Extended validation for included WAV/OGG/MP3 signatures, all six game event APIs, music-resource lookup and merge-profile behaviour. Added JVM tests for the full doubling ladder, saturation and invalid values.
+- Corrected README current-status and baseline language. Updated the top-level progress control and asset manifests; earlier entries remain historical and are superseded by this follow-up.
+
+### Remaining acceptance limits
+
+- Tetris, Snake, Sudoku and Minesweeper gameplay modules are still queued. Their audio files and event APIs are ready, but no game events can play until their screens exist.
+- Sudoku soundtrack acquisition remains an external dependency; no purchase was made and no licence was bypassed.
+- J.A.R.V.I.S. and Cute Mode sound packs still belong to their separate future theme goals.
+- CI can verify assets and routing, but cannot judge sound quality. Owner must still test 4096/Maze audio on the Redmi Pad, Galaxy M06 5G and headphones, particularly the 4-to-8-to-16-through-4096 progression and loop seams.
+
+**Next roadmap goal:** 08 — Tetris, still queued. Do not start it until the owner accepts this audio build and gives explicit **Go**.
