@@ -26,7 +26,7 @@
         "assets/audio/games/tetris/tetris_line_clear.wav"
       ],
       "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
-      "backgroundMusic": "assets/audio/music/tetris/peak_performance_loopable.wav",
+      "backgroundMusic": "assets/audio/music/tetris/peak_performance_loopable.mp3",
       "backgroundMusicStatus": "STAGED",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added."
@@ -41,7 +41,7 @@
         "assets/audio/games/snake/snake_wall_bump.wav"
       ],
       "gameEffectsStatus": "STAGED_AS_INDIVIDUAL_WAVS",
-      "backgroundMusic": "assets/audio/music/snake/harmony_in_the_mists_loop.flac",
+      "backgroundMusic": "assets/audio/music/snake/harmony_in_the_mists_loop.mp3",
       "backgroundMusicStatus": "STAGED",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added."

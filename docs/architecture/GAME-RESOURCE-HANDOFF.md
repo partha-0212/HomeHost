@@ -11,8 +11,8 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 | Game | Icon | Individual game effects | Music | Remaining acquisition |
 |---|---|---|---|---|
 | Maze | Existing vector drawable | 2 WAVs staged | *Moonwell Glade* OGG staged | None |
-| Tetris | Existing vector drawable | 3 WAVs staged | *Peak Performance* WAV staged | No source file pending; audio-format/size review remains |
-| Snake | Existing vector drawable | 3 WAVs staged | *Harmony in the Mists* FLAC staged | No source file pending; audio-format/size review remains |
+| Tetris | Existing vector drawable | 3 WAVs staged | *Peak Performance* 96 kbps MP3 staged | No source file pending; audio-format/size review remains |
+| Snake | Existing vector drawable | 3 WAVs staged | *Harmony in the Mists* 96 kbps MP3 staged | No source file pending; audio-format/size review remains |
 | Sudoku | Existing vector drawable | 3 WAVs staged | *Quiet Hours* source approved, not acquired | Paid pack purchase and choice of a Reading variant/drumless stem |
 | Minesweeper | Existing vector drawable | 4 WAVs staged | *Dark Woods Loop* OGG staged | None |
 
@@ -28,7 +28,7 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 
 - Icon: `android/app/src/main/res/drawable/ic_game_tetris.xml`.
 - Effects: `tetris_block_land.wav`, `tetris_line_clear.wav`, `tetris_level_up.wav`.
-- Music: `assets/audio/music/tetris/peak_performance_loopable.wav`.
+- Music: `assets/audio/music/tetris/peak_performance_loopable.mp3`.
 - Source: Not Jam, *Not Jam Music Pack 2*, CC0 1.0. The exact loopable source file is staged; only this track is retained.
 - Tetromino geometry, board cells, ghost piece and clear effects can be represented by native/vector drawing; no sprite pack or game engine is required.
 
@@ -36,7 +36,7 @@ This handoff prepares the resource files needed by the five unbuilt games while 
 
 - Icon: `android/app/src/main/res/drawable/ic_game_snake.xml`.
 - Effects: `snake_food_pickup.wav`, `snake_growth.wav`, `snake_wall_bump.wav`.
-- Music: `assets/audio/music/snake/harmony_in_the_mists_loop.flac`.
+- Music: `assets/audio/music/snake/harmony_in_the_mists_loop.mp3`.
 - Source: Tsorthan Grove, *Harmony in the Mists*, CC0 1.0.
 - The grid, snake body, food and collision state can be rendered from native/vector primitives. FLAC is retained as the source loop for later format/size review; no encoding change has been made.
 

@@ -118,6 +118,14 @@ def main() -> int:
                 fail(f"{track['path']}: invalid FLAC signature")
         elif suffix == ".wav":
             verify_wave(track["path"], data)
+        elif suffix == ".mp3":
+            is_mpeg_frame = (
+                len(data) >= 2
+                and data[0] == 0xFF
+                and (data[1] & 0xE0) == 0xE0
+            )
+            if not data.startswith(b"ID3") and not is_mpeg_frame:
+                fail(f"{track['path']}: invalid MP3 frame signature")
         else:
             fail(f"unsupported staged music format: {track['path']}")
         staged_music += 1
