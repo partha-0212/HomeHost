@@ -20,6 +20,10 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ServerValue;
 import com.google.firebase.database.ValueEventListener;
+import com.homehost.nerdsonly.status.NoteEntry;
+import com.homehost.nerdsonly.status.NotesAccessRegistry;
+import com.homehost.nerdsonly.status.NotesSnapshot;
+import com.homehost.nerdsonly.status.NotesSource;
 
 import org.json.JSONObject;
 import org.webrtc.AudioSource;
@@ -762,6 +766,10 @@ public final class WebRtcHost {
                     finishUpload();
                 } else if ("cancelTransfer".equals(type)) {
                     cancelUpload();
+                } else if ("notesList".equals(type)) {
+                    sendNotesList();
+                } else if ("notesRead".equals(type)) {
+                    readNote(json.optString("id", ""));
                 } else if ("notificationHistory".equals(type)) {
                     JSONObject response = new JSONObject();
                     response.put("type", "notificationHistoryResult");
@@ -779,6 +787,75 @@ public final class WebRtcHost {
             } catch (Exception ex) {
                 sendError(ex.getMessage() == null ? "Request failed." : ex.getMessage());
             }
+        }
+
+        void sendNotesList() {
+            NotesSnapshot snapshot = NotesAccessRegistry.currentSnapshot();
+            DeviceStatusSnapshot.Report<java.util.List<NoteEntry>> report = snapshot.getNotes();
+            JSONObject response = new JSONObject();
+            try {
+                response.put("type", "notesListResult");
+                response.put("availability", report.getAvailability().name());
+                response.put("available", report.hasValue());
+                response.put("detail", report.getDetail());
+                DeviceStatusSnapshot.Report<Integer> sources = snapshot.getSelectedSourceCount();
+                response.put("sourceCount", sources.hasValue() ? sources.getValue() : JSONObject.NULL);
+                org.json.JSONArray items = new org.json.JSONArray();
+                if (report.hasValue()) {
+                    for (NoteEntry note : report.getValue()) {
+                        JSONObject item = new JSONObject();
+                        item.put("id", note.getId());
+                        item.put("title", note.getTitle());
+                        item.put("mimeType", note.getMimeType());
+                        item.put("sizeBytes", note.getSizeBytes());
+                        item.put("modifiedAt", note.getModifiedAtMillis());
+                        item.put("source", note.getSourceLabel());
+                        items.put(item);
+                    }
+                }
+                response.put("items", items);
+                sendJson(response);
+            } catch (Exception error) {
+                sendNotesError(error.getMessage());
+            }
+            NotesAccessRegistry.refresh();
+        }
+
+        void readNote(String noteId) {
+            if (noteId == null || !noteId.matches("[0-9a-f]{24}")) {
+                sendNotesError("Invalid note reference.");
+                return;
+            }
+            NotesAccessRegistry.readNote(noteId, Runnable::run, new NotesSource.ReadCallback() {
+                @Override public void onRead(NoteEntry note, String text) {
+                    try {
+                        JSONObject response = new JSONObject();
+                        response.put("type", "noteReadResult");
+                        response.put("id", note.getId());
+                        response.put("title", note.getTitle());
+                        response.put("mimeType", note.getMimeType());
+                        response.put("modifiedAt", note.getModifiedAtMillis());
+                        response.put("source", note.getSourceLabel());
+                        response.put("text", text);
+                        sendJson(response);
+                    } catch (Exception error) {
+                        sendNotesError("Could not format the note response.");
+                    }
+                }
+
+                @Override public void onError(String detail) {
+                    sendNotesError(detail);
+                }
+            });
+        }
+
+        void sendNotesError(String detail) {
+            try {
+                JSONObject response = new JSONObject();
+                response.put("type", "notesError");
+                response.put("message", detail == null ? "Could not access Notes." : detail);
+                sendJson(response);
+            } catch (Exception ignored) { }
         }
 
         void sendFile(String path, long offset) {

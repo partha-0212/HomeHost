@@ -5,6 +5,7 @@ import android.content.Context;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.homehost.nerdsonly.status.DeviceStatusRegistry;
+import com.homehost.nerdsonly.status.NotesAccessRegistry;
 
 /**
  * Owns the authenticated device-status source for the running app process.
@@ -51,6 +52,7 @@ public final class DeviceStatusRuntime {
         source = new FirebaseDeviceStatusSource(appContext);
         uid = authenticatedUid;
         DeviceStatusRegistry.install(source);
+        NotesAccessRuntime.start(appContext);
     }
 
     /** Clears the current feed; the AuthStateListener remains active for a later sign-in. */
@@ -70,6 +72,8 @@ public final class DeviceStatusRuntime {
 
     private static void clearSource() {
         DeviceStatusRegistry.clear();
+        NotesAccessRegistry.clear();
+        NotesAccessRuntime.shutdown();
         source = null;
         uid = null;
     }
