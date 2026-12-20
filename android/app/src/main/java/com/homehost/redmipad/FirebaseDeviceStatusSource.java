@@ -163,13 +163,18 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
         }
 
         DeviceStatusSnapshot.Report<DeviceStatusSnapshot.ConnectionState> connection;
-        if ("offline".equals(rawStatus)) {
+        if ("offline".equals(rawStatus) && lastSeen > 0L) {
             connection = DeviceStatusSnapshot.Report.current(
-                    DeviceStatusSnapshot.ConnectionState.OFFLINE, Math.max(1L, now), SOURCE);
-        } else if ("connecting".equals(rawStatus) || "starting".equals(rawStatus)) {
-            connection = DeviceStatusSnapshot.Report.current(
-                    DeviceStatusSnapshot.ConnectionState.CONNECTING,
-                    lastSeen > 0L ? lastSeen : Math.max(1L, now), SOURCE);
+                    DeviceStatusSnapshot.ConnectionState.OFFLINE, lastSeen, SOURCE);
+        } else if (("connecting".equals(rawStatus) || "starting".equals(rawStatus)) && lastSeen > 0L) {
+            if (now - lastSeen <= STALE_AFTER_MILLIS) {
+                connection = DeviceStatusSnapshot.Report.current(
+                        DeviceStatusSnapshot.ConnectionState.CONNECTING, lastSeen, SOURCE);
+            } else {
+                connection = DeviceStatusSnapshot.Report.stale(
+                        DeviceStatusSnapshot.ConnectionState.CONNECTING, lastSeen, SOURCE,
+                        "The last connecting report is older than 90 seconds.");
+            }
         } else if ("online".equals(rawStatus) && lastSeen > 0L) {
             if (now - lastSeen <= STALE_AFTER_MILLIS) {
                 connection = DeviceStatusSnapshot.Report.current(
@@ -367,8 +372,12 @@ public final class FirebaseDeviceStatusSource implements DeviceStatusSource {
 
     private <T> DeviceStatusSnapshot.Report<T> valueWithFreshness(
             T value, long observedAt, long lastSeen, long now) {
-        long timestamp = observedAt > 0L ? observedAt : Math.max(1L, now);
-        if (lastSeen > 0L && now - lastSeen > STALE_AFTER_MILLIS) {
+        if (lastSeen <= 0L) {
+            return DeviceStatusSnapshot.Report.unknown(
+                    "No device heartbeat timestamp; freshness cannot be established.", SOURCE);
+        }
+        long timestamp = observedAt > 0L ? observedAt : lastSeen;
+        if (now - lastSeen > STALE_AFTER_MILLIS) {
             return DeviceStatusSnapshot.Report.stale(value, timestamp, SOURCE,
                     "Device heartbeat is older than 90 seconds.");
         }

@@ -461,9 +461,12 @@ public final class MochiDashboardActivity extends Activity {
                 for (DeviceStatusSnapshot.ActiveSession session : device.getActiveSessions().getValue()) {
                     String client = session.getClientLabel();
                     String type = session.getKind().isEmpty() ? "Session" : session.getKind();
-                    addFactRow(card, type + " · " + client,
-                            session.getConnectionState().isEmpty()
-                                    ? "Unknown" : session.getConnectionState());
+                    String state = session.getConnectionState().isEmpty()
+                            ? "Unknown" : session.getConnectionState();
+                    if (device.getActiveSessions().isStale()) state += " · stale";
+                    addFactRow(card, type + " · " + client, state);
+                    addFactRow(card, "Session started",
+                            relativeTime(session.getStartedAtMillis()));
                 }
             }
             content.addView(card, MochiComponents.matchWrap());

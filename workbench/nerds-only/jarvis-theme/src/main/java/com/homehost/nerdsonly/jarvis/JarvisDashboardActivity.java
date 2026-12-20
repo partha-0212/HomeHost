@@ -421,7 +421,10 @@ public final class JarvisDashboardActivity extends Activity {
             String kind = session.getKind().isEmpty() ? "SESSION" : session.getKind();
             String state = session.getConnectionState().isEmpty()
                     ? "UNKNOWN" : session.getConnectionState();
+            if (device.getActiveSessions().isStale()) state += " · STALE";
             addFactRow(parent, kind + " · " + client, state);
+            addFactRow(parent, "Session started",
+                    relativeTime(session.getStartedAtMillis()));
         }
     }
 
