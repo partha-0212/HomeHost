@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -374,7 +376,7 @@ public final class MochiDashboardActivity extends Activity {
         card.setClickable(true);
         card.setFocusable(true);
         card.setContentDescription("Open " + title + " workspace. " + subtitle.replace('\n', ' '));
-        card.setForeground(MochiComponents.ripple(this, 0x226C527F, 22));
+        card.setForeground(new RippleDrawable(ColorStateList.valueOf(0x226C527F), null, null));
         card.setOnClickListener(v -> {
             page = destination;
             renderPage();
