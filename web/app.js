@@ -106,6 +106,25 @@ function updateTransfer(done, total) {
 function hideTransfer() { $("transferPanel").classList.add("hidden"); }
 function safeText(value) { return String(value ?? ""); }
 
+async function collectClientInfo() {
+  const info = {
+    platform: navigator.userAgentData?.platform || navigator.platform || "",
+    model: "",
+    userAgent: navigator.userAgent || "",
+    language: navigator.language || ""
+  };
+  // High-entropy model data is optional and may be withheld by the browser.
+  // Missing model information stays blank; the UI must not guess a handset.
+  if (navigator.userAgentData?.getHighEntropyValues) {
+    try {
+      const hints = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]);
+      info.model = hints.model || "";
+      if (!info.platform && hints.platform) info.platform = hints.platform;
+    } catch { }
+  }
+  return info;
+}
+
 if (!configReady) {
   authError("Firebase is not configured yet. Complete the Firebase setup and edit web/firebase-config.js as described in START-HERE.md.");
   show("authPanel");
@@ -249,6 +268,7 @@ async function connectDevice(deviceId, name) {
     dataChannel.onopen = () => {
       setConnection("Connected securely", true, "WebRTC · direct if available");
       requestList("");
+      loadNotes();
     };
     dataChannel.onclose = () => {
       setConnection("Connection closed", false, "Disconnected");
@@ -292,6 +312,7 @@ async function connectDevice(deviceId, name) {
     await set(activeSessionRef, {
       createdAt: Date.now(),
       status: "waiting",
+      clientInfo: await collectClientInfo(),
       offer: { type: peer.localDescription.type, sdp: peer.localDescription.sdp }
     });
     sessionReady = true;
@@ -364,6 +385,17 @@ async function handleDataMessage(event) {
     $("notificationInfo").textContent = msg.available
       ? `Showing ${Number((msg.items || []).length)} recent stored notification events. History is retained locally on the tablet for up to 30 days.`
       : "Notification Access is not enabled on the tablet. Enable it in HomeHost settings first.";
+  } else if (msg.type === "notesListResult") {
+    renderNotes(msg);
+  } else if (msg.type === "noteReadResult") {
+    $("noteReaderTitle").textContent = safeText(msg.title || "Note");
+    $("noteReaderMeta").textContent = [msg.mimeType, msg.source,
+      msg.modifiedAt ? new Date(Number(msg.modifiedAt)).toLocaleString() : ""].filter(Boolean).join(" · ");
+    $("noteContent").textContent = safeText(msg.text || "");
+    $("noteReader").classList.remove("hidden");
+    $("notesInfo").textContent = "Opened read-only. The original note remains unchanged on the host.";
+  } else if (msg.type === "notesError") {
+    $("notesInfo").textContent = "Notes request failed: " + safeText(msg.message || "Unknown error");
   } else if (msg.type === "uploadAck") {
     uploadAckBytes = Math.max(uploadAckBytes, Number(msg.bytes) || 0);
     const pending = uploadAckWaiters.splice(0);
@@ -382,6 +414,72 @@ async function handleDataMessage(event) {
     }
     $("transferDetail").textContent = "Error: " + msg.message;
   }
+}
+
+function loadNotes() {
+  if (!dataChannel || dataChannel.readyState !== "open") {
+    $("notesInfo").textContent = "Connect to the host first.";
+    return;
+  }
+  $("notesInfo").textContent = "Loading the host's selected read-only note sources…";
+  $("notesList").replaceChildren();
+  $("noteReader").classList.add("hidden");
+  dataChannel.send(JSON.stringify({ type: "notesList" }));
+}
+
+function renderNotes(response) {
+  const list = $("notesList");
+  list.replaceChildren();
+  const items = Array.isArray(response.items) ? response.items : [];
+  const status = String(response.availability || "UNKNOWN").toUpperCase();
+  const detail = safeText(response.detail || "");
+  const count = response.sourceCount == null ? "unknown number of" : String(response.sourceCount);
+  $("notesInfo").textContent = status === "CURRENT"
+    ? `${items.length} readable text note(s) indexed from ${count} selected folder(s). Read-only access.`
+    : detail || `Notes index: ${status.toLowerCase()}.`;
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = status === "CURRENT"
+      ? "No supported text notes were found inside the selected folders."
+      : "No verified note list is available. Select readable note folders on the host in J.A.R.V.I.S. → Notes, then refresh.";
+    list.append(empty);
+    return;
+  }
+  for (const note of items) {
+    const card = document.createElement("article");
+    card.className = "note-item";
+    const meta = document.createElement("div");
+    meta.className = "note-meta";
+    const title = document.createElement("div");
+    title.className = "notification-title";
+    title.textContent = safeText(note.title || "Untitled note");
+    const sub = document.createElement("div");
+    sub.className = "tiny muted";
+    const size = Number(note.sizeBytes);
+    const sizeText = size >= 0 ? `${(size / 1024).toFixed(size < 10240 ? 1 : 0)} KB` : "Size unknown";
+    const modified = Number(note.modifiedAt) > 0
+      ? new Date(Number(note.modifiedAt)).toLocaleString() : "Modified time unknown";
+    sub.textContent = [safeText(note.source || "Selected folder"), safeText(note.mimeType || "text"),
+      sizeText, modified].join(" · ");
+    meta.append(title, sub);
+    const read = document.createElement("button");
+    read.className = "secondary file-action";
+    read.textContent = "Read";
+    read.addEventListener("click", () => readNote(note.id));
+    card.append(meta, read);
+    list.append(card);
+  }
+}
+
+function readNote(id) {
+  if (!dataChannel || dataChannel.readyState !== "open") {
+    $("notesInfo").textContent = "Connect to the host first.";
+    return;
+  }
+  $("notesInfo").textContent = "Opening note over the encrypted WebRTC channel…";
+  $("noteReader").classList.add("hidden");
+  dataChannel.send(JSON.stringify({ type: "notesRead", id: String(id || "") }));
 }
 
 function loadNotificationHistory() {
@@ -488,6 +586,7 @@ async function startVideoCall() {
     await callPeer.setLocalDescription(offer);
     await set(callSessionRef, {
       kind: "call", createdAt: Date.now(), status: "waiting",
+      clientInfo: await collectClientInfo(),
       offer: { type: callPeer.localDescription.type, sdp: callPeer.localDescription.sdp }
     });
     sessionReady = true;
@@ -516,6 +615,8 @@ async function endVideoCall() {
 }
 
 $("loadNotifications").addEventListener("click", loadNotificationHistory);
+$("loadNotes").addEventListener("click", loadNotes);
+$("closeNoteReader").addEventListener("click", () => $("noteReader").classList.add("hidden"));
 $("startCall").addEventListener("click", startVideoCall);
 $("endCall").addEventListener("click", endVideoCall);
 

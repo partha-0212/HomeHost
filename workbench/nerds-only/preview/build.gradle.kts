@@ -25,6 +25,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":device-status"))
     implementation(project(":feature"))
     implementation(project(":cute-theme"))
     implementation(project(":jarvis-theme"))

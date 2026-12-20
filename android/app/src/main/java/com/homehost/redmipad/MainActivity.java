@@ -208,6 +208,7 @@ public class MainActivity extends Activity {
     private String readable(Exception e) { return e == null ? "unknown error" : e.getMessage(); }
 
     private void onAuthenticated(String message) {
+        DeviceStatusRuntime.startIfAuthenticated(this);
         passwordField.setText("");
         setStatus(message + " Grant access to shared storage, then start hosting.");
         toast(message);

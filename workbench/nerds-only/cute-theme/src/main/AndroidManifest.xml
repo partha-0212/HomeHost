@@ -1,3 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application />
+    <application>
+        <activity
+            android:name=".MochiDashboardActivity"
+            android:exported="false"
+            android:label="Mochi Hub" />
+    </application>
 </manifest>
