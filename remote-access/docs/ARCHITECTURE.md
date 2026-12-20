@@ -119,9 +119,9 @@ No offline-delivery promise for data that exists only in memory.
 
 ## 9. TURN Worker and cost controls
 
-The Worker accepts POST at /turn-credentials, validates a Firebase ID token and uses secrets for TURN key ID, TURN key secret and read-only Cloudflare Analytics token. It checks current UTC-month TURN egress before issuing credentials. It returns one-hour ICE credentials with no-store headers and does not return its key or analytics secret.
+The Worker accepts POST at /turn-credentials, validates a Firebase ID token and uses secrets for TURN key ID, TURN key secret and read-only Cloudflare Analytics token. It checks current UTC-month TURN egress before issuing credentials. It returns 10-minute ICE credentials with no-store headers and does not return its key or analytics secret.
 
-The configured new-credential stop is 200 GB/month, below Cloudflare's published 1,000 GB free allowance. If analytics cannot be verified, the Worker refuses new TURN credentials but direct STUN/P2P remains usable. Active allocations may continue until they expire or disconnect, so the threshold is a conservative issuance guard, not a hard instant billing kill switch. Configure Cloudflare account billing alerts too.
+The configured new-credential stop is 200 GB/month, below Cloudflare's published 1,000 GB free allowance. Credentials have a 10-minute lifetime and clients renew around minute 8 during ongoing sessions; once the issuance stop is reached, renewals stop and existing allocations expire rather than being held open indefinitely. If analytics cannot be verified, the Worker refuses new TURN credentials but direct STUN/P2P remains usable. Active allocations may continue until they expire or disconnect, so the threshold is a conservative issuance guard, not a hard instant billing kill switch. Configure Cloudflare account billing alerts too.
 
 One-to-one remote access needs TURN, not an SFU. No end user needs a Cloudflare login; only the project owner configures the Worker.
 
