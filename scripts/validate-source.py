@@ -668,6 +668,7 @@ try:
               "NUMBER_GARDEN", "MAZE", "TETRIS", "SNAKE", "SUDOKU", "MINESWEEPER"))
           and all(event in companion_brain for event in (
               "SPAWN_TWO", "SPAWN_FOUR", "MERGE_LARGE", "DEAD_END", "EXIT_REACHED",
+               "ARROW_CLEARED", "ARROW_BLOCKED", "BOARD_OPENING",
               "FOUR_LINE_CLEAR", "LEVEL_UP", "FOOD_EATEN", "WALL_DANGER",
               "REGION_COMPLETE", "SOLVED", "SAFE_REVEAL", "FLAG_PLACED", "CLEARED")))
     check("Mochi selects locally authored lines without a model or network dependency",
