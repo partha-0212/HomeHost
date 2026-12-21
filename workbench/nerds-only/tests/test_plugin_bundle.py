@@ -190,6 +190,11 @@ class PluginBundleTests(unittest.TestCase):
 
     def test_theme_contrast_focus_touch_targets_and_motion_preferences(self) -> None:
         css = (ROOT / "bundle" / "styles" / "app.css").read_text(encoding="utf-8")
+        html = (ROOT / "bundle" / "index.html").read_text(encoding="utf-8")
+        app_js = BUNDLE_JS.read_text(encoding="utf-8")
+        self.assertGreaterEqual(html.count('aria-hidden="true"'), 6)
+        self.assertIn('aria-current="page"', html)
+        self.assertIn('setAttribute("aria-current", isCurrentPage ? "page" : "false")', app_js)
         root_match = re.search(r":root\s*\{(.*?)\}", css, flags=re.DOTALL)
         mochi_match = re.search(
             r'body\[data-theme="mochi"\]\s*\{(.*?)\}',
