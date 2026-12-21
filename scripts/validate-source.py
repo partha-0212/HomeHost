@@ -41,6 +41,46 @@ required = [
     "docs/architecture/GAME-SNAKE.md",
 ]
 check("required files exist", all((ROOT / f).is_file() for f in required))
+
+# Little World pet-state persistence bridge (Agent 7 adapter dependency).
+pet_storage_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/LittleWorldPetStorage.java"
+pet_module_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/LittleWorldPetStorageModule.java"
+pet_package_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/LittleWorldPetStoragePackage.java"
+pet_storage_test_path = ROOT / "android/app/src/test/java/com/homehost/redmipad/LittleWorldPetStorageTest.java"
+main_application_source = ROOT / "android/app/src/main/java/com/homehost/redmipad/MainApplication.kt"
+pet_storage = pet_storage_path.read_text() if pet_storage_path.is_file() else ""
+pet_module = pet_module_path.read_text() if pet_module_path.is_file() else ""
+pet_package = pet_package_path.read_text() if pet_package_path.is_file() else ""
+pet_storage_tests = pet_storage_test_path.read_text() if pet_storage_test_path.is_file() else ""
+main_application = main_application_source.read_text() if main_application_source.is_file() else ""
+check("Little World has a dedicated app-private pet-state storage module and regression tests",
+      all(path.is_file() for path in (pet_storage_path, pet_module_path, pet_package_path,
+                                      pet_storage_test_path, main_application_source)))
+check("pet storage is limited to two opaque records with a 256 KiB bound and atomic replacement",
+      all(token in pet_storage for token in (
+          '"pet-state"', '"pet-state-recovery"',
+          "MAX_VALUE_BYTES = 256 * 1024", "ATOMIC_MOVE", "getCanonicalFile()"))
+      all(token in pet_storage for token in (
+          '"pet-state"', '"pet-state-recovery"',
+          "MAX_VALUE_BYTES = 256 * 1024", "ATOMIC_MOVE", "getCanonicalFile()"))
+      and "getNoBackupFilesDir()" in pet_module)
+check("React Native exposes only getItem/setItem/removeItem for Little World pet storage",
+      all(token in pet_module for token in (
+          'NAME = "HomeHostPetStorage"', "getItem(String key, Promise promise)",
+          "setItem(String key, String value, Promise promise)",
+          "removeItem(String key, Promise promise)",
+          '"isPersistent"', '"maxValueBytes"', "Executors.newSingleThreadExecutor"))
+      and "PathClassLoader" not in pet_module and "FileTreeAccess" not in pet_module)
+check("Little World storage package is registered in the existing React Native host",
+      "LittleWorldPetStoragePackage" in main_application
+      and "LittleWorldPetStorageModule" in pet_package
+      and "Collections.singletonList(new LittleWorldPetStorageModule(context))" in pet_package)
+check("pet storage tests cover bounded writes, isolation, removal and process-reopen persistence",
+      all(test_name in pet_storage_tests for test_name in (
+          "readsWritesAndRemovesOnlyPetStateRecords",
+          "rejectsAnyKeyOutsideTheTwoPetStateRecords",
+          "oversizedWriteDoesNotReplaceLastKnownGoodPetState",
+          "stateSurvivesStoreRecreation"))
 webrtc_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/WebRtcHost.java").read_text()
 check("WebRtcHost imports java.util.List", "import java.util.List;" in webrtc_source)
 file_access_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/FileTreeAccess.java").read_text()
