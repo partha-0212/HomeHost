@@ -425,7 +425,7 @@ try:
         for line in home_content.splitlines()
         if line.strip().startswith('"') and line.strip().endswith('",')
     ]
-    check("Mochi home has 90–110 curated comments with recent-line avoidance",
+    check("Mochi home has about 100 curated comments with recent-line avoidance",
           90 <= len(home_comments) <= 110
           and len(set(home_comments)) == len(home_comments)
           and "RECENT_COUNT = 3" in home_content
