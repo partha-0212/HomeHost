@@ -98,6 +98,42 @@ A new PR [#59](https://github.com/partha-0212/HomeHost/pull/59) exists on `agent
 
 **Agent 1 next checkpoint:** refresh the active branch/PR heads and CI after the requested handoffs. Preserve the exact SHA and test evidence in this ledger. Do not bulk-merge drafts or prune branches.
 
+## Product architecture — owner-approved two-layer model (21 December 2026)
+
+# Product architecture decision — 21 December 2026
+
+**Owner-approved clarification:** HomeHost / Mochi Hub is ONE app with TWO layers.
+
+## Core app: the complete game zone
+
+The arcade games and the Mochi companion together ARE the core app. This includes all six games, launcher, gameplay, game progress, ordinary settings, music/SFX/haptics, Mochi's character cast, home presence, dialogue, expressions, animations, interactions, game companionship/invasions, Little World virtual-pet experience, companion state and supported voice experience/assets (including Kiki where enabled).
+
+The app must be complete and useful with only the core installed. All six games and Mochi/Little World must work offline where applicable, without Nerds Only installed, enabled or granted permissions. Mochi is not part of the plugin and must never be gated by it.
+
+## Optional installable plugin: Nerds Only and all advanced extras
+
+All advanced remote-device and Nerds Only capabilities belong in an optional, signed, versioned, importable plugin: pairing/trust/device administration, status and telemetry, camera/microphone/home security, notifications, files/transfers, messages/notes, calls, remote viewing/control, WebRTC/P2P/STUN/TURN, NEXUS browser portal, security/session infrastructure and plugin-specific themes/settings/access gate.
+
+The plugin plugs into the existing HomeHost app and appears as an integrated in-app destination. It is not a second Android application, standalone APK/launcher or parallel product. Expected user journey: download/import, verify signature and compatibility, explicitly approve requested capabilities, activate, and use the new features inside HomeHost. It must be disableable, updateable and removable without damaging games, Mochi, Little World, core settings or their saved data.
+
+## Non-negotiable architecture
+
+- Dependency direction is plugin -> documented host APIs. Core games and Mochi must never depend on the plugin.
+- Plugin absent, disabled, incompatible or failing must not prevent core startup or operation.
+- Keep plugin permissions, services, receivers, privileged operations and network dependencies out of the core app unless independently required by core functionality.
+- Plugin installation must be explicit, signature-verified, versioned, compatibility-checked, fail-closed and rollback-safe. Use narrow, versioned host APIs and declared capabilities.
+- Prove a clean core-only build/install works with no plugin bundle and no plugin permissions.
+- Disable/removal must stop plugin services, revoke sessions and release resources without deleting core game or companion state.
+- J.A.R.V.I.S./Cute Mode themes and the protected access gate apply to the plugin workspace, not the core arcade/Mochi experience.
+
+## Agent routing
+
+Agent 1 maintains this authoritative decision and coordination record. Agent 2 owns the core-only Android boundary (games + Mochi + Little World + supported voice remain core). Agent 3 owns the signed importable Nerds Only plugin. Agent 4 validates both core-only operation and plugin lifecycle without core regression. Agent 5 reconciles charter/progress/preservation docs. Agents 8/9/10 treat remote-control, remote-access and NEXUS as plugin capabilities. Other agents retain their assigned paths but classify each feature under this two-layer architecture.
+
+This decision does not authorize a new implementation goal, merge, branch deletion or history rewrite. Apply it to currently approved work and report conflicts. Continue one bounded goal at a time; no next goal without explicit owner GO.
+
+**Authoritative detail:** see [docs/PRODUCT-CHARTER.md](docs/PRODUCT-CHARTER.md).
+
 ## Product direction
 
 ### Core app
