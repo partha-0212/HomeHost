@@ -396,7 +396,9 @@ public final class ScreenShareService extends Service {
                 peer = null;
             }
             sessionRef.child("state").setValue("closed");
-            peers.remove(sessionId);
+            // Keep the closed session ID reserved until its Firebase node is removed. ICE
+            // candidate updates from a failed peer must not reopen the same session.
+
         }
     }
 
