@@ -132,6 +132,8 @@ public final class RemoteLabDataProbeActivity extends Activity {
         buildUi(host);
         sessionRef = RemoteLabFirebase.deviceRef(this, uid, targetDeviceId)
                 .child("sessions").child(sessionId);
+        candidateOutRef = sessionRef.child(
+                host ? "hostCandidates" : "controllerCandidates");
         sessionRef.onDisconnect().removeValue();
         attachStateListener();
         attachRemoteCandidateListener();
@@ -234,8 +236,7 @@ public final class RemoteLabDataProbeActivity extends Activity {
                     preserveSessionState = true;
                     setStatus("SESSION " + state.toUpperCase(java.util.Locale.US), false);
                     detail.setText("The session is no longer active. Disconnect and start a fresh test.");
-                    handler.removeCallbacks(timeoutRunnable);
-                    handler.removeCallbacks(pingRunnable);
+                    handler.removeCallbacksAndMessages(null);
                     closePeer();
                     return;
                 }
