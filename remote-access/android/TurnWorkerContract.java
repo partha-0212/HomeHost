@@ -6,6 +6,7 @@ public final class TurnWorkerContract {
 
     public static final String METHOD = "POST";
     public static final String PATH = "/turn-credentials";
+    public static final String PROVIDER = "cloudflare-realtime-turn";
     public static final int REQUEST_BODY_BYTES = 0;
     public static final int TTL_SECONDS = 600;
     public static final long EXPIRY_CLOCK_SKEW_MS = 60_000L;
