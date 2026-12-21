@@ -66,9 +66,26 @@ async function verifyFirebaseIdToken(request: Request, env: Env): Promise<string
   const claims = verified.payload;
   const nowSeconds = Math.floor(Date.now() / 1000);
   if (verified.protectedHeader.alg !== "RS256") throw new Error("unauthorized");
-  if (typeof claims.sub !== "string" || claims.sub.length === 0) throw new Error("unauthorized");
-  if (typeof claims.iat !== "number" || claims.iat > nowSeconds + 5) throw new Error("unauthorized");
-  if (typeof claims.auth_time !== "number" || claims.auth_time > nowSeconds + 5) throw new Error("unauthorized");
+  if (typeof claims.sub !== "string" || claims.sub.length === 0 || claims.sub.length > 128) {
+    throw new Error("unauthorized");
+  }
+  if (typeof claims.iat !== "number" || !Number.isSafeInteger(claims.iat)
+      || claims.iat <= 0 || claims.iat > nowSeconds + 5) {
+    throw new Error("unauthorized");
+  }
+  if (typeof claims.exp !== "number" || !Number.isSafeInteger(claims.exp)
+      || claims.exp <= nowSeconds || claims.exp <= claims.iat) {
+    throw new Error("unauthorized");
+  }
+  if (typeof claims.auth_time !== "number" || !Number.isSafeInteger(claims.auth_time)
+      || claims.auth_time < 0 || claims.auth_time > nowSeconds + 5
+      || claims.auth_time > claims.iat + 5) {
+    throw new Error("unauthorized");
+  }
+  if (claims.user_id !== undefined
+      && (typeof claims.user_id !== "string" || claims.user_id !== claims.sub)) {
+    throw new Error("unauthorized");
+  }
   return claims.sub;
 }
 
@@ -130,6 +147,28 @@ function hasAuthenticatedTurn(servers: IceServer[]): boolean {
   });
 }
 
+function isValidWebOrigin(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:"
+      && parsed.origin === value
+      && parsed.username.length === 0
+      && parsed.password.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+function isConfigured(env: Env): boolean {
+  return typeof env.FIREBASE_PROJECT_ID === "string" && env.FIREBASE_PROJECT_ID.trim().length > 0
+    && typeof env.OWNER_UID === "string" && /^[^\\s]{1,128}$/.test(env.OWNER_UID)
+    && /^[A-Fa-f0-9]{32}$/.test(env.CF_ACCOUNT_ID || "")
+    && isValidWebOrigin(env.ALLOWED_WEB_ORIGIN || "")
+    && /^[A-Za-z0-9_-]{10,80}$/.test(env.TURN_KEY_ID || "")
+    && typeof env.TURN_KEY_API_TOKEN === "string" && env.TURN_KEY_API_TOKEN.trim().length > 0
+    && typeof env.TURN_ANALYTICS_TOKEN === "string" && env.TURN_ANALYTICS_TOKEN.trim().length > 0;
+}
+
 async function opaqueOwnerTag(uid: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(uid));
   return Array.from(new Uint8Array(digest).slice(0, 8),
@@ -184,9 +223,24 @@ export default {
 
     const origin = request.headers.get("Origin");
     if (origin && origin !== env.ALLOWED_WEB_ORIGIN) return responseJson({ error: "origin_denied" }, 403, headers);
-    const contentLength = Number(request.headers.get("Content-Length") || "0");
-    if (Number.isFinite(contentLength) && contentLength > 1024) {
-      return responseJson({ error: "request_too_large" }, 413, headers);
+
+    // The credential endpoint has no request body. Reject it rather than accepting ignored
+    // attacker-controlled bytes or allowing a missing/invalid Content-Length to bypass limits.
+    const rawContentLength = request.headers.get("Content-Length");
+    if (rawContentLength !== null) {
+      if (!/^[0-9]+$/.test(rawContentLength)) return responseJson({ error: "invalid_content_length" }, 400, headers);
+      const contentLength = Number(rawContentLength);
+      if (!Number.isSafeInteger(contentLength)) return responseJson({ error: "invalid_content_length" }, 400, headers);
+      if (contentLength > 1024) return responseJson({ error: "request_too_large" }, 413, headers);
+      if (contentLength > 0) return responseJson({ error: "request_body_not_allowed" }, 400, headers);
+    }
+    if (request.body !== null) return responseJson({ error: "request_body_not_allowed" }, 400, headers);
+
+    if (!isConfigured(env)) {
+      return responseJson({
+        error: "relay_unavailable",
+        message: "Relay credentials are unavailable. Direct peer-to-peer may still connect."
+      }, 503, headers);
     }
 
     let uid: string;
@@ -197,11 +251,6 @@ export default {
     }
 
     try {
-      if (!env.OWNER_UID || !env.FIREBASE_PROJECT_ID || !env.CF_ACCOUNT_ID
-          || !env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN || !env.TURN_ANALYTICS_TOKEN) {
-        throw new Error("Worker configuration missing.");
-      }
-
       // Fail closed for relay: if Analytics cannot verify current use, issue no new TURN
       // credentials. This does not block direct STUN/P2P negotiation.
       if (uid !== env.OWNER_UID) {
