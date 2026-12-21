@@ -16,6 +16,23 @@ public final class TurnWorkerContract {
     public static final int MAX_URLS_PER_SERVER = 16;
     public static final int MAX_ICE_URL_CHARS = 512;
     public static final int MAX_CREDENTIAL_FIELD_CHARS = 2_048;
-    public static final int MAX_SUCCESS_STATUS = 200;
+    public static final int SUCCESS_STATUS = 200;
     public static final int PREFLIGHT_STATUS = 204;
+
+    public static int expectedErrorStatus(String code) {
+        if (code == null) return -1;
+        switch (code) {
+            case "not_found": return 404;
+            case "unauthorized": return 401;
+            case "origin_denied":
+            case "owner_account_required": return 403;
+            case "method_not_allowed": return 405;
+            case "invalid_content_length":
+            case "request_body_not_allowed": return 400;
+            case "request_too_large": return 413;
+            case "relay_budget_reached": return 429;
+            case "relay_unavailable": return 503;
+            default: return -1;
+        }
+    }
 }
