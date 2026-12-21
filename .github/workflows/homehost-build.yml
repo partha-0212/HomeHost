@@ -15,6 +15,11 @@ on:
       - 'firebase.json'
       - '.github/workflows/**'
       - 'README.md'
+      - 'package.json'
+      - 'index.js'
+      - 'babel.config.js'
+      - 'metro.config.js'
+      - 'src/little-world/**'
   pull_request:
     paths:
       - 'android/**'
@@ -26,6 +31,11 @@ on:
       - 'database.rules.json'
       - 'firebase.json'
       - '.github/workflows/**'
+      - 'package.json'
+      - 'index.js'
+      - 'babel.config.js'
+      - 'metro.config.js'
+      - 'src/little-world/**'
 
 permissions:
   contents: read
@@ -43,10 +53,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.11.1
+      - name: Set up Gradle 9.4.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '9.4.1'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+
+      - name: Install React Native dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -54,13 +72,16 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install required Android SDK packages
-        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
 
       - name: Validate source tree
         run: python3 scripts/validate-source.py
 
       - name: Validate staged game resources
         run: python3 scripts/validate-game-assets.py
+
+      - name: Validate React Native host boundary
+        run: python3 scripts/validate-rn-integration.py
 
       - name: Build debug APK
         run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug

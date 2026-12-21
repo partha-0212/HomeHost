@@ -17,6 +17,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
+        android:name=".MainApplication"
         android:allowBackup="false"
         android:label="Mochi Hub"
         android:icon="@mipmap/ic_launcher"
@@ -36,6 +37,13 @@
         </activity>
 
         <!-- Retained for migration into the protected Nerds Only area in a later goal. -->
+        <activity
+            android:name=".LittleWorldActivity"
+            android:exported="false"
+            android:label="Mochi's Little World"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
