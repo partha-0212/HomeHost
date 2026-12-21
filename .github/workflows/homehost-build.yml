@@ -72,7 +72,7 @@ jobs:
           packages: 'platform-tools'
 
       - name: Install required Android SDK packages
-        run: sdkmanager --install 'platforms;android-37' 'build-tools;37.0.0' 'ndk;28.2.13676358'
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
 
       - name: Validate source tree
         run: python3 scripts/validate-source.py

@@ -65,7 +65,8 @@ check("app enables RN plugin, app autolinking and self-contained debug bundle",
       and 'implementation("com.facebook.react:hermes-android")' in app_gradle)
 check("current app API floor/target remain unchanged",
       "minSdk = 26" in app_gradle and "targetSdk = 34" in app_gradle
-      and "compileSdk = 37" in app_gradle
+      and "compileSdk = 36" in app_gradle
+      and 'buildToolsVersion = "36.0.0"' in app_gradle
       and 'ndkVersion = "28.2.13676358"' in app_gradle)
 check("Hermes and New Architecture are enabled without changing edge-to-edge policy",
       "newArchEnabled=true" in gradle_props
@@ -130,8 +131,8 @@ workflow = read(".github/workflows/homehost-build.yml")
 check("CI installs pinned Node dependencies and uses the matching Android toolchain",
       "node-version: '22.16.0'" in workflow
       and "gradle-version: '9.4.1'" in workflow
-      and "'platforms;android-37'" in workflow
-      and "'build-tools;37.0.0'" in workflow
+      and "'platforms;android-36'" in workflow
+      and "'build-tools;36.0.0'" in workflow
       and "'ndk;28.2.13676358'" in workflow
       and "validate-rn-integration.py" in workflow)
 

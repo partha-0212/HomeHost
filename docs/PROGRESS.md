@@ -1307,7 +1307,7 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - Added a deliberately labelled Little World preview screen. It explicitly says it is an integration shell, not the finished pet room.
 - Connected the home Mochi mascot art to that native-hosted RN Activity with a separate accessible click target, ripple, haptic feedback and a return-to-home preservation flag. The invitation bell remains its own independent control.
 - Kept ArcadeActivity, the six game screens, Settings and Nerds Only as native Android. The RN JavaScript bundle is launched only through LittleWorldActivity.
-- Updated AGP/Gradle/Kotlin/SDK/NDK settings to the pinned RN 0.89.1 template requirements while preserving app minSdk 26 and targetSdk 34.
+- Updated AGP/Gradle/Kotlin/SDK/NDK settings for RN 0.89.1. CI currently compiles against SDK 36/build-tools 36.0.0 because the runner's SDK feed did not resolve the API 37 platform package; app minSdk 26 and targetSdk 34 are preserved.
 - Limited Metro's HTTP cleartext allowance to the debug manifest; the production manifest retains `usesCleartextTraffic=false`.
 - Configured the debug APK to bundle the JavaScript entry so it can open without a running Metro server.
 - Added a dedicated offline static validator and wired npm dependency installation, Android SDK setup, source/resource checks, JVM tests and APK assembly into CI.
