@@ -6,7 +6,7 @@ import {
 import {
   getDatabase, ref, get, set, push, onValue, onChildAdded, remove, onDisconnect
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
-import { resolveDeviceState, capabilityLabel, callReadinessLabel } from "./device-status.mjs";
+import { capabilityLabel, callReadinessLabel } from "./device-status.mjs";
 import { firebaseUserPath, validateKey } from "./firebase-paths.mjs";
 import { boundedText, finiteNonNegative, isRecord, normaliseDeviceEntries, normaliseFileItems, normaliseIceServers as normalisePortalIceServers, normaliseNotesResponse, normaliseNotificationItems, normaliseNoteText, normaliseTurnStatus, parsePortalMessage } from "./portal-data.mjs";
 import { createSessionEpoch } from "./session-epoch.mjs";
@@ -227,7 +227,7 @@ function loadDevices() {
 
   const uid = currentUser.uid;
   deviceOverviewUnsubscribers.push(onValue(
-    ref(db, `users/${uid}/devices`),
+    ref(db, firebaseUserPath(uid, "devices")),
     snapshot => {
       if (currentUser?.uid !== uid) return;
       deviceInventory = isRecord(snapshot.val()) ? snapshot.val() : {};
@@ -242,7 +242,7 @@ function loadDevices() {
     }
   ));
   deviceOverviewUnsubscribers.push(onValue(
-    ref(db, `users/${uid}/deviceStatus`),
+    ref(db, firebaseUserPath(uid, "deviceStatus")),
     snapshot => {
       if (currentUser?.uid !== uid) return;
       deviceTelemetry = isRecord(snapshot.val()) ? snapshot.val() : {};
