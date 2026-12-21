@@ -62,6 +62,9 @@ jobs:
       - name: Validate Mochi game invasions
         run: python3 scripts/validate-mochi-invasions.py
 
+      - name: Validate Mochi character cast and dialogue
+        run: python3 scripts/validate-mochi-cast.py
+
       - name: Validate staged game resources
         run: python3 scripts/validate-game-assets.py
 
