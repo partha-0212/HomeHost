@@ -56,7 +56,8 @@ final class MochiCompanionBrain {
         String text = choices[selected].replace("{value}", Long.toString(value));
         String gameId = game == null ? "unknown" : game.name().toLowerCase(java.util.Locale.ROOT);
         String eventId = event == null ? "unknown" : event.name().toLowerCase(java.util.Locale.ROOT);
-        String tone = toneForVoiceExport(game, event, invited);
+        String tone = (event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE
+                || isOutcomeEvent(event)) ? (invited ? "invited" : "uninvited") : "shared";
         String lineId = "game." + gameId + "." + eventId + "." + tone + "."
                 + String.format(java.util.Locale.ROOT, "%02d", selected + 1);
         MochiCharacterCast.State state =
@@ -78,19 +79,6 @@ final class MochiCompanionBrain {
         System.arraycopy(base,0,combined,0,base.length);
         System.arraycopy(extra,0,combined,base.length,extra.length);
         return combined;
-    }
-
-    static boolean isOutcomeForVoiceExport(Event event) {
-        return isOutcomeEvent(event);
-    }
-
-    /** Stable clip namespace for events whose authored text changes with invitation state. */
-    static String toneForVoiceExport(Game game, Event event, boolean invited) {
-        boolean contextual = event == Event.INVITED_ENTRANCE
-                || event == Event.UNINVITED_ENTRANCE || isOutcomeEvent(event)
-                || !java.util.Arrays.equals(optionsFor(game, event, true),
-                                            optionsFor(game, event, false));
-        return contextual ? (invited ? "invited" : "uninvited") : "shared";
     }
 
     static String[] linesForTest(Game game, Event event) {
@@ -175,6 +163,18 @@ final class MochiCompanionBrain {
                     : new String[]{"I blinked and there was a mine. Hmph.","Well, that was explosive. I was not startled.","Perhaps next time we consult the tiny supervisor first."};
             default:return new String[]{"That was quite a round. Shall we try again?"};
         }
+    }
+
+    /** A wink is reserved for greetings and celebratory beats, never a loss or setback. */
+    static boolean shouldWink(Event event) {
+        return event == Event.INVITED_ENTRANCE
+                || event == Event.UNINVITED_ENTRANCE
+                || event == Event.WIN
+                || event == Event.EXIT_REACHED
+                || event == Event.SOLVED
+                || event == Event.CLEARED
+                || event == Event.FOUR_LINE_CLEAR
+                || event == Event.LEVEL_UP;
     }
 
     static boolean isHighPriority(Event event) {
