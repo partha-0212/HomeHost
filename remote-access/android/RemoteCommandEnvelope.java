@@ -19,7 +19,8 @@ public final class RemoteCommandEnvelope {
     public static final long MAX_COMMAND_LIFETIME_MS = 120_000L;
     // JavaScript Number and Java long must represent the same protocol-v1 integers.
     public static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
-    private static final byte[] DOMAIN = "MOCHI-HUB-REMOTE-COMMAND-V1".getBytes(StandardCharsets.US_ASCII);
+    public static final String DOMAIN_NAME = "MOCHI-HUB-REMOTE-COMMAND-V1";
+    private static final byte[] DOMAIN = DOMAIN_NAME.getBytes(StandardCharsets.US_ASCII);
 
     public final String ownerUid;
     public final String controllerId;
