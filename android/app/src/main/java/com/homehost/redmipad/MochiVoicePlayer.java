@@ -3,18 +3,26 @@ package com.homehost.redmipad;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 
 import java.io.IOException;
 
 /**
- * Small, interruptible player for pre-generated Kiki clips.
- * It never performs synthesis, opens the microphone, or contacts a service.
+ * Interruptible player for pre-generated Kiki clips.
+ * Speech is selected by stable line ID; the app never synthesises audio at runtime.
  */
 final class MochiVoicePlayer {
     private static MediaPlayer activePlayer;
     private static Runnable activeCompletion;
     private static String activeLineId;
+    private static AudioManager activeAudioManager;
+    private static AudioFocusRequest activeFocusRequest;
+    private static boolean prepared;
+    private static boolean focusHeld;
+    private static boolean resumeAfterFocusGain;
+    private static int baseVolumePercent;
 
     private MochiVoicePlayer() { }
 
@@ -37,52 +45,72 @@ final class MochiVoicePlayer {
                                      Runnable onComplete) {
         cancel();
         String path = assetPath(lineId);
-        if (path == null || context == null || volumePercent <= 0) return false;
-        AssetFileDescriptor descriptor = null;
+        int volume = Math.max(0, Math.min(100, volumePercent));
+        if (path == null || context == null || volume == 0) return false;
+
         MediaPlayer player = null;
+        AssetFileDescriptor descriptor = null;
         try {
-            descriptor = context.getAssets().openFd(path);
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
+            Context app = context.getApplicationContext();
+            activeAudioManager = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            if (activeAudioManager == null) return false;
+
+            AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build());
-            player.setDataSource(descriptor.getFileDescriptor(),
-                    descriptor.getStartOffset(), descriptor.getLength());
-            player.setVolume(Math.min(100, volumePercent) / 100f,
-                    Math.min(100, volumePercent) / 100f);
-            MediaPlayer prepared = player;
-            activePlayer = prepared;
+                    .build();
+
+            player = new MediaPlayer();
+            player.setAudioAttributes(attributes);
+            MediaPlayer current = player;
+            activePlayer = current;
             activeLineId = lineId;
             activeCompletion = onComplete;
-            prepared.setOnCompletionListener(done -> finish(done, true));
-            prepared.setOnErrorListener((failed, what, extra) -> {
-                finish(failed, false);
+            baseVolumePercent = volume;
+            prepared = false;
+            resumeAfterFocusGain = false;
+
+            activeFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attributes)
+                    .setOnAudioFocusChangeListener(change -> onAudioFocusChange(current, change))
+                    .build();
+            int focus = activeAudioManager.requestAudioFocus(activeFocusRequest);
+            if (focus != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                releaseCurrentLocked(current, false);
+                return false;
+            }
+            focusHeld = true;
+
+            descriptor = app.getAssets().openFd(path);
+            current.setDataSource(descriptor.getFileDescriptor(),
+                    descriptor.getStartOffset(), descriptor.getLength());
+            current.setVolume(volume / 100f, volume / 100f);
+            current.setOnCompletionListener(done -> finish(done));
+            current.setOnErrorListener((failed, what, extra) -> {
+                finish(failed);
                 return true;
             });
-            prepared.setOnPreparedListener(done -> {
+            current.setOnPreparedListener(done -> {
                 synchronized (MochiVoicePlayer.class) {
                     if (activePlayer != done) {
                         try { done.release(); } catch (RuntimeException ignored) { }
                         return;
                     }
+                    prepared = true;
+                    if (!focusHeld) return;
                     try {
                         done.start();
                     } catch (RuntimeException startFailure) {
-                        finish(done, false);
+                        finish(done);
                     }
                 }
             });
-            // Preparing from a packaged asset should not block the game/UI thread.
-            prepared.prepareAsync();
+            // Packaged assets are prepared asynchronously so speech never blocks a game frame.
+            current.prepareAsync();
             return true;
         } catch (IOException | RuntimeException failure) {
-            if (player != null) {
-                try { player.release(); } catch (RuntimeException ignored) { }
-            }
-            activePlayer = null;
-            activeLineId = null;
-            activeCompletion = null;
+            if (player != null) releaseCurrentLocked(player, true);
+            else releaseFocusLocked();
             return false;
         } finally {
             if (descriptor != null) {
@@ -91,18 +119,61 @@ final class MochiVoicePlayer {
         }
     }
 
+    private static synchronized void onAudioFocusChange(MediaPlayer player, int change) {
+        if (activePlayer != player) return;
+        switch (change) {
+            case AudioManager.AUDIOFOCUS_GAIN:
+                focusHeld = true;
+                setVolumeLocked(baseVolumePercent);
+                if (resumeAfterFocusGain && prepared) {
+                    resumeAfterFocusGain = false;
+                    try { player.start(); } catch (RuntimeException failure) { finish(player); }
+                }
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                focusHeld = false;
+                resumeAfterFocusGain = safeIsPlaying(player);
+                if (resumeAfterFocusGain) {
+                    try { player.pause(); } catch (RuntimeException ignored) { }
+                }
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+                setVolumeLocked(Math.round(baseVolumePercent * 0.25f));
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS:
+                finish(player);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void setVolumeLocked(int percent) {
+        if (activePlayer == null) return;
+        float level = Math.max(0, Math.min(100, percent)) / 100f;
+        try { activePlayer.setVolume(level, level); } catch (RuntimeException ignored) { }
+    }
+
+    private static boolean safeIsPlaying(MediaPlayer player) {
+        try { return player.isPlaying(); } catch (RuntimeException ignored) { return false; }
+    }
+
     static synchronized void cancel() {
         MediaPlayer player = activePlayer;
         Runnable callback = activeCompletion;
         activePlayer = null;
         activeLineId = null;
         activeCompletion = null;
+        prepared = false;
+        focusHeld = false;
+        resumeAfterFocusGain = false;
         if (player != null) {
             try {
-                if (player.isPlaying()) player.stop();
+                if (safeIsPlaying(player)) player.stop();
             } catch (RuntimeException ignored) { }
             try { player.release(); } catch (RuntimeException ignored) { }
         }
+        releaseFocusLocked();
         if (callback != null) callback.run();
     }
 
@@ -110,13 +181,33 @@ final class MochiVoicePlayer {
         return activeLineId;
     }
 
-    private static synchronized void finish(MediaPlayer finished, boolean completed) {
+    private static synchronized void finish(MediaPlayer finished) {
         if (finished == null || activePlayer != finished) return;
         Runnable callback = activeCompletion;
-        activePlayer = null;
-        activeLineId = null;
-        activeCompletion = null;
-        try { finished.release(); } catch (RuntimeException ignored) { }
+        releaseCurrentLocked(finished, true);
         if (callback != null) callback.run();
+    }
+
+    private static void releaseCurrentLocked(MediaPlayer player, boolean abandonFocus) {
+        if (activePlayer == player) {
+            activePlayer = null;
+            activeLineId = null;
+            activeCompletion = null;
+            prepared = false;
+            focusHeld = false;
+            resumeAfterFocusGain = false;
+        }
+        try { player.release(); } catch (RuntimeException ignored) { }
+        if (abandonFocus) releaseFocusLocked();
+    }
+
+    private static void releaseFocusLocked() {
+        AudioManager manager = activeAudioManager;
+        AudioFocusRequest request = activeFocusRequest;
+        activeAudioManager = null;
+        activeFocusRequest = null;
+        if (manager != null && request != null) {
+            try { manager.abandonAudioFocusRequest(request); } catch (RuntimeException ignored) { }
+        }
     }
 }
