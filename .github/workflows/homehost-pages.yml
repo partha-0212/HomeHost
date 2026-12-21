@@ -45,6 +45,9 @@ jobs:
           set -euo pipefail
           node --input-type=module --check < web/app.js
           node --check web/device-status.mjs
+          node --check web/firebase-paths.mjs
+          node --check web/portal-data.mjs
+          node --check web/session-epoch.mjs
 
       - name: Run browser portal unit tests
         run: node --test web/*.test.mjs
@@ -92,14 +95,14 @@ jobs:
           parser = PortalParser()
           html = page.read_text(encoding="utf-8")
           parser.feed(html)
-          if parser.get_starttag_text() is not None:
-              pass
 
           duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
           if duplicates:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
 
           js = app.read_text(encoding="utf-8")
+          if ".innerHTML" in js:
+              raise SystemExit("Dynamic innerHTML is not permitted in the browser portal.")
           referenced_ids = set(re.findall(r'\$\(["\']([^"\']+)["\']\)', js))
           missing_ids = sorted(referenced_ids - set(parser.ids))
           if missing_ids:
@@ -146,10 +149,10 @@ jobs:
           users = rules.get("users", {}).get("$uid", {})
           if rules.get(".read") is not False or rules.get(".write") is not False:
               raise SystemExit("Firebase database root access must remain denied.")
-          if "auth != null" not in users.get(".read", "") or "auth.uid" not in users.get(".read", ""):
-              raise SystemExit("Per-user Firebase read isolation is missing.")
-          if "auth != null" not in users.get(".write", "") or "auth.uid" not in users.get(".write", ""):
-              raise SystemExit("Per-user Firebase write isolation is missing.")
+          if users.get(".read") != "auth != null && auth.uid === $uid":
+              raise SystemExit("Per-user Firebase read must be restricted to the authenticated matching UID.")
+          if users.get(".write") != "auth != null && auth.uid === $uid":
+              raise SystemExit("Per-user Firebase write must be restricted to the authenticated matching UID.")
 
           print(f"Validated {len(parser.ids)} unique HTML IDs, {len(parser.local_assets)} local HTML assets, {len(local_imports)} local JS imports, Firebase public config, Hosting target and UID-scoped database rules.")
           PY
