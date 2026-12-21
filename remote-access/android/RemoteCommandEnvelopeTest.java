@@ -19,11 +19,13 @@ public final class RemoteCommandEnvelopeTest {
         testExpiredEnvelopeRejected();
         testSequenceReplayRejected();
         testDuplicateNonceRejected();
+        testDuplicateOperationIdRejected();
+        testSessionIdentityCannotChange();
         testDifferentSessionHasIndependentSequence();
         testOversizedPayloadRejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 10/10 checks passed");
+        System.out.println("RemoteCommandEnvelopeTest: 12/12 checks passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -75,6 +77,27 @@ public final class RemoteCommandEnvelopeTest {
         check(!guard.accept(two), "repeated nonce rejected even with higher sequence");
     }
 
+    private static void testDuplicateOperationIdRejected() throws Exception {
+        RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
+        RemoteCommandEnvelope one = createWithOperationId(OPERATION_ID, 1, randomNonce(), SESSION);
+        RemoteCommandEnvelope two = createWithOperationId(OPERATION_ID, 2, randomNonce(), SESSION);
+        check(guard.accept(one), "first operation ID accepted");
+        check(!guard.accept(two), "operation ID cannot be replayed with a new nonce and sequence");
+        check(guard.lastSequence(SESSION) == 1L, "duplicate operation ID does not advance sequence");
+    }
+
+    private static void testSessionIdentityCannotChange() throws Exception {
+        RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
+        RemoteCommandEnvelope first = create(new byte[0], 1, randomNonce(), SESSION);
+        RemoteCommandEnvelope changedController = RemoteCommandEnvelope.create(
+                "owner-uid", "another-controller-0001", TARGET, SESSION, "operation_00000000002",
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                2, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        check(guard.accept(first), "initial session identity accepted");
+        check(!guard.accept(changedController), "same session ID cannot change controller identity");
+        check(guard.lastSequence(SESSION) == 1L, "identity mismatch does not advance sequence");
+    }
+
     private static void testDifferentSessionHasIndependentSequence() throws Exception {
         RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
         byte[] nonceA = randomNonce();
@@ -121,9 +144,21 @@ public final class RemoteCommandEnvelopeTest {
     private static RemoteCommandEnvelope create(byte[] payload, long sequence,
                                                  byte[] nonce, String sessionId) throws Exception {
         return RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, sessionId,
-                OPERATION_ID, RemoteCapabilityPolicy.Capability.FILES_LIST,
+                operationIdFor(sequence), RemoteCapabilityPolicy.Capability.FILES_LIST,
                 RemoteCapabilityPolicy.Operation.LIST, sequence, NOW, NOW + 30_000L,
                 nonce, payload);
+    }
+
+    private static RemoteCommandEnvelope createWithOperationId(String operationId, long sequence,
+            byte[] nonce, String sessionId) throws Exception {
+        return RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, sessionId,
+                operationId, RemoteCapabilityPolicy.Capability.FILES_LIST,
+                RemoteCapabilityPolicy.Operation.LIST, sequence, NOW, NOW + 30_000L,
+                nonce, new byte[0]);
+    }
+
+    private static String operationIdFor(long sequence) {
+        return String.format(java.util.Locale.ROOT, "operation_%011d", sequence);
     }
 
     private static byte[] randomNonce() {
