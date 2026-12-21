@@ -183,13 +183,24 @@ public final class NerdsOnlyPluginActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             if (ENTRY_URL.equals(stripFragment(url)) && !pageLoaded && !failing) {
-                pageLoaded = true;
-                try {
-                    // Retain the previous version until the new local entry point has loaded.
-                    store.markActiveHealthy();
-                } catch (IOException ignored) {
-                    // Keep rollback data. A pointer cleanup failure does not expose more access.
-                }
+                // Confirm both the bundle root and the injected host object exist before
+                // releasing the last-known-good rollback version.
+                view.evaluateJavascript(
+                        "(function(){return !!document.getElementById('app') && "
+                        + "!!window.HomeHostPlugin && "
+                        + "typeof window.HomeHostPlugin.postMessage === 'function';})()",
+                        result -> {
+                            if (!"true".equals(result) || failing || isFinishing()) {
+                                failAndRollback();
+                                return;
+                            }
+                            pageLoaded = true;
+                            try {
+                                store.markActiveHealthy();
+                            } catch (IOException ignored) {
+                                // Keep rollback data. A pointer cleanup failure does not expose more access.
+                            }
+                        });
             }
         }
 
