@@ -48,6 +48,10 @@ public final class ResumableFileReceiver implements AutoCloseable {
     private long writtenBytes;
     private long durableBytes;
     private long nextChunkIndex;
+    private String checkpointState = "receiving";
+    private String finalDestinationName;
+    private Receipt completedReceipt;
+    private boolean receiptAcknowledged;
     private boolean closed;
     private boolean finished;
 
@@ -108,6 +112,10 @@ public final class ResumableFileReceiver implements AutoCloseable {
             }
             if (resume) {
                 loadCheckpoint();
+                if (!"receiving".equals(checkpointState)) {
+                    recoverFinalization();
+                    return;
+                }
                 if (!partFile.isFile() || partFile.length() < durableBytes) {
                     throw new SecurityException("Partial transfer file is missing or shorter than its durable checkpoint.");
                 }
@@ -215,6 +223,7 @@ public final class ResumableFileReceiver implements AutoCloseable {
     }
 
     public synchronized Receipt finish() throws Exception {
+        if (finished && completedReceipt != null) return completedReceipt;
         ensureOpen();
         if (writtenBytes != expectedSize) {
             throw new IllegalStateException("Transfer is incomplete: " + writtenBytes + " of " + expectedSize + " bytes received.");
@@ -223,38 +232,43 @@ public final class ResumableFileReceiver implements AutoCloseable {
         output.close();
         output = null;
 
+        File destination = null;
+        boolean finalizationCheckpointPersisted = false;
         try {
             byte[] actualHash = sha256(partFile);
             if (!MessageDigest.isEqual(expectedSha256, actualHash)) {
                 throw new SecurityException("Completed file SHA-256 does not match the sender's manifest.");
             }
 
-            File destination = reserveDestination(requestedFileName);
+            destination = reserveDestination(requestedFileName);
+            finalDestinationName = destination.getName();
+            checkpointState = "finalizing";
+            // Persist the chosen final name before the atomic move. If the process dies
+            // immediately after the move, resume can verify the committed file and recover
+            // the exact receipt target rather than treating a completed file as a lost partial.
+            persistCheckpoint();
+            finalizationCheckpointPersisted = true;
+
             try {
-                // destination is an exclusively created reservation owned by this transfer.
-                // The atomic replacement therefore cannot overwrite a pre-existing user file
-                // or another transfer's destination.
                 Files.move(partFile.toPath(), destination.toPath(),
                         StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
                 syncDirectoryBestEffort(directory);
             } catch (AtomicMoveNotSupportedException unsupported) {
-                deleteQuietly(destination);
                 throw new IOException("This filesystem does not support atomic finalisation; partial transfer was retained.", unsupported);
-            } catch (Exception error) {
-                deleteQuietly(destination);
-                throw error;
             }
-            if (checkpointFile.exists() && !checkpointFile.delete()) {
-                // The verified destination is already committed. A stale checkpoint is harmless.
-            }
-            deleteQuietly(checkpointTempFile);
+
+            checkpointState = "completed";
+            persistCheckpoint();
+            completedReceipt = new Receipt(destination, expectedSize, toHex(actualHash));
             finished = true;
             closed = true;
             releaseTransferLock();
-            return new Receipt(destination, expectedSize, toHex(actualHash));
+            return completedReceipt;
         } catch (Exception error) {
-            // The output handle is already closed. Release the transfer lock so the durable
-            // checkpoint can be resumed or explicitly cancelled after a failed finalization.
+            // Before the finalizing marker is durable, the destination is only a reservation
+            // and can be removed. After that marker, leave both files/metadata untouched so
+            // a later resume can finish or recognize the atomic commit.
+            if (!finalizationCheckpointPersisted) deleteQuietly(destination);
             closed = true;
             try { releaseTransferLock(); } catch (Exception lockError) { error.addSuppressed(lockError); }
             throw error;
@@ -263,6 +277,7 @@ public final class ResumableFileReceiver implements AutoCloseable {
 
     /** Explicit cancel deletes the partial and checkpoint; ordinary disconnect must use close(). */
     public synchronized void cancel() throws Exception {
+        if (finished) throw new IllegalStateException("A committed transfer cannot be cancelled; acknowledge its receipt instead.");
         Exception failure = null;
         if (output != null) {
             try { output.close(); } catch (Exception error) { failure = error; }
@@ -288,6 +303,27 @@ public final class ResumableFileReceiver implements AutoCloseable {
     public synchronized long durableBytes() { return durableBytes; }
     public synchronized long expectedSize() { return expectedSize; }
     public synchronized boolean isFinished() { return finished; }
+
+    /** True while a committed file still has a durable receipt-recovery marker. */
+    public synchronized boolean hasPendingFinalReceipt() {
+        return finished && completedReceipt != null && checkpointFile.isFile() && !receiptAcknowledged;
+    }
+
+    /**
+     * Call only after the signed final receipt has been delivered over the active authenticated
+     * session. Until then the completed checkpoint remains available for crash recovery/retry.
+     */
+    public synchronized void acknowledgeReceiptDelivered() throws IOException {
+        if (!finished || completedReceipt == null || receiptAcknowledged) {
+            throw new IllegalStateException("No pending completed-transfer receipt exists.");
+        }
+        if (checkpointFile.exists() && !checkpointFile.delete()) {
+            throw new IOException("Could not remove acknowledged transfer completion checkpoint.");
+        }
+        deleteQuietly(checkpointTempFile);
+        syncDirectoryBestEffort(directory);
+        receiptAcknowledged = true;
+    }
 
     @Override public synchronized void close() throws Exception {
         if (closed) return;
@@ -340,6 +376,64 @@ public final class ResumableFileReceiver implements AutoCloseable {
                 || (durableBytes != expectedSize && durableBytes % chunkSize != 0L)) {
             throw new SecurityException("Transfer checkpoint offset is invalid.");
         }
+        checkpointState = properties.getProperty("state", "receiving");
+        if (!"receiving".equals(checkpointState)
+                && !"finalizing".equals(checkpointState)
+                && !"completed".equals(checkpointState)) {
+            throw new SecurityException("Transfer checkpoint state is invalid.");
+        }
+        if (!"receiving".equals(checkpointState)) {
+            if (durableBytes != expectedSize) {
+                throw new SecurityException("Finalizing transfer checkpoint is not at the declared file size.");
+            }
+            finalDestinationName = safeName(properties.getProperty("finalDestinationName", ""));
+            String finalHash = properties.getProperty("finalSha256", "");
+            if (!toHex(expectedSha256).equals(finalHash)) {
+                throw new SecurityException("Final transfer checkpoint hash does not match its manifest.");
+            }
+        }
+    }
+
+    /** Complete an interrupted final rename or recover its receipt after process death. */
+    private void recoverFinalization() throws Exception {
+        if (finalDestinationName == null) throw new SecurityException("Final destination is missing from the transfer checkpoint.");
+        File destination = checkedChild(finalDestinationName);
+        if (partFile.exists()) {
+            if (partFile.length() != expectedSize
+                    || !MessageDigest.isEqual(expectedSha256, sha256(partFile))) {
+                throw new SecurityException("Finalizing partial file does not match its whole-file manifest.");
+            }
+            if (!destination.exists() && !destination.createNewFile()) {
+                throw new IOException("Could not reserve the checkpointed final destination.");
+            }
+            if (destination.length() > 0L
+                    && (destination.length() != expectedSize
+                    || !MessageDigest.isEqual(expectedSha256, sha256(destination)))) {
+                throw new SecurityException("Checkpointed final destination is occupied by different data.");
+            }
+            try {
+                Files.move(partFile.toPath(), destination.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                throw new IOException("This filesystem does not support atomic finalisation recovery.", unsupported);
+            }
+            syncDirectoryBestEffort(directory);
+        } else if (!destination.isFile() || destination.length() != expectedSize
+                || !MessageDigest.isEqual(expectedSha256, sha256(destination))) {
+            throw new SecurityException("Neither the partial nor the committed destination matches the final checkpoint.");
+        }
+
+        if (!"completed".equals(checkpointState)) {
+            checkpointState = "completed";
+            persistCheckpoint();
+        }
+        durableBytes = expectedSize;
+        writtenBytes = expectedSize;
+        nextChunkIndex = chunksForOffset(expectedSize);
+        completedReceipt = new Receipt(destination, expectedSize, toHex(expectedSha256));
+        finished = true;
+        closed = true;
+        releaseTransferLock();
     }
 
     private void acquireTransferLock() throws IOException {
@@ -399,6 +493,11 @@ public final class ResumableFileReceiver implements AutoCloseable {
         properties.setProperty("durableBytes", Long.toString(durableBytes));
         properties.setProperty("expectedSha256",
                 Base64.getUrlEncoder().withoutPadding().encodeToString(expectedSha256));
+        properties.setProperty("state", checkpointState);
+        if (!"receiving".equals(checkpointState)) {
+            properties.setProperty("finalDestinationName", finalDestinationName);
+            properties.setProperty("finalSha256", toHex(expectedSha256));
+        }
 
         try {
             try (FileOutputStream stream = new FileOutputStream(checkpointTempFile, false)) {
