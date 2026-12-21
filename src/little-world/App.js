@@ -66,12 +66,14 @@ export default function App() {
   ) || selectedCharacter.lines[0];
   const petState = petStates[selectedId] || createPetState();
   const activeReaction = reactions[selectedId];
-  const mood = getMoodPalette(activeReaction?.mood || getPetMood(petState));
+  const petMood = activeReaction?.mood || getPetMood(petState);
+  const mood = getMoodPalette(petMood);
 
   function showNextThought() {
     const next = chooseNextLine(selectedCharacter, lineIds[selectedId]);
     if (!next) return;
     setLineIds(previous => ({...previous, [selectedId]: next.id}));
+    setReactions(previous => ({...previous, [selectedId]: null}));
   }
   
   function performPetAction(actionId) {
@@ -135,7 +137,7 @@ export default function App() {
               <View style={styles.heroAvatar}>
                 <CharacterAvatar
                   character={selectedCharacter}
-                  mood={selectedLine.mood}
+                  mood={petMood}
                   accessory={accessories[selectedId]}
                   size={142}
                 />
