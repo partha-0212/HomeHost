@@ -45,8 +45,9 @@ def main() -> int:
         "resetPetStateSnapshot", "AppState", "setInterval", "confirmPetReset",
         "NeedMeter", "ACTIONS.map", "performPetAction",
         'accessibilityRole="progressbar"', "accessibilityValue",
-        "Loading your saved little world", "Saved on this device",
-        "Offline catch-up is capped at eight hours",
+        "Loading your little world", "Saved on this device",
+        "Temporary memory only", "Away-time catch-up is capped at eight hours",
+        "storageDurable", "Updating temporary memory",
     ):
         if token not in app:
             errors.append(f"Little World pet-room UI is missing {token!r}.")
