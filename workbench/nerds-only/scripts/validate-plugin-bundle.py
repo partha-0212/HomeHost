@@ -369,6 +369,20 @@ def validate_archive(path: Path, errors: list[str],
             if not isinstance(listed, list):
                 fail(errors, "Manifest files must be an array.")
                 listed = []
+            listed_paths = [
+                item.get("path") for item in listed if isinstance(item, dict)
+            ]
+            if len(listed_paths) != len(set(listed_paths)):
+                fail(errors, "Manifest file inventory contains duplicate paths.")
+            manifest_payload_names = set(listed_paths)
+            archive_payload_names = set(payload)
+            unexpected_payloads = sorted(archive_payload_names - manifest_payload_names)
+            missing_payloads = sorted(manifest_payload_names - archive_payload_names)
+            if unexpected_payloads or missing_payloads:
+                fail(errors, (
+                    "Archive payload inventory does not match manifest. "
+                    f"Unexpected={unexpected_payloads}; missing={missing_payloads}"
+                ))
             expected_names = {"manifest.json"} | set(payload)
             distribution = manifest.get("distribution")
             if require_signed_release and distribution != "signed_release":
