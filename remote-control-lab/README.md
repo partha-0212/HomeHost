@@ -2,16 +2,23 @@
 
 This branch contains one standalone Android APK. Install the same APK on both phones. Each phone can share its screen or control the other.
 
-## Quick setup
+## Quick setup — where the screen appears
 
-1. On the Galaxy M06, install the APK and open Remote Control Lab.
-2. Choose **Create temporary test account** and use an email/password created only for this test. Do not reuse a personal HomeHost password.
-3. Share that temporary test login with the controller phone owner. Install the same APK there and sign in with the same test account.
-4. On the Galaxy M06, open **Enable / check remote touch access** → Android Settings → Accessibility → Installed apps / Downloaded apps → Remote Control Lab → turn it on. This service can dispatch touch gestures but does not read screen text, app content or keystrokes.
-5. Return to the app and press **Start full-screen sharing**. Allow notifications when requested, then approve Android's full-display screen-capture dialog. Keep the persistent sharing notification visible.
-6. Read the six-digit Share code to the controller phone owner.
-7. On the controller phone, select the Galaxy M06 under **Control the other phone**, enter the share code and connect.
-8. The remote screen fills the controller display. Tap, swipe and long-press directly on the mirrored screen; use **Back** or **Disconnect** in the bottom strip.
+Install the same APK on both phones. The app now has two large role choices after login:
+
+- **SHARE THIS PHONE** — choose this on the phone whose screen should be watched/controlled (the Galaxy M06).
+- **VIEW & CONTROL ANOTHER PHONE** — choose this on the phone you will hold as the controller. The live screen opens full-screen in this app.
+
+1. On the Galaxy M06, open Remote Control Lab and choose **Create temporary test account**. Use a test-only email/password; do not reuse a personal password.
+2. On the controller phone, install the same APK and sign into that same test account.
+3. On the Galaxy M06, choose **SHARE THIS PHONE** → **Open Accessibility settings** → enable Remote Control Lab under Installed/Downloaded services. This is required only on the phone being controlled.
+4. Return to the Galaxy M06 app and press **START SCREEN SHARING**. Approve Android's full-screen capture prompt. A six-digit code appears on the Share screen. Keep the persistent sharing notification visible.
+5. On the controller phone, choose **VIEW & CONTROL ANOTHER PHONE**. Wait for the Galaxy M06 to appear under **PHONES SHARING NOW**.
+6. Tap **VIEW SCREEN & CONTROL · Galaxy M06**, enter the six-digit code shown on the M06, then press Connect.
+7. **You see the M06 screen inside the controller phone's Remote Control Lab viewer.** The video fills the large black area. There is no separate browser/dashboard URL for this test build.
+8. **You control it by touching the mirrored picture itself:** tap to tap, swipe to swipe, and press-and-hold for a long press. Use **BACK** to send Android Back to the M06, and **DISCONNECT** to end the session.
+
+The SHARE and VIEW roles are independent; use them on different phones for this test. The phone being controlled must start sharing before it can appear in the controller's device list. The controller phone does not need to enable Accessibility.
 
 The Galaxy M06 5G has a 720 × 1600 HD+ display. The app reads the target device's real display geometry and maps touches from the downscaled video back to that full display. <https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m06-5g-green-64gb-sm-m066blgdins/>
 
