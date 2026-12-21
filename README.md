@@ -302,6 +302,218 @@ The owner communicates project-wide decisions to **Agent 1**, the merger lead. A
 
 A path owner may delegate a smaller task, but the owner remains accountable for review and a complete handoff. If two workstreams need the same file, stop and ask Agent 1 to coordinate one agreed edit; do not resolve the collision by overwriting the other branch.
 
+
+### Phase 1 execution playbooks: Agents 1–3
+
+These are execution instructions, not merely role descriptions. Follow the order below. Complete the lower-level file and test work before describing the larger workstream as finished. The current draft branches contain useful work, but their CI results and PR descriptions must be judged against the final in-app architecture, not their earlier design assumptions.
+
+#### Agent 1 — merger lead and control plane (PR #49)
+
+**Owned scope:** README.md on merger/agent-1-control-plane, plus coordination/review actions in the merger PRs. Agent 1 does not take over Android, bundle, test, game, voice or remote-access implementation paths.
+
+1. **Re-establish the exact baseline before issuing or approving work.**
+   - Fetch the remote refs and record the current main SHA, the head SHA of PRs #45, #46, #47, #48 and #49, and each PR's base SHA. Do not reuse an earlier audit SHA if a branch has moved.
+   - For each active PR, inspect the changed-file list and patch, not only the PR title/body. Record the exact paths and whether the change is production code, a test, a validator, documentation, a preview or a prototype.
+   - Use a repeatable local audit when a checkout is available:
+     ~~~bash
+     git fetch origin
+     git rev-parse origin/main
+     git diff --name-status origin/main...origin/feat/nerds-only-standalone-plugin
+     git diff --name-status origin/main...origin/feat/games-only-core
+     git log --oneline --decorate origin/main..origin/feat/nerds-only-standalone-plugin
+     git log --oneline --decorate origin/main..origin/feat/games-only-core
+     ~~~
+   - Update the baseline in this README only after verifying it. Keep the timeline audit file as historical evidence, not as a substitute for checking live branch tips.
+
+2. **Freeze one cross-agent contract before host implementation proceeds.**
+   - Treat workbench/nerds-only/PLUGIN-SDK.md on PR #45 as the authoritative host/bundle contract. The current SDK v1 methods are exactly security.unlock, security.lock, deviceStatus.getSnapshot, notes.list, notes.read and capabilities.get.
+   - Confirm the request envelope (apiVersion, requestId, method, payload), string-serialized JSON reply, correlation by requestId, success/error envelope and all method-specific result shapes.
+   - Confirm the availability vocabulary is exactly CURRENT, STALE, UNAVAILABLE, NOT_AUTHORIZED, UNKNOWN and ERROR.
+   - Record the exact SDK file SHA in the coordination thread when Agent 3 declares it frozen. Agent 2 must implement that version, not a remembered or independently invented provider protocol.
+   - Any change to a method, payload, response shape, security rule or availability state requires an explicit Agent 1 decision and synchronized updates by the owners of the SDK, host and QA validator. Do not silently mutate v1; a breaking change requires a version change.
+
+3. **Give each implementation agent a bounded, ordered task.**
+   - Agent 2 owns only the Android core, Android source validator and HomeHost Android workflow. Agent 3 owns only the Nerds Only workbench/bundle and its dedicated workflow.
+   - Send the appropriate playbook section and the relevant PR link to each agent. Require a reply identifying the exact branch/base/head SHA and the first bounded task before the agent begins a new implementation slice.
+   - If Agent 2 needs a bundle/SDK change, Agent 2 reports the exact incompatibility to Agent 1 and Agent 3; Agent 2 does not edit workbench/nerds-only/**.
+   - If Agent 3 needs host behaviour or an Android permission/capability, Agent 3 reports the required API/result to Agent 1 and Agent 2; Agent 3 does not add native Android privileges or host code.
+   - Agent 4 owns the cross-PR integration validator. Agent 2 may invoke it from CI only after coordinating the dependency and workflow change; Agent 2 must not edit Agent 4's validator path.
+
+4. **Maintain a live blocker ledger in PR #49.**
+   - For every checkpoint record: branch, base SHA, head SHA, exact changed paths, implemented/UI-only/prototype status, tests and run links, failures, unresolved cross-agent dependencies, and the next bounded task.
+   - A green workflow is evidence only for the steps that actually ran. Open its job list/log when a result is surprising; verify that the run's head SHA equals the PR head being reviewed.
+   - Mark the old PR #46 provider branch as an architecture blocker until it is removed. Mark PR #45 as bundle-side work only until the host importer and WebView exist. Do not let either PR body, a debug APK or a static source check overstate the result.
+
+5. **Review code and branch compatibility before accepting a handoff.**
+   - Compare each changed file against its base and check for edits outside its ownership boundary.
+   - Review manifest permissions/components, Gradle project dependencies, build flavours, archive/SDK formats, storage paths, host/bundle message names and test invocation paths as one connected system.
+   - Inspect tests to see which behaviour they actually exercise. A string-presence validator does not prove archive extraction, signature verification, WebView isolation, key verification or a physical-device flow.
+   - Ask for a narrow regression test whenever a review finds a specific defect. Do not silently repair another agent's implementation file.
+
+6. **Use this dependency and merge sequence.**
+   - First, Agent 3 freezes the bundle format and SDK v1 contract and makes the bundle-side tests green.
+   - Second, Agent 2 implements the importer and native host against that frozen contract while retaining the standalone games core. Agent 2 must not wait for or invent a second bridge.
+   - Third, Agent 4 runs the integration validator against a tree containing both the final bundle and final host changes. If the QA branch is not based on a combined tree, coordinate a temporary integration base or equivalent CI checkout; a validator run against only main or only one feature branch is not cross-PR acceptance.
+   - Fourth, review failed-import/rollback behaviour, actual WebView restrictions, no-plugin games regression, release trust anchor and the final CI head SHAs. Only then decide whether PR #45 and #46 can be merged in dependency order. Do not mark the product shipped merely because the two PRs were merged.
+   - If a branch needs rebasing or a contract correction, have its owner make the change on its own branch. Do not force-push or rewrite another agent's history.
+
+7. **Keep the project and its history intact.**
+   - Do not delete, rename or overwrite branches as part of the first-three-agent work.
+   - Wait for Agent 5's verified preservation inventory and review it before any retirement proposal.
+   - Update this README for accepted product/architecture/coordination rules. Route detailed dated milestone/test records to Agent 5's docs/PROGRESS.md; do not edit Agent 5's paths.
+   - End each review with one specific blocker or acceptance decision, not a vague "looks good".
+
+**Agent 1's completion condition:** the first three agents have clear non-overlapping tasks; the SDK is frozen and shared; all branch/PR claims are tied to live SHAs; the provider design is rejected; a combined host+bundle QA result exists; and no unreviewed work or branch history has been discarded.
+
+#### Agent 2 — Android core, importer and in-app host (PR #46)
+
+**Owned scope:** android/**, scripts/validate-source.py and .github/workflows/homehost-build.yml. The PR is currently feat/games-only-core. Preserve its valid games-only/settings work; replace the obsolete provider stub rather than throwing away the branch wholesale.
+
+1. **Audit and classify the current PR before changing it.**
+   - Keep the working arcade launcher, six game routes/engines, normal Settings hierarchy, SettingsNavigator back stack/state restoration, ordinary SettingsStore, Mochi/Little World routing that belongs in the core, and the Cuteness Lab flavour boundary.
+   - Keep the Gradle cleanup that stops the core from depending on the legacy Nerds Only Gradle modules. Confirm android/settings.gradle.kts and android/app/build.gradle.kts still produce the Standard and Cuteness Lab variants without directly linking the old :device-status, :nerds-only-access, :nerds-only-jarvis or :nerds-only-mochi projects.
+   - Before coding, make a checklist of every current PR #46 changed file. Preserve useful work in ArcadeActivity.java, SettingsActivity.java, SettingsCatalog.java, SettingsNavigator.java and SettingsStore.java; test it after the plugin changes.
+   - Do not copy native dashboard modules back into the core app just to make a UI appear. The native workbench remains reference material while the web bundle becomes the UI.
+
+2. **Remove the superseded cross-app bridge completely.**
+   - Delete android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeProvider.java, NerdsOnlyBridgeContract.java and provider-specific tests.
+   - Remove the <queries><package android:name="com.homehost.nerdsonly.plugin" /></queries> block from android/app/src/main/AndroidManifest.xml.
+   - Remove the exported <provider>, its authority, and the READ_NERDS_ONLY_STATUS signature permission. Remove every package-launch or cross-package provider reference from Settings and tests.
+   - Remove now-obsolete provider/permission-removal entries from android/app/src/mochiLab/AndroidManifest.xml; the Lab overlay should remove only permissions/services that really remain in the merged Standard manifest.
+   - Search the entire owned Android/validator scope for NerdsOnlyBridgeProvider, NerdsOnlyBridgeContract, READ_NERDS_ONLY_STATUS, com.homehost.nerdsonly.plugin, provider authorities and getLaunchIntentForPackage. The only acceptable occurrence is a negative regression assertion or explanatory migration note; no runtime declaration or positive requirement may remain.
+   - Do not replace the provider with a new external service, broadcast receiver, bound service, exported Activity or generic IPC endpoint. The plugin runs inside this app.
+
+3. **Make ordinary Settings and Nerds Only a real in-app destination.**
+   - Preserve the existing Settings landing page and category/detail/game routes. Add a distinct typed Nerds Only route in SettingsNavigator; support push, back, route restoration and state restoration just like the other routes.
+   - Keep the Nerds Only row as the last destination in Settings. It must not launch another package or send the user to a browser.
+   - Implement the no-plugin page in SettingsActivity: developer/beta-tester classification, clear statement that both a verified plugin and safety key are required, a Download control that truthfully says "Plugin not published yet" while no release URL/trust anchor exists, and an Import action that opens Android's document picker for a .hhplugin.
+   - Use the Storage Access Framework (ACTION_OPEN_DOCUMENT with an openable file selection) and copy from the returned content URI through ContentResolver into a bounded private temporary file. Do not trust the filename, MIME type or .hhplugin extension as proof of authenticity. Handle picker cancellation, revoked URI access, unreadable files, process recreation and oversized input without crashing Settings.
+   - Once imported, the Settings destination should display the verified plugin entry point in HomeHost. Keep distinct states for no plugin, importing/verifying, installed/ready, update rejected, and import failure. A failed import must leave the previously active plugin untouched.
+   - Do not use the previous six-digit ordinary Settings PIN as the plugin safety key. Do not add a public first-launch "create your own safety key" bypass.
+
+4. **Implement archive verification as a separate, testable layer before extraction.**
+   - Create a small host-side package/class boundary (for example, PluginArchiveVerifier) that accepts a file plus a pinned trust configuration and returns a validated manifest/file inventory or a typed rejection. Keep parsing/verification out of the Activity.
+   - Use the exact .hhplugin format in workbench/nerds-only/PLUGIN-SDK.md. Require manifest.json, the declared local entry point and META-INF/signature.json for a release archive. Reject development_preview for production installation.
+   - Parse the manifest as UTF-8, enforce the canonical JSON byte representation (sorted keys, compact separators, exactly one trailing LF), validate the plugin identity/format, plugin ID, API version, minimum host version, entry point, audience, requiresSafetyKey=true, nativeCode=false, theme/workspace IDs, capability declarations and signingKeyId.
+   - Pin only the Ed25519 public release key in the host. Never put a private signing key or owner safety-key verifier secret in the repository, asset bundle or test artifact. If the production public key is not yet supplied/approved, leave production import disabled; use generated test keys only in tests.
+   - Verify the detached Ed25519 signature over the exact canonical manifest bytes. Require the signature key ID to match both the manifest and the host's pinned key ID. Reject an unknown key, missing key, invalid signature, malformed signature metadata, unsigned preview or any implicit trust downgrade.
+   - Enforce the SDK archive limits before writing payload files: at most 128 payload files, at most 5 MiB per payload file, at most 20 MiB total uncompressed payload, bounded compression ratio (align the chosen limit with the bundle validator; use 200:1 unless the shared contract is deliberately amended), and reject ZIP bombs/oversized compressed or expanded input.
+   - Reject duplicate entry names, duplicate manifest/signature entries, path aliases/collisions, absolute paths, . and .. path segments, backslashes, NULs, drive prefixes, path separator tricks, encrypted entries, symbolic links, non-regular entries, unexpected unlisted files and forbidden native/executable suffixes (.apk, .aar, .dex, .jar, .class, .so, .dll, .dylib, .exe, .bin, .pyc, .pyo).
+   - Use a ZIP reader that exposes the entry metadata needed to identify symlinks/encryption; do not assume ZipInputStream alone proves an archive contains only regular files. Never extract a path before its normalized destination is proven to remain under the fresh staging root.
+   - Compare the exact archive inventory to manifest.files: every payload file appears exactly once, every size matches, and the lowercase SHA-256 of every expanded payload matches. Reject missing, extra, duplicated, tampered or differently-cased/colliding paths.
+
+5. **Stage, activate and roll back atomically.**
+   - Keep plugin data under HomeHost internal app storage (filesDir/a private no-backup directory), never shared external storage or a world-readable location.
+   - Copy validated files to a newly created version-specific staging directory. Re-check byte counts and hashes while copying. Do not extract over the active directory.
+   - After complete verification, make the installed content read-only to the app's UI-serving path. Activate by an atomic same-filesystem directory rename or a small atomic active-version pointer update; do not expose a half-written directory.
+   - Keep one last-known-good version until the candidate has opened successfully and passed initial runtime validation. On any import, disk-full, permission, parse, startup or activation failure, keep/restore the previous version and show a useful safe error.
+   - Clean abandoned staging directories on next startup without touching the active version or rollback copy. Add version/update tests, including a failed second import while a good plugin is already installed.
+
+6. **Host the verified UI in a restricted WebView.**
+   - Add only the AndroidX WebKit dependency needed for WebViewAssetLoader and WebViewCompat.addWebMessageListener; pin a compatible version and keep dependency scope limited to the host module.
+   - Serve only the active verified directory through WebViewAssetLoader at the fixed local origin https://appassets.androidplatform.net/plugins/nerds-only/. Do not use file://, content://, a remote URL or a general-purpose local file server.
+   - Enable JavaScript only after an installed bundle has passed verification and only for the exact trusted entry path. Do not enable broad addJavascriptInterface.
+   - Disable file access, content access, universal access from file URLs, mixed content, multiple windows/popups, downloads and untrusted navigation. Disable DOM storage unless a future, separately reviewed SDK version requires it.
+   - Intercept every navigation/request that could leave the exact trusted origin/path; block external URLs, intent:, file:, content:, custom schemes, unknown appassets paths, popups and downloads. Apply a CSP that permits local scripts/styles/assets only and sets connect-src, frame-src, object-src, base-uri and form-action to 'none'.
+   - Add WebViewCompat.addWebMessageListener with object name HomeHostPlugin and the exact trusted appassets origin. For every message require isForMainFrame == true and exact sourceOrigin; reject messages from any other frame/origin.
+   - Clear the plugin unlock session and destroy/lock the WebView on explicit lock, leaving Nerds Only, configured inactivity timeout, Activity stop/background timeout or process teardown. Never keep a live key or unlocked state in a saved Bundle, preferences or WebView local storage.
+
+7. **Implement the SDK v1 bridge as a narrow allow-list.**
+   - Parse the received message as a JSON object. Enforce apiVersion == 1, a non-empty bounded requestId, one exact method name and a JSON-object payload. Reject malformed, unknown, oversized, duplicate/replayed-in-session or unauthorized messages safely. Return a JSON string using JavaScriptReplyProxy.postMessage; the bundle must receive a string in event.data.
+   - Implement only the six v1 methods:
+     - security.unlock: accept the key only in the request payload, validate against a host-owned salted verifier with constant-time comparison, rate-limit failures in native code, fail closed if the verifier is not provisioned, and return only {unlocked:true} on success. Never return a verifier, key hint or comparison detail.
+     - security.lock: clear the session immediately and return {locked:true}.
+     - deviceStatus.getSnapshot: return the immutable status snapshot directly, preserving truthful availability, source, observation timestamp and report shape. Use UNAVAILABLE/UNKNOWN when the host has no live source; never invent a current device or zero value.
+     - notes.list: return {notes: Report<NoteMetadata[]>, selected_source_count: Report<number>}. Port only the existing owner-granted, read-only folder flow where it is compatible; expose metadata only, not note bodies. If no approved source is available, return a truthful non-CURRENT report.
+     - notes.read: accept only an opaque host-issued noteId, re-check the current owner-granted source before reading, and return text only when availability is CURRENT. A client-supplied path or arbitrary URI must never be accepted as the ID.
+     - capabilities.get: report each capability with id, label, availability, source and optional safe detail; missing/unimplemented capabilities are UNKNOWN or UNAVAILABLE, never success.
+   - All non-security methods require an unlocked plugin session. Do not expose generic command execution, filesystem browsing, camera, microphone, remote input, file transfer, messaging, calls, pairing or account-token methods in v1.
+   - Keep every method's exact result shape, including the nested notes.list.data.notes.availability path. Agent 2 must not flatten or rename SDK fields to suit the Android implementation.
+
+8. **Replace the old positive provider validator with meaningful regression checks.**
+   - In scripts/validate-source.py, remove checks that require a standalone plugin, external package query, provider class, provider authority or signature permission. Remove checks that only pass because the old model exists.
+   - Add checks for the Settings route/page, truthful unpublished download state, document-picker import route, production rejection of unsigned previews, host-pinned Ed25519 trust, canonical manifest/hash/size/path checks, private staging/atomic activation/rollback, exact WebView origin/main-frame listener/CSP settings and all six SDK v1 method names.
+   - Add negative assertions for every obsolete provider/package/launcher identifier. Avoid brittle string-only checks where a JVM/unit test can exercise the behaviour.
+   - Add focused JVM tests for route/state handling, archive limits, path traversal/duplicates, malformed/non-canonical manifest, unknown/wrong key, bad signature, tampered file, forbidden payload, unsupported API version, malformed bridge message, pre-unlock denial, safety-key failure/rate limit, Notes ID mismatch/revoked grant, and failed-update rollback.
+   - Add Android instrumentation/device checks for WebView origin/main-frame handling, JavaScriptReplyProxy string serialization, navigation blocking, lock lifecycle and document-picker import. If instrumentation cannot be run in CI, mark it NOT RUN and provide the exact manual test steps.
+
+9. **Wire CI to the actual checks and protect the six-game baseline.**
+   - .github/workflows/homehost-build.yml must run source validators, the Standard and Cuteness Lab JVM test tasks, and both APK assembly tasks against the final code. Do not remove the six-game or Mochi voice tests to get a green build.
+   - Add the Agent 4 contract validator invocation only after its exact path is present in the checked-out tree and Agent 4 confirms its CLI. Do not duplicate or take ownership of Agent 4's validator.
+   - Ensure the validator executes before the Gradle build, so a stale architecture assertion fails with an actionable message rather than hiding behind a later step.
+   - Test both flavours: Standard contains the six games and no experimental device-host services/permissions; Cuteness Lab remains the local/offline voice test flavour and does not inherit removed plugin/provider/service components.
+   - Run the complete workflow on the final pushed PR head, then check that the run's head SHA equals the new PR head.
+
+10. **Complete the PR handoff.**
+    - List every retained file/feature and every removed provider artifact.
+    - Report importer/verifier/staging/WebView/bridge classes and exact paths.
+    - Report every test command and CI run URL with the commit SHA; mark unrun physical/WebView/release-signing cases honestly.
+    - Keep PR #46 draft until bundle+host integration passes the joint QA gate and the no-plugin six-game regression passes.
+
+**Current PR #46 correction required before feature work can be called complete:** its changed files currently add NerdsOnlyBridgeProvider.java and NerdsOnlyBridgeContract.java, declare the provider/package query/signature permission in the manifest, and contain positive provider assertions in scripts/validate-source.py. Remove that design; do not discard the valid Settings/Gradle/core cleanup around it.
+
+#### Agent 3 — Nerds Only bundle, UI and release packaging (PR #45)
+
+**Owned scope:** workbench/nerds-only/** and .github/workflows/nerds-only-workbench-ci.yml. Build on the existing native theme/reference work and current bundle; do not move host implementation into the workbench or make a standalone APK.
+
+1. **Inventory and preserve the material already present.**
+   - Read PLUGIN-SDK.md, PLUGIN-CONTRACT.md, INTEGRATION.md, the bundle source, the native J.A.R.V.I.S. and Mochi theme Activities, and the existing builder/validator/tests before editing.
+   - Preserve the six workspace identities CORE, NODES, DATA, NOTES, COMMS and SYSTEMS, the J.A.R.V.I.S. high-tech visual direction, the warm Mochi direction, the developer/beta-tester classification, the safety-key gate and all roadmap capability requirements.
+   - Treat the old native theme/access modules as reference implementations until their useful presentation/behaviour is ported and reviewed. Do not delete them simply because the browser bundle now exists.
+   - The user-facing delivery is only a signed .hhplugin. The workflow's preview-debug.apk is a developer-only native visual reference harness, never a plugin download or a second app.
+
+2. **Keep one exact SDK source of truth.**
+   - PLUGIN-SDK.md is authoritative for the archive format, signature, host origin, listener name, messages, method names, payloads, response shapes and safety-key rules. Keep PLUGIN-CONTRACT.md and INTEGRATION.md as summaries that link to it; do not let them define different APIs.
+   - Freeze v1 to these six methods only: security.unlock, security.lock, deviceStatus.getSnapshot, notes.list, notes.read, capabilities.get.
+   - Requests contain {apiVersion:1, requestId, method, payload}. Responses are serialized JSON strings with {requestId, ok:true, data} or {requestId, ok:false, code, message}. The JavaScript listener must parse event.data with JSON.parse before reading fields and resolve only the matching pending requestId.
+   - Never assume postMessage returns a native result synchronously. Add request timeout/error handling and clear pending requests on lock/navigation.
+   - The safety key is collected by the bundle UI but validated by the native host. Do not store it, compare it, encode a default value or treat a local JavaScript boolean as proof of unlock.
+
+3. **Finish and harden the single-page bundle UI.**
+   - Keep the entry point at bundle/index.html, local styles under bundle/styles/, and the single local application script under bundle/scripts/app.js unless there is a concrete reason to split source files.
+   - Make the first-use screen clearly say "Developers & Beta Testers Only", explain that both a verified plugin and safety key are required, and show the lock/access state honestly.
+   - The six workspaces must remain present in both themes with the same content/API behaviour. Changing from J.A.R.V.I.S. to Mochi changes presentation only, not permissions or capability access.
+   - Keep all host-derived values tied to their SDK reports. Start unknown; render CURRENT, STALE, UNAVAILABLE, NOT_AUTHORIZED, UNKNOWN and ERROR distinctly. Missing telemetry must not become "online", zero devices, empty-success or a completed transfer.
+   - Fix the current SYSTEMS Notes-status lookup: notes.list returns data.notes as a Report<NoteMetadata[]> and data.selected_source_count as a separate report. The UI must read the nested state.notes.notes.availability (and the nested report's other fields), not state.notes.availability.
+   - For notes.list, render only returned metadata. For notes.read, compare the returned noteId to the requested ID and display text only when availability === "CURRENT"; render all other results as unavailable and never reuse stale note text.
+   - Audit every innerHTML template. Any host-supplied title, label, detail, ID, filename or error text interpolated into markup must pass a context-appropriate escape function; dynamic attributes such as data-note-read must be escaped too. Prefer DOM nodes plus textContent for untrusted content. Do not use innerHTML to insert note bodies.
+   - Keep the lock action visible and reliable. Clear the key input after submission, do not log it, do not persist it, and switch the UI back to locked state immediately when lock is requested. Reflect host rejection/rate limiting without revealing whether a particular key fragment was correct.
+   - Ensure touch targets, focus state, text scaling, keyboard navigation, contrast, narrow-phone/tablet layouts and reduced-motion behaviour remain usable in both themes.
+
+4. **Keep the web bundle local and constrained.**
+   - Ship only the manifest plus HTML/CSS/JavaScript and local static assets/fonts. Do not add remote fonts, analytics, telemetry, CDNs, iframes, fetch, XMLHttpRequest, WebSocket, EventSource, dynamic imports, eval, new Function, inline event handlers or remote script/style references.
+   - Keep the local CSP in the HTML entry point: local scripts/styles only; connect-src 'none', frame-src 'none', object-src 'none', base-uri 'none', form-action 'none'. Keep all asset URLs relative to the bundle entry point.
+   - Do not add a generic bridge helper that sends arbitrary method names. The client API helper must enforce the six-method allow-list, request shape, request IDs, pending-request correlation and JSON-string response parsing.
+   - Keep host capabilities informational and read-only in v1. A visually present future workspace is not permission to initiate an operation that the host has not exposed.
+
+5. **Make the manifest and .hhplugin deterministic and verifiable.**
+   - Use workbench/nerds-only/bundle/manifest.template.json as the source template. Require the fixed plugin identity/format, plugin ID nerds-only, host API v1, minimum host version, index.html entry point, audience, requiresSafetyKey=true, nativeCode=false, both themes, all six workspace IDs, requested capabilities, distribution marker, signing key ID and sorted file records.
+   - Canonicalise manifest JSON as UTF-8 with lexically sorted keys, compact separators and exactly one trailing LF. Every payload file record contains its normalized relative path, exact sizeBytes and lowercase SHA-256.
+   - Use the existing scripts/build-plugin-bundle.py as the primary deterministic packager. Preserve explicit modes: --dev-unsigned for development/CI previews, or --private-key plus --key-id for signed release builds. Never silently default to unsigned output.
+   - Release signing is Ed25519 over the exact canonical manifest bytes. Private release keys must stay outside Git and outside the ZIP; CI tests should generate ephemeral keys. META-INF/signature.json contains only the declared algorithm, key ID and Base64 signature.
+   - The production host must reject development_preview, unknown key IDs, a missing signature or any signature/hash mismatch. A successful local preview validation does not make the preview installable or publishable.
+
+6. **Strengthen source and archive validation.**
+   - Keep scripts/validate-plugin-bundle.py checking the source tree for required files, manifest semantics, all six workspace IDs, both theme IDs, local-only CSP/content, six SDK methods, no dynamic/network code, escaped dynamic text, safe paths and size limits.
+   - Keep archive validation independent from source validation. Inspect the ZIP actually produced; check exact inventory, duplicate/extra/missing paths, canonical manifest/signature metadata, trusted key ID, Ed25519 signature, per-file size/SHA-256, file count, total expansion, compression ratio, path traversal/absolute/backslash/collision rules, encrypted/symlink/non-regular entries and forbidden executable/native suffixes.
+   - Do not use only happy-path tests. Extend tests/test_plugin_bundle.py with negative cases for tampered manifest, tampered UI payload, bad/missing/wrong signing key, malformed signature JSON, non-canonical JSON, duplicate ZIP entries, traversal/absolute/backslash paths, excessive file count/size/ratio, unexpected files and .apk/.dex/.so/other executable payloads.
+   - Add JavaScript tests or deterministic fixtures for request correlation, serialized-string event.data, malformed response, timeout, Notes wrapper shape, note ID mismatch, key clearing, hostile host text and both theme/workspace navigation.
+   - Ensure a development preview can pass the development validator but is always rejected under production-trust mode. Test that distinction explicitly.
+
+7. **Make the workbench workflow prove the bundle it uploads.**
+   - .github/workflows/nerds-only-workbench-ci.yml must run source validation, deterministic preview build, packed-archive validation and all signature/tamper/hostile-ZIP tests.
+   - Keep the preserved native reference-module tests/builds if they remain useful; label the uploaded preview-debug.apk as a developer-only visual reference harness and keep it separate from the .hhplugin artifact.
+   - Do not place a real release private key in GitHub workflow YAML, repository files, artifacts or logs. A release job may be configured later with an approved secret; until then, CI builds only an unsigned development preview.
+   - Report the exact archive path, archive size/hash, manifest identity, validator command and workflow run SHA. Mark production signature/public-key pinning and end-to-end import as pending until Agent 2 verifies them.
+
+8. **Finish with the native host and QA owners, not in isolation.**
+   - Send Agent 2 the frozen SDK SHA and a method-by-method response fixture or test vector. Resolve any discrepancy before either side changes field names.
+   - Send Agent 4 the exact SDK SHA, expected bundle inventory, archive validator command and test list. Ask Agent 4 to validate the combined host+bundle branch, not the bundle alone.
+   - Keep PR #45 draft until the bundle CI is green, the Notes-state mismatch is fixed, the SDK and host use the same exact shapes, and combined QA has no contract blocker.
+
+**Current PR #45 correction required:** the bundle's current SYSTEMS renderer reads the Notes availability from the outer state.notes object, but the SDK wraps the report under state.notes.notes. Fix this together with a regression fixture. The existing plugin CI success proves the bundle/reference workflow ran; it does not prove HomeHost can import, verify, activate or execute the bundle.
+
+
 ### Required agent handoff format
 
 Every agent posts in the merger coordination PR using this structure:
