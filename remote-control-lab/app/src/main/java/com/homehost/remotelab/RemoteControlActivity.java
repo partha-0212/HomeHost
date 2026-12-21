@@ -39,7 +39,7 @@ import java.util.Map;
 
 /** Full-display mirror controller: the screen itself receives touch, with only Back/Disconnect below. */
 public final class RemoteControlActivity extends Activity {
-    private String uid, targetDeviceId, accessCode;
+    private String uid, targetDeviceId, sessionId;
     private DatabaseReference sessionRef;
     private PeerConnectionFactory factory;
     private EglBase eglBase;
@@ -55,6 +55,7 @@ public final class RemoteControlActivity extends Activity {
     private int sourceWidth = 720, sourceHeight = 1600;
     private final List<IceCandidate> pendingCandidates = new ArrayList<>();
     private boolean remoteDescriptionSet;
+    private boolean connectionStarted;
     private ChildEventListener hostCandidatesListener;
     private ValueEventListener answerListener;
     private ValueEventListener stateListener;
@@ -64,10 +65,10 @@ public final class RemoteControlActivity extends Activity {
         uid = getIntent().getStringExtra("uid");
         targetDeviceId = getIntent().getStringExtra("target_device_id");
         targetName = getIntent().getStringExtra("target_name");
-        accessCode = getIntent().getStringExtra("access_code");
+        sessionId = getIntent().getStringExtra("session_id");
         sourceWidth = getIntent().getIntExtra("screen_width", 720);
         sourceHeight = getIntent().getIntExtra("screen_height", 1600);
-        if (uid == null || targetDeviceId == null || accessCode == null) {
+        if (uid == null || targetDeviceId == null || sessionId == null) {
             finish();
             return;
         }
@@ -158,7 +159,7 @@ public final class RemoteControlActivity extends Activity {
     private void connect() {
         try {
             sessionRef = RemoteLabFirebase.deviceRef(this, uid, targetDeviceId)
-                    .child("sessions").push();
+                    .child("sessions").child(sessionId);
             sessionRef.onDisconnect().removeValue();
             listenForHostSignals();
             attachHostListeners();
@@ -166,13 +167,17 @@ public final class RemoteControlActivity extends Activity {
                 @Override public void onDataChange(DataSnapshot snapshot) {
                     String value = snapshot.getValue(String.class);
                     if (value == null) return;
-                    if ("rejected".equalsIgnoreCase(value)) {
-                        setStatus("Share code rejected.", false);
+                    if ("approved".equalsIgnoreCase(value)) {
+                        beginApprovedConnection();
+                    } else if ("denied".equalsIgnoreCase(value) ||
+                            "expired".equalsIgnoreCase(value)) {
+                        setStatus("Access was not approved on the other phone.", false);
                     } else if ("busy".equalsIgnoreCase(value)) {
-                        setStatus("The target already has a controller.", false);
-                    } else if (value.toLowerCase().contains("failed") ||
-                            value.toLowerCase().contains("closed") ||
-                            value.toLowerCase().contains("error")) {
+                        setStatus("The other phone is already controlling another session.", false);
+                    } else if ("closed".equalsIgnoreCase(value)) {
+                        setStatus("The other phone ended the session.", false);
+                    } else if (value.toLowerCase(java.util.Locale.US).contains("failed") ||
+                            value.toLowerCase(java.util.Locale.US).contains("error")) {
                         setStatus("Connection: " + value, false);
                     }
                 }
@@ -181,16 +186,21 @@ public final class RemoteControlActivity extends Activity {
                 }
             };
             sessionRef.child("state").addValueEventListener(stateListener);
-
-            setStatus("Fetching temporary TURN relay credentials…", false);
-            TurnConfig.load(this, (iceServers, relayStatus) -> {
-                if (isFinishing() || isDestroyed()) return;
-                setStatus(relayStatus + " · preparing connection…", false);
-                startPeerConnection(iceServers);
-            });
+            setStatus("Request sent · waiting for the other person to approve…", false);
         } catch (Exception error) {
-            setStatus("Connection setup failed: " + error.getMessage(), false);
+            setStatus("Could not send access request: " + error.getMessage(), false);
         }
+    }
+
+    private void beginApprovedConnection() {
+        if (connectionStarted || isFinishing() || sessionRef == null) return;
+        connectionStarted = true;
+        setStatus("Access approved · preparing secure connection…", false);
+        TurnConfig.load(this, (iceServers, relayStatus) -> {
+            if (isFinishing() || isDestroyed()) return;
+            setStatus(relayStatus + " · connecting…", false);
+            startPeerConnection(iceServers);
+        });
     }
 
     private void startPeerConnection(List<PeerConnection.IceServer> iceServers) {
@@ -304,7 +314,6 @@ public final class RemoteControlActivity extends Activity {
     private void publishOffer(SessionDescription offer) {
         Map<String, Object> value = new HashMap<>();
         value.put("controllerDeviceId", RemoteLabFirebase.deviceId(this));
-        value.put("accessCode", accessCode);
         value.put("offer", descriptionMap(offer));
         value.put("state", "offer_created");
         value.put("createdAt", com.google.firebase.database.ServerValue.TIMESTAMP);
