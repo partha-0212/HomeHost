@@ -1,7 +1,5 @@
 package com.homehost.redmipad;
 
-import android.util.AtomicFile;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -14,6 +12,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -43,8 +44,8 @@ public final class PluginBundleStore {
     private final File root;
     private final File stagingRoot;
     private final File versionsRoot;
-    private final AtomicFile activePointer;
-    private final AtomicFile rollbackPointer;
+    private final File activePointer;
+    private final File rollbackPointer;
 
     public PluginBundleStore(File appPrivateDirectory) throws IOException {
         if (appPrivateDirectory == null) {
@@ -53,8 +54,8 @@ public final class PluginBundleStore {
         this.root = new File(appPrivateDirectory, "nerds-only-plugin");
         this.stagingRoot = new File(root, "staging");
         this.versionsRoot = new File(root, "versions");
-        this.activePointer = new AtomicFile(new File(root, "active-version"));
-        this.rollbackPointer = new AtomicFile(new File(root, "rollback-version"));
+        this.activePointer = new File(root, "active-version");
+        this.rollbackPointer = new File(root, "rollback-version");
         ensureDirectory(root);
         ensureDirectory(stagingRoot);
         ensureDirectory(versionsRoot);
@@ -97,7 +98,7 @@ public final class PluginBundleStore {
             throw new IOException("The verified plugin has no local entry point.");
         }
 
-        File currentDirectory = activeBundleDirectory();
+        activeBundleDirectory(); // validate the current pointer and target before replacing it.
         String currentId = readPointer(activePointer);
         File candidateDirectory = new File(versionsRoot, versionId);
 
@@ -107,7 +108,6 @@ public final class PluginBundleStore {
 
         File stage = new File(stagingRoot, versionId + "-" + UUID.randomUUID());
         ensureDirectory(stage);
-        boolean stageMoved = false;
         try {
             writeNewFile(stage, MANIFEST_NAME, manifestBytes);
             Map<String, JSONObject> expected = readExpectedFiles(manifestBytes);
@@ -144,7 +144,6 @@ public final class PluginBundleStore {
                 if (!stage.renameTo(candidateDirectory)) {
                     throw new IOException("HomeHost could not atomically move the verified bundle into place.");
                 }
-                stageMoved = true;
             }
 
             if (currentId != null && isVersionId(currentId)
@@ -299,23 +298,28 @@ public final class PluginBundleStore {
         return destination;
     }
 
-    private void writePointer(AtomicFile pointer, String versionId) throws IOException {
+    private void writePointer(File pointer, String versionId) throws IOException {
         if (!isVersionId(versionId)) throw new IOException("Invalid plugin version pointer.");
-        FileOutputStream output = null;
+        File temporary = File.createTempFile(pointer.getName() + "-", ".tmp", root);
         try {
-            output = pointer.startWrite();
-            output.write((versionId + "\n").getBytes(StandardCharsets.UTF_8));
-            pointer.finishWrite(output);
-        } catch (IOException | RuntimeException error) {
-            if (output != null) pointer.failWrite(output);
-            throw error;
+            try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+                output.write((versionId + "\n").getBytes(StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+            try {
+                Files.move(temporary.toPath(), pointer.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                throw new IOException("Private plugin storage does not support atomic pointer replacement.", unsupported);
+            }
+        } finally {
+            if (temporary.exists()) temporary.delete();
         }
     }
 
-    private String readPointer(AtomicFile pointer) throws IOException {
-        File baseFile = pointer.getBaseFile();
-        if (!baseFile.isFile()) return null;
-        byte[] bytes = readBounded(baseFile, 128);
+    private String readPointer(File pointer) throws IOException {
+        if (!pointer.isFile()) return null;
+        byte[] bytes = readBounded(pointer, 128);
         String value = new String(bytes, StandardCharsets.UTF_8).trim();
         if (value.isEmpty()) return null;
         if (!isVersionId(value)) throw new IOException("A private plugin pointer is malformed.");
