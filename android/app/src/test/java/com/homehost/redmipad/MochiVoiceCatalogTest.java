@@ -22,6 +22,9 @@ public class MochiVoiceCatalogTest {
         }
         assertTrue(lines.stream().anyMatch(line -> line.id.startsWith("home.mochi.")));
         assertTrue(lines.stream().anyMatch(line -> line.id.startsWith("game.")));
+        assertTrue(lines.stream().anyMatch(line -> line.id.startsWith("startup.mochi.")));
+        assertTrue(MochiVoiceCatalog.startupIdFor(MochiWelcomePhrases.phrasesForTest()[0])
+                .matches("startup\\.mochi\\.\\d{3}"));
     }
 
     @Test
