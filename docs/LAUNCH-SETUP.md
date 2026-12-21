@@ -58,6 +58,17 @@ Important security boundary: the current product uses same-account device regist
 
 The browser config in `web/firebase-config.js` must match the Firebase project used by both Android devices. Firebase Database rules and Email/Password sign-in must be configured in Firebase Console before the first login.
 
+
+
+## APK signing and safe upgrades
+
+The current GitHub Actions workflow creates a debug APK with the runner's default Android debug key. Different CI runs have produced different signing certificates. I compared the APK installed for the working theme-audio build with the new `main` artifact: **their signing certificates do not match**, so Android will reject the new APK as an in-place update.
+
+- The current CI APK can be installed fresh on a device that does not already have this package.
+- **Do not uninstall an existing HomeHost installation just to apply this build** unless you are prepared to lose app-local game saves, preferences, selected-folder grants and locally encrypted TURN settings.
+- Seamless upgrades require one stable release keystore and its passwords to be configured as protected GitHub Actions secrets. The same key must sign every subsequent release. Never commit the keystore or passwords to the public repository.
+- Until that signing setup exists, treat the CI APK as a fresh-install/test build, not an update package.
+
 ## What must still be finished before calling this a complete release
 
 The setup route removes the hidden first-run configuration problem; it does not complete every product requirement. The remaining implementation and acceptance work includes bilateral device trust and revocation, durable message storage/sync, robust resumable transfers, monitoring within Android's foreground-service limits, the final browser portal design and complete capability coverage, plus regression/security/accessibility/performance tests on the actual devices and networks. A green CI run proves that source validation, tests and APK packaging pass; it does not prove real-world availability, multi-network connectivity or overnight reliability.
