@@ -436,12 +436,6 @@ public final class ScreenShareService extends Service {
         @Override public void onSetFailure(String error) { }
     }
 
-    private boolean constantTimeEquals(String a, String b) {
-        if (a == null || b == null) return false;
-        return java.security.MessageDigest.isEqual(
-                a.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                b.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-    }
 
     @Override public void onDestroy() {
         destroyed = true;
@@ -463,7 +457,6 @@ public final class ScreenShareService extends Service {
         if (deviceRef != null) {
             Map<String, Object> state = new HashMap<>();
             state.put("sharing", false);
-            state.put("shareCode", null);
             state.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
             deviceRef.updateChildren(state);
         }
