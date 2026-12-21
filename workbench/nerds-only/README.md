@@ -1,61 +1,60 @@
-# Nerds Only — standalone companion plugin
+# Nerds Only — importable HomeHost plugin
 
-Nerds Only is being separated from the HomeHost games app and packaged as an **independently installable Android companion**. The public HomeHost app remains the game-first product; this plugin owns the optional protected control-room experience.
+Nerds Only is an optional protected extension **inside the existing HomeHost app**. It is not a separate Android application and does not require installing a second APK.
 
-## Deliverables
+The public HomeHost app remains a complete, clean game-first experience. The six games remain playable without the plugin. The final Settings destination is reserved for developers and beta testers; it opens a polished access page that explains a verified plugin and safety key are both required.
 
-- `plugin/` — installable app, package `com.homehost.nerdsonly.plugin`, labelled **HomeHost Nerds Only**.
-- `feature/` — six-digit local passcode gate, attempt limiter and J.A.R.V.I.S./Mochi theme chooser.
-- `jarvis-theme/` — J.A.R.V.I.S. presentation and six workspaces.
-- `cute-theme/` — Mochi presentation and the same six workspaces.
-- `device-status/` — immutable read-only status and Notes contracts used by both themes.
-- `preview/` — disposable Settings-like visual harness. It is not the installable product.
-  
-The plugin app has its own launcher icon, application ID, version, UI entry point and installation lifecycle. It contains no camera, microphone, notification-listener, broad-storage, boot receiver or foreground host-service permission. The six-digit passcode is a local convenience lock, not strong authentication.
+## What the plugin delivers
 
-## Host integration boundary
+- A versioned .hhplugin archive that is imported into HomeHost's private storage.
+- Two complete presentation identities: J.A.R.V.I.S. and Mochi Mode.
+- The same six workspaces in both themes: CORE, NODES, DATA, NOTES, COMMS and SYSTEMS.
+- The plugin's own safety-key entry experience; the base app does not show the old six-digit passcode gate.
+- A narrow host API for status, Notes and future device capabilities.
 
-The plugin is a separate Android package. It does not link against or reach into HomeHost private Activities. The **HomeHost core** is responsible for:
-1. Showing an optional-plugin row or tile in ordinary Settings.
-2. Checking whether package `com.homehost.nerdsonly.plugin` is installed and launching its public launcher Intent when present.
-3. Offering the plugin installation route when it is absent.
-4. Publishing only explicitly permitted status/Notes metadata through the versioned, read-only provider described in [PLUGIN-CONTRACT.md](PLUGIN-CONTRACT.md).
+All intended Nerds Only capabilities remain in the project. Pairing/trust, durable messaging, selected-folder Notes, storage and transfers, calls, camera/monitoring, remote control, diagnostics, browser/NEXUS and secure remote access are still separate implementation and acceptance milestones. The bundle UI must not claim a capability works before the host service exists and has passed its tests.
 
-The plugin-side read-only adapters are installed at application startup. They consume the v1 status/Notes JSON schema off the main thread and refresh on provider notifications. Until the host provider is implemented and signed compatibly, dashboards retain Unavailable/Not Authorized states. They never fabricate telemetry. The host-side provider and HomeHost Settings launcher belong in the separate core workstream, not in this project.
+## Source layout
 
-## Build and test
+- bundle/ — HTML/CSS/JavaScript plugin content loaded inside the host WebView.
+- plugin/ — earlier standalone-APK prototype, retained only as historical reference; not included in active Gradle settings or distributed.
+- feature/ — original native local passcode/access-gate reference.
+- jarvis-theme/ and cute-theme/ — original native theme/dashboard references and visual source material.
+- device-status/ — shared read-only status and Notes model reference.
+- preview/ — native visual harness for the original access-flow/theme references.
+- scripts/build-plugin-bundle.py — produces a .hhplugin archive.
+- scripts/validate-plugin-bundle.py — validates source and built archive.
+- PLUGIN-SDK.md — authoritative host/plugin integration contract.
 
-Requirements: JDK 17, Gradle 8.11.1, Android SDK Platform 35 and Build Tools 35.0.0.
+The old native code is retained as reference so useful behaviour and planned capabilities are not lost while the UI is ported into the in-app bundle.
 
-```bash
-python3 workbench/nerds-only/scripts/validate-plugin-boundary.py
+## Build and validate a development preview
+
+Requirements: Python 3, JDK 17, Gradle 8.11.1 and Android SDK Platform 35 / Build Tools 35.0.0.
+
+~~~bash
+python3 workbench/nerds-only/scripts/validate-plugin-bundle.py
+python3 workbench/nerds-only/scripts/build-plugin-bundle.py \
+  --dev-unsigned \
+  --output workbench/nerds-only/build/nerds-only-development-preview.hhplugin
+python3 workbench/nerds-only/scripts/validate-plugin-bundle.py \
+  --archive workbench/nerds-only/build/nerds-only-development-preview.hhplugin
+
 gradle -p workbench/nerds-only --no-daemon \
   :device-status:test \
   :feature:testDebugUnitTest \
   :feature:assembleDebug \
   :cute-theme:assembleDebug \
   :jarvis-theme:assembleDebug \
-  :plugin:testDebugUnitTest \
-  :plugin:assembleDebug \
   :preview:assembleDebug
-```
+~~~
 
-Installable plugin APK:
+The .hhplugin produced by --dev-unsigned is explicitly non-installable in production. The CI upload is a development preview, not a public download. A release bundle requires the Ed25519 private signing key held outside the repository and the corresponding public key pinned in the host app. Do not commit either private key or an actual safety key.
 
-`workbench/nerds-only/plugin/build/outputs/apk/debug/plugin-debug.apk`
+## Install experience and security
 
-Visual preview APK:
+The HomeHost core owns the Nerds Only Settings placeholder, download/import UX, archive verification, private staging, atomic activation, WebView runtime and native host API. Until a signed release is published, the UI must say the plugin is not published yet. The host must reject unsigned/invalid archives and fail closed when the safety-key verifier has not been provisioned.
 
-`workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk`
+No arbitrary native-code loading, external scripts, cross-app launcher or sensor permission is added by the plugin bundle. HomeHost remains responsible for account authentication, every Android permission and every sensitive operation.
 
-CI uploads these as separate artifacts. Do not distribute the debug-signed plugin for a production host connection: the signature-protected bridge requires the plugin and HomeHost to be signed by the same trusted release certificate.
-
-## Local access gate
-
-First use asks the user to create and confirm a six-digit numeric passcode. The app stores a random salt and PBKDF2-HMAC-SHA256 verifier (210,000 iterations) in app-private preferences; it never stores plaintext. Five consecutive failures trigger a 30-second local cooldown. There is no reset/recovery route. Clearing app data or reinstalling resets this local convenience gate.
-
-## Privacy and capability boundaries
-
-The plugin does not grant permissions to HomeHost, bypass Android app sandboxes, start the host service, control sensors, or perform camera/call/file-transfer actions by itself. Account authentication, device identity, Android permissions and operational services remain the host app's responsibility. The shared dashboard modules render only explicit reports. A missing host bridge means Unavailable/Unknown, not zero devices, online devices or a successful connection.
-
-Read [PLUGIN-CONTRACT.md](PLUGIN-CONTRACT.md) for package identity, launch behaviour, signature permission, provider endpoints and versioning.
+See PLUGIN-SDK.md and PLUGIN-CONTRACT.md. The full project remains under development; plugin packaging is not the completion of the Nerds Only capability roadmap.
