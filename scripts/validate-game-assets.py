@@ -567,7 +567,11 @@ def validate_runtime_manifest(
         file_name = _required_string(entry.get("file"), "runtime shared UI file")
         if not file_name.endswith(".ogg"):
             fail(f"runtime shared UI resource is not OGG: {file_name}")
-        runtime_names.append(PurePosixPath(file_name).stem)
+        resource_name = PurePosixPath(file_name).stem
+        path = _required_string(entry.get("path"), f"{resource_name}: runtime shared UI path")
+        if resource_name not in runtime_sfx or path != runtime_sfx[resource_name]["path"]:
+            fail(f"{resource_name}: runtime shared UI path disagrees with curated SFX manifest")
+        runtime_names.append(resource_name)
 
     for raw_game in game_entries:
         game_entry = _mapping(raw_game, "runtime audio game entry")
@@ -584,8 +588,12 @@ def validate_runtime_manifest(
             file_name = _required_string(effect.get("file"), f"{game}: runtime effect file")
             if not file_name.endswith(".ogg"):
                 fail(f"{game}: runtime effect is not OGG: {file_name}")
-            runtime_names.append(PurePosixPath(file_name).stem)
-            runtime_names_for_game.append(PurePosixPath(file_name).stem)
+            resource_name = PurePosixPath(file_name).stem
+            path = _required_string(effect.get("path"), f"{game}: {resource_name} path")
+            if resource_name not in runtime_sfx or path != runtime_sfx[resource_name]["path"]:
+                fail(f"{game}: {resource_name} runtime path disagrees with curated SFX manifest")
+            runtime_names.append(resource_name)
+            runtime_names_for_game.append(resource_name)
         expected = set(EXPECTED_GAME_RESOURCE_NAMES[normalized])
         if normalized == "maze":
             # Maze intentionally reuses the shared UI invalid cue for blocked arrows.
@@ -672,7 +680,10 @@ def validate_game_resource_manifest(
         icon = _required_string(game_entry.get("icon"), f"{game}: icon")
         _repo_file(root, icon, f"{game} icon")
 
-        reference_paths = _list(game_entry.get("gameEffects"), f"{game}: reference gameEffects")
+        reference_paths = [
+            _required_string(path, f"{game}: reference gameEffects path")
+            for path in _list(game_entry.get("gameEffects"), f"{game}: reference gameEffects")
+        ]
         expected_reference = {
             path for path, data in reference_sfx.items() if data["game"] == game
         }
@@ -682,7 +693,10 @@ def validate_game_resource_manifest(
             fail(f"{game}: procedural WAV references must not be marked runtime")
         if game_entry.get("runtimeEffectsManifest") != RUNTIME_SFX_MANIFEST_PATH:
             fail(f"{game}: runtimeGameEffects manifest path mismatch")
-        runtime_paths = _list(game_entry.get("runtimeGameEffects"), f"{game}: runtimeGameEffects")
+        runtime_paths = [
+            _required_string(path, f"{game}: runtimeGameEffects path")
+            for path in _list(game_entry.get("runtimeGameEffects"), f"{game}: runtimeGameEffects")
+        ]
         expected_runtime_names = set(EXPECTED_GAME_RESOURCE_NAMES[game])
         if game == "maze":
             expected_runtime_names.add("ui_invalid_soft")
