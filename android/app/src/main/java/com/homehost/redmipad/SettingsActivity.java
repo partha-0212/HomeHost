@@ -266,7 +266,7 @@ public final class SettingsActivity extends Activity {
             for (SettingsCatalog.Category category : SettingsCatalog.categories()) {
                 target.addView(buildCategoryRow(category), rowSpacing());
             }
-            if (!BuildConfig.MOCHI_CUTENESS_LAB) target.addView(buildPluginRow(), rowSpacing());
+            if (!BuildConfig.MOCHI_CUTENESS_LAB) target.addView(buildNerdsRow(), rowSpacing());
             return;
         }
 
@@ -288,7 +288,7 @@ public final class SettingsActivity extends Activity {
         if (!BuildConfig.MOCHI_CUTENESS_LAB
                 && ("nerds".contains(needle) || "plugin".contains(needle)
                 || "developer".contains(needle) || "beta".contains(needle) || "optional add-on".contains(needle))) {
-            target.addView(buildPluginRow(), rowSpacing());
+            target.addView(buildNerdsRow(), rowSpacing());
             matches++;
         }
         if (matches == 0) {
@@ -717,7 +717,7 @@ public final class SettingsActivity extends Activity {
     }
 
 
-    private View buildPluginRow() {
+    private View buildNerdsRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
