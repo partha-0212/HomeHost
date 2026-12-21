@@ -610,9 +610,12 @@ try:
                   "RELEASE_KEY_NOT_CONFIGURED", "Plugin not published yet"))
               and "getLaunchIntentForPackage" not in settings_activity
               and "NerdsOnlyBridgeProvider" not in settings_activity)
-        check("verified bundles cannot be activated before the restricted in-app host is integrated",
-              "Plugin verified — not activated" in settings_activity
-              and "activation is disabled until the restricted in-app WebView" in settings_activity)
+        check("bundle activation requires configured production trust and verified contents",
+              "productionTrustAnchor()" in settings_activity
+              and "isProductionTrustConfigured()" in settings_activity
+              and "installVerified(verified)" in settings_activity
+              and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
+              and "UNSIGNED_PREVIEW" in plugin_verifier)
     check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
           "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
           and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
