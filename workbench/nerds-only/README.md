@@ -17,7 +17,7 @@ All intended Nerds Only capabilities remain in the project. Pairing/trust, durab
 ## Source layout
 
 - bundle/ — HTML/CSS/JavaScript plugin content loaded inside the host WebView.
-- plugin/ — earlier standalone-APK prototype, retained only as historical reference; not included in active Gradle settings or distributed.
+- No standalone Android plugin application or APK module is included. The earlier external-app prototype was retired when the owner clarified the importable in-app bundle model.
 - feature/ — original native local passcode/access-gate reference.
 - jarvis-theme/ and cute-theme/ — original native theme/dashboard references and visual source material.
 - device-status/ — shared read-only status and Notes model reference.
