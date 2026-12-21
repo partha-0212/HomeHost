@@ -290,6 +290,8 @@
     clearPendingRequests("Workspace locked.");
     request("security.lock", {}).catch(() => {});
     if ($("note-dialog").open) $("note-dialog").close();
+    $("note-dialog-title").textContent = "";
+    $("note-dialog-body").textContent = "";
     $("workspace").classList.add("hidden");
     $("lock-screen").classList.remove("hidden");
     $("safety-key").value = "";
@@ -482,6 +484,7 @@
       }
       $("note-dialog-body").textContent = result.text;
     } catch (error) {
+      if (!state.unlocked || state.page !== "NOTES") return;
       $("note-dialog-title").textContent = "Note unavailable";
       $("note-dialog-body").textContent = error.message || "HomeHost could not read this note.";
     }
@@ -578,6 +581,8 @@
         if (nextPage !== state.page) {
           clearPendingRequests("Workspace view changed.", item => item.method === "notes.read");
           if ($("note-dialog").open) $("note-dialog").close();
+          $("note-dialog-title").textContent = "";
+          $("note-dialog-body").textContent = "";
         }
         state.page = nextPage;
         render();
