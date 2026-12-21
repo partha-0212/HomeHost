@@ -91,29 +91,32 @@ The owner approved the six distinct CC0 game-music source mappings and separate 
 
 ## Mochi virtual companion expansion
 
-The owner has approved a larger Mochi experience as a planned post-baseline workstream. The existing six-game companion remains the foundation; this expansion turns Mochi into a plush, expressive virtual pet with its own Little World, a one-game invitation bell, 18 shared entrance animations, 100 curated game comments, mood-aware win/loss reactions and optional local voice conversation.
+The owner has approved a larger Mochi experience as a planned post-baseline workstream. The existing six-game companion remains the foundation; this expansion turns Mochi into a plush, expressive virtual pet with its own Little World, a one-game invitation bell, 18 shared entrance animations, curated home/game dialogue, mood-aware win/loss reactions and optional local voice conversation.
 
-- **Home:** Remove the old “little play break” card. Keep the six-game launcher as the focus, with a compact tappable Mochi character, one short text-only comment/pose on home opening, and a discreet one-use invitation bell. No spoken home greeting or replacement filler dashboard.
-- **Little World:** Pet/rub, feed, tickle, boop, play with toys, cuddle and rest. Hunger, energy, affection, playfulness and mood evolve gently; no guilt, punishment, streak pressure or permanent affection loss.
+- **Home:** Remove the old “little play break” card. Keep the six-game launcher as the focus, with a compact tappable Mochi character and a discreet one-use invitation bell. On opening, Mochi shows one prewritten comment with a matching pose. The comment may appear as a silent thought or occasionally be spoken using a pre-generated Kiki clip; home is not always silent, but it never listens to the user.
+- **Little World:** This is the only React Native feature and the only place where the user talks to Mochi. The entire pet room, interactions, needs/moods, microphone, speech recognition, reply brain, conversation memory, Kiki voice and settings live here. Pet/rub, feed, tickle, boop, toys/play, cuddle and rest. Needs evolve gently; no guilt, punishment, streak pressure or permanent affection loss.
 - **Game companion:** If invited, Mochi arrives as soon as the game opens and is curious/excited. If not invited, Mochi stays hidden until the first accepted gameplay action, then enters mock-offended. The one-game bell state resets after that session. Session tone carries through gameplay and produces different invited/uninvited win/loss reactions.
 - **Character/dialogue:** One consistent plush 2D/2.5D rig, coordinated expressions and poses, approximately 18 entrance variations, 40–60 home comments and 100 tagged gameplay lines. Preserve the existing brand cues and all board-safe placement/accessibility rules.
-- **Talkback:** Push-to-talk only. Local STT → small local reply brain → Kiki TTS. Mochi uses short, playful replies, remembers a small set of running jokes and recent replies locally, and avoids repetition. No always-on mic, cloud inference or retained raw recordings.
+- **Native home/game speech:** These screens use only prewritten lines. Each displayed comment becomes either a **thought** (text bubble only: Mochi is thinking but not saying it) or a **spoken line** (text plus matching pre-generated Kiki audio). Use a balanced cadence of about 35–40% spoken and 60–65% thought-only, ordinarily no more than two thoughts in succession and never two ordinary spoken comments consecutively. A short gameplay speech cooldown prevents chatter; major events may override it. There is no microphone, STT, LLM or runtime TTS inference outside Little World.
+- **Talkback:** Push-to-talk inside Little World only. Local STT → small local reply brain → Kiki TTS. Mochi uses short, playful replies, remembers a small set of running jokes and recent replies locally, and avoids repetition. No always-on mic, cloud inference or retained raw recordings.
 
 ### Selected offline stack
 
 | Role | Selected choice | Approx. storage |
 |---|---|---:|
-| Conversational brain | SmolLM2-360M-Instruct GGUF Q4_K_M through llama.cpp/JNI | ~270 MB |
-| Mochi voice | Kitten TTS Mini 0.8, **Kiki** | ~79–80 MB |
-| Offline speech fallback | Whisper.cpp Tiny English Q5_1 | ~32.2 MB |
+| Conversational brain (Little World only) | SmolLM2-360M-Instruct GGUF Q4_K_M through llama.cpp/JNI | ~270 MB |
+| Live conversational voice (Little World only) | Kitten TTS Mini 0.8, **Kiki**, via official React Native SDK | ~83 MB |
+| Offline speech fallback (Little World only) | Whisper.cpp Tiny English Q5_1 | ~32.2 MB |
+| Native home/game speech | Pre-generated compressed Kiki clips paired with fixed line IDs | Measure after voice-bank generation |
 | Pet/game effects | Curated CC0/permissive audio | ~5–10 MB |
 
-Use Android's explicitly on-device SpeechRecognizer on API 31+ only when available; otherwise use the local Whisper fallback. Do not silently use a recogniser that may send audio to a server. Kitten's 0.8 Mini Kiki weights are Apache-2.0; Kiki is the selected lively/energetic voice. The current official Kitten mobile SDK paths are developer previews for React Native/Flutter, so the plan first tests a small native Android bridge using the Rust kittentts C-FFI port rather than migrating the existing Java app. SmolLM2 uses llama.cpp through Android NDK/JNI. Exact model revisions, hashes, native dependencies and licences must be pinned and audited before bundling.
+The existing Android app remains native Java; only Little World is embedded as a complete React Native feature using React Native's brownfield integration for a single screen/flow. The arcade home, all six games, settings and Nerds Only remain native. Use Android's explicitly on-device SpeechRecognizer on API 31+ only when available; otherwise use the local Whisper fallback. Never silently use a recogniser that may send audio to a server. Kitten's Mini 0.8 Kiki weights are Apache-2.0; Kiki is the selected lively/energetic voice. The current Kitten React Native SDK uses local ONNX inference on Android and supports Kiki, but is documented as a developer preview; pin and validate it on both target devices. SmolLM2 uses llama.cpp through Android NDK/JNI, exposed only to Little World.
 
-The optional model/audio pack is expected to be about **386–392 MB**, plus small native runtime/phonemiser files and cache. Budget approximately **400–450 MB of additional installed storage**; keep these models out of the normal APK and download them on demand with progress, checksum verification and removal controls. Inference remains on-device after download. Model stages must be benchmarked for peak memory and latency on the Samsung Galaxy M06 5G and original Redmi Pad.
+Home/game speech clips are pre-generated from the same Kiki voice during asset preparation, compressed and packaged as an audio content bank. Native screens only choose and play these clips; they never load the TTS model, run the conversational brain or listen to the microphone.
 
-The full design, integration boundaries, speech pipeline, selected model rationale, privacy rules, storage budget and acceptance checks are in [Mochi — Virtual Companion and Talkback Expansion](docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md). **This is a documentation/specification update only; the expansion is not implemented.** Goal 23 is a model/runtime feasibility spike and must be started only after the owner's explicit **Go**.
+The optional Little World model pack is expected to be about **390–395 MB** (SmolLM2 ~270 MB, Kitten Mini ~83 MB, Whisper Tiny ~32.2 MB, pet SFX ~5–10 MB), plus small native runtime/phonemiser files and cache. Budget approximately **400–450 MB** for optional intelligence storage. Pre-generated home/game voice clips are a separate compressed content asset bank; measure its exact size after rendering the final line set. Keep model weights out of the normal APK and download on demand with progress, checksum verification and removal controls. Model stages must be benchmarked for peak memory and latency on the Samsung Galaxy M06 5G and original Redmi Pad.
 
+The full design, integration boundaries, speech pipeline, selected model rationale, privacy rules, storage budget and acceptance checks are in [Mochi — Virtual Companion and Talkback Expansion](docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md). **This is a documentation/specification update only; the expansion is not implemented.** Goal 23 is a brownfield React Native/model feasibility spike and must be started only after the owner's explicit **Go**.
 
 ## Implementation roadmap
 
@@ -144,14 +147,14 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 20 | Build the third-phone J.A.R.V.I.S. web control portal on the existing Firebase/WebRTC core, with access to both Android phones | Queued |
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
-| 23 | Mochi offline model/runtime feasibility spike — llama.cpp + SmolLM2, native Kitten Kiki bridge, Whisper fallback | Queued — first companion-expansion goal; requires explicit Go |
+| 23 | Brownfield React Native Little World/model feasibility — SmolLM2, official Kitten Kiki RN SDK, Whisper fallback and native host integration | Queued — first companion-expansion goal; requires explicit Go |
 | 24 | Redesign Mochi's character and home presence; remove the play-break card and add comments/one-use bell | Queued |
-| 25 | Build Mochi's Little World virtual pet, interactions, needs, moods and sound family | Queued |
+| 25 | Build all of Mochi's Little World as a complete React Native feature: virtual pet, interactions, needs, moods, sounds and Talkback shell | Queued |
 | 26 | Add shared invitation/session controller and 18 safe game entrance animations across all six games | Queued |
-| 27 | Add the 100-line tagged dialogue library and invitation/mood-aware gameplay/outcome reactions | Queued |
-| 28 | Add push-to-talk capture and offline Android/Whisper speech recognition | Queued |
-| 29 | Add SmolLM2 character replies, intent routing, anti-repetition and local running-joke memory | Queued |
-| 30 | Integrate Kitten TTS Kiki, spoken replies, mouth animation and voice controls | Queued |
+| 27 | Add prewritten home/game dialogue, thought/spoken scheduler and pre-generated Kiki voice-clip bank | Queued |
+| 28 | Add push-to-talk capture and offline Android/Whisper speech recognition inside React Native Little World only | Queued |
+| 29 | Add SmolLM2 character replies, intent routing, anti-repetition and local running-joke memory inside Little World only | Queued |
+| 30 | Integrate Kitten TTS Kiki through the React Native SDK for live Little World replies and voice controls | Queued |
 | 31 | End-to-end companion polish, privacy, performance, accessibility and two-device acceptance | Queued |
 
 The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The [Mochi cross-game companion spec](docs/architecture/MOCHI-COMPANION.md) defines the shared buddy, contextual line events, board-relative sizing and placement for all six games. The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The cold-start Mochi welcome and its shared 25ms-per-character reveal are documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). The 4096 module was merged in [PR #10](https://github.com/partha-0212/HomeHost/pull/10); the companion/startup refinement in [PR #13](https://github.com/partha-0212/HomeHost/pull/13); swipe-first artwork/motion in [PR #15](https://github.com/partha-0212/HomeHost/pull/15); Maze in [PR #19](https://github.com/partha-0212/HomeHost/pull/19); and Tetris in [PR #22](https://github.com/partha-0212/HomeHost/pull/22). Snake and the completed Sudoku/Minesweeper modules are integrated on `main`; source/resource validation and the final debug APK build passed in [run 50588520870](https://github.com/partha-0212/HomeHost/actions/runs/50588520870). Target-device acceptance remains the next real-world gate.
