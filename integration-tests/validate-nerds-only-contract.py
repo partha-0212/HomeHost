@@ -10,18 +10,28 @@ cryptographic, Android instrumentation, WebView or physical-device testing.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=None,
+                        help="repository checkout to inspect")
+    return parser.parse_args()
+
+
+ARGS = parse_args()
+ROOT = (ARGS.root if ARGS.root else Path(__file__).resolve().parents[1]).resolve()
 SDK = ROOT / "workbench/nerds-only/PLUGIN-SDK.md"
 BUNDLE = ROOT / "workbench/nerds-only/bundle"
 JS = BUNDLE / "scripts/app.js"
 HTML = BUNDLE / "index.html"
 MANIFEST = BUNDLE / "manifest.template.json"
 CORE = ROOT / "android/app/src/main"
+APP_SRC = ROOT / "android/app/src"
 APP_MANIFEST = CORE / "AndroidManifest.xml"
 APP_GRADLE = ROOT / "android/app/build.gradle.kts"
 SETTINGS_GRADLE = ROOT / "android/settings.gradle.kts"
@@ -47,6 +57,10 @@ LEGACY_IDENTIFIERS = (
     "READ_NERDS_ONLY_STATUS",
     "getLaunchIntentForPackage",
     "com.homehost.nerdsonly.plugin",
+    "NerdsOnlyBridgeContract",
+    "com.homehost.redmipad.nerdsonly.bridge",
+    "nerdsonly.bridge",
+    "android.permission.QUERY_ALL_PACKAGES",
 )
 
 
@@ -91,8 +105,10 @@ sdk = read(SDK)
 js = read(JS)
 html = read(HTML)
 manifest_text = read(MANIFEST)
-core_paths = source_files(CORE, (".java", ".kt", ".xml", ".gradle", ".kts"))
+core_paths = source_files(APP_SRC, (".java", ".kt", ".xml", ".gradle", ".kts"))
 core_text = "\n".join(read(path) for path in core_paths)
+manifest_paths = sorted(APP_SRC.rglob("AndroidManifest.xml")) if APP_SRC.exists() else []
+manifest_text = "\n".join(read(path) for path in manifest_paths)
 app_manifest = read(APP_MANIFEST)
 app_gradle = read(APP_GRADLE)
 settings_gradle = read(SETTINGS_GRADLE)
@@ -221,11 +237,11 @@ check("core Settings provides an import action", "Import downloaded plugin" in c
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
 check("core manifest does not request camera permission",
-      "android.permission.CAMERA" not in app_manifest)
+      "android.permission.CAMERA" not in manifest_text)
 check("core manifest does not request microphone permission",
-      "android.permission.RECORD_AUDIO" not in app_manifest)
+      "android.permission.RECORD_AUDIO" not in manifest_text)
 check("core manifest does not request broad storage management",
-      "MANAGE_EXTERNAL_STORAGE" not in app_manifest)
+      "MANAGE_EXTERNAL_STORAGE" not in manifest_text)
 
 # Report actionable results. A failure is intentional on pre-integration main.
 for label, passed, detail in checks:
