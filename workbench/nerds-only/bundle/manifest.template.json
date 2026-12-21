@@ -1,0 +1,23 @@
+{
+  "format": "homehost.plugin",
+  "formatVersion": 1,
+  "pluginId": "nerds-only",
+  "pluginVersion": "1.0.0-dev",
+  "minimumHostVersionCode": 3,
+  "hostApiVersion": 1,
+  "entryPoint": "index.html",
+  "audience": "developers-and-beta-testers",
+  "requiresSafetyKey": true,
+  "themes": ["jarvis", "mochi"],
+  "workspaces": ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"],
+  "requestedCapabilities": [
+    "device.status.read",
+    "notes.read",
+    "storage.status.read",
+    "transfer.status.read",
+    "communications.status.read",
+    "diagnostics.read"
+  ],
+  "nativeCode": false,
+  "signatureAlgorithm": "Ed25519"
+}
