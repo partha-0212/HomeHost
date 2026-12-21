@@ -33,6 +33,7 @@ export default function CharacterAvatar({
   const isCat = character.silhouette === 'cat';
   const isChick = character.silhouette === 'chick';
   const isHamster = character.silhouette === 'hamster';
+  const isBlob = character.silhouette === 'blob';
   const delighted = mood === 'delighted';
   const sleepy = mood === 'sleepy';
   const focused = mood === 'focused';
@@ -171,11 +172,11 @@ export default function CharacterAvatar({
         position: 'absolute',
         width: bodySize,
         height: bodySize * (isChick ? 1.02 : 1.08),
-        borderRadius: isCat ? size * 0.27 : size * 0.43,
-        borderTopLeftRadius: isCat ? size * 0.35 : size * 0.42,
-        borderTopRightRadius: isCat ? size * 0.35 : size * 0.42,
-        borderBottomLeftRadius: isChick ? size * 0.48 : size * 0.39,
-        borderBottomRightRadius: isChick ? size * 0.48 : size * 0.39,
+        borderRadius: isCat ? size * 0.27 : isBlob ? size * 0.36 : size * 0.43,
+        borderTopLeftRadius: isCat ? size * 0.35 : isBlob ? size * 0.43 : size * 0.42,
+        borderTopRightRadius: isCat ? size * 0.35 : isBlob ? size * 0.43 : size * 0.42,
+        borderBottomLeftRadius: isChick ? size * 0.48 : isBlob ? size * 0.34 : size * 0.39,
+        borderBottomRightRadius: isChick ? size * 0.48 : isBlob ? size * 0.34 : size * 0.39,
         backgroundColor: character.body,
         borderColor: outline,
         borderWidth: 3,
