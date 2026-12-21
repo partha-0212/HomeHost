@@ -52,6 +52,7 @@ function boot() {
     "welcome-kicker", "welcome-title", "welcome-copy", "page-content"
   ];
   const elements = Object.fromEntries(ids.map(id => [id, makeElement()]));
+  elements.workspace.classList.add("hidden");
   const requests = [];
   const requestHistory = [];
   const timers = new Map();
