@@ -207,6 +207,10 @@ export default function App() {
             <Text style={styles.voiceFoot}>
               Pet-state simulation, room interactions and live voice remain separate steps.
             </Text>
+            <Text style={styles.voiceFoot}>
+              This is the Little World integration shell, not the finished pet room.
+              The arcade, Settings and all six games remain native Android screens.
+            </Text>
           </View>
         </View>
       </ScrollView>
