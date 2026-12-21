@@ -26,7 +26,7 @@ The official demo has per-visitor and per-network request limits. Audition a few
 The Android app plays short pre-generated OGG clips by stable dialogue ID. Model weights stay in the developer machine's Hugging Face cache and are never copied into the APK. The app never synthesises speech at runtime.
 
 Prerequisites:
-- Python 3.9+
+- Python 3.12 (the pinned CI environment; use the same version locally)
 - Gradle 8.11.1 and Android SDK 35 (same as the project CI)
 - FFmpeg with the `libvorbis` encoder
 
