@@ -272,4 +272,4 @@ Acceptance still requires the complete Goal 25 scope, automated checks, back/lif
 - [Existing Mochi mascot and home design](ARCADE-MASCOT-AND-HOME.md)
 - [Audio asset register](../audio/SOUND-ASSET-REGISTER.md)
 
-**Documentation boundary:** This plan records the selected architecture and owner-approved experience. It does not mean the models have been integrated, downloaded, benchmarked or accepted on either physical device. Goal 23 is the first implementation task and must receive its own explicit **Go**.
+**Documentation boundary:** This plan records the selected architecture and owner-approved experience. It does not mean the optional models have been integrated, downloaded, benchmarked or accepted on either physical device. Goal 23's RN host feasibility spike and Goal 24's home-presence foundation are already represented on `main`; Goal 25 is active only through the explicitly labelled first pet-state/action slice above. The rest of Goal 25 remains incomplete and must not be treated as accepted.
