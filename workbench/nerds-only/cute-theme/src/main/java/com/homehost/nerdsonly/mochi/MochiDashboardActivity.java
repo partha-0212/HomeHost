@@ -984,12 +984,13 @@ public final class MochiDashboardActivity extends Activity {
     private void openDeviceSetup() {
         playThemeTap();
         try {
-            Intent intent = new Intent().setClassName(this, "com.homehost.redmipad.MainActivity");
+            Intent intent = getPackageManager().getLaunchIntentForPackage("com.homehost.redmipad");
+            if (intent == null) throw new IllegalStateException("HomeHost launcher activity is unavailable.");
             startActivity(intent);
         } catch (Exception error) {
             new AlertDialog.Builder(this)
-                    .setTitle("Setup isn't available yet")
-                    .setMessage("HomeHost couldn't open device setup. Return to the app and try again.")
+                    .setTitle("HomeHost isn't available")
+                    .setMessage("Install the HomeHost games app, then reopen this companion to continue device setup.")
                     .setPositiveButton("CLOSE", null)
                     .show();
         }
