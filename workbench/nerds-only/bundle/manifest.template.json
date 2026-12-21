@@ -8,8 +8,18 @@
   "entryPoint": "index.html",
   "audience": "developers-and-beta-testers",
   "requiresSafetyKey": true,
-  "themes": ["jarvis", "mochi"],
-  "workspaces": ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"],
+  "themes": [
+    "jarvis",
+    "mochi"
+  ],
+  "workspaces": [
+    "CORE",
+    "NODES",
+    "DATA",
+    "NOTES",
+    "COMMS",
+    "SYSTEMS"
+  ],
   "requestedCapabilities": [
     "device.status.read",
     "notes.read",
@@ -19,5 +29,24 @@
     "diagnostics.read"
   ],
   "nativeCode": false,
-  "signatureAlgorithm": "Ed25519"
+  "signatureAlgorithm": "Ed25519",
+  "plannedCapabilities": [
+    "device.pair",
+    "device.approve",
+    "device.revoke",
+    "device.status.read",
+    "storage.browse",
+    "files.transfer",
+    "notes.read",
+    "messages.read",
+    "messages.send",
+    "calls.start",
+    "camera.view",
+    "monitoring.arm",
+    "remote.screenShare",
+    "remote.input",
+    "network.turn.status",
+    "diagnostics.read",
+    "browser.thirdPhone"
+  ]
 }
