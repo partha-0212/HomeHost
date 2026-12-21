@@ -37,23 +37,18 @@
 
 ## CI and manual-test boundary
 
-The repository has these source-level gates:
+The repository has two separate automated gates for the arcade:
 
 1. `scripts/validate-source.py` checks game source/spec integration, route/store/settings boundaries and runtime audio APIs.
 2. `scripts/validate-game-assets.py` checks the 70-file source archive, the 15 first-pass WAV extracts, the 33 curated PlinkFX OGG files, their provenance hashes and format signatures, and the six soundtrack source/runtime copies.
-3. `android/app/src/test/java/com/homehost/redmipad/*EngineTest.java` contains the per-engine JVM tests; audio controller and merge progression have separate tests.
-4. `.github/workflows/homehost-build.yml` is the full Android CI workflow. The game-layer workflow is a narrower asset/logic validation workflow.
+3. `scripts/tests/test_validate_game_assets.py` exercises the asset validator against synthetic offline fixtures.
+4. `.github/workflows/game-layer-validation.yml` is the focused Python resource/spec regression gate. It runs for relevant pull requests to `main`, matching pushes to `main`, and manual dispatch. It does not provision a separate Android toolchain or duplicate Gradle tasks.
+5. `.github/workflows/homehost-build.yml` owns Android Standard/Lab JVM tests and APK builds, including the six game engine/audio suites.
 
-This matrix records the checked-in evidence, not a fresh CI result. A workflow run must be inspected to claim a particular CI pass. CI cannot verify perceived loudness, loop seams, screen-reader navigation, tactile controls, thermal behaviour, battery use or frame pacing on actual hardware.
+A workflow run must be inspected at the exact commit SHA to claim a CI pass. CI cannot verify perceived loudness, loop seams, screen-reader navigation, tactile controls, thermal behaviour, battery use or frame pacing on actual hardware.
 
 ## Owner device acceptance checklist — pending
 
-- [ ] Install a freshly built APK on the Samsung Galaxy M06 5G and the original Xiaomi Redmi Pad.
-- [ ] Exercise every documented game rule, including the edge cases named in each spec and test class.
-- [ ] Check phone/tablet layout, font scaling, 48dp targets, touch feel, rotation/landscape and TalkBack traversal/custom actions.
-- [ ] Check Auto Save on/off, process recreation, route exit, background/resume and malformed local-state recovery.
-- [ ] Audition all six music loops plus 33 SFX families at low and normal volume, with global mute/per-game levels, audio focus, route transitions and headphones.
-- [ ] Confirm music loop seams, perceived level matching, no home-screen autoplay and no overlap with calls/important speech.
-- [ ] Profile frame pacing, memory, battery and thermal behaviour on both target devices.
+The detailed repeatable test sheet is **[GAME-PHYSICAL-DEVICE-QA.md](GAME-PHYSICAL-DEVICE-QA.md)**. It contains per-device run records and separate game, UX/accessibility, audio and performance matrices. Every physical case remains **NOT RUN** until the named device is actually tested and a commit/APK hash plus result is recorded.
 
 No checkbox in this section is marked complete by repository inspection alone.
