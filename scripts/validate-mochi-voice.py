@@ -25,6 +25,7 @@ REQUIRED = {
         'create("standard")', 'create("mochiLab")', "MOCHI_CUTENESS_LAB", 'noCompress += "ogg"',
     ],
     "android/app/src/mochiLab/AndroidManifest.xml": [
+        'android.permission.INTERNET" tools:node="remove"',
         'android.permission.RECORD_AUDIO" tools:node="remove"',
         'android.permission.CAMERA" tools:node="remove"',
         'android:name=".HostService" tools:node="remove"',
