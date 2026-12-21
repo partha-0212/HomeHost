@@ -329,6 +329,27 @@ async function testInvalidSuccessEnvelopeFailsClosed() {
   assert.equal(app.requests.length, 0);
 }
 
+async function testInvalidOkValuesFailClosedAndClearPending() {
+  for (const invalidOk of ["true", 1, 0, null, "false"]) {
+    const app = boot();
+    app.elements["safety-key"].value = "invalid-ok-fixture-key";
+    const unlockPromise = app.fire("safety-form", "submit", { preventDefault() {} });
+    const request = app.takeRequest("security.unlock");
+    app.bridge.onmessage({
+      data: JSON.stringify({
+        requestId: request.requestId,
+        ok: invalidOk,
+        data: { unlocked: true }
+      })
+    });
+    await unlockPromise;
+    assert.equal(app.elements.workspace.classList.contains("hidden"), true);
+    assert.match(app.elements["lock-message"].textContent, /invalid SDK v1 response/i);
+    assert.equal(app.timers.size, 0, "invalid ok must settle and clear its pending timer");
+    assert.equal(app.requests.length, 0);
+  }
+}
+
 async function testTimeoutAndHostErrorAreHandled() {
   const timed = boot();
   timed.elements["safety-key"].value = "timeout-key";
@@ -355,6 +376,7 @@ async function main() {
   await testNoteIdBindingHostileTextAndThemeSwitching();
   await testLockCancelsPendingRequestsAndIgnoresLateReply();
   await testInvalidSuccessEnvelopeFailsClosed();
+  await testInvalidOkValuesFailClosedAndClearPending();
   await testTimeoutAndHostErrorAreHandled();
   process.stdout.write("JavaScript bridge tests passed: string parsing, request correlation, payload bounds, timeout, host errors, strict response shape and lock cancellation.\n");
 }
