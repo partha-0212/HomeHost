@@ -40,8 +40,24 @@ function concat(parts) {
   return output;
 }
 
+function hasUnpairedSurrogate(value) {
+  for (let index = 0; index < value.length; index++) {
+    const unit = value.charCodeAt(index);
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xDC00 && next <= 0xDFFF)) return true;
+      index++;
+    } else if (unit >= 0xDC00 && unit <= 0xDFFF) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function encodeString(value) {
-  const bytes = new TextEncoder().encode(String(value));
+  const text = String(value);
+  if (hasUnpairedSurrogate(text)) throw new Error("Invalid command string field.");
+  const bytes = new TextEncoder().encode(text);
   if (bytes.length < 1 || bytes.length > REMOTE_COMMAND_CONTRACT.maxStringBytes) throw new Error("Invalid command string field.");
   const length = new Uint8Array(4);
   new DataView(length.buffer).setUint32(0, bytes.length, false);
