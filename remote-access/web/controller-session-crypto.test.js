@@ -28,16 +28,24 @@ const tampered = new Uint8Array(signed.transcript);
 tampered[tampered.length - 1] ^= 1;
 assert.equal(await verifyControllerSession(identity.publicJwk, tampered, signed.signature), false);
 const previousFetch = globalThis.fetch;
-globalThis.fetch = async () => ({
-  ok: true,
-  json: async () => ({
-    iceServers: [
-      { urls: ["stun:stun.cloudflare.com:3478"] },
-      { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "short-lived-user", credential: "short-lived-password" }
-    ],
-    expiresAt: Date.now() + 600_000
-  })
-});
+globalThis.fetch = async (_url, init = {}) => {
+  assert.equal(init.method, "POST", "TURN credential request uses POST");
+  assert.equal(init.body, undefined, "TURN credential request must not send a request body");
+  assert.equal(new Headers(init.headers).has("Content-Type"), false,
+    "bodyless TURN credential request does not advertise JSON content");
+  assert.equal(init.cache, "no-store", "TURN credential request disables caching");
+  assert.equal(init.credentials, "omit", "Firebase bearer token is sent without ambient cookies");
+  return {
+    ok: true,
+    json: async () => ({
+      iceServers: [
+        { urls: ["stun:stun.cloudflare.com:3478"] },
+        { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "short-lived-user", credential: "short-lived-password" }
+      ],
+      expiresAt: Date.now() + 600_000
+    })
+  };
+};
 const candidateStats = new Map([
   ["pair", { id: "pair", type: "candidate-pair", state: "succeeded", nominated: true, localCandidateId: "local", remoteCandidateId: "remote" }],
   ["local", { id: "local", type: "local-candidate", candidateType: "relay" }],
@@ -78,4 +86,4 @@ assert.equal(directResult.refreshed, false, "direct P2P sessions must not be res
 assert.equal(directPeer.restarted, false, "direct route stays unchanged");
 
 globalThis.fetch = previousFetch;
-console.log("controller-session-crypto: 8 assertions passed");
+console.log("controller-session-crypto: 15 assertions passed");
