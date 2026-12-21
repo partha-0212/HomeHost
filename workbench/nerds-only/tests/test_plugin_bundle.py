@@ -76,6 +76,7 @@ class PluginBundleTests(unittest.TestCase):
         self.assertIn("noteListResult && noteListResult.notes", app_js)
         self.assertIn("return notesReport && notesReport.availability || \"UNKNOWN\";", app_js)
         self.assertIn("const notes = notesAvailability(state.notes);", app_js)
+        self.assertIn('notes: { availability: "UNAVAILABLE", detail: error.message }', app_js)
         self.assertNotIn("state.notes && state.notes.availability", app_js)
 
         cases = json.loads(NOTES_FIXTURE.read_text(encoding="utf-8"))
@@ -87,10 +88,9 @@ class PluginBundleTests(unittest.TestCase):
             with self.subTest(case=case["name"]):
                 report = case["response"]["notes"]
                 self.assertEqual(report["availability"], case["expected_availability"])
-                self.assertEqual(
-                    report["availability"],
-                    case["response"]["notes"]["availability"],
-                )
+                self.assertNotIn("availability", case["response"])
+                if case["expected_availability"] == "UNAVAILABLE":
+                    self.assertNotIn("value", report)
 
     def test_signed_release_verifies_with_pinned_key(self) -> None:
         self.build_release()
