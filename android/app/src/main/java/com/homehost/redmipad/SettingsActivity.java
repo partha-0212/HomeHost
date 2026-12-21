@@ -739,9 +739,11 @@ public final class SettingsActivity extends Activity {
                         PluginArchiveVerifier.Rejection.RELEASE_KEY_NOT_CONFIGURED,
                         "The production Nerds Only release key is not pinned in this build.");
             }
-            new PluginBundleStore(getFilesDir()).installVerified(verified);
-            resultTitle = "Plugin verified and imported";
-            resultMessage = "The signed bundle was installed into HomeHost private storage. The in-app workspace is not enabled in this development build yet.";
+            // Do not activate a bundle until its restricted WebView and native SDK bridge
+            // are integrated. This keeps a future key configuration from enabling a
+            // plugin that HomeHost cannot yet host safely.
+            resultTitle = "Plugin verified — not activated";
+            resultMessage = "The signed bundle passed archive verification, but activation is disabled until the restricted in-app WebView and native SDK bridge are integrated. No active plugin was changed.";
         } catch (PluginArchiveVerifier.VerificationException rejected) {
             resultTitle = "Plugin not installed";
             resultMessage = pluginRejectionMessage(rejected.getRejection());
