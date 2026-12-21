@@ -430,8 +430,14 @@ check("method-response fixture preserves notes and source-count as separate repo
       set(notes_vector) == {"notes", "selected_source_count"}
       and isinstance(notes_vector.get("notes"), dict)
       and isinstance(notes_vector.get("selected_source_count"), dict))
+listed_fixture_notes = notes_vector.get("notes", {}).get("value", [])
+listed_fixture_note_id = (
+    listed_fixture_notes[0].get("id")
+    if listed_fixture_notes and isinstance(listed_fixture_notes[0], dict) else None
+)
 check("method-response fixture binds note reads to opaque IDs and CURRENT text",
-      note_read_vector.get("noteId") == sdk_fixture.get("note", {}).get("id")
+      isinstance(listed_fixture_note_id, str)
+      and note_read_vector.get("noteId") == listed_fixture_note_id
       and note_read_vector.get("availability") == "CURRENT"
       and isinstance(note_read_vector.get("text"), str))
 check("method-response fixture represents unavailable capabilities explicitly",
