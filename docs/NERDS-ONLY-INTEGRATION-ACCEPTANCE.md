@@ -22,6 +22,8 @@ The packaging pivot does not reduce project scope. The six games, Mochi characte
 | Agent 1 — PR #46, host/core | `android/**`, `scripts/validate-source.py`, `.github/workflows/homehost-build.yml` | Games-only core; Settings destination; download/import; bundle verification and atomic activation; WebView runtime; versioned host bridge |
 | Agent 2 — PR #45, bundle/plugin | `workbench/nerds-only/**`, `.github/workflows/nerds-only-workbench-ci.yml` | Bundle manifest/content; J.A.R.V.I.S. and Mochi UIs; safety-key UI contract; bundle builder/validator; plugin SDK and documentation |
 | Agent 3 — this branch | `docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md` and `integration-tests/validate-nerds-only-contract.py` | Cross-PR contract audit, static contract validator, acceptance matrix and security-risk review |
+| Agent 4 | `README.md`, `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md` | Whole-project product direction and status reconciliation |
+| Agent 5 | `docs/PROJECT-PRESERVATION-INVENTORY.md` | Repository-wide inventory of integrated, prototype, staged, queued and physical-acceptance work; no scope is discarded |
 
 Keep PR #45 and #46 draft until their changed-file boundaries remain disjoint and all integrated gates pass. If ownership changes, record the exact paths and acceptance criteria in the PR conversation before editing.
 
@@ -110,6 +112,8 @@ The UI must display `CURRENT`, `STALE`, `UNAVAILABLE`, `NOT_AUTHORIZED`, `UNKNOW
 1. PR #45's dedicated workbench workflow validates the bundle manifest, file hashes/signature envelope, archive safety rules, local UI and bundle artifact. A CI-generated preview is not a production-signed release.
 2. PR #46's core workflow validates the games-only source boundary, Settings shell, importer/runtime/bridge tests and both intended app variants.
 3. The integrated source must pass both PR workflows after they target the same agreed host API v1 contract. Update/rebase and rerun checks after either side changes the contract.
+
+   After both implementation surfaces are present in one checkout, run `python3 integration-tests/validate-nerds-only-contract.py`. It is intentionally expected to fail on the pre-pivot `main` snapshot or when either implementation side is missing. Its checks are static regression guards, not proof of cryptographic correctness or physical-device acceptance.
 4. Review the changed-file lists for accidental overlap and verify obsolete standalone-APK artifacts are no longer part of the shipped design: no plugin application ID, launcher Activity, external package query, inter-app ContentProvider or signature permission.
 5. Keep both PRs draft until all automated checks and end-to-end imported-bundle acceptance pass. A green build is necessary but not sufficient.
 6. Record physical-device results separately. Do not claim full Nerds Only capability completion from the plugin UI/packaging milestone.
