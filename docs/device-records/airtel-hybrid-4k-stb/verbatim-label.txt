@@ -1,0 +1,16 @@
+Airtel Hybrid 4K Android TV STB
+Model: VIP7220SIAI
+
+Manufactured under license from Dolby
+Laboratories Licensing Corporation.
+Dolby,Dolby Audio, Dolby Atmos, and the double-D
+symbol are trademarks of Dolby Laboratories.
+
+Input: 12.0V ⎓ 2.0A
+Bharti SN: B0HSTBRW602435213750
+CDSN: 51363514038
+CSSN: 841384107
+MAC ID: 64BB1EBA4D02
+IS 13252
+R-81013900
+Made in India

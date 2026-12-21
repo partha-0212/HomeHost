@@ -11,3 +11,4 @@
 - [Nerds Only theme resource reserve](architecture/THEMED-UI-RESOURCE-RESERVE.md) — source provenance for the shipped J.A.R.V.I.S. and Mochi themes, adopted fonts, Lucide masters, licence notes and outstanding physical/audio acceptance.
 - [Architecture notes](architecture/README.md) — current code boundaries and intended source-first structure.
 - [Legacy baseline records](legacy/) — historical HomeHost 2.1.2 setup, release-scope, validation and third-party notes. These describe the old baseline, not planned features.
+- [Airtel Hybrid 4K Android TV STB label archive](device-records/airtel-hybrid-4k-stb/README.md) — preserved label image, verbatim transcription, identifiers and decoded QR payload.
