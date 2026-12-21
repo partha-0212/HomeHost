@@ -37,11 +37,17 @@ This is the current ten-agent assignment, not the earlier five-agent draft mappi
 The earlier standalone-APK / external ContentProvider proposal is also superseded. The accepted target is one HomeHost app importing a signed `.hhplugin` bundle and rendering it in a restricted in-app WebView. This QA plan rejects the old package/provider/signature-permission architecture.
 
 **Reviewed source snapshot (2026-12-21):**
-- PR #47 QA branch: `agent3/nerds-only-integration-qa` at `376a44924b9e81aaf67e8ca64ad48e6660a32058` (base `main` at `b540d092ff689cc877a6120f72238e9239523a39`).
-- PR #45 plugin bundle: `feat/nerds-only-standalone-plugin` at `3e1dfae90458f108f1943d6ab82daf4f24209350`.
-- PR #46 Android host/core: `feat/games-only-core` at `932ddb1561b3a2b0532afdf4ef192304509911af`.
+- PR #47 QA branch: `agent3/nerds-only-integration-qa` at `78aa5c41871f1a48e5b0c760169691337cfdfb5d` (base `main` at `b540d092ff689cc877a6120f72238e9239523a39`).
+- PR #45 plugin bundle: `feat/nerds-only-standalone-plugin` at `3fdb83335c98af7cbb2389444778acd393490ffa`.
+- PR #46 Android host/core: `feat/games-only-core` at `8bcee97d70f0782f94a7298bea515633fd350aea`.
 
-These are the exact revisions reviewed for this bounded pass, not a claim that they are still the latest branch tips. Re-run checks and refresh SHAs after either implementation branch advances.
+These are the exact revisions inspected during this pass. The implementation branches may advance again; rerun the integration checks and refresh SHAs after either side changes.
+
+### Source-review findings at this snapshot (not test results)
+
+- **Host / PR #46:** the old external provider declarations and bridge stub have been removed from the current changed-file set. The PR now includes `PluginArchiveVerifier.java`, but it does not yet include the importer/store or restricted WebView/bridge runtime required by this acceptance plan. The Settings page explicitly says secure import is unavailable in this build and keeps download/import disabled. The archive verifier's production release key ID and pinned public-key constants are empty, so no production release can yet be trusted by this source snapshot. These are source-review findings, not proof from a running APK.
+- **Bundle / PR #45:** `PLUGIN-SDK.md` defines the exact six-method v1 contract and per-method bodies. The current bundle handler accepts a non-string `event.data` object rather than failing closed, branches on truthiness of `response.ok` rather than validating the boolean envelope, and the `notes.list` error fallback flattens the report instead of preserving the SDK's `data.notes` and `data.selected_source_count` wrapper. The happy-path Notes renderer and `notes.read` ID/CURRENT checks use the intended nesting. These are static source observations; the bundle owner must fix the mismatches.
+- **Integration execution:** PR #46's Android workflow has not been edited by this QA workstream. A green build is not evidence that this cross-PR validator ran. Record validator invocation only when the workflow log or a reproducible combined checkout shows the exact command and exit status.
 
 Keep PR #45 and #46 draft until their changed-file boundaries remain disjoint and all integrated gates pass. If ownership changes, record the exact paths and acceptance criteria in the PR conversation before editing.
 
