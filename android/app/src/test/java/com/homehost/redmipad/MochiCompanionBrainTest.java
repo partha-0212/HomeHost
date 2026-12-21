@@ -45,6 +45,33 @@ public class MochiCompanionBrainTest {
     }
 
     @Test
+    public void invitedAndUninvitedEntranceAndOutcomeDialogueDifferForEveryGame() {
+        for (MochiCompanionBrain.Game game : MochiCompanionBrain.Game.values()) {
+            String invitedEntrance = MochiCompanionBrain.chooseLine(game,
+                    MochiCompanionBrain.Event.INVITED_ENTRANCE, 0L, new Random(3L), null, true);
+            String uninvitedEntrance = MochiCompanionBrain.chooseLine(game,
+                    MochiCompanionBrain.Event.UNINVITED_ENTRANCE, 0L, new Random(3L), null, false);
+            assertNotEquals(game.name() + " entrance", invitedEntrance, uninvitedEntrance);
+
+            MochiCompanionBrain.Event win = game == MochiCompanionBrain.Game.MAZE
+                    ? MochiCompanionBrain.Event.EXIT_REACHED
+                    : game == MochiCompanionBrain.Game.SUDOKU
+                        ? MochiCompanionBrain.Event.SOLVED
+                        : game == MochiCompanionBrain.Game.MINESWEEPER
+                            ? MochiCompanionBrain.Event.CLEARED : MochiCompanionBrain.Event.WIN;
+            MochiCompanionBrain.Event loss = game == MochiCompanionBrain.Game.MINESWEEPER
+                    ? MochiCompanionBrain.Event.MINE_HIT : MochiCompanionBrain.Event.GAME_OVER;
+
+            assertNotEquals(game.name() + " win",
+                    MochiCompanionBrain.chooseLine(game, win, 0L, new Random(5L), null, true),
+                    MochiCompanionBrain.chooseLine(game, win, 0L, new Random(5L), null, false));
+            assertNotEquals(game.name() + " loss",
+                    MochiCompanionBrain.chooseLine(game, loss, 0L, new Random(7L), null, true),
+                    MochiCompanionBrain.chooseLine(game, loss, 0L, new Random(7L), null, false));
+        }
+    }
+
+    @Test
     public void contextualValueCanBeInsertedAndAdjacentLinesDoNotRepeat() {
         String milestone = MochiCompanionBrain.chooseLine(
                 MochiCompanionBrain.Game.NUMBER_GARDEN,

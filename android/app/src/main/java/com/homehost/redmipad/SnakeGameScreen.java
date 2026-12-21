@@ -48,15 +48,17 @@ public final class SnakeGameScreen extends ScrollView {
     private TextView statusValue;
     private TextView pauseButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
 
     private float touchStartX;
     private float touchStartY;
     private boolean shuttingDown;
 
-    public SnakeGameScreen(Activity activity, Runnable onBack, String restoredState) {
+    public SnakeGameScreen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
         engine = restoreState(restoredState);
         if (engine == null) engine = SnakeStore.loadSavedGame(activity);
         if (engine == null) engine = new SnakeEngine(currentDifficulty(), new Random().nextLong());
@@ -170,7 +172,7 @@ public final class SnakeGameScreen extends ScrollView {
         page.addView(boardFrame, boardParams);
 
         companion = new MochiCompanionView(activity, MochiCompanionBrain.Game.SNAKE,
-                boardWidthDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled());
+                boardWidthDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled(), gameSession);
         LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         companionParams.topMargin = dp(4);
@@ -365,6 +367,7 @@ public final class SnakeGameScreen extends ScrollView {
 
     private void queueDirection(int direction, View source) {
         if (engine.queueDirection(direction)) {
+            if(companion!=null)companion.onAcceptedMove();
             SettingsStore.performHapticOnly(source);
         }
     }
