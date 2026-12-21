@@ -52,9 +52,12 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - docs/IMPLEMENTATION-PLAN.md — ordered implementation and acceptance gates.
 - docs/THEME-INTEGRATION-CONTRACT.md — maps the existing Nerds Only, Mochi, J.A.R.V.I.S. and device-status workbenches onto the shared remote service layer.
 - shared/capabilities.json — canonical capability catalogue.
+- shared/protocol-v1-contract.properties — machine-readable protocol-v1 limits, Java/JavaScript capability-operation mappings and TURN Worker HTTP/response contract.
 - android/RemoteCapabilityPolicy.java — UI-independent receiving-side authorization primitive; sensor start requires OS permission, eligible foreground service and hardware, while signed stop remains available after readiness loss.
 - android/RemoteCapabilityPolicyTest.java — executable plain-Java policy tests.
 - android/RemoteCommandAuthorizer.java and RemoteCommandReplayGuard.java — fail-closed receiver pipeline with account/target/controller/session binding, session-expiry clamp, signature and payload checks, capability policy, bounded sequence/nonce/operation-ID replay state.
+- android/RemoteAccessContractTest.java — checks the shared protocol fixture against Java enum and authorization-policy behaviour.
+- android/TurnWorkerContract.java and TurnWorkerHttpRequest.java — shared native TURN limits and exact bodyless HTTPS request contract; the matching tests run in the standalone Java policy script.
 - android/RemoteDeviceKeyStore.java — Android Keystore P-256 signing identity.
 - android/P256SignatureCodec.java and P256SignatureCodecTest.java — strict DER/P1363 adapter and malformed/non-canonical encoding tests.
 - android/ResumableFileReceiver.java and ResumableFileSender.java — isolated durable transfer primitives with per-transfer OS locks, atomic checkpoints/manifests, crash-tail truncation, canonical chunk layout, source/manifest verification and collision-safe finalization.
@@ -63,7 +66,9 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - PairingTranscript.java and PairingQrPayload.java — isolated experimental QR/pairing primitives retained in the foundation folder only; they are not used by the product flow.
 - PairingTranscriptTest.java and PairingQrPayloadTest.java — tests for those isolated experimental primitives, not product-flow acceptance tests.
 - web/controller-session-crypto.js — ephemeral browser controller signing identity and P1363 proof.
-- web/controller-session-crypto.test.js — Node/WebCrypto interoperability checks.
+- web/controller-session-crypto.test.js — Node/WebCrypto interoperability and TURN adapter request/response-bound checks.
+- web/signed-command.js — browser command encoder and exported protocol-v1 allow-list metadata.
+- web/protocol-contract.test.js — cross-checks the canonical catalogue, browser signer, Java source contract and Worker configuration.
 - cloudflare/worker — Firebase-token-checked TURN credential issuer and usage guard.
 - tests/run-policy-tests.sh — isolated authorization tests.
 
@@ -78,6 +83,8 @@ Cloudflare currently publishes free/unlimited STUN and 1,000 GB/month of Realtim
 Run from repository root:
 
     sh remote-access/tests/run-policy-tests.sh
+    node remote-access/web/signed-command.test.js
+    node remote-access/web/protocol-contract.test.js
 
 The optional two-way P-256 CI step also runs the browser/Java protocol vector. CI prepares a WebCrypto P1363 signature, Java verifies it and signs the same exact transcript, and WebCrypto verifies Java's signature. The fixed private key in that vector is test-only public fixture material.
 
