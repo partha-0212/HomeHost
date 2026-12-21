@@ -16,8 +16,8 @@ This is the current GitHub coordination snapshot. It supersedes the 14:10 IST st
 ### Repository and swarm state
 
 - `main` remains at `b540d092ff689cc877a6120f72238e9239523a39`.
-- GitHub returned **68 branch refs** and **57 total pull requests**. **12 PRs are open:** four are ready for review (#47, #52, #53, #57) and eight remain Draft (#45, #46, #48, #49, #50, #51, #55, #56).
-- PR #54 (temporary combined QA harness) is **closed, not merged**. Its branch `qa/nerds-only-combined-validation` remains in the 67-branch inventory; it has not been deleted.
+- GitHub returned **68 branch refs** and **58 total pull requests**. **12 PRs are open:** four are ready for review (#47, #52, #53, #57) and eight remain Draft (#45, #46, #48, #49, #50, #51, #55, #56).
+- PRs #54 and #58 (temporary combined QA harnesses) are **closed, not merged**. They reused `qa/nerds-only-combined-validation`; the ref remains in the 68-branch inventory as a verified deletion candidate and has not been deleted.
 - All 12 open PRs target `main` at the recorded base except Agent 8's intentional stack: #55 targets #50's head, and #56 targets #55's head.
 - No production merge, branch deletion, force-push or history rewrite was performed during this refresh.
 - Active work branches include `agent-6-game-resource-qa`, `agent-7/goal-25-pet-interactions`, `agent8/remote-control-lab-session-lifecycle`, `agent8/rc-lab-00-encoder-feasibility`, `agent8/rc-lab-01-host-controller-discovery`, `agent8/rc-lab-02-data-only-webrtc` (unapproved new goal; preserve and pause), `agent-9/remote-access-foundation`, `feat/agent-10-nexus-browser-portal`, and the #45–#49 branches. Agent 4's branch retains the historical `agent3/` prefix.
@@ -52,13 +52,13 @@ The following refs have been checked against the current main tree and contain *
 | `feature/complete-arcade-layer-current-main` | 0 ahead / 254 behind / 0 changed files. | Stale main-tree copy. |
 | `feature/mochi-character-cast-dialogue` | 0 ahead / 77 behind / 0 changed files. | Stale main-tree copy. |
 | `feature/mochi-little-world-cast-preview` | 0 ahead / 98 behind / 0 changed files. | Stale main-tree copy. |
-| `qa/nerds-only-combined-validation` | Temporary PR #54 is closed; its branch is a disposable combined snapshot/workflow, with product files sourced from #45/#46/#47. | Temporary QA copy; CI logs and PR record retained. |
+| `qa/nerds-only-combined-validation` | Temporary PRs #54 and #58 are closed; same branch ref was reused for updated combined snapshots/workflows. PR #58 passed 230/230 static checks on its pinned #45/#46/#47 source SHAs. | Temporary QA copy; keep CI/PR records, then delete branch ref after Agent 5 records the audit. |
 
 **Deletion status:** not executed. The connected GitHub actions available in this session do not expose branch-ref deletion. Do not repurpose `update_ref` or force-move a branch to imitate deletion. Agent 5 should add these verified candidates to the register; then delete the refs using a repository interface with branch-delete permission. Preserve #26 or #27 only if the owner explicitly wants one historical alias; neither contains a tree difference from main.
 
 ### Closed temporary QA record
 
-**PR #54 — TEMP QA combined Nerds Only contract validation** is closed (not merged); branch `qa/nerds-only-combined-validation` is preserved. Its combined run [#50764507759](https://github.com/partha-0212/HomeHost/actions/runs/50764507759) passed **183/183 static contract checks**, and its three deliberately incomplete/obsolete negative snapshots failed at their expected architecture boundaries. Plugin Bundle CI [#50764507718](https://github.com/partha-0212/HomeHost/actions/runs/50764507718) passed. This run used immutable snapshots #45 `888fe7d97dd5e245978fd50768791d1495168ad3`, #46 `db32866b872d1464a98a64eb5b0ba049a9993934`, and #47 `932ddb1561b3a2b0532afdf4ef192304509911af`, not the latest live heads. Its separate Android job [#50764507751](https://github.com/partha-0212/HomeHost/actions/runs/50764507751) failed an older Notes source-tree assertion. This temporary run is historical static evidence, not current-head end-to-end acceptance.
+**PR #54 and PR #58 — temporary combined Nerds Only QA harnesses** are both closed (not merged); they reused branch `qa/nerds-only-combined-validation`, which remains in the inventory pending deletion. PR #54's older snapshot passed [#50764507759](https://github.com/partha-0212/HomeHost/actions/runs/50764507759) with **183/183** static checks; its accompanying Android job failed an older Notes source-tree assertion. PR #58's updated snapshot passed [#50783234902](https://github.com/partha-0212/HomeHost/actions/runs/50783234902) with **230/230** static contract checks and all three deliberately incomplete/obsolete negative snapshots rejected at the expected architecture boundaries. #58 pinned #45 `b7932df9b12046eabf741799cb0a7a0276ecd1e8`, #46 `d9fdbc4950b9d3873ecd105ffcffaf29042ec885`, and #47 `f2d1f6d28d344b79569c5fda89425a6268f2b992`. The live #45 advanced again after that snapshot, so neither run is current-head integration acceptance. These temporary PRs and their workflows are retained as audit records, not product changes.
 
 ### Agent 6 — PR #57 implementation and CI handoff
 
