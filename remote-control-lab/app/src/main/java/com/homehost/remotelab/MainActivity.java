@@ -551,7 +551,7 @@ public final class MainActivity extends Activity {
         else startService(service);
 
         shareStatus.setText("Sharing starting. Keep the notification visible.");
-        shareCodeView.setText("Share code: " + code);
+        shareCodeView.setText(code);
         setGeneralStatus("Screen sharing has been approved. The other phone can now connect.", true);
     }
 
@@ -561,7 +561,7 @@ public final class MainActivity extends Activity {
             ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
         }
         if (shareStatus != null) shareStatus.setText("Not sharing.");
-        if (shareCodeView != null) shareCodeView.setText("Share code: —");
+        if (shareCodeView != null) shareCodeView.setText("------");
     }
 
     private void signOut() {
