@@ -51,7 +51,7 @@ await rejectsWith({ issuedAt: 0 }, payload, /sequence or time window/);
 await rejectsWith({ issuedAt: Number.MAX_SAFE_INTEGER + 1 }, payload, /sequence or time window/);
 await rejectsWith({ expiresAt: Date.now() + REMOTE_COMMAND_CONTRACT.maxLifetimeMs + 1 },
   payload, /sequence or time window/);
-await rejectsWith({ expiresAt: Date.now() }, payload, /sequence or time window/);
+await rejectsWith({ expiresAt: now }, payload, /sequence or time window/);
 await rejectsWith({ nonce: Buffer.from(new Uint8Array(31)).toString("base64url") },
   payload, /nonce must contain 256 bits/);
 await rejectsWith({}, new Uint8Array(REMOTE_COMMAND_CONTRACT.maxPayloadBytes + 1),
