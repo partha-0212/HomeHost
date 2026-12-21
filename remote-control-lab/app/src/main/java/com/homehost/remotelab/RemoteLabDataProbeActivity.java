@@ -660,6 +660,7 @@ public final class RemoteLabDataProbeActivity extends Activity {
     }
 
     private void closePeer() {
+        handler.removeCallbacks(pingRunnable);
         if (channel != null) {
             try { channel.unregisterObserver(); channel.close(); channel.dispose(); } catch (Exception ignored) { }
             channel = null;
@@ -669,6 +670,11 @@ public final class RemoteLabDataProbeActivity extends Activity {
             peer = null;
         }
         channelOpen = false;
+        outstandingPings.clear();
+        pendingCandidates.clear();
+        // A failed/timed-out probe must not keep the one-host-session lease until
+        // the user manually dismisses the Activity. This makes immediate retry safe.
+        releaseHostLease();
     }
 
     private void releaseHostLease() {
