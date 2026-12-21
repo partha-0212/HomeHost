@@ -30,7 +30,8 @@ export function normaliseDeviceEntries(inventory, telemetry, now = Date.now()) {
   if (!isRecord(inventory)) return [];
   const live = isRecord(telemetry) ? telemetry : {};
   return Object.entries(inventory)
-    .filter(([deviceId, metadata]) => isValidKey(deviceId) && isRecord(metadata))
+    .filter(([deviceId, metadata]) => isValidKey(deviceId) && isRecord(metadata)
+      && (!Object.prototype.hasOwnProperty.call(metadata, "name") || typeof metadata.name === "string"))
     .map(([deviceId, metadata]) => {
       const status = isRecord(live[deviceId]) ? live[deviceId] : null;
       const model = [status?.manufacturer, status?.model]
