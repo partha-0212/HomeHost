@@ -642,13 +642,30 @@ public final class SettingsActivity extends Activity {
         requirementsParams.topMargin = dp(18);
         panel.addView(requirements, requirementsParams);
 
-        TextView status = text("PLUGIN NOT PUBLISHED YET", 11, true, R.color.arcade_accent_secondary);
+        boolean installed = hasActiveNerdsOnlyBundle();
+        TextView status = text(installed ? "VERIFIED PLUGIN INSTALLED" : "PLUGIN NOT PUBLISHED YET",
+                11, true, R.color.arcade_accent_secondary);
         status.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams statusParams = matchWrap();
         statusParams.topMargin = dp(20);
         panel.addView(status, statusParams);
+        if (installed) {
+            Button openWorkspace = button("Open Nerds Only workspace");
+            LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+            openParams.topMargin = dp(10);
+            panel.addView(openWorkspace, openParams);
+            openWorkspace.setOnClickListener(view -> {
+                SettingsStore.performTapHaptic(view);
+                try {
+                    startActivity(new Intent(this, NerdsOnlyPluginActivity.class));
+                } catch (RuntimeException unavailable) {
+                    Toast.makeText(this, "The private workspace could not be opened.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
 
-        Button download = button("Plugin not published yet");
+        Button download = button(installed ? "No signed update release published" : "Plugin not published yet");
         download.setEnabled(false);
         download.setAlpha(0.58f);
         LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(
@@ -667,7 +684,7 @@ public final class SettingsActivity extends Activity {
         panel.addView(importBundle, importParams);
 
         TextView unavailable = text(
-                "No signed release is published. You can select a local .hhplugin for verification, but installation remains fail-closed until HomeHost has a pinned release public key and the restricted in-app WebView host.",
+                "No signed release is published. A local .hhplugin is accepted only after the pinned release signature, archive inventory and private staging checks pass.",
                 12, false, R.color.arcade_ink_muted);
         unavailable.setLineSpacing(dp(4), 1f);
         LinearLayout.LayoutParams unavailableParams = matchWrap();
@@ -682,6 +699,14 @@ public final class SettingsActivity extends Activity {
         reassuranceParams.topMargin = dp(18);
         page.addView(reassurance, reassuranceParams);
         return scroll;
+    }
+
+    private boolean hasActiveNerdsOnlyBundle() {
+        try {
+            return new PluginBundleStore(getFilesDir()).hasActiveBundle();
+        } catch (IOException | RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private void openPluginDocumentPicker() {
@@ -739,11 +764,11 @@ public final class SettingsActivity extends Activity {
                         PluginArchiveVerifier.Rejection.RELEASE_KEY_NOT_CONFIGURED,
                         "The production Nerds Only release key is not pinned in this build.");
             }
-            // Do not activate a bundle until its restricted WebView and native SDK bridge
-            // are integrated. This keeps a future key configuration from enabling a
-            // plugin that HomeHost cannot yet host safely.
-            resultTitle = "Plugin verified — not activated";
-            resultMessage = "The signed bundle passed archive verification, but activation is disabled until the restricted in-app WebView and native SDK bridge are integrated. No active plugin was changed.";
+            PluginBundleStore.InstallResult installed =
+                    new PluginBundleStore(getFilesDir()).installVerified(verified);
+            resultTitle = "Plugin verified and imported";
+            resultMessage = "The signed " + installed.getPluginVersion()
+                    + " bundle is stored in HomeHost private storage. Open Nerds Only from Settings to use it.";
         } catch (PluginArchiveVerifier.VerificationException rejected) {
             resultTitle = "Plugin not installed";
             resultMessage = pluginRejectionMessage(rejected.getRejection());
@@ -761,6 +786,9 @@ public final class SettingsActivity extends Activity {
         final String message = resultMessage;
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
+            if (navigator != null && navigator.current().page() == SettingsNavigator.Page.NERDS) {
+                render(navigator.current());
+            }
             new AlertDialog.Builder(this)
                     .setTitle(title)
                     .setMessage(message)
