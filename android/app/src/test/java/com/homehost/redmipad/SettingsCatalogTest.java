@@ -35,9 +35,8 @@ public class SettingsCatalogTest {
         assertTrue(keys.contains(SettingsStore.UI_VOLUME));
         assertTrue(keys.contains(SettingsStore.GAME_MUSIC));
         assertTrue(keys.contains(SettingsStore.GAME_EFFECTS));
-        assertEquals(!BuildConfig.MOCHI_CUTENESS_LAB,
-                keys.contains(SettingsStore.NERDS_FEEDBACK));
-        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB ? 4 : 5, keys.size());
+        assertFalse(keys.contains("nerds_feedback"));
+        assertEquals(4, keys.size());
     }
 
     @Test

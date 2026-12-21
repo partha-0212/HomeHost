@@ -856,17 +856,14 @@ public final class MochiDashboardActivity extends Activity {
     }
 
     private void chooseNotesFolder() {
-        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try {
-            startActivityForResult(picker, REQUEST_NOTE_FOLDER);
-        } catch (Exception error) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Document picker unavailable")
-                    .setMessage("Android could not open a folder picker on this device.")
-                    .setPositiveButton("CLOSE", null).show();
-        }
+        new AlertDialog.Builder(this)
+                .setTitle("Manage Notes in HomeHost")
+                .setMessage("Folder access is granted by the HomeHost games app. Open HomeHost, sign in, and select the folders you want to share. This plugin only reads the host-approved Notes feed.")
+                .setPositiveButton("OPEN HOMEHOST", (dialog, which) -> openDeviceSetup())
+                .setNegativeButton("CLOSE", null)
+                .show();
     }
+
 
     private void openNote(NoteEntry note) {
         NotesAccessRegistry.readNote(note.getId(), this::runOnUiThread, new NotesSource.ReadCallback() {
@@ -984,12 +981,13 @@ public final class MochiDashboardActivity extends Activity {
     private void openDeviceSetup() {
         playThemeTap();
         try {
-            Intent intent = new Intent().setClassName(this, "com.homehost.redmipad.MainActivity");
+            Intent intent = getPackageManager().getLaunchIntentForPackage("com.homehost.redmipad");
+            if (intent == null) throw new IllegalStateException("HomeHost launcher activity is unavailable.");
             startActivity(intent);
         } catch (Exception error) {
             new AlertDialog.Builder(this)
-                    .setTitle("Setup isn't available yet")
-                    .setMessage("HomeHost couldn't open device setup. Return to the app and try again.")
+                    .setTitle("HomeHost isn't available")
+                    .setMessage("Install the HomeHost games app, then reopen this companion to continue device setup.")
                     .setPositiveButton("CLOSE", null)
                     .show();
         }

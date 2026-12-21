@@ -63,12 +63,20 @@ public class SettingsNavigatorTest {
     }
 
     @Test
-    public void nerdsOnlyIsASeparateFinalDestination() {
+    public void nerdsOnlyIsAnInAppSettingsDestination() {
         SettingsNavigator navigator = new SettingsNavigator();
+        navigator.navigate(SettingsNavigator.Route.category("support"));
         navigator.navigate(SettingsNavigator.Route.nerds());
         assertEquals(SettingsNavigator.Page.NERDS, navigator.current().page());
         assertTrue(navigator.goBack());
-        assertEquals(SettingsNavigator.Page.HOME, navigator.current().page());
+        assertEquals(SettingsNavigator.Page.CATEGORY, navigator.current().page());
+    }
+
+    @Test
+    public void savedNerdsOnlyRouteRestoresToTheAccessPage() {
+        SettingsNavigator navigator = new SettingsNavigator();
+        navigator.restore("NERDS", Collections.emptyList());
+        assertEquals(SettingsNavigator.Page.NERDS, navigator.current().page());
     }
 
     @Test
