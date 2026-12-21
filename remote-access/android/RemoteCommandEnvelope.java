@@ -142,10 +142,23 @@ public final class RemoteCommandEnvelope {
     }
 
     private static String required(String value, int max, String label) {
-        if (value == null || value.isEmpty() || value.length() > max || !value.equals(value.trim())) {
+        if (value == null || value.isEmpty() || value.length() > max || hasEdgeWhitespace(value)) {
             throw new IllegalArgumentException("Invalid " + label + ".");
         }
         return value;
+    }
+
+    private static boolean hasEdgeWhitespace(String value) {
+        int first = value.codePointAt(0);
+        int last = value.codePointBefore(value.length());
+        return isEcmaWhitespace(first) || isEcmaWhitespace(last);
+    }
+
+    /** Match JavaScript String.trim() edge whitespace, including NBSP and BOM. */
+    private static boolean isEcmaWhitespace(int codePoint) {
+        return Character.isWhitespace(codePoint)
+                || Character.isSpaceChar(codePoint)
+                || codePoint == 0xFEFF;
     }
 
     private static String deviceId(String value) {
