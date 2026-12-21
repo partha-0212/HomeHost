@@ -60,7 +60,7 @@ public final class JarvisDashboardActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
 
         TextView previewNotice = JarvisComponents.monoText(
-                this, "NERDS ONLY  /  LIVE STATUS FEED  /  READ ONLY", 8, JarvisPalette.CYAN);
+                this, "NERDS ONLY  /  HOST-REPORTED STATUS  /  READ ONLY", 8, JarvisPalette.CYAN);
         previewNotice.setGravity(Gravity.CENTER);
         previewNotice.setLetterSpacing(0.12f);
         previewNotice.setBackgroundColor(0xFF101C28);
@@ -635,12 +635,13 @@ public final class JarvisDashboardActivity extends Activity {
     private void openDeviceSetup() {
         playThemeTap();
         try {
-            Intent intent = new Intent().setClassName(this, "com.homehost.redmipad.MainActivity");
+            Intent intent = getPackageManager().getLaunchIntentForPackage("com.homehost.redmipad");
+            if (intent == null) throw new IllegalStateException("HomeHost launcher activity is unavailable.");
             startActivity(intent);
         } catch (Exception error) {
             new AlertDialog.Builder(this)
-                    .setTitle("Device setup unavailable")
-                    .setMessage("HomeHost could not open the account setup screen. Return to the main app and try again.")
+                    .setTitle("HomeHost isn't available")
+                    .setMessage("Install the HomeHost games app, then reopen this companion to continue device setup.")
                     .setPositiveButton("CLOSE", null)
                     .show();
         }
