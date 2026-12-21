@@ -623,9 +623,10 @@ try:
           'android:exported="false"' in jarvis_manifest
           and 'android:exported="false"' in mochi_manifest)
     host_manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text()
+    nerds_host_activity = next((entry for entry in host_manifest.split("<activity")
+                                if 'android:name=".NerdsOnlyPluginActivity"' in entry), "")
     check("Nerds Only host Activity is registered as non-exported",
-          'android:name=".NerdsOnlyPluginActivity"' in host_manifest
-          and 'android:name=".NerdsOnlyPluginActivity"\\n            android:exported="false"' in host_manifest)
+          bool(nerds_host_activity) and 'android:exported="false"' in nerds_host_activity)
     check("J.A.R.V.I.S. provides the same six workspaces",
           all(f"Page.{name}" in jarvis for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS")))
     check("Mochi provides the same six workspaces in the same route order",
