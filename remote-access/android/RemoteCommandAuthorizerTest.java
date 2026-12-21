@@ -107,7 +107,7 @@ public final class RemoteCommandAuthorizerTest {
     private static RemoteCapabilityPolicy.Context context() {
         return new RemoteCapabilityPolicy.Context(UID, DEVICE, true, true, true, false,
                 NOW + 120_000, 0L, true, true, true, true,
-                true, true, true, true, true, true, true,
+                true, true, true, true, true,
                 EnumSet.allOf(RemoteCapabilityPolicy.Capability.class));
     }
 
