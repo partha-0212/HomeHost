@@ -110,6 +110,9 @@ public final class PluginBundleStore {
         ensureDirectory(stage);
         try {
             writeNewFile(stage, MANIFEST_NAME, manifestBytes);
+            if (!sameManifest(stage, manifestBytes)) {
+                throw new IOException("The staged plugin manifest did not survive the private write intact.");
+            }
             Map<String, JSONObject> expected = readExpectedFiles(manifestBytes);
             List<String> paths = new ArrayList<>(payload.keySet());
             Collections.sort(paths);
