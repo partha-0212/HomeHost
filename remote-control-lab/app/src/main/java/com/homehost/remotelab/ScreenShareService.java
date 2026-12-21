@@ -190,7 +190,7 @@ public final class ScreenShareService extends Service {
         DatabaseReference base = RemoteLabFirebase.deviceRef(this, uid, deviceId).getParent();
         deviceRef = RemoteLabFirebase.deviceRef(this, uid, deviceId);
         sessionsRef = deviceRef.child("sessions");
-        Map<String, Object> data = RemoteLabFirebase.devicePresence(this, true, true, null);
+        Map<String, Object> data = RemoteLabFirebase.devicePresence(this, true, true);
         data.put("screenWidth", screenWidth);
         data.put("screenHeight", screenHeight);
         data.put("sharingStartedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
@@ -202,7 +202,6 @@ public final class ScreenShareService extends Service {
         Map<String, Object> values = new HashMap<>();
         values.put("online", false);
         values.put("sharing", false);
-        values.put("shareCode", null);
         return values;
     }
 
