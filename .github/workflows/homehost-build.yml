@@ -72,13 +72,13 @@ jobs:
         run: python3 scripts/validate-game-assets.py
 
       - name: Set up Python 3.12 for Kitten TTS
-        if: github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
+        if: github.head_ref == 'feature/mochi-cuteness-test-lab' || github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
       - name: Install local Kiki voice-bank prerequisites
-        if: github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
+        if: github.head_ref == 'feature/mochi-cuteness-test-lab' || github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -86,7 +86,7 @@ jobs:
             "https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl" soundfile
 
       - name: Generate complete offline Kiki clip bank
-        if: github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
+        if: github.head_ref == 'feature/mochi-cuteness-test-lab' || github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
         run: python3 scripts/generate-mochi-voice-bank.py
 
       - name: Test and build Standard plus Mochi Cuteness Lab
