@@ -41,6 +41,9 @@ jobs:
       - name: Install required Android SDK packages
         run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
 
+      - name: Validate standalone plugin privacy and host boundary
+        run: python3 workbench/nerds-only/scripts/validate-plugin-boundary.py
+
       - name: Test feature modules and build the standalone plugin plus visual preview
         run: |
           gradle -p workbench/nerds-only --no-daemon \
