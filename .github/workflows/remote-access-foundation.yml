@@ -89,6 +89,10 @@ jobs:
         working-directory: remote-access/cloudflare/worker
         run: npm install
 
+      - name: Run mocked TURN Worker unit tests
+        working-directory: remote-access/cloudflare/worker
+        run: npm test
+
       - name: Type-check TURN credential Worker
         working-directory: remote-access/cloudflare/worker
         run: npm run typecheck
