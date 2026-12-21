@@ -6,7 +6,6 @@ import org.webrtc.PeerConnection;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -62,20 +61,12 @@ public final class WorkerTurnClient {
         }
 
         HttpURLConnection connection = (HttpURLConnection) new URL(workerUrl).openConnection();
-        connection.setRequestMethod("POST");
-        connection.setConnectTimeout(8_000);
-        connection.setReadTimeout(12_000);
-        connection.setDoOutput(true);
-        connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("Authorization", "Bearer " + firebaseIdToken);
-        connection.setRequestProperty("Content-Type", "application/json");
-        byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
-        connection.setFixedLengthStreamingMode(body.length);
+        TurnWorkerHttpRequest.configure(connection, firebaseIdToken);
 
         String responseText;
         int status;
         try {
-            try (OutputStream output = connection.getOutputStream()) { output.write(body); }
+            // Bodyless POST: the Worker rejects even an ignored "{}" payload.
             status = connection.getResponseCode();
             InputStream stream = status >= 200 && status < 300
                     ? connection.getInputStream() : connection.getErrorStream();
@@ -101,9 +92,26 @@ public final class WorkerTurnClient {
         }
 
         JSONObject json = new JSONObject(responseText);
+        long nowMillis = System.currentTimeMillis();
+        if (json.optInt("ttlSeconds", -1) != 600) {
+            throw new IllegalStateException("TURN Worker returned an unsupported credential lifetime.");
+        }
+        long expiresAt = json.optLong("expiresAt", 0L);
+        if (expiresAt <= nowMillis || expiresAt > nowMillis + 660_000L) {
+            throw new IllegalStateException("TURN Worker returned missing, expired or overlong credentials.");
+        }
+        JSONObject relay = json.optJSONObject("relay");
+        if (relay == null
+                || !"cloudflare-realtime-turn".equals(relay.optString("provider", ""))
+                || relay.optLong("issuanceStopBytes", -1L) != 200_000_000_000L
+                || relay.optLong("monthEgressBytes", -1L) < 0L
+                || relay.optLong("monthEgressBytes", -1L) >= 200_000_000_000L) {
+            throw new IllegalStateException("TURN Worker returned invalid relay budget metadata.");
+        }
+
         JSONArray rawServers = json.optJSONArray("iceServers");
-        if (rawServers == null || rawServers.length() == 0) {
-            throw new IllegalStateException("TURN Worker returned no ICE servers.");
+        if (rawServers == null || rawServers.length() == 0 || rawServers.length() > 16) {
+            throw new IllegalStateException("TURN Worker returned an invalid ICE server list.");
         }
 
         ArrayList<PeerConnection.IceServer> servers = new ArrayList<>();
@@ -113,18 +121,37 @@ public final class WorkerTurnClient {
             JSONArray rawUrls = raw.optJSONArray("urls");
             ArrayList<String> urls = new ArrayList<>();
             if (rawUrls != null) {
+                if (rawUrls.length() == 0 || rawUrls.length() > 16) {
+                    throw new IllegalStateException("TURN Worker returned an invalid ICE URL list.");
+                }
                 for (int j = 0; j < rawUrls.length(); j++) {
-                    String value = rawUrls.optString(j, "");
-                    if (validIceUrl(value)) urls.add(value);
+                    Object rawUrl = rawUrls.opt(j);
+                    if (!(rawUrl instanceof String) || !validIceUrl((String) rawUrl)
+                            || ((String) rawUrl).length() > 512) {
+                        throw new IllegalStateException("TURN Worker returned an invalid ICE URL.");
+                    }
+                    urls.add((String) rawUrl);
                 }
             } else {
-                String value = raw.optString("urls", "");
-                if (validIceUrl(value)) urls.add(value);
+                Object rawUrl = raw.opt("urls");
+                if (!(rawUrl instanceof String) || !validIceUrl((String) rawUrl)
+                        || ((String) rawUrl).length() > 512) {
+                    throw new IllegalStateException("TURN Worker returned an invalid ICE URL.");
+                }
+                urls.add((String) rawUrl);
             }
-            if (urls.isEmpty()) continue;
 
-            String username = raw.optString("username", "");
-            String credential = raw.optString("credential", "");
+            Object rawUsername = raw.opt("username");
+            Object rawCredential = raw.opt("credential");
+            if ((rawUsername != null && !(rawUsername instanceof String))
+                    || (rawCredential != null && !(rawCredential instanceof String))) {
+                throw new IllegalStateException("TURN Worker returned malformed ICE credentials.");
+            }
+            String username = rawUsername == null ? "" : (String) rawUsername;
+            String credential = rawCredential == null ? "" : (String) rawCredential;
+            if (username.length() > 2048 || credential.length() > 2048) {
+                throw new IllegalStateException("TURN Worker returned oversized ICE credentials.");
+            }
             for (String value : urls) {
                 if ((value.startsWith("turn:") || value.startsWith("turns:"))
                         && !username.isEmpty() && !credential.isEmpty()) authenticatedTurn = true;
@@ -136,10 +163,7 @@ public final class WorkerTurnClient {
         }
         if (!authenticatedTurn) throw new IllegalStateException("Worker response has no authenticated TURN server.");
 
-        long expiresAt = json.optLong("expiresAt", 0L);
-        if (expiresAt <= System.currentTimeMillis()) throw new IllegalStateException("TURN credentials are already expired.");
-        JSONObject relay = json.optJSONObject("relay");
-        long egress = relay == null ? -1L : relay.optLong("monthEgressBytes", -1L);
+        long egress = relay.optLong("monthEgressBytes", -1L);
         return new Result(servers, expiresAt, egress, true, "Cloudflare TURN credentials ready.");
     }
 
