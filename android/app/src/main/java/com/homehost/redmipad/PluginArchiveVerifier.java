@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -561,9 +562,9 @@ public final class PluginArchiveVerifier {
         if (value instanceof JSONObject) {
             JSONObject object = (JSONObject) value;
             TreeMap<String, Object> sorted = new TreeMap<>();
-            Enumeration<String> keys = Collections.enumeration(object.keySet());
-            while (keys.hasMoreElements()) {
-                String key = keys.nextElement();
+            Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
                 sorted.put(key, object.opt(key));
             }
             StringBuilder out = new StringBuilder("{");
