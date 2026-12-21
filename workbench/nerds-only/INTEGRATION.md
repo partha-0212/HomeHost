@@ -56,7 +56,7 @@ Host permission:
 
 `com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS`
 
-The host defines the permission with `android:protectionLevel="signature"` and exposes the provider with `android:exported="true"` and that permission as its `readPermission`. Provider writes must be rejected. Both release packages must be signed with the same trusted release certificate. CI debug signing is intentionally not sufficient for this cross-app boundary.
+The host defines the permission with `android:protectionLevel="signature"` and exposes the provider with `android:exported="true"` and that permission as its `readPermission`. The plugin verifies the declared protection level and that Android granted the permission before it queries the capabilities endpoint. Provider writes must be rejected. Both release packages must be signed with the same trusted release certificate. CI debug signing is intentionally not sufficient for this cross-app boundary.
 
 | Endpoint | Query result | Meaning |
 |---|---|---|
@@ -67,7 +67,7 @@ The host defines the permission with `android:protectionLevel="signature"` and e
 
 The JSON payloads must preserve the source model's explicit availability values: `CURRENT`, `STALE`, `UNAVAILABLE`, `NOT_AUTHORIZED`, `UNKNOWN` and `ERROR`. Missing values must not be converted to zero or empty success. The provider must scope every query to the currently authenticated HomeHost account, return Not Authorized after sign-out, and expose no cross-account identifiers or data.
 
-The plugin currently checks whether the expected host package/provider/permission and protocol are available. The source registries deliberately remain unavailable until a plugin-side adapter safely maps provider payloads into `DeviceStatusSource` and `NotesSource`. This is a visible integration gate, not a claimed completed live feed.
+The plugin checks whether the expected host package/provider/permission and protocol are available. `NerdsOnlyPluginApplication` installs the plugin-side `ProviderSnapshotSources` adapters into `DeviceStatusRegistry` and `NotesAccessRegistry`. The adapters query on a worker thread, observe provider notifications, map explicit availability states into the shared models, and do not access Firebase or host-private data directly. Before the core provider exists or grants access, the registries expose Unavailable/Not Authorized states. This is a safe, testable seam; it is not a claim that the live host feed is already deployed.
 
 ## Security and privacy
 
