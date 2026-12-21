@@ -74,7 +74,7 @@ def validate_source(errors: list[str]) -> None:
     if js.is_file():
         source = js.read_text(encoding="utf-8")
         for token in ("security.unlock", "deviceStatus.getSnapshot", "notes.list",
-                      "window.HomeHostPlugin.request", "window.NerdsOnlyPlugin.onHostResponse"):
+                      "window.HomeHostPlugin.postMessage", "window.HomeHostPlugin.onmessage"):
             if token not in source:
                 fail(errors, f"Plugin JavaScript is missing required host API usage: {token}")
         for token in ("localStorage", "sessionStorage", "fetch(", "XMLHttpRequest",
@@ -82,7 +82,9 @@ def validate_source(errors: list[str]) -> None:
                       "password ===", "safetyKey ==="):
             if token in source:
                 fail(errors, f"Plugin must not implement insecure/local secret checks or network/code loading: {token}")
-        if "DEVELOPERS &amp; BETA TESTERS ONLY" not in index.read_text(encoding="utf-8") if index.is_file() else True:
+    if index.is_file():
+        html = index.read_text(encoding="utf-8")
+        if "DEVELOPERS &amp; BETA TESTERS ONLY" not in html:
             fail(errors, "Plugin lock page must retain the developer/beta-tester classification.")
 
     for path in SOURCE.rglob("*"):
