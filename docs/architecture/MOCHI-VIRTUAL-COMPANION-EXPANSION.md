@@ -247,13 +247,19 @@ Only one numbered goal is active at a time.
 | 31 | **End-to-end polish and device acceptance.** Join Little World, home/game companion, invitation, speech scheduler and content banks; tune performance, model download/removal, audio, accessibility, thermal behaviour and regression suite. | Full offline and online-disabled tests pass on Galaxy M06 5G and original Redmi Pad; model storage/RSS/latency and phrase-bank size are recorded; all existing six games and app features regress cleanly. |
 
 
-### Goal 25 — first implementation slice (partial; not accepted)
+### Goal 25 — pet-state and progression foundation (partial; native persistence bridge pending)
 
-The first bounded Little World pet-room slice is staged on `agent-7/goal-25-pet-interactions`. It adds a local pet-state model for hunger, energy, comfort and playfulness, derives a small set of moods from those values, and wires six direct care actions into the React Native preview: feed, rub, tickle, boop, play and rest. The care panel exposes the four needs as accessible progress indicators and displays a short action-specific reaction.
+The Agent #7 branch `agent-7/goal-25-pet-interactions` extends the Little World cast preview with a deterministic local pet-state model for hunger, energy, comfort and playfulness. Six direct care actions (feed, rub, tickle, boop, play and rest) update bounded values and display action-specific reactions. Mood is derived from the current state; the four needs are exposed as accessible progress indicators.
 
-This is deliberately **not** the complete Goal 25 feature. State currently lives in React component memory and resets when the Little World screen is recreated; no durable persistence or elapsed-time progression is claimed. Food/toy drag gestures, the reusable full-body animation rig, pet-world sound effects, Talkback conversational UI, model/STT integration, and live Kiki synthesis remain unimplemented. The established Kiki clip pipeline for native home/game comments remains separate and unchanged. Home, Settings and all six games remain native Android surfaces.
+**Time progression is implemented in the pure state layer and wired to the React Native lifecycle.** Hunger increases by 1.5 points/hour, energy decreases by 1 point/hour, and playfulness decreases by 1.25 points/hour. Comfort does not decay. Values are clamped to 0–100, backward/invalid clock movement has no effect, and catch-up after background/absence is capped at eight hours. The cadence is updated while Little World is active and reconciled when the app leaves/returns to the foreground.
 
-Acceptance still requires the complete Goal 25 scope, automated checks, back/lifecycle and accessibility review, and physical-device testing. This first slice is a prototype checkpoint, not a Goal 25 completion claim.
+**Versioned state serialization and migration logic are implemented behind an injectable string key/value adapter.** Schema v1 stores all seven characters, their needs/interactions and the last progression timestamp. The adapter contract is `getItem(key)`, `setItem(key, value)`, and `removeItem(key)`, with an optional `isPersistent` capability flag. Contract tests cover schema round-trip, the early single-pet schema-0 migration, corrupt-record backup, explicit reset, invalid version markers and protection against overwriting newer-version saves.
+
+**Important integration boundary:** the current React Native host has no registered app-private persistence bridge, and the built-in React Native APIs do not provide durable key/value storage. Therefore the branch's default adapter is deliberately **memory-only** and the UI says so; it does not claim “Saved on this device.” Values survive screen remounts only while the JS process and module remain alive, not a process restart. No new root dependency, Android file, manifest, Gradle configuration or native module was added. Agent #2 has been asked to expose the narrow app-private storage adapter through the existing RN host. Once that bridge exists, the JS store can use the same tested interface without changing the schema or pet-state logic.
+
+Food/toy drag gestures, the reusable full-body animation rig, pet-world sound effects, Talkback conversational UI, microphone/STT, LLM and live Kiki synthesis remain unimplemented. The established Kiki clip pipeline for native home/game comments remains separate and unchanged. Home, Settings and all six games remain native Android surfaces.
+
+Goal 25 is **not accepted**. Remaining gates include the Agent #2 storage bridge, persisted-state device testing, full gestures/animation/audio/accessibility, Android Back/lifecycle review and physical-device validation.
 
 ## 10. References and pinned implementation sources
 
