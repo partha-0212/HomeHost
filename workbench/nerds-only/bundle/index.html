@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Nerds Only · HomeHost</title>
+  <link rel="stylesheet" href="styles/app.css">
+  <script defer src="scripts/app.js"></script>
+</head>
+<body data-theme="jarvis">
+  <main id="app" class="app-shell">
+    <section id="lock-screen" class="lock-screen" aria-labelledby="lock-title">
+      <div class="lock-brand">
+        <div class="brand-mark" aria-hidden="true">N</div>
+        <div>
+          <p class="eyebrow">HOMEHOST · PRIVATE EXTENSION</p>
+          <p class="brand-name">NERDS ONLY</p>
+        </div>
+      </div>
+      <div class="lock-card">
+        <p class="eyebrow lock-eyebrow">DEVELOPERS &amp; BETA TESTERS ONLY</p>
+        <h1 id="lock-title">Your control room,<br><span>kept behind a key.</span></h1>
+        <p class="lock-copy">This protected workspace is supplied by a verified HomeHost plugin. Enter the safety key to unlock it. Your account and device permissions still govern every real capability.</p>
+        <form id="safety-form" autocomplete="off">
+          <label for="safety-key">Safety key</label>
+          <div class="key-wrap">
+            <input id="safety-key" name="safety-key" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter your safety key" required>
+            <button id="toggle-key" class="eye-button" type="button" aria-label="Show safety key">SHOW</button>
+          </div>
+          <button class="primary-button" type="submit">UNLOCK PRIVATE WORKSPACE <span aria-hidden="true">↗</span></button>
+        </form>
+        <p id="lock-message" class="inline-message" role="status" aria-live="polite">Safety key verification is handled by HomeHost.</p>
+        <div class="trust-note"><span class="status-dot"></span><span>Verified plugin · Host-controlled capabilities</span></div>
+      </div>
+      <footer class="lock-footer">PLUGIN 1.0 · HOST API 1 · LOCAL CONTENT ONLY</footer>
+    </section>
+
+    <section id="workspace" class="workspace hidden" aria-label="Nerds Only control room">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark small" aria-hidden="true">N</div>
+          <div><p class="eyebrow">HOMEHOST / PRIVATE EXTENSION</p><h1>NERDS ONLY</h1></div>
+        </div>
+        <div class="top-actions">
+          <div class="connection-pill"><span class="status-dot" id="host-dot"></span><span id="host-state">HOST STATUS UNKNOWN</span></div>
+          <div class="theme-switch" role="group" aria-label="Choose dashboard theme">
+            <button type="button" data-theme-choice="jarvis" aria-pressed="true">J.A.R.V.I.S.</button>
+            <button type="button" data-theme-choice="mochi" aria-pressed="false">MOCHI</button>
+          </div>
+          <button type="button" id="lock-now" class="lock-now">LOCK</button>
+        </div>
+      </header>
+
+      <section class="welcome-row">
+        <div><p class="eyebrow" id="welcome-kicker">SYSTEMS ONLINE · REPORT-DRIVEN VIEW</p><h2 id="welcome-title">Good to see you.</h2><p id="welcome-copy">A live view of what HomeHost has actually reported. Unknown stays unknown.</p></div>
+        <div class="workspace-badge"><span class="badge-orbit"></span><div><b>PRIVATE</b><small>DEVELOPER SPACE</small></div></div>
+      </section>
+
+      <nav class="workspace-nav" aria-label="Private workspaces">
+        <button type="button" class="nav-item active" data-page="CORE"><span>⌂</span>CORE</button>
+        <button type="button" class="nav-item" data-page="NODES"><span>◈</span>NODES</button>
+        <button type="button" class="nav-item" data-page="DATA"><span>▤</span>DATA</button>
+        <button type="button" class="nav-item" data-page="NOTES"><span>▧</span>NOTES</button>
+        <button type="button" class="nav-item" data-page="COMMS"><span>⌁</span>COMMS</button>
+        <button type="button" class="nav-item" data-page="SYSTEMS"><span>⚙</span>SYSTEMS</button>
+      </nav>
+
+      <section id="page-content" class="page-content" tabindex="-1" aria-live="polite"></section>
+      <footer class="workspace-footer"><span>HOMEHOST · NERDS ONLY</span><span id="footer-state">WAITING FOR HOST REPORTS</span><span>NO IMAGINED TELEMETRY</span></footer>
+    </section>
+  </main>
+</body>
+</html>
