@@ -274,7 +274,11 @@ class RepositoryFixture:
         games = []
         for game in validator.EXPECTED_GAMES:
             effects = []
-            for name in RUNTIME_GROUPS[game]:
+            names = list(RUNTIME_GROUPS[game])
+            if game == "maze":
+                # The invalid-action cue is shared with the UI pool and Maze.
+                names.append("ui_invalid_soft")
+            for name in names:
                 effect = self.runtime_effects[name]
                 effects.append({"file": f"{name}.ogg", "path": effect["path"]})
             track = self.music[game]
