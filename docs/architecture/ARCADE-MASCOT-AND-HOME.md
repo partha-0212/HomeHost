@@ -91,3 +91,8 @@ Six games intentionally remain two balanced rows on tablets. Narrow landscape ph
 ## Cold-start welcome refinement
 
 A separate arcade-shell polish pass adds Mochi's one-shot cold-start greeting: a locally selected cute/flirty line appears in a speech bubble while Mochi pops in and winks once. The 280-line bank is restricted to general welcomes and harmless arcade-game jokes; it contains no references to private communications, device capabilities or the protected Nerds Only area. Returning from Settings does not replay it, reduced-motion preferences suppress movement, and the previous phrase index is stored locally to avoid immediate repetition. See [Mochi startup welcome](MOCHI-STARTUP-WELCOME.md) for the implementation and privacy boundary. This refinement does not begin Goal 06.
+
+
+## Approved Mochi home-presence expansion
+
+The original Goal 03 layout remains the implemented baseline. The planned Goal 24 expansion in [Mochi — Virtual Companion and Talkback Expansion](MOCHI-VIRTUAL-COMPANION-EXPANSION.md) supersedes the earlier “six tiles plus Settings only” home composition in one narrow way: add a compact, tappable Mochi character with one short text-only comment/pose and a discreet one-game invitation bell. Remove the old “little play break” card rather than replacing it with another dashboard or promotional surface. The six-game grid and Settings remain the primary launcher destinations. Mochi does not speak aloud on the home screen. This is a future requirement; it is not implemented by this documentation update.
