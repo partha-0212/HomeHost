@@ -411,12 +411,16 @@ try:
           "SettingsStore.textScale(this)" in arcade_activity
           and "SettingsStore.reducedMotion(this)" in arcade_activity
           and "SettingsStore.performTapHaptic" in (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text())
-    check("Settings exposes the optional standalone Nerds Only plugin",
-          "buildPluginRow()" in settings_activity
-          and "getLaunchIntentForPackage" in settings_activity
-          and "NerdsOnlyBridgeContract.PLUGIN_PACKAGE" in settings_activity
-          and "NerdsOnlyAccess.bindToSettingsRow" not in settings_activity
-          and "JarvisDashboardActivity.class" not in settings_activity)
+    check("Settings exposes Nerds Only as a final in-app destination",
+          "buildNerdsRow()" in settings_activity
+          and "SettingsNavigator.Route.nerds()" in settings_activity
+          and "buildDeveloperAccess()" in settings_activity
+          and "Developer & Beta Tester Access" in settings_activity
+          and "verified, signed Nerds Only .hhplugin" in settings_activity
+          and "Plugin not published yet" in settings_activity
+          and "Import .hhplugin" in settings_activity
+          and "getLaunchIntentForPackage" not in settings_activity
+          and "NerdsOnlyBridgeContract" not in settings_activity)
     check("arcade home uses the compact Mochi presence instead of the old promotional panel",
           "buildMochiHomePresence" in arcade_activity
           and "MOCHI'S THOUGHT" in arcade_activity
@@ -498,18 +502,18 @@ try:
           "tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach" in app_gradle
           and all(f'"**/{filename}"' in app_gradle for filename in legacy_java_sources))
     lab_manifest = (ROOT / "android/app/src/mochiLab/AndroidManifest.xml").read_text()
-    check("Cuteness Lab does not claim the Standard plugin provider or signature permission",
-          ".NerdsOnlyBridgeProvider" in lab_manifest
-          and "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" in lab_manifest
-          and lab_manifest.count('tools:node="remove"') >= 2)
+    check("Cuteness Lab contains no cross-app Nerds Only provider overlay",
+          ".NerdsOnlyBridgeProvider" not in lab_manifest
+          and "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" not in lab_manifest)
     check("plugin source remains in the separately built workbench",
           all((ROOT / rel).is_file() for rel in (
               "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java",
               "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java",
               "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiDashboardActivity.java")))
-    check("host bridge implements protocol v1 without direct theme dependencies",
-          "NerdsOnlyBridgeProvider" in settings_activity or
-          (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeProvider.java").is_file())
+    check("obsolete cross-app bridge source files are absent from the Android core",
+          not (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeProvider.java").exists()
+          and not (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeContract.java").exists()
+          and not (ROOT / "android/app/src/test/java/com/homehost/redmipad/NerdsOnlyBridgeContractTest.java").exists())
     check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
           "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
           and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
@@ -600,17 +604,10 @@ if manifest is not None:
     check("games app declares no host or notification-listener services",
           ".HostService" not in services and ".NotificationHistoryService" not in services
           and not any("HostService" in name or "NotificationHistoryService" in name for name in services))
-    custom_permission = next((e for e in manifest.findall("permission")
-                              if e.get(ns + "name") == "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS"), None)
-    provider = next((e for e in app.findall("provider")
-                     if e.get(ns + "name") == ".NerdsOnlyBridgeProvider"), None)
-    check("optional plugin bridge is protected by a signature-only read permission",
-          custom_permission is not None
-          and custom_permission.get(ns + "protectionLevel") == "signature"
-          and provider is not None
-          and provider.get(ns + "exported") == "true"
-          and provider.get(ns + "readPermission") == "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS"
-          and provider.get(ns + "authorities") == "com.homehost.redmipad.nerdsonly.bridge")
+    check("games-only manifest contains no external package query, provider, or inter-app permission",
+          not manifest.findall("queries")
+          and not manifest.findall("permission")
+          and not app.findall("provider"))
     activities = {e.get(ns + "name"): e for e in app.findall("activity")}
     launcher = activities.get(".ArcadeActivity")
     legacy_console = activities.get(".MainActivity")
