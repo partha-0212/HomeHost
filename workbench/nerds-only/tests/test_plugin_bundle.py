@@ -122,7 +122,7 @@ class PluginBundleTests(unittest.TestCase):
                 data = source.read(info.filename)
                 if info.filename == "index.html":
                     data += b"<!-- tampered -->"
-                target.writestr(info.filename, data)
+                target.writestr(info, data)
         result = self.validate_release(tampered, self.public_key_path)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("hashes do not match", result.stdout.lower())
