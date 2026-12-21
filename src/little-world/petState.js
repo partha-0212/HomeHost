@@ -69,39 +69,42 @@ const EFFECTS = {
   },
   rub: {
     hunger: 0, energy: 2, comfort: 20, playfulness: 2,
-    message: 'Mochi leans into your hand and gives a happy little purr.',
+    message: name => `${name} leans into your hand and gives a happy little purr.`,
     reaction: 'bashful',
   },
   tickle: {
     hunger: 2, energy: -6, comfort: 4, playfulness: 19,
-    message: 'Eep! Mochi wiggles away, then comes back for another giggle.',
+    message: name => `Eep! ${name} wiggles away, then comes back for another giggle.`,
     reaction: 'delighted',
   },
   boop: {
     hunger: 0, energy: -1, comfort: 2, playfulness: 7,
-    message: 'Boop! Mochi goes cross-eyed for one very serious second.',
+    message: name => `Boop! ${name} goes cross-eyed for one very serious second.`,
     reaction: 'curious',
   },
   play: {
     hunger: 10, energy: -18, comfort: 3, playfulness: 24,
-    message: 'The toy zooms away. Mochi pounces… and misses by a whisker.',
+    message: name => `The toy zooms away. ${name} pounces… and misses by a whisker.`,
     reaction: 'playful',
   },
   rest: {
     hunger: 5, energy: 30, comfort: 5, playfulness: -4,
-    message: 'Mochi curls into a soft little loaf for a peaceful nap.',
+    message: name => `${name} curls into a soft little loaf for a peaceful nap.`,
     reaction: 'sleepy',
   },
 };
 
-export function applyPetAction(value, actionId) {
+export function applyPetAction(value, actionId, characterName = 'Mochi') {
   const state = normalisePetState(value);
+  const name = typeof characterName === 'string' && characterName.trim()
+    ? characterName.trim()
+    : 'Mochi';
   const effect = EFFECTS[actionId];
   if (!effect) {
     return {
       accepted: false,
       state,
-      message: 'Mochi tilts her head. That action is not available yet.',
+      message: `${name} tilts her head. That action is not available yet.`,
       reaction: getPetMood(state),
       animation: 'curious',
     };
@@ -111,7 +114,7 @@ export function applyPetAction(value, actionId) {
     return {
       accepted: false,
       state,
-      message: 'My tummy is happy and full. A cuddle sounds lovely, though.',
+      message: `${name}'s tummy is happy and full. A cuddle sounds lovely, though.`,
       reaction: 'delighted',
       animation: 'full-belly',
     };
@@ -138,7 +141,7 @@ export function applyPetAction(value, actionId) {
   return {
     accepted: true,
     state: next,
-    message: effect.message,
+    message: typeof effect.message === 'function' ? effect.message(name) : effect.message,
     reaction: effect.reaction,
     animation: actionId,
   };
