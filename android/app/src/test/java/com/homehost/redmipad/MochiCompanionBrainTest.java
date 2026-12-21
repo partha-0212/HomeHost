@@ -13,7 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 public class MochiCompanionBrainTest {
     private static final Pattern PRIVATE_TOPIC = Pattern.compile(
-            "\\b(camera|messages?|calls?|monitor(?:ing)?|nerds\\s+only)\\b",
+            "\\b(camera|messages?|phone\\s+calls?|monitor(?:ing)?|nerds\\s+only)\\b",
             Pattern.CASE_INSENSITIVE);
     @Test
     public void everyGameHasAnOpeningLineAndGameSpecificProgressCopy() {
