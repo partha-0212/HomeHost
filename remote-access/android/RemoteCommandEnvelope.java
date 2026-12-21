@@ -17,6 +17,8 @@ public final class RemoteCommandEnvelope {
     public static final int VERSION = 1;
     public static final int MAX_PAYLOAD_BYTES = 64 * 1024;
     public static final long MAX_COMMAND_LIFETIME_MS = 120_000L;
+    // JavaScript Number and Java long must represent the same protocol-v1 integers.
+    public static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
     private static final byte[] DOMAIN = "MOCHI-HUB-REMOTE-COMMAND-V1".getBytes(StandardCharsets.US_ASCII);
 
     public final String ownerUid;
@@ -49,8 +51,9 @@ public final class RemoteCommandEnvelope {
         if (capability == null || operation == null) throw new IllegalArgumentException("Capability and operation are required.");
         this.capability = capability;
         this.operation = operation;
-        if (sequence < 1L || sequence == Long.MAX_VALUE) throw new IllegalArgumentException("Command sequence is invalid.");
-        if (issuedAtMillis <= 0L || expiresAtMillis <= issuedAtMillis
+        if (sequence < 1L || sequence > MAX_SAFE_INTEGER) throw new IllegalArgumentException("Command sequence is invalid.");
+        if (issuedAtMillis <= 0L || issuedAtMillis > MAX_SAFE_INTEGER
+                || expiresAtMillis <= issuedAtMillis || expiresAtMillis > MAX_SAFE_INTEGER
                 || expiresAtMillis - issuedAtMillis > MAX_COMMAND_LIFETIME_MS) {
             throw new IllegalArgumentException("Command time window is invalid.");
         }
