@@ -175,7 +175,6 @@ public final class NerdsOnlyHostApi {
         }
         JSONObject result = new JSONObject();
         result.put("noteId", noteId);
-        result.put("title", "Note unavailable");
         result.put("availability", "UNAVAILABLE");
         result.put("detail", "No owner-approved Notes source is connected in this build.");
         return result; // No text field is ever emitted for a non-CURRENT note.
