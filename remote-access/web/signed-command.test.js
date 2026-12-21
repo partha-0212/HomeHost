@@ -59,5 +59,7 @@ await rejectsWith({}, new Uint8Array(REMOTE_COMMAND_CONTRACT.maxPayloadBytes + 1
 await rejectsWith({ ownerUid: "€".repeat(86) }, payload, /Invalid command string field/);
 await rejectsWith({ ownerUid: " owner-uid" }, payload, /Invalid owner UID/);
 await rejectsWith({ ownerUid: "owner-uid " }, payload, /Invalid owner UID/);
+await rejectsWith({ ownerUid: "\u00A0owner-uid" }, payload, /Invalid owner UID/);
+await rejectsWith({ ownerUid: "\uFEFFowner-uid" }, payload, /Invalid owner UID/);
 
-console.log("signed-command: positive encoding plus 13 fail-closed boundary cases passed");
+console.log("signed-command: positive encoding plus 15 fail-closed boundary cases passed");
