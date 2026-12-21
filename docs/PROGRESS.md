@@ -4,16 +4,49 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** First-run account/device setup and launch-path integration, built on top of the merged arcade and Nerds Only foundations.
-- **Current product state:** All six arcade games, both six-workspace Nerds Only themes, the protected local gate, shared live device status, read-only selected-folder Notes and the separate J.A.R.V.I.S./Cute theme sound packs are integrated on `main`. The owner has confirmed the theme sounds play correctly.
+- **Current milestone:** Consolidate the games-only Android core with the optional signed Nerds Only bundle/importer architecture.
+- **Current product state:** The current `main` snapshot still contains the older embedded Nerds Only modules and Settings gate. Draft PR #45 owns the signed `.hhplugin` bundle workbench; draft PR #46 owns the games-only core, Settings access page, safe download/import, private install, WebView runtime and host bridge. Neither PR is yet accepted as a complete end-to-end plugin installation. The six games remain the core product; the full Nerds Only themes/workspaces, Mochi/Kiki work, Remote Control Lab and Remote Access Foundation remain in scope.
 - **Merged audio integration:** [PR #32](https://github.com/partha-0212/HomeHost/pull/32) was merged as [commit 38816e2](https://github.com/partha-0212/HomeHost/commit/38816e2544a5f5ad7c29e900499961d633cb829f). Its Android and Nerds Only module CI runs passed before merge.
 - **Existing connected backend:** Firebase Email/Password authentication and Realtime Database, unique per-install device IDs, the Android foreground host, WebRTC file browse/upload/download, browser notification-history retrieval, browser-to-host calls when local call standby is enabled, and read-only notes from folders explicitly granted on the host.
 - **First-run integration:** [PR #34](https://github.com/partha-0212/HomeHost/pull/34) exposes the existing account/device setup screen from the protected Systems page in both themes. After sign-in, it starts hosting when required shared-storage access is already granted; otherwise it resumes the host-start flow after the owner grants that Android permission. Notification permission and other sensitive capabilities remain explicit.
 - **Not a complete release yet:** mutual device approval/revocation, durable messaging, resumable interrupted transfers, transparent home monitoring, screen sharing, remote input, a fully device-neutral/mobile-first J.A.R.V.I.S. web portal, and several two-phone synchronisation requirements remain unfinished. The exact current boundary is recorded in [docs/LAUNCH-SETUP.md](LAUNCH-SETUP.md).
-- **Release signing:** The current CI APK is debug-signed with runner-generated keys. The previously tested APK and new `main` APK have different certificate fingerprints, so they cannot update one another in place. A stable keystore stored only in protected GitHub Actions secrets is required before distributing upgradeable releases; do not uninstall an existing app without an explicit data-migration decision.
+- **Release signing:** The current CI APK is debug-signed with runner-generated keys. The previously tested APK and new `main` APK have different certificate fingerprints, so they cannot update one another in place. A stable keystore stored only in protected GitHub Actions secrets is required before distributing upgradeable releases; do not uninstall an existing app without an explicit data-migration decision. The `.hhplugin` release has a separate trust requirement: HomeHost must pin the production signing public key/fingerprint, and CI-only preview signatures must never be accepted as production releases.
 - **Physical acceptance:** Permission return behaviour, foreground-service persistence, Xiaomi Auto-start/battery restrictions, overnight screen-off reliability, phone-to-phone transfer/call paths, accessibility and real-device performance must be tested on the target hardware. CI does not claim these tests have passed.
 - **Execution rule:** Keep each implementation and validation slice bounded. Do not mark a product capability complete merely because its UI or APK compiles.
 - **No background work:** work is performed during active sessions only; no later delivery is implied.
+
+## 2026-12-21 architecture decision — Nerds Only as an imported in-app plugin
+
+The owner has replaced the previously discussed separate-app delivery approach. This is a packaging/runtime decision, **not a reduction of HomeHost's feature scope**.
+
+### Required product architecture
+
+- HomeHost remains one complete, game-first Android application with all six games and ordinary Settings.
+- Nerds Only remains the last Settings destination, below ordinary game settings. Before import it displays a polished **Developer & Beta Tester Access** page, with a truthful plugin status and download/import actions.
+- Nerds Only is delivered as one signed `.hhplugin` archive (ZIP container with manifest, hashes, HTML/CSS/JavaScript and local assets). The user downloads that file and imports it into the existing HomeHost app.
+- The host verifies the production signing identity, canonical manifest, per-file hashes, compatibility, archive paths and size limits. It stages the content in app-private storage and activates it atomically.
+- Verified local content runs inside a restricted WebView. The host exposes only a narrow, versioned, origin-scoped in-process bridge. Android permissions and privileged operations remain native/host-owned.
+- The plugin owns the safety-key entry UI; native code validates and rate-limits the key. The key is not embedded in public bundle code. No old six-digit Settings passcode is placed in front of the plugin.
+- Compatible plugin updates do not require a HomeHost APK update. The direct download URL remains unpublished/unavailable until the production-signed release and pinned trust key exist.
+
+### Explicitly excluded
+
+There is no second Android app/package, standalone plugin APK, launcher Intent, external ContentProvider, cross-app signature permission, arbitrary DEX/JAR/native code loading, or untrusted remote-code execution from the bundle.
+
+### Workstream ownership
+
+- **Agent 1 — merger control plane (PR #49):** owns the root `README.md` and central merger coordination. Other agents must not edit the README.
+- **Agent 2 — HomeHost core (PR #46):** owns `android/**`, `scripts/validate-source.py` and the HomeHost Android workflow; implements the games-only host, in-app plugin import/verification, restricted WebView runtime and native bridge.
+- **Agent 3 — plugin bundle (PR #45):** owns `workbench/nerds-only/**` and the dedicated bundle workflow; builds the signed `.hhplugin`, manifest, UI, SDK, builder and validator. This is an in-app plugin, not a standalone APK.
+- **Agent 4 — integration acceptance (PR #47):** owns the cross-PR acceptance document and static contract validator; it must not edit either implementation surface or either implementation workflow.
+- **Agent 5 — product records and preservation (PR #48):** owns `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md` and `docs/PROJECT-PRESERVATION-INVENTORY.md`. Agent 5 does not own `README.md`. Branch cleanup is blocked until the preservation inventory and subsequent content-level review are complete.
+
+### Status and acceptance boundary
+
+The current `main` snapshot still represents the pre-pivot embedded implementation. PR #45 and PR #46 are draft workstreams and must remain unmerged until their obsolete standalone/provider assumptions are removed, both CI paths pass, the bundle and host agree on the exact bridge contract, and integrated download/import/WebView/safety-key tests pass. CI alone does not establish production release signing or Redmi Pad/Galaxy M06 physical-device acceptance.
+
+The delivery pivot does **not** abandon or mark complete any existing project work: the six games, Mochi companion and Little World, Kiki voice experiment, both Nerds Only themes and all six planned workspaces/capabilities, Remote Control Lab, and the secure remote-access foundation remain active project scope.
+
 
 ## Status legend
 
@@ -1471,3 +1504,123 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Stable release signing, upgrades and full device/network/security acceptance remain outstanding.
 
 **Status:** sources and test projects are consolidated on the integration branch. No prototype or source-level primitive is described as production-complete merely because it is present in the tree.
+
+---
+
+## 2026-12-21 — Agent 5: initial project preservation inventory
+
+**Branch:** `docs/nerds-only-bundle-direction`  
+**Base:** `main` at `b540d092ff689cc877a6120f72238e9239523a39`  
+**Status:** Initial branch/PR metadata inventory recorded. File-level content equivalence and cleanup review remain open.
+
+### Recorded work
+
+- Added `docs/PROJECT-PRESERVATION-INVENTORY.md` with the current merger ownership, high-risk workstreams, closed-unmerged PR dispositions, preservation rules and audit limitations.
+- Added `docs/PROJECT-PRESERVATION-BRANCH-REGISTER.md` with the exact head SHA and GitHub `main...branch` ahead/behind/path result for every one of the **59** branch refs.
+- Refreshed the PR register: **49** PRs returned; PRs **#45–#49** remain open drafts and must be retained.
+- The live compare returned **43 branches ahead**, **15 branches with no commits ahead**, and **main identical** to the comparison base. Ahead/path counts are ancestry metadata, not proof that code is missing from main. Squash merges and later consolidation require content-level comparison.
+- Reviewed the earlier `docs/WORKSTREAM-PRESERVATION-MAP.md` from `docs/agent-5-in-app-plugin-readme` and superseded its stale branch counts and agent ownership labels in the new inventory.
+- Corrected the workstream ownership section above: Agent 1 owns README/coordination; Agent 2 owns Android core; Agent 3 owns the plugin bundle; Agent 4 owns integration QA; Agent 5 owns charter, progress and preservation inventory.
+
+### Verification and remaining gates
+
+- GitHub confirms PR #48 remains open as a draft against `main` at `b540d092ff689cc877a6120f72238e9239523a39`.
+- PR #48 now includes the two new preservation documents plus the existing charter and progress-log changes.
+- No branch was merged, deleted, force-pushed or rewritten in this pass.
+- No push-triggered workflow run was returned for the latest documentation commit at the time checked.
+- **Not yet complete:** inspect actual patches and binary hashes for ahead branches; determine which branch-only items are already retained, ported, superseded or unresolved; verify post-merge commits on merged PR branches; rerun the branch snapshot before any cleanup. CI and physical-device acceptance remain separate.
+
+### Relevant commits on the Agent 5 branch
+
+- Inventory index: `2c37b3cb6c699a9b6ac36a45de1639fb7965160b`
+- Full branch register: `6979321ad6c7cd277359b23e32d8f3fea17adb16`
+- Ownership correction: `97113ecdc333bc867e98e587646eacad5a1b1b9c`
+
+
+---
+
+## 2026-12-21 — Agent 5: updated 68-branch preservation and PR audit
+
+**Branch:** `docs/nerds-only-bundle-direction`  
+**Base:** `main` = `b540d092ff689cc877a6120f72238e9239523a39`  
+**Status:** Current inventory/register refreshed; selected blob equivalence and current PR/CI states reconciled. No implementation merge or branch cleanup performed.
+
+### Current repository snapshot
+
+- GitHub returned **68 branch refs / 58 total PRs**.
+- **13 PRs are open**: #45, #46, #47, #48, #49, #50, #51, #52, #53, #55, #56, #57 and #58. Four are ready (#47/#52/#53/#57); nine remain Draft.
+- GitHub reports 37 merged and eight closed-unmerged PRs. #54 is closed/unmerged historical QA; #58 is a separate, newer temporary QA harness which is open and not intended to merge.
+- Branch compare roll-up: **52 ahead**, **15 behind-only**, **1 identical**; the ahead set includes 15 ahead-only and 37 diverged refs. These are ancestry results, not unique-file counts.
+- Added Agent 8's `agent8/rc-lab-02-data-only-webrtc` to the branch register. It is 37 commits ahead of main, 10 commits ahead of #56's base and changes six paths in that comparison. It has no PR/CI and Agent 1 has instructed Agent 8 to pause because this extension began without owner GO.
+
+### Agent handoff updates
+
+- **Agent 6 / #57:** game/resource QA now has a numbered PR, is ready for review, and exact-head Game Layer validation #50782110878 plus Android CI #50782110566 both passed. Physical testing remains NOT RUN.
+- **Agent 7 / #51:** newest JS pet repository now wires/selects the native `HomeHostPetStorage` adapter and retains a memory fallback. Exact-head Android CI #50782400254 passed. Physical process-restart/restore remains NOT RUN; Goal 25 remains partial.
+- **Agent 8 / #50/#55/#56:** staged teardown, encoder feasibility and host/controller discovery branches remain CI-passing; actual two-phone acceptance and device performance measurements remain NOT RUN. RC-LAB-02 is explicitly paused.
+- **Agent 9 / #52:** the branch advanced beyond the previous successful run; latest checked Remote Access Foundation run #50783282383 is still in progress and Android CI #50783282440 is queued on the preceding head. Do not report the latest branch head as green.
+- **Agent 10 / #53:** latest Pages validation #50783047834 passed; Android CI #50783047959 remains in progress on the latest listed branch head.
+- **Nerds Only #45/#46:** #45's last confirmed failure is on an earlier head (legacy Notes assertion); #46's latest Android run #50782638905 is in progress. Earlier archive rollback failures must not be called fixed until the new run completes.
+- **Agent 4 / #58:** current combined negative-control QA run #50783234902 is queued; plugin and Android runs #50783234914/#50783234945 are in progress. Do not confuse this with old PR #54's 183/183 result.
+
+### Verified content-level preservation outcomes
+
+- The CC0 source ZIP is an exact blob match between main and the old audio library branch.
+- The four selected game icon vectors match main byte-for-byte by Git blob SHA.
+- The old DurableCommunicationStore source exists in main under `remote-access/prototypes/`; it remains unintegrated.
+- The Remote Control Lab lifecycle change differs from main and is real unmerged work.
+- Six major remote-access source files from closed PR #26 match main; the old README and receipt still differ.
+- Main already contains the current six-game engines/screens/stores/tests; older Sudoku/Minesweeper snapshots must not roll back those implementations.
+
+### Remaining preservation decisions
+
+- Continue retaining #28 alternate audio, #39 residual Lab/Kiki changes and #43 post-#41 RN Kiki voice code until focused licence/content review.
+- Preserve #54 as historical QA evidence, and #58 only until its current test output is recorded; #58 is not product code.
+- No branch merge, deletion, force-push or history rewrite was performed. Physical acceptance is still outstanding.
+
+---
+
+## 2026-12-21 — Agent 5: final current-head preservation refresh (69 branches / 60 PRs)
+
+**Branch:** `docs/nerds-only-bundle-direction`  
+**Base:** `main` = `b540d092ff689cc877a6120f72238e9239523a39`  
+**Status:** Exact branch census, PR state, newly stacked RC-LAB-02 PR, current temporary QA and current CI metadata recorded. No merge or cleanup performed.
+
+### Current repository census
+
+- **69 branch refs / 60 PRs** at the refresh. Main remains `b540d092ff689cc877a6120f72238e9239523a39`.
+- **14 open PRs**: two ready for review (#47 and #57); 12 Draft. GitHub reports 37 merged and nine closed-unmerged.
+- Branch comparisons: **53 ahead**, **15 behind-only**, **1 identical**; 16 ahead-only and 37 diverged. These are ancestry counts, not unique-file counts.
+- Agent 8's RC-LAB-02 work now has Draft PR #59 stacked on #56. It remains data-only WebRTC probing, not full screen control. No physical P2P/TURN acceptance is claimed.
+- Temporary PR #60 replaces intermediate QA PRs #54/#58 for current combined source validation. Its pinned static contract job passed **230/230** with the three negative controls rejected as expected. Its Android and bundle CI were still queued.
+
+### Current CI and project handoff
+
+- #45 current Android CI failed the legacy Mochi Notes assertion (194/195); its bundle workflow passed.
+- #46 Android CI remains in progress; earlier rollback failures must not be treated as fixed until current run completes.
+- #47's current head Android CI remains in progress; prior head passed.
+- #51 current native pet-storage adapter selection is in its JS code and exact-head Android CI passed. Physical process restart/restore is NOT RUN.
+- #52's latest remote-access Foundation and Android runs are queued on the latest checked head.
+- #53 latest Pages and Android checks are still in progress.
+- #57 exact-head resource/spec and Android CI both passed; physical device QA remains NOT RUN.
+- #59 Android CI is in progress; live STUN-only/TURN-only two-phone trials are NOT RUN.
+- #60 static contract passed 230/230; bundle and Android workflows remain queued.
+
+### Updated content dispositions
+
+Previous checks still hold: CC0 source ZIP and four selected icon vectors are identical blobs on main; DurableCommunicationStore is retained as an unintegrated prototype; current remote-access primitives have substantial overlap with main; and current six-game source should not be rolled back to old draft branches.
+
+Remaining alternatives (#28 audio, #39 Lab/Kiki diffs, #43 post-#41 RN Kiki) remain preserved for focused review. Agent 8's #59 is still Draft and does not authorize another lab goal without explicit owner GO.
+
+No branches were deleted, no code was merged, no history was rewritten and no physical-device acceptance was performed by Agent 5.
+
+---
+
+## 2026-12-21 — Agent 5: PR #60 closure and current PR-state correction
+
+- GitHub reports **69 branches / 60 PRs / 13 open / 37 merged / 10 closed-unmerged**. PR #60 closed without merging; PR #59 remains open/Draft.
+- Exact branch heads and comparisons were refreshed for Agent 4 #47 (`fc359cf...`, 43 ahead), Agent 9 #52 (`ad99244...`, 101 ahead) and Agent 1 #49 (`44a79c9...`, 23 ahead). RC-LAB-02 #59 remains `abfb0c8...`, 44 ahead.
+- PR #60's static contract passed **230/230**, with all three negative controls rejected at expected boundaries. Bundle CI passed; Android CI was still running when PR #60 closed. Keep it as temporary QA evidence only.
+- PR #59's Remote Control Lab Android CI #50784247898 passed, but direct STUN-only/TURN-only two-device trials remain NOT RUN. PR #59 remains Draft; no next RC-LAB goal without explicit owner GO.
+- PR #45 Android CI failed the legacy Mochi Notes assertion (194/195); #46 remains in progress; #47 and #52 current-head CI are in progress/queued; #53 Pages/Android remain in progress.
+- No merge, branch deletion, force-push or history rewrite was performed by Agent 5.

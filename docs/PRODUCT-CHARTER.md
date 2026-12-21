@@ -1,12 +1,12 @@
 # Mochi Hub Product Charter
 
 **Status:** Authoritative product requirements  
-**Last updated:** 2026-12-20  
+**Last updated:** 2026-12-21  
 **Scope:** This document defines the product constraints against which every roadmap goal is reviewed. A roadmap item is not implemented merely because it appears here.
 
 ## 1. Product identity and information architecture
 
-Mochi Hub is a game-first Android application with a protected two-device utility suite.
+Mochi Hub is a game-first Android application with an optional protected Nerds Only extension. The extension is delivered as a signed `.hhplugin` bundle imported into the same HomeHost app; it is not a separately installed Android application or APK.
 
 ### 1.1 Arcade entry
 
@@ -44,7 +44,7 @@ Ordinary settings include display, appearance, typography, accessibility, sound,
 
 ### 1.4 Nerds Only
 
-Nerds Only is an authenticated/protected internal control area. It contains all non-game systems:
+Nerds Only is the protected, optional in-app extension for non-game systems. Its planned scope remains the full six-workspace utility suite:
 
 - Mission overview and paired-device status.
 - Device identities, pairing approvals and revocation.
@@ -59,7 +59,16 @@ Nerds Only is an authenticated/protected internal control area. It contains all 
 - Security settings, sessions and device keys.
 - Reports for Nerds: resource telemetry, network diagnostics, logs and export.
 
-The passcode is a local access gate for this internal console, not a replacement for Android's device lock, encryption or account security. Never store a passcode in plaintext.
+Access and delivery boundary:
+- Nerds Only remains the final destination in the ordinary Settings hierarchy, below all game settings.
+- Before a bundle is imported, this route opens a polished **Developer & Beta Tester Access** page. It states that a verified Nerds Only plugin and a safety key are both required, and provides download/import actions.
+- The downloadable plugin is a signed `.hhplugin` ZIP bundle. HomeHost verifies the pinned signing identity, manifest, file hashes, compatibility, archive paths and size limits, stages extraction in app-private storage, and activates it atomically.
+- The UI runs inside HomeHost through a restricted local WebView and a narrow, versioned, origin-scoped in-process bridge. It is not a second app, APK, launcher or inter-package ContentProvider.
+- Android permissions and privileged operations remain host-controlled. The bundle must not load DEX/JAR/APK/native code, access arbitrary files, or navigate to untrusted external content.
+- The plugin presents the safety-key gate. Native host code validates and rate-limits the key; no usable safety key is stored in or recoverable from the public bundle. The previous six-digit core Settings passcode is not a competing gate and must not be presented before the plugin.
+- A compatible plugin update must not require a HomeHost APK update. A direct download URL remains unavailable until a production-signed artifact exists and its public key is pinned in the host.
+
+The plugin packaging change is a delivery decision only. It does not remove the six workspaces, either theme, or any planned capability from the project scope.
 
 ## 2. Visual and interaction architecture
 
