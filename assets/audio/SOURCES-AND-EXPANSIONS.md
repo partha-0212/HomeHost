@@ -1,6 +1,6 @@
 # External sound-source index and expansion candidates
 
-This is a provenance index. The original procedural SFX masters are in `SFX-Library-CC0.zip`; four selected third-party CC0 game-music tracks are separately staged in `assets/audio/music/` with exact hashes. Third-party source archives are not represented as bundled.
+This is a provenance index. The original procedural SFX masters are in `SFX-Library-CC0.zip` as source/staging-only material. Six selected third-party CC0 game soundtracks are integrated and mapped to their Android runtime resources in `assets/audio/music/manifest.json`. Third-party source archives are not represented as bundled.
 
 ## Open CC0 effects found during acquisition research
 
@@ -17,7 +17,7 @@ This is a provenance index. The original procedural SFX masters are in `SFX-Libr
 - **Maze — Moonwell Glade:** [Rune Halls — sheetwise](https://sheetwise.itch.io/rune-halls-bgm-loops), CC0 1.0.
 - **Tetris — Peak Performance:** [Not Jam Music Pack 2 — Not Jam](https://not-jam.itch.io/not-jam-music-pack-2), CC0 1.0.
 - **Snake — Harmony in the Mists:** [Tsorthan Grove / OpenGameArt](https://opengameart.org/content/harmony-in-the-mists), CC0; source offers a 23.4 MB loop FLAC.
-- **Sudoku — Reading track:** [Quiet Hours — CSAF](https://csaf.itch.io/quiet-hours), approved source is paid; do not copy its paid pack into the repository. Exact track/stem remains an acquisition-time choice.
+- **Sudoku — Slow Stride:** [isaiah658 / OpenGameArt](https://opengameart.org/content/slow-stride), CC0 1.0. This is the selected and integrated Sudoku track. The earlier paid *Quiet Hours* proposal was superseded and was not purchased or bundled.
 - **Minesweeper — Dark Woods Loop:** [beardalaxy / OpenGameArt](https://opengameart.org/content/dark-woods-loop), CC0; source offers a 686.7 KB OGG loop.
 
 ## Separate paid theme-pack sources — not bundled
@@ -28,9 +28,9 @@ This is a provenance index. The original procedural SFX masters are in `SFX-Libr
 The public repository must not include paid source archives or preview files without the creator's redistribution permission. When later acquired for runtime use, select only the permitted individual files, retain their notices and hashes, and record the exact licence/version.
 
 
-## Individually staged game background tracks
+## Integrated game background tracks
 
-The four selected music files (Maze, Tetris, Snake and Minesweeper) are committed individually under [`music/`](music/README.md), not as source archives. Their creator, source URL, licence, source filename, final repository path and SHA-256 are recorded in [`music/manifest.json`](music/manifest.json). Sudoku's approved *Quiet Hours* pack is paid and remains external until purchase is explicitly authorised.
+Six selected CC0 game soundtracks (4096, Maze, Tetris, Snake, Sudoku and Minesweeper) are represented in [`music/manifest.json`](music/manifest.json), with source creator, source URL, licence, source/runtime file paths, exact byte counts and SHA-256 values. Runtime status for all six entries is `INTEGRATED_RUNTIME`. The earlier paid *Quiet Hours* proposal for Sudoku was not purchased or bundled; *Slow Stride* is the actual CC0 runtime selection.
 
 
 ## Integrated game/UI SFX — PlinkFX
