@@ -97,7 +97,7 @@ final class MochiCharacterDialogueExpansion {
                             "Let's make a little room; the tiles are having a party."
                     };
                     case UNDO: return new String[]{
-                            "Berry calls that a rewind with excellent taste.",
+                            "Berry says a rewind has excellent taste.",
                             "Miso has filed the previous move under 'useful data'.",
                             "A second look is part of the plan. No fuss."
                     };
@@ -342,7 +342,7 @@ final class MochiCharacterDialogueExpansion {
             case MERGE_SMALL: return new String[]{
                     "A neat little combination. Nicely spotted.",
                     "Two pieces found a way to work together.",
-                    "Berry calls that a satisfying little click."
+                    "Berry approves that satisfying little click."
             };
             case MERGE_LARGE: return new String[]{
                     "That was a wonderfully big step.",
@@ -361,7 +361,7 @@ final class MochiCharacterDialogueExpansion {
             };
             case UNDO: return new String[]{
                     "A thoughtful rewind. No judgement here.",
-                    "Miso calls that useful information.",
+                    "Miso has filed that as useful information.",
                     "Berry says a second take is a perfectly good plan."
             };
             case NEW_BOARD: return new String[]{
@@ -444,7 +444,7 @@ final class MochiCharacterDialogueExpansion {
             case SPEED_UP: return new String[]{
                     "A quicker pace! Keep your eyes on the path.",
                     "Pip's feathers are trying to keep up.",
-                    "Berry calls this the zoomies chapter."
+                    "Berry declares this the zoomies chapter."
             };
             case CORRECT_ENTRY: return new String[]{
                     "A well-reasoned digit. Miso approves.",
