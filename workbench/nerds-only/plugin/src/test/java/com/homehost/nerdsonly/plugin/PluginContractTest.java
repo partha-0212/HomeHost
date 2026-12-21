@@ -9,7 +9,6 @@ public class PluginContractTest {
     @Test
     public void pluginHasItsOwnInstallIdentity() {
         assertEquals("com.homehost.nerdsonly.plugin", PluginContract.PLUGIN_PACKAGE);
-        assertEquals("com.homehost.nerdsonly.plugin", "com.homehost.nerdsonly.plugin");
         assertTrue(!PluginContract.HOST_PACKAGE.equals(PluginContract.PLUGIN_PACKAGE));
     }
 
@@ -21,8 +20,8 @@ public class PluginContractTest {
                 PluginContract.HOST_READ_PERMISSION);
         assertEquals("com.homehost.redmipad.nerdsonly.bridge",
                 PluginContract.HOST_PROVIDER_AUTHORITY);
-        assertEquals("/v1/capabilities", PluginContract.CAPABILITIES_URI.getPath());
-        assertEquals("/v1/status", PluginContract.STATUS_URI.getPath());
-        assertEquals("/v1/notes", PluginContract.NOTES_URI.getPath());
+        assertEquals("/v1/capabilities", PluginContract.CAPABILITIES_PATH);
+        assertEquals("/v1/status", PluginContract.STATUS_PATH);
+        assertEquals("/v1/notes", PluginContract.NOTES_PATH);
     }
 }
