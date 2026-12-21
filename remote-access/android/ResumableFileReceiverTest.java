@@ -198,7 +198,8 @@ public final class ResumableFileReceiverTest {
     private static void testCheckpointFailureDoesNotAdvanceDurableOffset() throws Exception {
         File dir = Files.createTempDirectory("mochi-transfer-checkpoint-failure").toFile();
         byte[] id = transferId();
-        byte[] content = data(CHUNK);
+        // Keep the transfer incomplete so acceptFrame does not trigger its final-chunk checkpoint.
+        byte[] content = data(CHUNK * 2);
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(content);
         ResumableFileReceiver receiver = ResumableFileReceiver.create(
                 dir, "checkpoint.bin", id, content.length, CHUNK, "checkpoint-fingerprint", hash);
