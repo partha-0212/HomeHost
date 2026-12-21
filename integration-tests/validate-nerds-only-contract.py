@@ -100,6 +100,8 @@ settings_gradle = read(SETTINGS_GRADLE)
 # SDK is the shared source of truth. Check that its API cannot silently drift.
 for method in METHODS:
     check(f"SDK declares v1 method {method}", method in sdk, "Keep plugin and host method names identical.")
+for state in ("CURRENT", "STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"):
+    check(f"SDK defines capability/report state {state}", state in sdk)
 for field in ("apiVersion", "requestId", "method", "payload", "requestId", "ok", "data", "message"):
     check(f"SDK documents envelope field {field}", field in sdk)
 check("SDK pins a local app-assets origin", "appassets.androidplatform.net" in sdk)
@@ -184,11 +186,15 @@ check("core registers HomeHostPlugin with WebMessageListener",
       "HomeHostPlugin" in core_text and "addWebMessageListener" in core_text)
 check("core validates origin and main-frame status",
       "sourceOrigin" in core_text and "isMainFrame" in core_text)
+check("core replies through JavaScriptReplyProxy string messages",
+      "JavaScriptReplyProxy" in core_text and "postMessage" in core_text)
 check("core has no broad addJavascriptInterface",
       "addJavascriptInterface" not in core_text)
 for method in METHODS:
     check(f"core host implements v1 method {method}", method in core_text,
           "Host API must implement the exact SDK method name.")
+for state in ("CURRENT", "STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"):
+    check(f"core host emits capability/report state {state}", state in core_text)
 for field in ("apiVersion", "requestId", "ok", "data", "message"):
     check(f"core host uses response/request field {field}", field in core_text)
 
