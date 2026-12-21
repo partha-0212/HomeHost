@@ -2,6 +2,7 @@ package com.homehost.nerdsonly.jarvis;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.media.AudioManager;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -35,6 +36,7 @@ import java.util.function.Function;
 public final class JarvisDashboardActivity extends Activity {
     private enum Page { CORE, NODES, DATA, NOTES, COMMS, SYSTEMS }
     private static final int REQUEST_NOTE_FOLDER = 4801;
+    private JarvisThemeAudio themeAudio;
 
     private FrameLayout pageHost;
     private LinearLayout navigation;
@@ -78,11 +80,13 @@ public final class JarvisDashboardActivity extends Activity {
                 new LinearLayout.LayoutParams(-1, dp(1)));
         navContainer.addView(navigation, new LinearLayout.LayoutParams(-1, dp(62)));
         root.addView(navContainer, JarvisComponents.matchWrap());
+        themeAudio = new JarvisThemeAudio(this);
         renderPage();
     }
 
     @Override protected void onStart() {
         super.onStart();
+        if (themeAudio != null) themeAudio.setActive(true);
         statusSubscription = DeviceStatusRegistry.observe(this::runOnUiThread, next -> {
             snapshot = next;
             if (!isFinishing() && pageHost != null) renderPage();
@@ -102,7 +106,16 @@ public final class JarvisDashboardActivity extends Activity {
             notesSubscription.close();
             notesSubscription = null;
         }
+        if (themeAudio != null) themeAudio.setActive(false);
         super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        if (themeAudio != null) {
+            themeAudio.release();
+            themeAudio = null;
+        }
+        super.onDestroy();
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -127,6 +140,7 @@ public final class JarvisDashboardActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (activeCore != null) activeCore.setMotionEnabled(
                 android.animation.ValueAnimator.areAnimatorsEnabled());
     }
@@ -431,12 +445,12 @@ public final class JarvisDashboardActivity extends Activity {
         access.addView(buttons, bp);
         TextView add = JarvisComponents.action(this, "ADD FOLDER", true);
         add.setClickable(true); add.setFocusable(true);
-        add.setOnClickListener(v -> chooseNotesFolder());
+        add.setOnClickListener(v -> { playThemeTap(); chooseNotesFolder(); });
         buttons.addView(add, new LinearLayout.LayoutParams(0, dp(48), 1f));
         buttons.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
         TextView refresh = JarvisComponents.action(this, "REFRESH INDEX", false);
         refresh.setClickable(true); refresh.setFocusable(true);
-        refresh.setOnClickListener(v -> NotesAccessRegistry.refresh());
+        refresh.setOnClickListener(v -> { playThemeTap(); NotesAccessRegistry.refresh(); });
         buttons.addView(refresh, new LinearLayout.LayoutParams(0, dp(48), 1f));
         content.addView(access, JarvisComponents.matchWrap());
 
@@ -487,7 +501,7 @@ public final class JarvisDashboardActivity extends Activity {
                 JarvisComponents.matchWrap());
         TextView read = JarvisComponents.action(this, "READ", false);
         read.setClickable(true); read.setFocusable(true);
-        read.setOnClickListener(v -> openNote(note));
+        read.setOnClickListener(v -> { playThemeTap(); openNote(note); });
         top.addView(read, new LinearLayout.LayoutParams(dp(76), dp(44)));
         card.addView(top, JarvisComponents.matchWrap());
         String size = note.getSizeBytes() < 0L ? "SIZE UNKNOWN" : formatBytes(note.getSizeBytes());
@@ -528,6 +542,14 @@ public final class JarvisDashboardActivity extends Activity {
                         .setMessage(detail).setPositiveButton("CLOSE", null).show();
             }
         });
+    }
+
+    private void playThemeTap() {
+        if (themeAudio != null) themeAudio.playTap();
+    }
+
+    private void playThemeSelect() {
+        if (themeAudio != null) themeAudio.playSelect();
     }
 
     private void buildSystemsPage(LinearLayout content) {
@@ -1089,7 +1111,7 @@ public final class JarvisDashboardActivity extends Activity {
                 JarvisComponents.matchWrap());
         tile.setClickable(true); tile.setFocusable(true);
         tile.setContentDescription("Open " + name + " workspace");
-        tile.setOnClickListener(v -> { page = target; renderPage(); });
+        tile.setOnClickListener(v -> { playThemeSelect(); page = target; renderPage(); });
         return tile;
     }
 
@@ -1147,7 +1169,7 @@ public final class JarvisDashboardActivity extends Activity {
         item.setMinimumHeight(dp(48));
         item.setClickable(true); item.setFocusable(true);
         item.setContentDescription("Open " + label + " workspace");
-        item.setOnClickListener(v -> { page = target; renderPage(); });
+        item.setOnClickListener(v -> { playThemeSelect(); page = target; renderPage(); });
         navigation.addView(item, new LinearLayout.LayoutParams(0, -1, 1f));
     }
 

@@ -75,3 +75,26 @@ The soundtrack mapping and source provenance are recorded in `assets/audio/music
 CI validates the SFX manifest's unique 33-file inventory, CC0/source paths, hashes, Git blob identities, OGG signatures, music files, game-event wiring, merge-profile bounds, volume composition and controller lifecycle hooks.
 
 CI cannot assess subjective sound quality or physical speaker behaviour. Owner acceptance must still audition all six music loops, the event families and 4096's doubling ladder on the Galaxy M06 5G and Redmi Pad speakers/headphones. Check low/normal volume, global mute, per-game overrides, loop seams, audio-focus interruptions and background/resume behaviour. Record any hardware-specific issues before marking the arcade fully accepted.
+
+
+## Nerds Only theme audio
+
+The protected themes have a deliberately separate audio path from the public Soft Arcade/game controller. Each dashboard owns a short-effect SoundPool for its own click responses. The feature module starts each entry cue from the corresponding transition dialog, before the dashboard Activity takes over.
+
+| Theme | Touch response | Entry sequence |
+|---|---|---|
+| J.A.R.V.I.S. | A soft sci-fi tick for ordinary controls and a distinct digital two-tone response for workspace/navigation selection. | A dedicated boot-up phrase starts with Warp Drive. |
+| Cute Mode | A tiny rounded mouth-pop for cards, navigation and actions. | Music-box welcome followed by a bright bell/sparkle finish with the Mochi entry animation. |
+
+These theme paths read the existing device-local mochi_hub_settings preferences. master_mute is the master override; nerds_feedback is the protected-area feedback level (default 40%). No public arcade music/game-effects preference is reused as a substitute for the theme volume. The theme modules do not depend on the public-arcade MochiAudioController.
+
+The entry clips are bundled in the feature module so they can play at the start of the existing animations, before either dashboard Activity is launched. Each theme's touch cues are bundled in its own module. All six files play from local resources without network access. Exact source metadata, byte sizes and Git blob SHA-1 identities are in assets/audio/theme-sfx/manifest.json; courtesy credits and the boot cue's underlying CC-BY attribution are in assets/audio/theme-sfx/THIRD-PARTY-NOTICES.md.
+
+Touch audio is emitted only from actual click listeners, not from view invalidation, status-feed updates or animation callbacks. Repeated rapid taps are throttled. Theme SoundPools stop active streams when their dashboard Activity leaves the foreground. The process-scoped transition pool allows an entry cue to finish naturally across the transition-to-dashboard handoff.
+
+
+### Theme sound output routing (2026-12-21 correction)
+
+The six protected-theme cues use `AudioAttributes.USAGE_GAME` with `CONTENT_TYPE_SONIFICATION`. This intentionally routes the sound-effects path to Android's media/game volume rather than the system-sound stream used by `USAGE_ASSISTANCE_SONIFICATION`. Android's audio-attribute mapping distinguishes those streams; on devices where system sounds are muted or set very low, the prior usage could make theme audio inaudible even while media volume was raised. See the [Android AudioAttributes reference](https://developer.android.com/reference/android/media/AudioAttributes) and [AOSP audio-attribute routing table](https://source.android.com/docs/core/audio/attributes).
+
+The Nerds Only entry point and both theme dashboards set the Activity volume-control stream to `STREAM_MUSIC`, so the hardware volume keys adjust the stream the sounds actually use. The dedicated `nerds_feedback` preference remains the app-level gain control, and global mute remains the master override. Relative sample gains are raised to a more audible mix while retaining the user's own feedback slider.

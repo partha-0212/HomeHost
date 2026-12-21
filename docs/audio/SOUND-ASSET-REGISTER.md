@@ -235,3 +235,37 @@ The selected theme sound sources are separate from the shared Soft Arcade/game e
 Before adding any sample or paid sound file, acquire it from the creator's page, retain the included licence/readme, verify that the exact sample files are covered by the stated terms, select only the needed cues, record exact filenames and SHA-256 hashes, then connect independent theme sound controllers with separate volume/focus/lifecycle handling. The two themes must not share one sound family or merely pitch-shift the same files.
 
 Until acquisition and playback work is complete, only the visual transition sequences are implemented. Theme-specific sound playback remains **pending**, not silently substituted with generic system tones.
+
+
+## 14. Theme-specific runtime UI audio — curated CC0 selection (2026-12-21)
+
+**Status:** Implemented in the protected J.A.R.V.I.S. and Cute Mode dashboards and their entry transitions. This replaces the earlier pending acquisition state in Sections 9 and 13: the Lowbit Lab and Eight Lanes paid packs remain unpurchased and are not bundled. Instead, six individually selected files provide the desired theme identities without requiring a paid pack.
+
+| Theme | Runtime cue | Selection and fit | Source / licence |
+|---|---|---|---|
+| **J.A.R.V.I.S.** | Ordinary tap | Jummit's *Soft UI Button Click*: a very short, restrained soft sci-fi tick. The Freesound page describes it as a soft sci-fi button/hover cue; developers also repeatedly reuse it in interface projects. | [Freesound 528561](https://freesound.org/people/Jummit/sounds/528561/) — CC0 1.0 |
+| **J.A.R.V.I.S.** | Workspace / navigation select | Kenney's *Two Tone 1* from Digital Audio: a small synthesized two-note interface response, clearly separate from the ordinary tap. Kenney's digital/interface packs are a recurring community recommendation for clean, permissively reusable UI feedback. | [Kenney Digital Audio](https://kenney.nl/assets/digital-audio) — CC0 1.0 |
+| **J.A.R.V.I.S.** | Boot / entry | Pizzaiolo's *lovelyboot1*: a dedicated 4.02-second boot phrase, started with the existing Warp Drive entry animation rather than on dashboard redraw. | [Freesound 320664](https://freesound.org/people/pizzaiolo/sounds/320664/) — CC0 1.0; see additional attribution below |
+| **Cute Mode** | Ordinary tap | benzix2's *UI Button Click*: a human-made, rounded mouth-pop lasting about 0.12 seconds. It has been reused by open-source game projects and is short enough for repeated touch feedback. | [Freesound 467951](https://freesound.org/people/benzix2/sounds/467951/) — CC0 1.0 |
+| **Cute Mode** | Welcome | Qvantor's *Item Get*: a short music-box phrase ending on a held two-note chord. It begins the Mochi entry welcome. | [Freesound 878616](https://freesound.org/people/Qvantor/sounds/878616/) — CC0 1.0 |
+| **Cute Mode** | Sparkle finish | Qvantor's *Sparkle Burst*: airy burst with scattered tiny bells and a bright echo; it finishes the Mochi entry sequence. | [Freesound 880771](https://freesound.org/people/Qvantor/sounds/880771/) — CC0 1.0 |
+
+### Community and licence rationale
+
+The selection follows two recurring practical recommendations in game/UI audio discussions: keep everyday interactions short and low-fatigue, and prefer established CC0 libraries such as Kenney's Interface Sounds / UI Audio / Digital Audio collections for dependable button, select and toggle responses. Freesound's Jummit and benzix2 clips are also reused in open-source projects, which provides a stronger real-world usage signal than a download count alone. The Cute entry cues use Qvantor's own named music-box and sparkle effects rather than generic synthetic system beeps.
+
+All six exact source pages displayed CC0 1.0 at review. The six files are copied individually as local app resources; no complete pack, archive or unrelated library files are included. The selected boot recording's source chain also identifies “KorgStrings001.aif” by humphreyswill (Freesound 61109, CC BY 4.0); that attribution is retained in [assets/audio/theme-sfx/THIRD-PARTY-NOTICES.md](../../assets/audio/theme-sfx/THIRD-PARTY-NOTICES.md).
+
+### Runtime and acceptance
+
+- J.A.R.V.I.S. and Cute Mode each own their own touch SoundPool; they do not route through the public Soft Arcade/game sound controller.
+- The feature module owns the two entry sequences so they start with the matching visual transition and can continue naturally across the transition-to-dashboard handoff.
+- Both themes read the existing master mute and dedicated Nerds Only feedback volume (nerds_feedback, default 40%). No new volume slider or separate preference was added.
+- Taps are throttled to prevent repeated rapid-fire sounds. No sound plays from animation redraw, feed refresh or progress percentage changes.
+- Exact paths, sizes, source URLs, CC0 statements, upstream mirrors and Git blob identities are listed in [assets/audio/theme-sfx/manifest.json](../../assets/audio/theme-sfx/manifest.json).
+- The code and resource packaging are CI-verifiable. Physical speaker/headphone audition, perceived loudness and entry timing still require acceptance on the Galaxy M06 5G and Redmi Pad.
+
+
+## 15. Theme SFX output-volume routing correction — 2026-12-21
+
+The first theme-audio build used `USAGE_ASSISTANCE_SONIFICATION`. Android maps that usage to the system-sound volume context, which can be muted independently from media volume. This made theme clips inaudible on configurations where media volume was up but system sounds were muted. The runtime now uses `USAGE_GAME` with sonification content for all six theme clips, aligning them with the app's media/game output path. The Settings-to-Nerds-Only entry and both theme Activities set hardware volume control to `STREAM_MUSIC`. Internal SoundPool gains were increased from the first quiet mix; the `nerds_feedback` setting still multiplies them and global mute still overrides playback. Source-level checks enforce this routing choice.

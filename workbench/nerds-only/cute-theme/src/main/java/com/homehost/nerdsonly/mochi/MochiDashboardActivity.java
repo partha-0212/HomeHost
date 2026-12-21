@@ -2,6 +2,7 @@ package com.homehost.nerdsonly.mochi;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.media.AudioManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
@@ -35,6 +36,7 @@ import java.util.function.Function;
 public final class MochiDashboardActivity extends Activity {
     private enum Page { CORE, NODES, DATA, NOTES, COMMS, SYSTEMS }
     private static final int REQUEST_NOTE_FOLDER = 4802;
+    private MochiThemeAudio themeAudio;
 
     private FrameLayout pageHost;
     private LinearLayout navigation;
@@ -77,11 +79,18 @@ public final class MochiDashboardActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(62)));
         root.addView(navWrapper, MochiComponents.matchWrap());
 
+        themeAudio = new MochiThemeAudio(this);
         renderPage();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
     }
 
     @Override protected void onStart() {
         super.onStart();
+        if (themeAudio != null) themeAudio.setActive(true);
         statusSubscription = DeviceStatusRegistry.observe(this::runOnUiThread, next -> {
             snapshot = next;
             updateHeaderStatus();
@@ -103,7 +112,16 @@ public final class MochiDashboardActivity extends Activity {
             notesSubscription.close();
             notesSubscription = null;
         }
+        if (themeAudio != null) themeAudio.setActive(false);
         super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        if (themeAudio != null) {
+            themeAudio.release();
+            themeAudio = null;
+        }
+        super.onDestroy();
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -378,6 +396,7 @@ public final class MochiDashboardActivity extends Activity {
         card.setContentDescription("Open " + title + " workspace. " + subtitle.replace('\n', ' '));
         card.setForeground(new RippleDrawable(ColorStateList.valueOf(0x226C527F), null, null));
         card.setOnClickListener(v -> {
+            playThemeTap();
             page = destination;
             renderPage();
         });
@@ -754,8 +773,8 @@ public final class MochiDashboardActivity extends Activity {
         actions.addView(actionButton("ADD FOLDER", true), new LinearLayout.LayoutParams(0, dp(48), 1f));
         actions.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
         actions.addView(actionButton("REFRESH", false), new LinearLayout.LayoutParams(0, dp(48), 1f));
-        ((View) actions.getChildAt(0)).setOnClickListener(v -> chooseNotesFolder());
-        ((View) actions.getChildAt(2)).setOnClickListener(v -> NotesAccessRegistry.refresh());
+        ((View) actions.getChildAt(0)).setOnClickListener(v -> { playThemeTap(); chooseNotesFolder(); });
+        ((View) actions.getChildAt(2)).setOnClickListener(v -> { playThemeTap(); NotesAccessRegistry.refresh(); });
         content.addView(access, MochiComponents.matchWrap());
 
         content.addView(MochiComponents.gap(this, 16));
@@ -810,7 +829,7 @@ public final class MochiDashboardActivity extends Activity {
                 note.getSourceLabel(), 10, MochiPalette.MUTED), MochiComponents.matchWrap());
         TextView read = actionButton("READ", false);
         read.setMinWidth(dp(62));
-        read.setOnClickListener(v -> openNote(note));
+        read.setOnClickListener(v -> { playThemeTap(); openNote(note); });
         top.addView(read, new LinearLayout.LayoutParams(dp(76), dp(48)));
         card.addView(top, MochiComponents.matchWrap());
         addFactRow(card, "Format", note.getMimeType().isEmpty() ? "Text" : note.getMimeType());
@@ -873,6 +892,10 @@ public final class MochiDashboardActivity extends Activity {
                         .setPositiveButton("CLOSE", null).show();
             }
         });
+    }
+
+    private void playThemeTap() {
+        if (themeAudio != null) themeAudio.playTap();
     }
 
     private void buildSystems(LinearLayout content) {
@@ -1040,6 +1063,7 @@ public final class MochiDashboardActivity extends Activity {
         item.setFocusable(true);
         item.setContentDescription("Open " + label + " workspace");
         item.setOnClickListener(v -> {
+            playThemeTap();
             page = target;
             renderPage();
         });

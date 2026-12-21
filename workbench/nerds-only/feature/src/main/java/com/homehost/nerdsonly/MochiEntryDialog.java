@@ -81,6 +81,7 @@ final class MochiEntryDialog {
         dialog.setContentView(background);
         dialog.setCancelable(false);
         dialog.show();
+        ThemeEntryAudio.playMochiStartup(activity, reducedMotion);
 
         Window window = dialog.getWindow();
         if (window != null) {

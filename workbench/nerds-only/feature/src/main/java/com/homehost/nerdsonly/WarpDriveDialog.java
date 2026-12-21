@@ -26,6 +26,7 @@ final class WarpDriveDialog {
         dialog.setContentView(warpView);
         dialog.setCancelable(false);
         dialog.show();
+        ThemeEntryAudio.playJarvisStartup(activity);
 
         Window window = dialog.getWindow();
         if (window != null) {
