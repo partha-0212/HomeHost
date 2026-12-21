@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
+import unicodedata
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,13 +36,39 @@ def canonical_json(value: object) -> bytes:
 
 
 def safe_path(value: str) -> bool:
-    if not value or "\\" in value or value.startswith("/") or "\x00" in value or ":" in value:
+    if (not value or "\\" in value or value.startswith("/") or
+            "\x00" in value or ":" in value or
+            unicodedata.normalize("NFC", value) != value or
+            any(ord(character) < 32 or ord(character) == 127 for character in value)):
         return False
     parts = value.split("/")
-    if any(part in ("", ".", "..") for part in parts):
+    if any(part in ("", ".", "..") or part.endswith((" ", ".")) for part in parts):
         return False
     path = PurePosixPath(value)
     return not path.is_absolute() and path.as_posix() == value
+
+
+def find_path_collisions(names: list[str]) -> list[str]:
+    """Reject case/Unicode aliases and file-vs-directory prefix collisions."""
+    collisions: list[str] = []
+    folded: dict[str, str] = {}
+    for name in names:
+        key = unicodedata.normalize("NFC", name).casefold()
+        previous = folded.get(key)
+        if previous is not None and previous != name:
+            collisions.append(f"Path aliases collide: {previous!r} and {name!r}")
+        else:
+            folded[key] = name
+
+    for name in names:
+        parts = name.split("/")
+        for index in range(1, len(parts)):
+            parent_key = unicodedata.normalize("NFC", "/".join(parts[:index])).casefold()
+            parent = folded.get(parent_key)
+            if parent is not None:
+                collisions.append(f"File path conflicts with a child path: {parent!r} and {name!r}")
+                break
+    return collisions
 
 
 def read_bounded(archive: zipfile.ZipFile, info: zipfile.ZipInfo,
@@ -195,6 +222,9 @@ def verify_release_signature(manifest_bytes: bytes, signature_bytes: bytes,
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         fail(errors, f"Release signature metadata is malformed: {error}")
         return
+    if not isinstance(signature, dict):
+        fail(errors, "Release signature metadata must be a JSON object.")
+        return
     if canonical_json(signature) != signature_bytes:
         fail(errors, "Release signature metadata is not canonical JSON.")
     if set(signature) != {"algorithm", "keyId", "signatureBase64"}:
@@ -238,7 +268,8 @@ def verify_release_signature(manifest_bytes: bytes, signature_bytes: bytes,
 
 def validate_archive(path: Path, errors: list[str],
                      trusted_key: Path | None = None,
-                     trusted_key_id: str | None = None) -> None:
+                     trusted_key_id: str | None = None,
+                     require_signed_release: bool = False) -> None:
     if not path.is_file():
         fail(errors, f"Plugin archive does not exist: {path}")
         return
@@ -254,6 +285,8 @@ def validate_archive(path: Path, errors: list[str],
                 fail(errors, "Archive contains too many entries.")
             if len(names) != len(set(names)):
                 fail(errors, "Archive contains duplicate file paths.")
+            for collision in find_path_collisions(names):
+                fail(errors, collision)
             if "manifest.json" not in names:
                 fail(errors, "Archive is missing manifest.json.")
                 return
@@ -296,16 +329,37 @@ def validate_archive(path: Path, errors: list[str],
             try:
                 manifest_bytes = read_bounded(archive, archive.getinfo("manifest.json"), 256 * 1024)
                 manifest = json.loads(manifest_bytes.decode("utf-8"))
-            except (KeyError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            except (KeyError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
                 fail(errors, f"Archive manifest is malformed: {error}")
                 return
 
+            if not isinstance(manifest, dict):
+                fail(errors, "Archive manifest must be a JSON object.")
+                return
             if canonical_json(manifest) != manifest_bytes:
                 fail(errors, "Archive manifest is not canonical UTF-8 JSON with one trailing LF.")
             if manifest.get("format") != "homehost.plugin" or manifest.get("formatVersion") != 1:
                 fail(errors, "Archive format/version is not supported.")
             if manifest.get("pluginId") != "nerds-only":
                 fail(errors, "Archive plugin identity is not nerds-only.")
+            if manifest.get("hostApiVersion") != 1:
+                fail(errors, "Archive host API version must be 1.")
+            if manifest.get("entryPoint") != "index.html":
+                fail(errors, "Archive entry point must be index.html.")
+            if manifest.get("audience") != "developers-and-beta-testers":
+                fail(errors, "Archive audience is invalid.")
+            if not isinstance(manifest.get("pluginVersion"), str) or not manifest["pluginVersion"].strip():
+                fail(errors, "Archive plugin version is missing.")
+            if not isinstance(manifest.get("minimumHostVersionCode"), int) or manifest["minimumHostVersionCode"] < 1:
+                fail(errors, "Archive minimum host version is invalid.")
+            if manifest.get("themes") != ["jarvis", "mochi"]:
+                fail(errors, "Archive must retain both J.A.R.V.I.S. and Mochi themes.")
+            if manifest.get("workspaces") != WORKSPACES:
+                fail(errors, "Archive must retain all six workspace IDs in SDK order.")
+            if not isinstance(manifest.get("requestedCapabilities"), list) or not manifest["requestedCapabilities"]:
+                fail(errors, "Archive requestedCapabilities must be a non-empty array.")
+            if not isinstance(manifest.get("plannedCapabilities"), list) or not manifest["plannedCapabilities"]:
+                fail(errors, "Archive plannedCapabilities must preserve the feature roadmap.")
             if manifest.get("nativeCode") is not False or manifest.get("requiresSafetyKey") is not True:
                 fail(errors, "Archive native-code and safety-key requirements are invalid.")
 
@@ -315,6 +369,8 @@ def validate_archive(path: Path, errors: list[str],
                 listed = []
             expected_names = {"manifest.json"} | set(payload)
             distribution = manifest.get("distribution")
+            if require_signed_release and distribution != "signed_release":
+                fail(errors, "Production-trust validation requires a signed_release archive.")
             if distribution == "development_preview":
                 if "META-INF/signature.json" in names:
                     fail(errors, "Unsigned development preview must not contain a release signature.")
@@ -352,7 +408,7 @@ def validate_archive(path: Path, errors: list[str],
                 if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
                     fail(errors, "Manifest contains a malformed SHA-256 digest.")
                     break
-    except (OSError, zipfile.BadZipFile, RuntimeError) as error:
+    except (OSError, zipfile.BadZipFile, RuntimeError, ValueError, KeyError, NotImplementedError) as error:
         fail(errors, f"Unable to inspect plugin archive: {error}")
 
 
@@ -363,11 +419,14 @@ def main() -> int:
                         help="PEM Ed25519 public key pinned by the host; required for signed archives.")
     parser.add_argument("--trusted-key-id",
                         help="Exact release key ID pinned by the host; required for signed archives.")
+    parser.add_argument("--require-signed-release", action="store_true",
+                        help="Apply production-trust policy; reject unsigned development previews.")
     args = parser.parse_args()
     errors: list[str] = []
     validate_source(errors)
     if args.archive:
-        validate_archive(args.archive, errors, args.trusted_key, args.trusted_key_id)
+        validate_archive(args.archive, errors, args.trusted_key, args.trusted_key_id,
+                         args.require_signed_release)
     if errors:
         print("Nerds Only plugin bundle validation failed:")
         for error in errors:
