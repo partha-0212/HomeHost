@@ -8,7 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import { resolveDeviceState, capabilityLabel, callReadinessLabel } from "./device-status.mjs";
 import { firebaseUserPath } from "./firebase-paths.mjs";
-import { boundedText, finiteNonNegative, isRecord, normaliseDeviceEntries, normaliseFileItems, normaliseNotesResponse, normaliseNotificationItems, normaliseNoteText, normaliseTurnStatus, parsePortalMessage } from "./portal-data.mjs";
+import { boundedText, finiteNonNegative, isRecord, normaliseDeviceEntries, normaliseFileItems, normaliseIceServers as normalisePortalIceServers, normaliseNotesResponse, normaliseNotificationItems, normaliseNoteText, normaliseTurnStatus, parsePortalMessage } from "./portal-data.mjs";
 import { createSessionEpoch } from "./session-epoch.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +52,7 @@ let inventoryError = "";
 let telemetryError = "";
 let uploadBytesSent = 0;
 let activeUploadSize = 0;
+let activeUploadState = null;
 let activeConnectAbort = null;
 let transferHideTimer = null;
 const remoteSessionEpoch = createSessionEpoch();
@@ -97,24 +98,7 @@ async function describeIceRoute(connection) {
 }
 
 function normaliseIceServers(value) {
-  const list = Array.isArray(value) ? value : (isRecord(value) ? Object.values(value) : []);
-  const servers = list.flatMap(server => {
-    if (!isRecord(server)) return [];
-    const supplied = Array.isArray(server.urls) ? server.urls : [server.urls];
-    const urls = supplied.map(url => boundedText(url, 512))
-      .filter(url => /^(stun|stuns|turn|turns):/i.test(url));
-    if (!urls.length) return [];
-    const username = boundedText(server.username, 1024);
-    const credential = boundedText(server.credential, 1024);
-    if (urls.some(url => /^turns?:/i.test(url)) && (!username || !credential)) {
-      return urls.filter(url => !/^turns?:/i.test(url)).map(url => ({ urls: url })).map(item => [item])[0] || [];
-    }
-    return [{
-      urls: urls.length === 1 ? urls[0] : urls,
-      ...(username && credential ? { username, credential } : {})
-    }];
-  });
-  return servers.length ? servers : [{ urls: "stun:stun.cloudflare.com:3478" }];
+  return normalisePortalIceServers(value);
 }
 
 function niceSize(value) {
@@ -201,7 +185,12 @@ $("createAccount").addEventListener("click", async () => {
 });
 $("signOut").addEventListener("click", async () => { await disconnectRemote(); await signOut(auth); });
 
-if (auth) onAuthStateChanged(auth, async (user) => {
+if (auth) onAuthStateChanged(auth, async user => {
+  const previousUid = currentUser?.uid || null;
+  const nextUid = user?.uid || null;
+  if (previousUid && previousUid !== nextUid) {
+    await disconnectRemote();
+  }
   currentUser = user;
   if (!user) {
     stopDeviceOverview();
@@ -390,6 +379,7 @@ function waitForTurnCheck(uid, deviceId, timeoutMs = 65000, signal) {
 }
 
 async function connectDevice(deviceId, name) {
+  const targetId = firebaseUserPath("validated-user", "devices", deviceId).split("/").at(-1);
   const generation = remoteSessionEpoch.next();
   await teardownRemoteResources();
   const user = currentUser;
@@ -399,22 +389,22 @@ async function connectDevice(deviceId, name) {
   const deviceName = boundedText(name, 96, "Android device");
   const controller = new AbortController();
   activeConnectAbort = controller;
-  activeDevice = deviceId;
+  activeDevice = targetId;
   currentPath = "";
   $("deviceTitle").textContent = deviceName;
   show("remotePanel");
   setConnection("Negotiating a peer-to-peer connection…", false, "ICE checking");
 
   const isCurrent = () => remoteSessionEpoch.isCurrent(generation)
-    && currentUser?.uid === uid && activeDevice === deviceId;
-
+    && currentUser?.uid === uid && activeDevice === targetId;
   let createdSessionRef = null;
+
   try {
-    activeIceServers = await waitForTurnCheck(uid, deviceId, 65000, controller.signal);
+    activeIceServers = await waitForTurnCheck(uid, targetId, 65000, controller.signal);
     if (!isCurrent()) return;
 
     sessionUnsubscribers.push(onValue(
-      ref(db, firebaseUserPath(uid, "devices", deviceId, "iceServers")),
+      ref(db, firebaseUserPath(uid, "devices", targetId, "iceServers")),
       snapshot => {
         if (!isCurrent()) return;
         activeIceServers = normaliseIceServers(snapshot.exists() ? snapshot.val() : null);
@@ -427,7 +417,7 @@ async function connectDevice(deviceId, name) {
       }
     ));
     sessionUnsubscribers.push(onValue(
-      ref(db, firebaseUserPath(uid, "devices", deviceId, "turnStatus")),
+      ref(db, firebaseUserPath(uid, "devices", targetId, "turnStatus")),
       snapshot => {
         if (!isCurrent()) return;
         const status = normaliseTurnStatus(snapshot.val());
@@ -445,10 +435,10 @@ async function connectDevice(deviceId, name) {
       }
     ));
     sessionUnsubscribers.push(onValue(
-      ref(db, firebaseUserPath(uid, "devices", deviceId, "callStandbyEnabled")),
-      standbySnapshot => {
+      ref(db, firebaseUserPath(uid, "devices", targetId, "callStandbyEnabled")),
+      snapshot => {
         if (!isCurrent()) return;
-        const reported = standbySnapshot.val();
+        const reported = snapshot.val();
         const ready = reported === true;
         $("callIndicator").textContent = ready ? "CALLS READY" : reported === false ? "CALL STANDBY OFF" : "CALL STATE UNKNOWN";
         $("callIndicator").classList.toggle("offline", !ready);
@@ -469,20 +459,18 @@ async function connectDevice(deviceId, name) {
       }
     ));
 
-    const base = firebaseUserPath(uid, "devices", deviceId, "sessions");
+    const base = firebaseUserPath(uid, "devices", targetId, "sessions");
     const sessionId = crypto.randomUUID().replaceAll("-", "");
     createdSessionRef = ref(db, base + "/" + sessionId);
     activeSessionRef = createdSessionRef;
     await onDisconnect(createdSessionRef).remove();
     if (!isCurrent()) {
       try { await remove(createdSessionRef); } catch { }
+      if (activeSessionRef === createdSessionRef) activeSessionRef = null;
       return;
     }
 
-    const connection = new RTCPeerConnection({
-      iceServers: activeIceServers,
-      iceTransportPolicy: "all"
-    });
+    const connection = new RTCPeerConnection({ iceServers: activeIceServers, iceTransportPolicy: "all" });
     peer = connection;
     const channel = connection.createDataChannel("homehost-file-v1", { ordered: true });
     dataChannel = channel;
@@ -502,7 +490,7 @@ async function connectDevice(deviceId, name) {
     channel.onerror = () => {
       if (isCurrent() && dataChannel === channel) setConnection("Data channel error", false, "Connection issue");
     };
-    channel.onmessage = event => handleDataMessage(event, channel, generation, uid, deviceId);
+    channel.onmessage = event => handleDataMessage(event, channel, generation, uid, targetId);
 
     connection.oniceconnectionstatechange = () => {
       if (!isCurrent() || peer !== connection) return;
@@ -581,11 +569,17 @@ async function connectDevice(deviceId, name) {
       await push(ref(db, base + "/" + sessionId + "/browserCandidates"), candidate);
     }
   } catch (error) {
-    if (isCurrent() && error?.name !== "AbortError") {
-      setConnection("Could not connect: " + boundedText(error?.message, 220, "Connection failed"), false, "Failed");
-    }
-    if (createdSessionRef && activeSessionRef !== createdSessionRef) {
+    if (createdSessionRef) {
+      if (activeSessionRef === createdSessionRef) activeSessionRef = null;
       try { await remove(createdSessionRef); } catch { }
+    }
+    if (isCurrent()) {
+      for (const off of sessionUnsubscribers.splice(0)) { try { off(); } catch { } }
+      rejectPendingTransfers(new Error("The device connection could not be established."));
+      if (dataChannel) { try { dataChannel.close(); } catch { } dataChannel = null; }
+      if (peer) { try { peer.close(); } catch { } peer = null; }
+      activeDevice = null;
+      setConnection("Could not connect: " + boundedText(error?.message, 220, "Connection failed"), false, "Failed");
     }
   } finally {
     if (activeConnectAbort === controller) activeConnectAbort = null;
@@ -593,14 +587,19 @@ async function connectDevice(deviceId, name) {
 }
 
 function requestList(path) {
-  currentPath = path || "";
+  currentPath = boundedText(path, 4096);
   if (!dataChannel || dataChannel.readyState !== "open") return;
-  dataChannel.send(JSON.stringify({ type: "list", path: currentPath }));
-  const loading = document.createElement("p");
-  loading.className = "muted";
-  loading.textContent = "Loading folder…";
-  $("fileList").replaceChildren(loading);
-  $("breadcrumb").textContent = "/" + currentPath;
+  try {
+    dataChannel.send(JSON.stringify({ type: "list", path: currentPath }));
+    const loading = document.createElement("p");
+    loading.className = "muted";
+    loading.textContent = "Loading folder…";
+    $("fileList").replaceChildren(loading);
+    $("breadcrumb").textContent = "/" + currentPath;
+  } catch (error) {
+    $("fileList").replaceChildren();
+    $("deviceInfo").textContent = "Could not request this folder: " + boundedText(error?.message, 180, "request failed");
+  }
 }
 
 async function handleDataMessage(event, channel, generation, uid, deviceId) {
@@ -871,97 +870,216 @@ async function startVideoCall() {
   if (!activeDevice || !currentUser) return;
   if (callPeer) { $("callStatus").textContent = "A call is already active."; return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    $("callStatus").textContent = "This browser does not support microphone access. Use a current browser over HTTPS."; return;
+    $("callStatus").textContent = "This browser does not support microphone access. Use a current browser over HTTPS.";
+    return;
   }
+
+  const generation = callSessionEpoch.next();
+  const remoteGeneration = remoteSessionEpoch.current();
+  const uid = currentUser.uid;
+  const deviceId = activeDevice;
+  let stream = null;
+  let createdCallRef = null;
+  const isCurrent = () => callSessionEpoch.isCurrent(generation)
+    && remoteSessionEpoch.isCurrent(remoteGeneration)
+    && currentUser?.uid === uid && activeDevice === deviceId;
+
   try {
     $("startCall").disabled = true;
     $("callStatus").textContent = "Requesting microphone permission…";
-    callMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
-    const base = `users/${currentUser.uid}/devices/${activeDevice}/sessions`;
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+      video: false
+    });
+    if (!isCurrent()) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+
+    callMicStream = stream;
+    const base = firebaseUserPath(uid, "devices", deviceId, "sessions");
     const sessionId = crypto.randomUUID().replaceAll("-", "");
-    callSessionRef = ref(db, `${base}/${sessionId}`);
-    await onDisconnect(callSessionRef).remove();
-    callPeer = new RTCPeerConnection({ iceServers: activeIceServers, iceTransportPolicy: "all" });
-    callPeer.addTransceiver("video", { direction: "recvonly" });
-    for (const track of callMicStream.getAudioTracks()) callPeer.addTrack(track, callMicStream);
-    callPeer.ontrack = async (event) => {
-      const stream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream([event.track]);
-      $("remoteVideo").srcObject = stream;
+    createdCallRef = ref(db, base + "/" + sessionId);
+    callSessionRef = createdCallRef;
+    await onDisconnect(createdCallRef).remove();
+    if (!isCurrent()) {
+      if (callSessionRef === createdCallRef) callSessionRef = null;
+      try { await remove(createdCallRef); } catch { }
+      for (const track of stream.getTracks()) track.stop();
+      if (callMicStream === stream) callMicStream = null;
+      return;
+    }
+
+    const connection = new RTCPeerConnection({
+      iceServers: activeIceServers,
+      iceTransportPolicy: "all"
+    });
+    callPeer = connection;
+    connection.addTransceiver("video", { direction: "recvonly" });
+    for (const track of stream.getAudioTracks()) connection.addTrack(track, stream);
+
+    connection.ontrack = async event => {
+      if (!isCurrent() || callPeer !== connection) {
+        for (const track of event.streams?.[0]?.getTracks?.() || [event.track]) track.stop();
+        return;
+      }
+      const remoteStream = event.streams?.[0] || new MediaStream([event.track]);
+      $("remoteVideo").srcObject = remoteStream;
       $("remoteVideo").classList.remove("hidden");
-      try { await $("remoteVideo").play(); } catch (e) { $("callStatus").textContent = "Tap the video to allow playback: " + e.message; }
-    };
-    callPeer.onconnectionstatechange = () => {
-      if (!callPeer) return;
-      const state = callPeer.connectionState;
-      if (state === "connected") {
-        describeIceRoute(callPeer).then(route => { if (callPeer) $("callStatus").textContent = `Connected · device camera + two-way audio · ${route}`; });
-      } else $("callStatus").textContent = `Call connection: ${state}`;
-      if (state === "failed") {
-        endVideoCall().then(() => { $("callStatus").textContent = "Call failed. Check relay status and device standby, then try again."; });
+      try {
+        await $("remoteVideo").play();
+      } catch (error) {
+        if (isCurrent() && callPeer === connection) {
+          $("callStatus").textContent = "Tap the video to allow playback: " + boundedText(error?.message, 180, "playback blocked");
+        }
       }
     };
 
-    const hostCandidatesRef = ref(db, `${base}/${sessionId}/hostCandidates`);
-    const answerRef = ref(db, `${base}/${sessionId}/answer`);
-    const errorRef = ref(db, `${base}/${sessionId}/error`);
+    connection.onconnectionstatechange = () => {
+      if (!isCurrent() || callPeer !== connection) return;
+      const state = connection.connectionState;
+      if (state === "connected") {
+        describeIceRoute(connection).then(route => {
+          if (isCurrent() && callPeer === connection) {
+            $("callStatus").textContent = "Connected · device camera + two-way audio · " + route;
+          }
+        });
+      } else {
+        $("callStatus").textContent = "Call connection: " + state;
+      }
+      if (state === "failed") {
+        endVideoCall().then(() => {
+          if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+            $("callStatus").textContent = "Call failed. Check relay status and device standby, then try again.";
+          }
+        });
+      }
+    };
+
+    const hostCandidatesRef = ref(db, base + "/" + sessionId + "/hostCandidates");
+    const answerRef = ref(db, base + "/" + sessionId + "/answer");
+    const errorRef = ref(db, base + "/" + sessionId + "/error");
     const pendingHostCandidates = [];
-    callSessionUnsubscribers.push(onChildAdded(hostCandidatesRef, async (candidateSnap) => {
-      if (!callPeer || !candidateSnap.exists()) return;
-      const candidate = new RTCIceCandidate(candidateSnap.val());
-      if (!callPeer.remoteDescription) { pendingHostCandidates.push(candidate); return; }
-      try { await callPeer.addIceCandidate(candidate); } catch (e) { console.warn("Call ICE candidate rejected", e); }
-    }));
-    callSessionUnsubscribers.push(onValue(answerRef, async (answerSnap) => {
-      if (!callPeer || !answerSnap.exists() || callPeer.currentRemoteDescription) return;
+    callSessionUnsubscribers.push(onChildAdded(hostCandidatesRef, async candidateSnap => {
+      if (!isCurrent() || callPeer !== connection || !candidateSnap.exists()) return;
+      const value = candidateSnap.val();
+      if (!isRecord(value)) return;
       try {
-        await callPeer.setRemoteDescription(new RTCSessionDescription(answerSnap.val()));
-        for (const candidate of pendingHostCandidates.splice(0)) await callPeer.addIceCandidate(candidate);
-      } catch (e) { $("callStatus").textContent = "Could not accept device call answer: " + e.message; }
+        const candidate = new RTCIceCandidate(value);
+        if (!connection.remoteDescription) { pendingHostCandidates.push(candidate); return; }
+        await connection.addIceCandidate(candidate);
+      } catch (error) {
+        if (isCurrent()) console.warn("Call ICE candidate rejected", error);
+      }
     }));
-    callSessionUnsubscribers.push(onValue(errorRef, async (errorSnap) => {
-      if (!errorSnap.exists()) return;
-      const message = String(errorSnap.val() || "The device rejected the call.");
+    callSessionUnsubscribers.push(onValue(answerRef, async answerSnap => {
+      if (!isCurrent() || callPeer !== connection || !answerSnap.exists() || connection.currentRemoteDescription) return;
+      const answer = answerSnap.val();
+      if (!isRecord(answer) || answer.type !== "answer" || typeof answer.sdp !== "string" || answer.sdp.length > 65536) {
+        $("callStatus").textContent = "The device returned an invalid call answer.";
+        return;
+      }
+      try {
+        await connection.setRemoteDescription(new RTCSessionDescription(answer));
+        if (!isCurrent() || callPeer !== connection) return;
+        for (const candidate of pendingHostCandidates.splice(0)) {
+          if (!isCurrent() || callPeer !== connection) return;
+          await connection.addIceCandidate(candidate);
+        }
+      } catch (error) {
+        if (isCurrent()) $("callStatus").textContent = "Could not accept device call answer: " + boundedText(error?.message, 180, "invalid answer");
+      }
+    }));
+    callSessionUnsubscribers.push(onValue(errorRef, async errorSnap => {
+      if (!isCurrent() || !errorSnap.exists()) return;
+      const message = boundedText(errorSnap.val(), 300, "The device rejected the call.");
       await endVideoCall();
-      $("callStatus").textContent = message;
+      if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+        $("callStatus").textContent = message;
+      }
     }));
 
     let sessionReady = false;
     const pendingCandidates = [];
-    callPeer.onicecandidate = async (event) => {
-      if (!event.candidate) return;
-      if (!sessionReady) { pendingCandidates.push(event.candidate.toJSON()); return; }
-      await push(ref(db, `${base}/${sessionId}/browserCandidates`), event.candidate.toJSON());
+    connection.onicecandidate = async event => {
+      if (!isCurrent() || callPeer !== connection || !event.candidate) return;
+      const candidate = event.candidate.toJSON();
+      if (!sessionReady) { pendingCandidates.push(candidate); return; }
+      try { await push(ref(db, base + "/" + sessionId + "/browserCandidates"), candidate); }
+      catch (error) {
+        if (isCurrent()) $("callStatus").textContent = "Could not publish call candidate: " + boundedText(error?.message, 180, "signalling failed");
+      }
     };
-    const offer = await callPeer.createOffer();
-    await callPeer.setLocalDescription(offer);
-    await set(callSessionRef, {
-      kind: "call", createdAt: Date.now(), status: "waiting",
-      clientInfo: await collectClientInfo(),
-      offer: { type: callPeer.localDescription.type, sdp: callPeer.localDescription.sdp }
+
+    const offer = await connection.createOffer();
+    if (!isCurrent() || callPeer !== connection) return;
+    await connection.setLocalDescription(offer);
+    if (!isCurrent() || callPeer !== connection) return;
+    const clientInfo = await collectClientInfo();
+    if (!isCurrent() || callPeer !== connection) return;
+    await set(createdCallRef, {
+      kind: "call",
+      createdAt: Date.now(),
+      status: "waiting",
+      clientInfo,
+      offer: { type: connection.localDescription.type, sdp: connection.localDescription.sdp }
     });
+    if (!isCurrent() || callPeer !== connection) return;
     sessionReady = true;
-    for (const candidate of pendingCandidates) await push(ref(db, `${base}/${sessionId}/browserCandidates`), candidate);
+    for (const candidate of pendingCandidates) {
+      if (!isCurrent() || callPeer !== connection) return;
+      await push(ref(db, base + "/" + sessionId + "/browserCandidates"), candidate);
+    }
     $("endCall").disabled = false;
     $("callStatus").textContent = "Calling device…";
   } catch (error) {
-    const message = "Could not start call: " + error.message;
-    await endVideoCall();
-    $("callStatus").textContent = message;
+    if (createdCallRef) {
+      if (callSessionRef === createdCallRef) callSessionRef = null;
+      try { await remove(createdCallRef); } catch { }
+    }
+    if (isCurrent()) {
+      await endVideoCall();
+      if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+        $("callStatus").textContent = "Could not start call: " + boundedText(error?.message, 220, "call failed");
+      }
+    } else if (stream) {
+      for (const track of stream.getTracks()) track.stop();
+    }
   } finally {
-    $("startCall").disabled = false;
+    if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+      $("startCall").disabled = false;
+    }
   }
 }
 
 async function endVideoCall() {
+  callSessionEpoch.next();
   for (const off of callSessionUnsubscribers.splice(0)) { try { off(); } catch { } }
-  if (callPeer) { try { callPeer.close(); } catch { } callPeer = null; }
-  if (callMicStream) { for (const track of callMicStream.getTracks()) track.stop(); callMicStream = null; }
-  if (callSessionRef) { try { await remove(callSessionRef); } catch { } callSessionRef = null; }
+
+  const connection = callPeer;
+  callPeer = null;
+  if (connection) { try { connection.close(); } catch { } }
+
+  const microphone = callMicStream;
+  callMicStream = null;
+  if (microphone) {
+    for (const track of microphone.getTracks()) { try { track.stop(); } catch { } }
+  }
+
   const video = $("remoteVideo");
-  if (video.srcObject) { for (const track of video.srcObject.getTracks()) track.stop(); video.srcObject = null; }
+  const remoteStream = video.srcObject;
+  video.srcObject = null;
+  if (remoteStream) {
+    for (const track of remoteStream.getTracks()) { try { track.stop(); } catch { } }
+  }
   video.classList.add("hidden");
+
+  const sessionRef = callSessionRef;
+  callSessionRef = null;
   $("endCall").disabled = true;
+  $("startCall").disabled = false;
   if ($("callStatus")) $("callStatus").textContent = "No active call.";
+  if (sessionRef) { try { await remove(sessionRef); } catch { } }
 }
 
 $("loadNotifications").addEventListener("click", loadNotificationHistory);
@@ -1037,20 +1155,54 @@ async function downloadFile(item) {
   if (activeDownload || activeUpload) { alert("Only one transfer can run at a time. Finish or cancel the current transfer first."); return; }
   if (!supportsLargeSave) { alert("This browser cannot stream large files directly to storage. Open HomeHost in a current Chrome for Android browser (version 132 or newer). The application will not try to load a multi-gigabyte file into RAM."); return; }
   if (!dataChannel || dataChannel.readyState !== "open") { alert("The device is not connected."); return; }
+  if (!isRecord(item) || typeof item.name !== "string" || typeof item.path !== "string"
+      || !Number.isSafeInteger(item.size) || item.size < 0) {
+    alert("The device did not provide valid file metadata. Refresh the folder before downloading.");
+    return;
+  }
+
+  const channel = dataChannel;
+  const generation = remoteSessionEpoch.current();
+  const uid = currentUser?.uid;
+  const deviceId = activeDevice;
+  const isCurrent = () => remoteSessionEpoch.isCurrent(generation)
+    && dataChannel === channel && currentUser?.uid === uid && activeDevice === deviceId;
+
+  let writer = null;
   try {
-    const handle = await window.showSaveFilePicker({ suggestedName: item.name });
-    const writer = await handle.createWritable();
-    activeDownload = { writer, written: 0, expected: Number(item.size), queue: Promise.resolve() };
+    const handle = await window.showSaveFilePicker({ suggestedName: boundedText(item.name, 255, "download") });
+    if (!isCurrent()) return;
+    writer = await handle.createWritable();
+    if (!isCurrent()) {
+      try { await writer.abort(); } catch { }
+      return;
+    }
+
+    const download = {
+      writer,
+      written: 0,
+      expected: item.size,
+      queue: Promise.resolve(),
+      lastAck: 0,
+      failure: null,
+      startTimer: null
+    };
+    activeDownload = download;
     showTransfer(item.name, "Waiting for device…");
-    dataChannel.send(JSON.stringify({ type: "download", path: item.path, offset: 0 }));
-    activeDownload.startTimer = setTimeout(async () => {
-      if (!activeDownload) return;
-      try { await activeDownload.writer.abort(); } catch { }
+    channel.send(JSON.stringify({ type: "download", path: item.path, offset: 0 }));
+    download.startTimer = setTimeout(async () => {
+      if (!isCurrent() || activeDownload !== download) return;
       activeDownload = null;
-      $("transferDetail").textContent = "The device did not start the download. Check the connection and try again.";
+      try { await writer.abort(); } catch { }
+      if (isCurrent()) $("transferDetail").textContent = "The device did not start the download. Check the connection and try again.";
     }, 60000);
-  } catch (e) {
-    if (e.name !== "AbortError") alert("Could not start download: " + e.message);
+  } catch (error) {
+    if (writer && activeDownload?.writer !== writer) {
+      try { await writer.abort(); } catch { }
+    }
+    if (error?.name !== "AbortError" && isCurrent()) {
+      alert("Could not start download: " + boundedText(error?.message, 220, "file access failed"));
+    }
   }
 }
 
@@ -1081,47 +1233,100 @@ function rejectPendingTransfers(error) {
   for (const waiter of uploadAckWaiters.splice(0)) { clearTimeout(waiter.timer); waiter.reject(error); }
 }
 
-$("uploadInput").addEventListener("change", async (event) => {
+$("uploadInput").addEventListener("change", async event => {
   const file = event.target.files && event.target.files[0];
   event.target.value = "";
   if (!file || !dataChannel || dataChannel.readyState !== "open") return;
   if (activeDownload || activeUpload) { alert("Only one transfer can run at a time. Finish or cancel the current transfer first."); return; }
+  if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > Number.MAX_SAFE_INTEGER) {
+    alert("This file has an unsupported size.");
+    return;
+  }
+
+  const channel = dataChannel;
+  const generation = remoteSessionEpoch.current();
+  const uid = currentUser?.uid;
+  const deviceId = activeDevice;
+  const transferState = {};
+  activeUploadState = transferState;
   activeUpload = true;
+  activeUploadSize = file.size;
+  uploadBytesSent = 0;
+  uploadAckBytes = 0;
+  const isCurrent = () => activeUploadState === transferState
+    && remoteSessionEpoch.isCurrent(generation)
+    && dataChannel === channel && currentUser?.uid === uid && activeDevice === deviceId;
+
   try {
     showTransfer(file.name, "Preparing upload…");
-    uploadAckBytes = 0;
     const ready = new Promise((resolve, reject) => { uploadReadyResolve = resolve; uploadReadyReject = reject; });
     const complete = new Promise((resolve, reject) => { uploadCompleteResolve = resolve; uploadCompleteReject = reject; });
-    dataChannel.send(JSON.stringify({ type: "uploadStart", name: file.name, size: file.size, mimeType: file.type || "application/octet-stream", path: currentPath }));
+    channel.send(JSON.stringify({
+      type: "uploadStart",
+      name: boundedText(file.name, 255, "upload"),
+      size: file.size,
+      mimeType: boundedText(file.type, 128, "application/octet-stream"),
+      path: currentPath
+    }));
     await withTimeout(ready, 30000, "The device did not prepare the upload in time.");
+    if (!isCurrent()) return;
+
     const chunkSize = 32 * 1024;
     const ackWindow = 1024 * 1024;
     let sent = 0;
     let lastAckBoundary = 0;
     while (sent < file.size) {
-      await waitForBuffer(dataChannel);
+      await waitForBuffer(channel);
+      if (!isCurrent()) return;
       const chunk = await file.slice(sent, Math.min(file.size, sent + chunkSize)).arrayBuffer();
-      dataChannel.send(chunk);
+      if (!isCurrent()) return;
+      if (!(chunk instanceof ArrayBuffer) || chunk.byteLength === 0 || chunk.byteLength > chunkSize) {
+        throw new Error("The browser could not read a valid upload chunk.");
+      }
+      channel.send(chunk);
       sent += chunk.byteLength;
+      uploadBytesSent = sent;
       updateTransfer(sent, file.size);
-      if (sent - lastAckBoundary >= ackWindow) {
+      if (sent - lastAckBoundary >= ackWindow || sent === file.size) {
         await waitForUploadAck(sent);
+        if (!isCurrent()) return;
         lastAckBoundary = sent;
       }
     }
-    dataChannel.send(JSON.stringify({ type: "uploadEnd" }));
+
+    channel.send(JSON.stringify({ type: "uploadEnd" }));
     const result = await withTimeout(complete, 60000, "The device did not confirm that the upload was saved.");
-    if (Number(result.size) !== file.size) throw new Error("The device confirmed a different file size. Do not rely on this upload; check the destination folder.");
-    uploadCompleteReject = null;
-    $("transferName").textContent = result.name || file.name;
+    if (!isCurrent()) return;
+    if (!isRecord(result) || !Number.isSafeInteger(result.size) || result.size !== file.size) {
+      throw new Error("The device did not verify the uploaded file size. Check the destination before retrying.");
+    }
+    $("transferName").textContent = boundedText(result.name, 255, file.name);
     $("transferDetail").textContent = "Uploaded and size-verified.";
-    setTimeout(() => { hideTransfer(); requestList(currentPath); }, 2500);
-  } catch (e) {
-    rejectPendingTransfers(e);
-    $("transferDetail").textContent = "Upload failed: " + e.message;
-    if (dataChannel && dataChannel.readyState === "open") dataChannel.send(JSON.stringify({ type: "cancelTransfer" }));
+    uploadCompleteReject = null;
+    uploadCompleteResolve = null;
+    transferHideTimer = setTimeout(() => {
+      if (!isCurrent()) return;
+      hideTransfer();
+      requestList(currentPath);
+    }, 2500);
+  } catch (error) {
+    if (isCurrent()) {
+      rejectPendingTransfers(error);
+      $("transferDetail").textContent = "Upload failed: " + boundedText(error?.message, 220, "transfer failed");
+      try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
+    }
   } finally {
-    activeUpload = false;
+    if (activeUploadState === transferState) {
+      activeUploadState = null;
+      activeUpload = false;
+      activeUploadSize = 0;
+      uploadBytesSent = 0;
+      uploadAckBytes = 0;
+      uploadReadyResolve = null;
+      uploadReadyReject = null;
+      uploadCompleteResolve = null;
+      uploadCompleteReject = null;
+    }
   }
 });
 
@@ -1156,7 +1361,6 @@ async function teardownRemoteResources() {
   activeDownload = null;
   if (download) {
     clearTimeout(download.startTimer);
-    try { await download.writer.abort(); } catch { }
   }
 
   const channel = dataChannel;
@@ -1171,13 +1375,16 @@ async function teardownRemoteResources() {
   activeSessionRef = null;
   activeDevice = null;
   activeUpload = false;
+  activeUploadState = null;
   activeUploadSize = 0;
   uploadBytesSent = 0;
   uploadAckBytes = 0;
   currentPath = "";
-  hideTransfer();
-
+  if (download) {
+    try { await download.writer.abort(); } catch { }
+  }
   if (sessionRef) { try { await remove(sessionRef); } catch { } }
+  hideTransfer();
   await endingCall;
 }
 
@@ -1185,3 +1392,31 @@ async function disconnectRemote() {
   remoteSessionEpoch.next();
   await teardownRemoteResources();
 }
+
+window.addEventListener("pagehide", () => {
+  // onDisconnect() is registered for both signalling sessions; pagehide still
+  // releases browser-owned resources synchronously without relying on network I/O.
+  remoteSessionEpoch.next();
+  callSessionEpoch.next();
+  if (activeConnectAbort) { try { activeConnectAbort.abort(); } catch { } activeConnectAbort = null; }
+  stopDeviceOverview();
+  for (const off of sessionUnsubscribers.splice(0)) { try { off(); } catch { } }
+  for (const off of callSessionUnsubscribers.splice(0)) { try { off(); } catch { } }
+  const channel = dataChannel; dataChannel = null;
+  if (channel) { try { channel.close(); } catch { } }
+  const filePeer = peer; peer = null;
+  if (filePeer) { try { filePeer.close(); } catch { } }
+  const videoPeer = callPeer; callPeer = null;
+  if (videoPeer) { try { videoPeer.close(); } catch { } }
+  for (const stream of [callMicStream, $("remoteVideo").srcObject]) {
+    if (stream) for (const track of stream.getTracks()) { try { track.stop(); } catch { } }
+  }
+  callMicStream = null;
+  $("remoteVideo").srcObject = null;
+  if (activeDownload) {
+    const writer = activeDownload.writer;
+    activeDownload = null;
+    try { Promise.resolve(writer.abort()).catch(() => {}); } catch { }
+  }
+  rejectPendingTransfers(new Error("Page closed."));
+});
