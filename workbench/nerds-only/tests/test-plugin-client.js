@@ -187,7 +187,7 @@ async function testStringResponseAndRequestCorrelation() {
     ["security.unlock", "deviceStatus.getSnapshot", "notes.list", "capabilities.get"],
     ["security.unlock", "deviceStatus.getSnapshot", "notes.list", "capabilities.get"]
   );
-  assert.equal(app.bridge.onmessage instanceof Function, true);
+  assert.equal(typeof app.bridge.onmessage, "function");
 }
 
 async function testLockCancelsPendingRequestsAndIgnoresLateReply() {
