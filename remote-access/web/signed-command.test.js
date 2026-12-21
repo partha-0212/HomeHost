@@ -61,5 +61,7 @@ await rejectsWith({ ownerUid: " owner-uid" }, payload, /Invalid owner UID/);
 await rejectsWith({ ownerUid: "owner-uid " }, payload, /Invalid owner UID/);
 await rejectsWith({ ownerUid: "\u00A0owner-uid" }, payload, /Invalid owner UID/);
 await rejectsWith({ ownerUid: "\uFEFFowner-uid" }, payload, /Invalid owner UID/);
+await rejectsWith({ ownerUid: "\uD800" }, payload, /Invalid command string field/);
+await rejectsWith({ ownerUid: "\uDC00" }, payload, /Invalid command string field/);
 
-console.log("signed-command: positive encoding plus 15 fail-closed boundary cases passed");
+console.log("signed-command: positive encoding plus 17 fail-closed boundary cases passed");
