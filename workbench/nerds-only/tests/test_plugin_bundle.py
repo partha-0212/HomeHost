@@ -269,7 +269,7 @@ class PluginBundleTests(unittest.TestCase):
                 manifest = json.loads(data.decode("utf-8"))
                 manifest["pluginVersion"] = "1.0.1"
                 data = (json.dumps(manifest, ensure_ascii=False, sort_keys=True,
-                                   separators=(",", ":")) + "\\n").encode("utf-8")
+                                   separators=(",", ":")) + "\n").encode("utf-8")
             updated_rows.append((info, data))
         self.write_archive(target, updated_rows)
         result = self.validate_release(target, self.public_key_path)
@@ -284,7 +284,7 @@ class PluginBundleTests(unittest.TestCase):
         for info, data in rows:
             if info.filename == "manifest.json":
                 manifest = json.loads(data.decode("utf-8"))
-                data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n").encode("utf-8")
+                data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
             updated_rows.append((info, data))
         self.write_archive(target, updated_rows)
         result = self.validate_release(target, self.public_key_path)
@@ -309,7 +309,7 @@ class PluginBundleTests(unittest.TestCase):
         target = self.work / "signature-array.hhplugin"
         rows = self.archive_rows(self.release_archive)
         updated_rows = [
-            (info, b"[]\\n") if info.filename == "META-INF/signature.json" else (info, data)
+            (info, b"[]\n") if info.filename == "META-INF/signature.json" else (info, data)
             for info, data in rows
         ]
         self.write_archive(target, updated_rows)
@@ -431,7 +431,7 @@ class PluginBundleTests(unittest.TestCase):
         target = self.work / "manifest-array.hhplugin"
         rows = self.archive_rows(self.release_archive)
         updated_rows = [
-            (info, b"[]\\n") if info.filename == "manifest.json" else (info, data)
+            (info, b"[]\n") if info.filename == "manifest.json" else (info, data)
             for info, data in rows
         ]
         self.write_archive(target, updated_rows)
