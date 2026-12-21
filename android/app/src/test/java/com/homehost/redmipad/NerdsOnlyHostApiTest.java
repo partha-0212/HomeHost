@@ -90,6 +90,21 @@ public class NerdsOnlyHostApiTest {
     }
 
     @Test
+    public void securityLockRejectsUnexpectedPayloadFields() throws Exception {
+        NerdsOnlyHostApi api = api();
+        unlock(api);
+        JSONObject rejected = send(api, "bad-lock-payload", "security.lock",
+                new JSONObject().put("unexpected", true));
+        assertFalse(rejected.getBoolean("ok"));
+        assertEquals("INVALID_REQUEST", rejected.getString("code"));
+        assertTrue(api.isUnlocked());
+
+        JSONObject accepted = send(api, "lock", "security.lock", new JSONObject());
+        assertTrue(accepted.getBoolean("ok"));
+        assertFalse(api.isUnlocked());
+    }
+
+    @Test
     public void deviceAndCapabilityReportsAreExplicitlyUnavailableNotFabricated() throws Exception {
         NerdsOnlyHostApi api = api();
         unlock(api);
