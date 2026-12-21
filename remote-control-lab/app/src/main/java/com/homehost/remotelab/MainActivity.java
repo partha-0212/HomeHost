@@ -756,21 +756,30 @@ public final class MainActivity extends Activity {
             requestRef.child("state").setValue("host_unavailable");
             return;
         }
-        approvalRequestRef = requestRef;
-        approvalRequestId = requestRef.getKey();
-        if (!isAccessibilityServiceEnabled()) {
-            waitingForAccessibilitySetup = true;
-            new AlertDialog.Builder(this)
-                    .setTitle("One-time setup required")
-                    .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. After you enable it and return, this access request will continue automatically.")
-                    .setPositiveButton("Open Accessibility settings", (d, w) ->
-                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                    .setNegativeButton("Cancel request", (d, w) -> cancelApprovalRequest())
-                    .setCancelable(false)
-                    .show();
-            return;
-        }
-        requestNotificationThenContinueApproval();
+        requestRef.get().addOnSuccessListener(snapshot -> {
+            String state = snapshot.child("state").getValue(String.class);
+            if (!hostModeEnabled || hostModeTransition || ownDeviceRef == null ||
+                    !snapshot.exists() || !"requested".equalsIgnoreCase(state)) {
+                setGeneralStatus("The requesting device is no longer waiting. No capture session was started.", false);
+                return;
+            }
+            approvalRequestRef = requestRef;
+            approvalRequestId = requestRef.getKey();
+            if (!isAccessibilityServiceEnabled()) {
+                waitingForAccessibilitySetup = true;
+                new AlertDialog.Builder(this)
+                        .setTitle("One-time setup required")
+                        .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. After you enable it and return, this access request will continue automatically.")
+                        .setPositiveButton("Open Accessibility settings", (d, w) ->
+                                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                        .setNegativeButton("Cancel request", (d, w) -> cancelApprovalRequest())
+                        .setCancelable(false)
+                        .show();
+                return;
+            }
+            requestNotificationThenContinueApproval();
+        }).addOnFailureListener(error ->
+                setGeneralStatus("Could not verify the access request: " + error.getMessage(), false));
     }
 
     private void requestNotificationThenContinueApproval() {
