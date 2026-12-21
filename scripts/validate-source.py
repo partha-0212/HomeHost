@@ -41,6 +41,66 @@ required = [
     "docs/architecture/GAME-SNAKE.md",
 ]
 check("required files exist", all((ROOT / f).is_file() for f in required))
+
+# Little World pet-state persistence bridge (Agent 7 adapter dependency).
+pet_storage_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/LittleWorldPetStorage.java"
+pet_module_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/LittleWorldPetStorageModule.java"
+pet_package_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/LittleWorldPetStoragePackage.java"
+pet_storage_test_path = ROOT / "android/app/src/test/java/com/homehost/redmipad/LittleWorldPetStorageTest.java"
+main_application_source = ROOT / "android/app/src/main/java/com/homehost/redmipad/MainApplication.kt"
+pet_storage = pet_storage_path.read_text() if pet_storage_path.is_file() else ""
+pet_module = pet_module_path.read_text() if pet_module_path.is_file() else ""
+pet_package = pet_package_path.read_text() if pet_package_path.is_file() else ""
+pet_storage_tests = pet_storage_test_path.read_text() if pet_storage_test_path.is_file() else ""
+main_application = main_application_source.read_text() if main_application_source.is_file() else ""
+check("Little World has a dedicated app-private pet-state storage module and regression tests",
+      all(path.is_file() for path in (pet_storage_path, pet_module_path, pet_package_path,
+                                      pet_storage_test_path, main_application_source)))
+check("pet storage is limited to two opaque records with a 256 KiB bound and atomic replacement",
+      all(token in pet_storage for token in (
+          '"pet-state"', '"pet-state-recovery"',
+          "MAX_VALUE_BYTES = 256 * 1024", "ATOMIC_MOVE", "getCanonicalFile()"))
+      and "getNoBackupFilesDir()" in pet_module)
+check("React Native exposes only getItem/setItem/removeItem for Little World pet storage",
+      all(token in pet_module for token in (
+          'NAME = "HomeHostPetStorage"', "getItem(String key, Promise promise)",
+          "setItem(String key, String value, Promise promise)",
+          "removeItem(String key, Promise promise)",
+          '"isPersistent"', '"maxValueBytes"', "Executors.newSingleThreadExecutor"))
+      and "PathClassLoader" not in pet_module and "FileTreeAccess" not in pet_module)
+check("Little World storage package is registered in the existing React Native host",
+      "LittleWorldPetStoragePackage" in main_application
+      and "LittleWorldPetStorageModule" in pet_package
+      and "Collections.singletonList(new LittleWorldPetStorageModule(context))" in pet_package)
+check("pet storage tests cover bounded writes, isolation, removal and process-reopen persistence",
+      all(test_name in pet_storage_tests for test_name in (
+          "readsWritesAndRemovesOnlyPetStateRecords",
+          "rejectsAnyKeyOutsideTheTwoPetStateRecords",
+          "oversizedWriteDoesNotReplaceLastKnownGoodPetState",
+          "stateSurvivesStoreRecreation")))
+
+# The restricted plugin renderer is exercised through the real Android WebView,
+# not only token checks or a parallel test-only implementation.
+webview_instrumentation_path = ROOT / "android/app/src/androidTest/java/com/homehost/redmipad/NerdsOnlyPluginActivityInstrumentedTest.java"
+webview_instrumentation = webview_instrumentation_path.read_text() if webview_instrumentation_path.is_file() else ""
+app_gradle_source = (ROOT / "android/app/build.gradle.kts").read_text()
+android_workflow_source = (ROOT / ".github/workflows/homehost-build.yml").read_text()
+check("Nerds Only WebView has an Android instrumentation suite",
+      webview_instrumentation_path.is_file()
+      and "restrictedWebViewAndMainFrameStringBridgeWorkTogether" in webview_instrumentation)
+check("instrumented WebView fixture tests the real Activity and private active-bundle path",
+      all(token in webview_instrumentation for token in (
+          "ActivityScenario.launch(NerdsOnlyPluginActivity.class)",
+          "nerds-only-plugin", "active-version", "manifest.json",
+          "JavaScriptReplyProxy", "requestHostTest", "https://example.com/")))
+check("Android Gradle config enables AndroidJUnitRunner and instrumentation dependencies",
+      'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in app_gradle_source
+      and all(dep in app_gradle_source for dep in (
+          "androidx.test:runner", "androidx.test:core", "androidx.test.ext:junit")))
+check("HomeHost CI runs Nerds Only instrumented tests on an Android emulator",
+      "reactivecircus/android-emulator-runner@v2" in android_workflow_source
+      and ":app:connectedStandardDebugAndroidTest" in android_workflow_source
+      and "Instrument the real Nerds Only host WebView" in android_workflow_source)
 webrtc_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/WebRtcHost.java").read_text()
 check("WebRtcHost imports java.util.List", "import java.util.List;" in webrtc_source)
 file_access_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/FileTreeAccess.java").read_text()
@@ -250,7 +310,7 @@ try:
           and "AudioAttributes.USAGE_GAME" in jarvis_audio
           and "AudioAttributes.USAGE_GAME" in mochi_audio
           and "AudioAttributes.USAGE_GAME" in entry_audio)
-    check("theme SFX obey global mute and the Nerds Only feedback slider",
+    check("plugin theme SFX preserve their independent mute and volume keys",
           all(term in jarvis_audio + mochi_audio + entry_audio
               for term in ('"master_mute"', '"nerds_feedback"', '"mochi_hub_settings"')))
     check("theme touches and navigation have live click feedback",
@@ -262,8 +322,10 @@ try:
           and "R.raw.jarvis_boot" in entry_audio
           and "R.raw.mochi_welcome" in entry_audio
           and "R.raw.mochi_sparkle" in entry_audio)
-    check("Nerds Only feedback setting describes the actual theme audio",
-          "Live volume for J.A.R.V.I.S. and Cute Mode touch and entry sounds." in settings_catalog)
+    settings_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsStore.java").read_text()
+    check("games-only Settings does not expose plugin theme-audio controls",
+          "nerds_feedback" not in settings_catalog.lower()
+          and "NERDS_FEEDBACK" not in settings_store)
     access_source = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java").read_text()
     check("theme settings and dashboards expose media-volume hardware control",
           "setVolumeControlStream(AudioManager.STREAM_MUSIC)" in access_source
@@ -400,19 +462,25 @@ try:
           and "snapshotHistory" in settings_nav
           and "restore(" in settings_nav
           and "saveCurrentPosition" in settings_activity)
-    check("Settings preferences persist in their own local store",
+    check("Settings preferences persist only local game values",
           '"mochi_hub_settings"' in settings_store
           and "resetOrdinaryPreferences" in settings_store
-          and "SecretStore" in settings_store)
+          and "FirebaseRuntime" not in settings_store
+          and "SecretStore" not in settings_store)
     check("live accessibility preferences are applied to the arcade shell",
           "SettingsStore.textScale(this)" in arcade_activity
           and "SettingsStore.reducedMotion(this)" in arcade_activity
           and "SettingsStore.performTapHaptic" in (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text())
-    check("Settings launches the protected Nerds Only gate rather than a handoff placeholder",
-          "bindNerdsAccess" in settings_activity
-          and "NerdsOnlyAccess.bindToSettingsRow" in settings_activity
-          and "launchNerdsTheme" in settings_activity
-          and "implemented in a later milestone" not in settings_activity)
+    check("Settings exposes Nerds Only as a final in-app destination",
+          "buildNerdsRow()" in settings_activity
+          and "SettingsNavigator.Route.nerds()" in settings_activity
+          and "buildDeveloperAccess()" in settings_activity
+          and "Developer & Beta Tester Access" in settings_activity
+          and "verified, signed Nerds Only .hhplugin" in settings_activity
+          and "Plugin not published yet" in settings_activity
+          and "Choose .hhplugin" in settings_activity
+          and "getLaunchIntentForPackage" not in settings_activity
+          and "NerdsOnlyBridgeContract" not in settings_activity)
     check("arcade home uses the compact Mochi presence instead of the old promotional panel",
           "buildMochiHomePresence" in arcade_activity
           and "MOCHI'S THOUGHT" in arcade_activity
@@ -478,16 +546,136 @@ try:
     jarvis_manifest = (ROOT / "workbench/nerds-only/jarvis-theme/src/main/AndroidManifest.xml").read_text()
     mochi_manifest = (ROOT / "workbench/nerds-only/cute-theme/src/main/AndroidManifest.xml").read_text()
 
-    check("production Android includes all Nerds Only modules",
-          all(f'"{module}"' in settings_gradle for module in (
+    check("games-only app has no direct Nerds Only or device-status Gradle projects",
+          all(f'"{module}"' not in settings_gradle for module in (
               ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status"))
-          and all(f'implementation(project("{module}"))' in app_gradle for module in (
+          and all(f'implementation(project("{module}"))' not in app_gradle for module in (
               ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status")))
-    check("real Settings row opens the passcode gate and selected dashboard",
-          "NerdsOnlyAccess.bindToSettingsRow" in settings_activity
-          and "JarvisDashboardActivity.class" in settings_activity
-          and "MochiDashboardActivity.class" in settings_activity
-          and "implemented in a later milestone" not in settings_activity)
+    legacy_java_sources = (
+        "BootReceiver.java", "CloudflareTurnManager.java", "DeviceStatusRuntime.java",
+        "FirebaseDeviceStatusSource.java", "FirebaseRuntime.java", "FileTreeAccess.java",
+        "HostService.java", "MainActivity.java", "NotesAccessRuntime.java",
+        "NotificationHistoryService.java", "NotificationHistoryStore.java",
+        "SafNotesSource.java", "SecretStore.java", "WebRtcHost.java",
+    )
+    check("legacy remote-service Java sources are excluded from every core JavaCompile task",
+          "tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach" in app_gradle
+          and all(f'"**/{filename}"' in app_gradle for filename in legacy_java_sources))
+    lab_manifest = (ROOT / "android/app/src/mochiLab/AndroidManifest.xml").read_text()
+    check("Cuteness Lab contains no cross-app Nerds Only provider overlay",
+          ".NerdsOnlyBridgeProvider" not in lab_manifest
+          and "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" not in lab_manifest)
+    check("plugin source remains in the separately built workbench",
+          all((ROOT / rel).is_file() for rel in (
+              "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java",
+              "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java",
+              "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiDashboardActivity.java")))
+    check("obsolete cross-app bridge source files are absent from the Android core",
+          not (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeProvider.java").exists()
+          and not (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeContract.java").exists()
+          and not (ROOT / "android/app/src/test/java/com/homehost/redmipad/NerdsOnlyBridgeContractTest.java").exists())
+    plugin_verifier_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/PluginArchiveVerifier.java"
+    plugin_store_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/PluginBundleStore.java"
+    plugin_verifier_tests = ROOT / "android/app/src/test/java/com/homehost/redmipad/PluginArchiveVerifierTest.java"
+    check("signed .hhplugin verifier and regression tests are present",
+          plugin_verifier_path.is_file() and plugin_store_path.is_file() and plugin_verifier_tests.is_file())
+    if plugin_verifier_path.is_file() and plugin_store_path.is_file() and plugin_verifier_tests.is_file():
+        plugin_verifier = plugin_verifier_path.read_text()
+        plugin_store = plugin_store_path.read_text()
+        plugin_tests = plugin_verifier_tests.read_text()
+        check("production plugin trust remains fail-closed until a pinned release key is supplied",
+              'RELEASE_KEY_ID = ""' in plugin_verifier
+              and 'RELEASE_PUBLIC_KEY_X509_BASE64 = ""' in plugin_verifier
+              and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
+              and "UNSIGNED_PREVIEW" in plugin_verifier)
+        app_gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+        host_activity_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyPluginActivity.java"
+        host_api_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyHostApi.java"
+        safety_key_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/PluginSafetyKeyVerifier.java"
+        host_api_tests = ROOT / "android/app/src/test/java/com/homehost/redmipad/NerdsOnlyHostApiTest.java"
+        check("restricted WebView host, native SDK bridge, safety-key verifier and API tests are present",
+              host_activity_path.is_file() and host_api_path.is_file()
+              and safety_key_path.is_file() and host_api_tests.is_file())
+        if host_activity_path.is_file() and host_api_path.is_file() and safety_key_path.is_file() and host_api_tests.is_file():
+            host_activity = host_activity_path.read_text()
+            host_api = host_api_path.read_text()
+            safety_key = safety_key_path.read_text()
+            host_tests = host_api_tests.read_text()
+            check("plugin WebView uses exact appassets origin, WebViewAssetLoader and main-frame WebMessageListener",
+                  all(token in host_activity for token in (
+                      '"https://appassets.androidplatform.net"',
+                      '"/plugins/nerds-only/"', "WebViewAssetLoader", "WebViewCompat.addWebMessageListener",
+                      "isMainFrame", "sourceOrigin.toString()", "JavaScriptReplyProxy",
+                      "WebViewFeature.WEB_MESSAGE_LISTENER")))
+            check("plugin WebView blocks file/content access, mixed content, popups, network and external navigation",
+                  all(token in host_activity for token in (
+                      "setAllowFileAccess(false)", "setAllowContentAccess(false)",
+                      "setAllowFileAccessFromFileURLs(false)", "setAllowUniversalAccessFromFileURLs(false)",
+                      "MIXED_CONTENT_NEVER_ALLOW", "setSupportMultipleWindows(false)",
+                      "setBlockNetworkLoads(true)", "isTrustedEntryNavigation", "request.deny()")))
+            check("host bridge contains exactly the six SDK v1 methods and no generic command path",
+                  all(('case "' + method + '"') in host_api for method in (
+                      "security.unlock", "security.lock", "deviceStatus.getSnapshot",
+                      "notes.list", "notes.read", "capabilities.get"))
+                  and "METHOD_NOT_ALLOWED" in host_api
+                  and "remote.input" not in host_api and "DexClassLoader" not in host_api
+                  and "addJavascriptInterface" not in host_activity)
+            check("safety-key verifier is native-only, fail-closed, encrypted and rate-limited",
+                  all(token in safety_key for token in (
+                      '"AndroidKeyStore"', '"AES/GCM/NoPadding"',
+                      '"PBKDF2WithHmacSHA256"', "MessageDigest.isEqual",
+                      "MAX_FAILURES = 5", "LOCKOUT_MS = 30_000L",
+                      "provisionForOwnerSetup(char[] ownerKey)"))
+                  and "security.unlock" not in safety_key)
+            check("host bridge tests cover lock state, key rejection, method allow-list and unavailable reports",
+                  all(token in host_tests for token in (
+                      "dataMethodsAreLockedUntilNativeSafetyKeyVerificationSucceeds",
+                      "wrongSafetyKeyIsRejectedWithoutVerifierHints",
+                      "securityLockClearsSessionAndBlocksDataAgain",
+                      "unknownMethodsAreDeniedAndMalformedRequestsFailClosed",
+                      "deviceAndCapabilityReportsAreExplicitlyUnavailableNotFabricated")))
+        check("host uses a stable AndroidX WebKit dependency",
+              'implementation("androidx.webkit:webkit:1.18.0")' in app_gradle)
+        check("verifier JVM tests use real org.json without adding it to the runtime APK",
+              'testImplementation("org.json:json:20261213")' in app_gradle
+              and 'implementation("org.json:json:20261213")' not in app_gradle)
+        check("Ed25519 uses the maintained API-26-compatible patched pure-Java provider",
+              'com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1' in app_gradle
+              and "EdDSAEngine" in plugin_verifier
+              and "Signature.getInstance(\"Ed25519\")" not in plugin_verifier)
+        check("archive verifier enforces Ed25519, canonical JSON, SHA-256 and hostile ZIP limits",
+              all(token in plugin_verifier for token in (
+                  "EdDSAEngine", "EdDSAPublicKey", "canonicalJson(", "SHA-256",
+                  "MAX_PAYLOAD_FILES = 128", "MAX_FILE_BYTES = 5L * 1024L * 1024L",
+                  "MAX_TOTAL_BYTES = 20L * 1024L * 1024L", "MAX_COMPRESSION_RATIO = 200",
+                  "isUnixSymlink()", "usesEncryption()", "isSafePath(")))
+        check("verified plugin storage uses private staging, read-only files and atomic version pointers",
+              all(token in plugin_store for token in (
+                  '"nerds-only-plugin"', '"staging"', '"versions"',
+                  "Files.move(", "StandardCopyOption.ATOMIC_MOVE",
+                  "setReadOnly()", "rollback()", "markActiveHealthy()", "healthy-version")))
+        check("archive tests cover signed install, fail-closed trust, tamper, signature, path and rollback",
+              all(token in plugin_tests for token in (
+                  "validSignedBundlePassesWithInjectedTestTrustAnchor",
+                  "productionImportFailsClosedUntilReleaseKeyIsPinned",
+                  "tamperedPayloadFailsItsManifestSha256Check",
+                  "invalidEd25519SignatureIsRejected",
+                  "unsafeZipPathIsRejectedBeforeExtraction",
+                  "storeActivatesNewVersionAndCanRestoreLastKnownGoodBundle")))
+        check("Settings import uses SAF with bounded content-URI copying and typed verification",
+              all(token in settings_activity for token in (
+                  "Intent.ACTION_OPEN_DOCUMENT", "Intent.CATEGORY_OPENABLE",
+                  "copySelectedPluginBounded(", "MAX_COMPRESSED_ARCHIVE_BYTES",
+                  "productionTrustAnchor()", "PluginArchiveVerifier.VerificationException",
+                  "RELEASE_KEY_NOT_CONFIGURED", "Plugin not published yet"))
+              and "getLaunchIntentForPackage" not in settings_activity
+              and "NerdsOnlyBridgeProvider" not in settings_activity)
+        check("bundle activation requires configured production trust and verified contents",
+              "productionTrustAnchor()" in settings_activity
+              and "isProductionTrustConfigured()" in settings_activity
+              and "installVerified(verified)" in settings_activity
+              and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
+              and "UNSIGNED_PREVIEW" in plugin_verifier)
     check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
           "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
           and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
@@ -497,18 +685,33 @@ try:
     check("both theme Activities are non-exported",
           'android:exported="false"' in jarvis_manifest
           and 'android:exported="false"' in mochi_manifest)
+    host_manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text()
+    nerds_host_activity = next((entry for entry in host_manifest.split("<activity")
+                                if 'android:name=".NerdsOnlyPluginActivity"' in entry), "")
+    check("Nerds Only host Activity is registered as non-exported",
+          bool(nerds_host_activity) and 'android:exported="false"' in nerds_host_activity)
     check("J.A.R.V.I.S. provides the same six workspaces",
           all(f"Page.{name}" in jarvis for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS")))
     check("Mochi provides the same six workspaces in the same route order",
           all(f"Page.{name}" in mochi for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"))
           and "addNavItem(Page.CORE" in mochi
           and "addNavItem(Page.SYSTEMS" in mochi)
-    check("Mochi Notes are folder-granted, read-only and on-demand",
-          "ACTION_OPEN_DOCUMENT_TREE" in mochi
-          and "NotesAccessRegistry.addFolderGrant" in mochi
-          and "NotesAccessRegistry.readNote" in mochi
-          and "setTextIsSelectable(true)" in mochi
-          and "no create, edit or delete path" in mochi.lower())
+    notes_are_read_only = (
+        "NotesAccessRegistry.readNote" in mochi
+        and "setTextIsSelectable(true)" in mochi
+        and "no create, edit or delete path" in mochi.lower()
+    )
+    host_mediated_notes = (
+        "Folder access is granted by the HomeHost games app" in mochi
+        and "ACTION_OPEN_DOCUMENT_TREE" not in mochi
+        and "NotesAccessRegistry.addFolderGrant" not in mochi
+    )
+    legacy_plugin_folder_grants = (
+        "ACTION_OPEN_DOCUMENT_TREE" in mochi
+        and "NotesAccessRegistry.addFolderGrant" in mochi
+    )
+    check("Mochi Notes are read-only; plugin transitions from local grants to host-mediated grants",
+          notes_are_read_only and (host_mediated_notes or legacy_plugin_folder_grants))
     check("Mochi diagnostics explicitly distinguish unavailable features",
           "buildSystems" in mochi
           and "Full messaging" in mochi
@@ -543,22 +746,35 @@ for rel in ["database.rules.json", "firebase.json"]:
     except Exception as exc:
         check(f"{rel} parses", False, str(exc))
 
-# Manifest declarations are important for Android 14 behavior.
+# Core APK must not request or declare Nerds Only / remote-device capabilities.
 if manifest is not None:
     ns = "{http://schemas.android.com/apk/res/android}"
     permissions = {e.get(ns + "name") for e in manifest.findall("uses-permission")}
-    check("camera and microphone permissions declared", {"android.permission.CAMERA", "android.permission.RECORD_AUDIO"}.issubset(permissions))
-    check("MANAGE_EXTERNAL_STORAGE declared", "android.permission.MANAGE_EXTERNAL_STORAGE" in permissions)
+    forbidden_permissions = {
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    }
+    check("games app requests no network, camera, microphone, storage or host-service permissions",
+          permissions.isdisjoint(forbidden_permissions))
     app = manifest.find("application")
     services = {e.get(ns + "name"): e for e in app.findall("service")}
-    notification = services.get(".NotificationHistoryService")
-    check("Notification Listener is exported with system binding permission",
-          notification is not None
-          and notification.get(ns + "exported") == "true"
-          and notification.get(ns + "permission") == "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
-    host = services.get(".HostService")
-    check("HostService declares dataSync/camera/microphone FGS types",
-          host is not None and host.get(ns + "foregroundServiceType") == "dataSync|camera|microphone")
+    check("games app declares no host or notification-listener services",
+          ".HostService" not in services and ".NotificationHistoryService" not in services
+          and not any("HostService" in name or "NotificationHistoryService" in name for name in services))
+    check("games-only manifest contains no external package query, provider, or inter-app permission",
+          not manifest.findall("queries")
+          and not manifest.findall("permission")
+          and not app.findall("provider"))
     activities = {e.get(ns + "name"): e for e in app.findall("activity")}
     launcher = activities.get(".ArcadeActivity")
     legacy_console = activities.get(".MainActivity")
@@ -569,9 +785,8 @@ if manifest is not None:
           launcher is not None and launcher.get(ns + "exported") == "true"
           and "android.intent.action.MAIN" in launcher_actions
           and "android.intent.category.LAUNCHER" in launcher_categories)
-    check("legacy host console remains non-exported",
-          legacy_console is not None and legacy_console.get(ns + "exported") == "false"
-          and legacy_console.find("intent-filter") is None)
+    check("legacy remote host console is not packaged as an Activity",
+          legacy_console is None)
     check("application launcher uses Mochi Hub adaptive icons",
           app.get(ns + "icon") == "@mipmap/ic_launcher"
           and app.get(ns + "roundIcon") == "@mipmap/ic_launcher_round"

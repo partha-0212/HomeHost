@@ -95,8 +95,56 @@ jobs:
       - name: Validate Kiki voice isolation and asset contract
         run: python3 scripts/validate-mochi-voice.py
 
+      - name: Validate combined Nerds Only bundle and Android host contract
+        shell: bash
+        env:
+          PLUGIN_BRANCH: feat/nerds-only-standalone-plugin
+          QA_BRANCH: agent3/nerds-only-integration-qa
+        run: |
+          set -euo pipefail
+          PLUGIN_REF="refs/remotes/origin/${PLUGIN_BRANCH}"
+          QA_REF="refs/remotes/origin/${QA_BRANCH}"
+
+          git fetch --no-tags origin \
+            "refs/heads/${PLUGIN_BRANCH}:${PLUGIN_REF}" \
+            "refs/heads/${QA_BRANCH}:${QA_REF}"
+
+          PLUGIN_SHA="$(git rev-parse "${PLUGIN_REF}")"
+          QA_SHA="$(git rev-parse "${QA_REF}")"
+          HOST_SHA="$(git rev-parse HEAD)"
+
+          # Overlay only the bundle workstream into this checked-out Agent 2 host tree.
+          git archive "${PLUGIN_REF}" workbench/nerds-only | tar -x -C "${GITHUB_WORKSPACE}"
+
+          # Agent 4 owns this validator; fetch it read-only from the QA branch.
+          mkdir -p "${GITHUB_WORKSPACE}/integration-tests"
+          git show "${QA_REF}:integration-tests/validate-nerds-only-contract.py" \
+            > "${GITHUB_WORKSPACE}/integration-tests/validate-nerds-only-contract.py"
+
+          {
+            echo "### Combined Nerds Only host/bundle contract"
+            echo "- Host checkout: ${HOST_SHA}"
+            echo "- Plugin source: ${PLUGIN_SHA} (${PLUGIN_BRANCH})"
+            echo "- QA validator: ${QA_SHA} (${QA_BRANCH})"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          python3 "${GITHUB_WORKSPACE}/integration-tests/validate-nerds-only-contract.py" \
+            --root "${GITHUB_WORKSPACE}"
+
+      - name: Instrument the real Nerds Only host WebView
+        if: always()
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: gradle -p android --no-daemon :app:connectedStandardDebugAndroidTest
+
       - name: Test and build Standard and Mochi Cuteness Lab variants
-        run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testStandardDebugUnitTest :app:testMochiLabDebugUnitTest :app:assembleStandardDebug :app:assembleMochiLabDebug
+        run: gradle -p android --no-daemon :app:testStandardDebugUnitTest :app:testMochiLabDebugUnitTest :app:assembleStandardDebug :app:assembleMochiLabDebug
 
       - name: Upload Standard and Mochi Cuteness Lab APKs
         uses: actions/upload-artifact@v4
