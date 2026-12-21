@@ -32,7 +32,6 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.ChildEventListener;
 import com.google.firebase.database.ValueEventListener;
 
-import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -71,7 +70,6 @@ public final class MainActivity extends Activity {
     private FirebaseAuth.AuthStateListener authStateListener;
 
     private String uid;
-    private final String deviceIdHolder = null;
     private String deviceId;
     private boolean projectionConsentPending;
     private boolean notificationRequestPending;
@@ -587,11 +585,6 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             android.util.Log.w("RemoteLab", "Could not show access notification.", error);
         }
-    }
-
-    private void beginScreenShare() {
-        // Legacy entry point intentionally disabled: sharing now starts only after an explicit request approval.
-        toast("Screen sharing starts automatically after you approve a CONTROL request.");
     }
 
     private void launchFullDisplayConsent() {
