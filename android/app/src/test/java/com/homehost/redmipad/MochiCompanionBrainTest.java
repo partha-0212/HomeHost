@@ -37,7 +37,7 @@ public class MochiCompanionBrainTest {
                 for (String phrase : MochiCompanionBrain.linesForTest(game, event)) all.add(phrase);
             }
         }
-        assertTrue(all.size() >= 75);
+        assertTrue(all.size() >= 350);
         for (String phrase : all) {
             String lower = phrase.toLowerCase();
             assertFalse(phrase, PRIVATE_TOPIC.matcher(phrase).find());
@@ -69,6 +69,28 @@ public class MochiCompanionBrainTest {
                     MochiCompanionBrain.chooseLine(game, loss, 0L, new Random(7L), null, true),
                     MochiCompanionBrain.chooseLine(game, loss, 0L, new Random(7L), null, false));
         }
+    }
+
+    @Test
+    public void everyExistingEventPoolReceivesThreeAdditionalCastLines() {
+        assertTrue(MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.NUMBER_GARDEN,
+                MochiCompanionBrain.Event.GAME_START).length >= 6);
+        assertTrue(MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.MAZE,
+                MochiCompanionBrain.Event.PATH_FOUND).length >= 6);
+        assertTrue(MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.TETRIS,
+                MochiCompanionBrain.Event.LINE_CLEAR).length >= 6);
+        assertTrue(MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.SNAKE,
+                MochiCompanionBrain.Event.FOOD_EATEN).length >= 6);
+        assertTrue(MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.SUDOKU,
+                MochiCompanionBrain.Event.CORRECT_ENTRY).length >= 6);
+        assertTrue(MochiCompanionBrain.linesForTest(
+                MochiCompanionBrain.Game.MINESWEEPER,
+                MochiCompanionBrain.Event.NUMBER_CLUE).length >= 6);
     }
 
     @Test
