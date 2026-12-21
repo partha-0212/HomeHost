@@ -83,6 +83,10 @@ public final class MainActivity extends Activity {
     private long hostModeChangeGeneration;
     private DatabaseReference approvalRequestRef;
     private String approvalRequestId;
+    private String approvalRequestMode;
+    private String approvalRequesterDeviceId;
+    private String approvalRequesterName;
+    private boolean approvalForceRelay;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -577,10 +581,25 @@ public final class MainActivity extends Activity {
 
             if (availability == RemoteLabDeviceAvailability.State.AVAILABLE) {
                 final String targetName = name;
-                Button control = button("CONTROL");
-                control.setTextSize(16);
+                Button control = button("CONTROL · FULL SCREEN");
+                control.setTextSize(15);
                 control.setOnClickListener(v -> requestAccess(targetId, targetName));
-                deviceList.addView(control, margins(0, 2, 0, 10));
+                deviceList.addView(control, margins(0, 2, 0, 3));
+
+                Button directProbe = button("TEST DIRECT P2P · DATA ONLY");
+                directProbe.setTextSize(12);
+                directProbe.setOnClickListener(v -> requestDataProbe(targetId, targetName, false));
+                deviceList.addView(directProbe, margins(0, 0, 0, 3));
+
+                Button relayProbe = button("TEST TURN RELAY · DATA ONLY");
+                relayProbe.setTextSize(12);
+                relayProbe.setEnabled(TurnConfig.isConfigured(this));
+                relayProbe.setOnClickListener(v -> requestDataProbe(targetId, targetName, true));
+                deviceList.addView(relayProbe, margins(0, 0, 0, 4));
+                if (!TurnConfig.isConfigured(this)) {
+                    deviceList.addView(label("Configure a Metered TURN credential URL on both phones to run the relay-only test.",
+                            10, 0xff8193a5, false), margins(0, 0, 0, 8));
+                }
             } else {
                 deviceList.addView(label(
                         availability == RemoteLabDeviceAvailability.State.OFFLINE
@@ -659,6 +678,68 @@ public final class MainActivity extends Activity {
             startActivity(intent);
         }).addOnFailureListener(error ->
                 setGeneralStatus("Could not send access request: " + error.getMessage(), false));
+    }
+
+    private void requestDataProbe(String targetId, String name, boolean forceRelay) {
+        if (forceRelay && !TurnConfig.isConfigured(this)) {
+            toast("Configure TURN credentials on this phone first.");
+            return;
+        }
+        DatabaseReference requestingDevices = devicesRef;
+        String requestingUid = uid;
+        if (requestingDevices == null || requestingUid == null) return;
+
+        DatabaseReference targetRef = requestingDevices.child(targetId);
+        targetRef.get().addOnSuccessListener(snapshot -> {
+            if (requestingDevices != devicesRef || !requestingUid.equals(uid)) return;
+            Boolean online = snapshot.child("online").getValue(Boolean.class);
+            Boolean hostAvailable = snapshot.child("hostAvailable").getValue(Boolean.class);
+            RemoteLabDeviceAvailability.State availability =
+                    RemoteLabDeviceAvailability.from(online, hostAvailable);
+            if (availability != RemoteLabDeviceAvailability.State.AVAILABLE) {
+                toast(availability == RemoteLabDeviceAvailability.State.OFFLINE
+                        ? "That device is offline."
+                        : "That device is online but Host Mode is disabled.");
+                requestingDevices.get().addOnSuccessListener(this::renderDevices);
+                return;
+            }
+
+            DatabaseReference session = targetRef.child("sessions").push();
+            String sessionId = session.getKey();
+            if (sessionId == null) {
+                toast("Could not create the data-only test request.");
+                return;
+            }
+            Map<String, Object> request = new HashMap<>();
+            request.put("mode", RemoteLabProbeProtocol.MODE);
+            request.put("forceRelay", forceRelay);
+            request.put("state", "requested");
+            request.put("approved", false);
+            request.put("requesterDeviceId", deviceId);
+            request.put("requesterName", Build.MANUFACTURER + " " + Build.MODEL);
+            request.put("createdAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+            session.onDisconnect().removeValue();
+            session.setValue(request).addOnSuccessListener(unused -> {
+                if (requestingDevices != devicesRef || !requestingUid.equals(uid)) {
+                    session.removeValue();
+                    return;
+                }
+                Intent intent = new Intent(this, RemoteLabDataProbeActivity.class);
+                intent.putExtra(RemoteLabDataProbeActivity.EXTRA_UID, requestingUid);
+                intent.putExtra(RemoteLabDataProbeActivity.EXTRA_TARGET_DEVICE_ID, targetId);
+                intent.putExtra(RemoteLabDataProbeActivity.EXTRA_SESSION_ID, sessionId);
+                intent.putExtra(RemoteLabDataProbeActivity.EXTRA_ROLE,
+                        RemoteLabProbeProtocol.ROLE_CONTROLLER);
+                intent.putExtra(RemoteLabDataProbeActivity.EXTRA_TARGET_NAME, name);
+                intent.putExtra(RemoteLabDataProbeActivity.EXTRA_FORCE_RELAY, forceRelay);
+                connectionStatus.setText("Data-only test requested from " + name
+                        + (forceRelay ? " · TURN relay only" : " · direct P2P only")
+                        + " · waiting for approval…");
+                startActivity(intent);
+            }).addOnFailureListener(error ->
+                    setGeneralStatus("Could not send data-only test request: " + error.getMessage(), false));
+        }).addOnFailureListener(error ->
+                setGeneralStatus("Could not check device availability: " + error.getMessage(), false));
     }
 
     private void attachIncomingRequestsListener() {
@@ -740,9 +821,13 @@ public final class MainActivity extends Activity {
     private void showIncomingRequestDialog(DataSnapshot request) {
         String requesterName = request.child("requesterName").getValue(String.class);
         String label = requesterName == null ? "Another linked device" : requesterName;
+        boolean dataOnly = RemoteLabProbeProtocol.isDataOnlyMode(
+                request.child("mode").getValue(String.class));
         new AlertDialog.Builder(this)
-                .setTitle("Allow remote access?")
-                .setMessage(label + " wants to view and control this phone's screen. Your screen is not shared unless you approve. You can disconnect at any time.")
+                .setTitle(dataOnly ? "Allow data-only connection test?" : "Allow remote access?")
+                .setMessage(dataOnly
+                        ? label + " wants to open a temporary WebRTC data-channel test. It sends ping/pong packets only; no screen capture or remote input is involved."
+                        : label + " wants to view and control this phone's screen. Your screen is not shared unless you approve. You can disconnect at any time.")
                 .setCancelable(false)
                 .setNegativeButton("Decline", (dialog, which) -> {
                     request.getRef().child("state").setValue("denied");
@@ -771,6 +856,14 @@ public final class MainActivity extends Activity {
             }
             approvalRequestRef = requestRef;
             approvalRequestId = requestRef.getKey();
+            approvalRequestMode = snapshot.child("mode").getValue(String.class);
+            approvalRequesterDeviceId = snapshot.child("requesterDeviceId").getValue(String.class);
+            approvalRequesterName = snapshot.child("requesterName").getValue(String.class);
+            approvalForceRelay = Boolean.TRUE.equals(snapshot.child("forceRelay").getValue(Boolean.class));
+            if (RemoteLabProbeProtocol.isDataOnlyMode(approvalRequestMode)) {
+                requestNotificationThenContinueApproval();
+                return;
+            }
             if (!isAccessibilityServiceEnabled()) {
                 waitingForAccessibilitySetup = true;
                 new AlertDialog.Builder(this)
@@ -799,11 +892,19 @@ public final class MainActivity extends Activity {
         if (approvalRequestId != null) pendingRequests.remove(approvalRequestId);
         approvalRequestRef = null;
         approvalRequestId = null;
+        approvalRequestMode = null;
+        approvalRequesterDeviceId = null;
+        approvalRequesterName = null;
+        approvalForceRelay = false;
         waitingForAccessibilitySetup = false;
         showNextPendingRequest();
     }
 
     private void continueApproval() {
+        if (RemoteLabProbeProtocol.isDataOnlyMode(approvalRequestMode)) {
+            markRequestApproved();
+            return;
+        }
         if (!hostModeEnabled || hostModeTransition || approvalRequestRef == null || ownDeviceRef == null) {
             if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("host_unavailable");
             approvalRequestRef = null;
@@ -827,18 +928,62 @@ public final class MainActivity extends Activity {
             if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("host_unavailable");
             approvalRequestRef = null;
             approvalRequestId = null;
+            approvalRequestMode = null;
+            approvalRequesterDeviceId = null;
+            approvalRequesterName = null;
+            approvalForceRelay = false;
             return;
         }
+        final DatabaseReference approvedRequest = approvalRequestRef;
+        final String approvedId = approvalRequestId;
+        final String mode = approvalRequestMode;
+        final String requesterId = approvalRequesterDeviceId;
+        final String requesterName = approvalRequesterName;
+        final boolean forceRelay = approvalForceRelay;
         Map<String, Object> update = new HashMap<>();
         update.put("approved", true);
         update.put("state", "approved");
         update.put("decidedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
-        approvalRequestRef.updateChildren(update);
-        pendingRequests.remove(approvalRequestId);
+        pendingRequests.remove(approvedId);
         approvalRequestRef = null;
         approvalRequestId = null;
-        setGeneralStatus("Access approved. The other phone is connecting…", true);
-        showNextPendingRequest();
+        approvalRequestMode = null;
+        approvalRequesterDeviceId = null;
+        approvalRequesterName = null;
+        approvalForceRelay = false;
+        approvedRequest.updateChildren(update)
+                .addOnSuccessListener(unused -> {
+                    if (!hostModeEnabled || hostModeTransition || uid == null) {
+                        approvedRequest.child("state").setValue("host_unavailable");
+                        return;
+                    }
+                    if (RemoteLabProbeProtocol.isDataOnlyMode(mode)) {
+                        if (requesterId == null) {
+                            approvedRequest.child("state").setValue("failed");
+                            setGeneralStatus("The data-only request did not include a requester identity.", false);
+                            return;
+                        }
+                        Intent intent = new Intent(this, RemoteLabDataProbeActivity.class);
+                        intent.putExtra(RemoteLabDataProbeActivity.EXTRA_UID, uid);
+                        intent.putExtra(RemoteLabDataProbeActivity.EXTRA_TARGET_DEVICE_ID, deviceId);
+                        intent.putExtra(RemoteLabDataProbeActivity.EXTRA_SESSION_ID, approvedId);
+                        intent.putExtra(RemoteLabDataProbeActivity.EXTRA_ROLE,
+                                RemoteLabProbeProtocol.ROLE_HOST);
+                        intent.putExtra(RemoteLabDataProbeActivity.EXTRA_TARGET_NAME,
+                                requesterName == null ? "linked controller" : requesterName);
+                        intent.putExtra(RemoteLabDataProbeActivity.EXTRA_FORCE_RELAY, forceRelay);
+                        setGeneralStatus("Data-only test approved. Opening the temporary host link…", true);
+                        startActivity(intent);
+                    } else {
+                        setGeneralStatus("Access approved. The other phone is connecting…", true);
+                    }
+                    showNextPendingRequest();
+                })
+                .addOnFailureListener(error -> {
+                    approvedRequest.child("state").setValue("failed");
+                    setGeneralStatus("Could not approve the request: " + error.getMessage(), false);
+                    showNextPendingRequest();
+                });
     }
 
     private void postIncomingRequestNotification(DataSnapshot request) {
