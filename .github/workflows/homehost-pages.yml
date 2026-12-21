@@ -77,6 +77,47 @@ jobs:
             --config firebase.json \
             "node --test config/firebase-rules-tests/database.rules.test.mjs"
 
+      - name: Summarize test-only dependency advisories
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const { spawnSync } = require("node:child_process");
+          const audit = spawnSync("npm", [
+            "audit",
+            "--prefix", "config/firebase-rules-tests",
+            "--json"
+          ], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+          if (audit.error) {
+            console.warn("npm audit could not run: " + audit.error.message);
+            process.exit(0);
+          }
+          let report;
+          try {
+            report = JSON.parse(audit.stdout || "{}");
+          } catch {
+            console.warn("npm audit did not return parseable JSON.");
+            console.warn((audit.stderr || "").slice(0, 1200));
+            process.exit(0);
+          }
+          const vulnerabilities = report.metadata?.vulnerabilities || {};
+          console.log("Test-only npm dependency audit:", JSON.stringify(vulnerabilities));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            const via = (item.via || []).map(entry =>
+              typeof entry === "string" ? entry : entry.title || entry.name || "advisory"
+            );
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              via
+            }));
+          }
+          // Audit is informational for this test-only tree; don't hide findings,
+          // but don't let registry availability or upstream advisories block Pages.
+          process.exit(0);
+          NODE
+
       - name: Validate HTML, local assets, Firebase config and database rules
         run: |
           python3 - <<'PY'
