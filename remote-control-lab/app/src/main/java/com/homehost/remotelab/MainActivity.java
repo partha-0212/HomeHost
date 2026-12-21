@@ -6,13 +6,14 @@ import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
-import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -21,7 +22,6 @@ import android.widget.TextView;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.database.ChildEventListener;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -31,196 +31,235 @@ import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * One-installation home screen for both roles:
+ * - Start screen sharing to make this phone controllable.
+ * - Select a sharing device to control it.
+ */
 public final class MainActivity extends Activity {
     private static final int REQUEST_MEDIA_PROJECTION = 7101;
     private static final int REQUEST_NOTIFICATIONS = 7102;
 
-    private EditText apiKeyField, projectField, databaseField, appIdField, emailField, passwordField;
-    private LinearLayout root, deviceList;
-    private TextView accountStatus, inputStatus, shareStatus, shareCodeView;
-    private Button shareButton, stopButton;
+    private EditText emailField;
+    private EditText passwordField;
+    private LinearLayout root;
+    private LinearLayout authPanel;
+    private LinearLayout remotePanel;
+    private LinearLayout deviceList;
+    private TextView accountStatus;
+    private TextView inputStatus;
+    private TextView shareStatus;
+    private TextView shareCodeView;
+    private TextView generalStatus;
+
     private FirebaseAuth auth;
-    private DatabaseReference devicesRef, ownDeviceRef;
+    private DatabaseReference devicesRef;
+    private DatabaseReference ownDeviceRef;
     private ValueEventListener devicesListener;
+    private FirebaseAuth.AuthStateListener authStateListener;
+
     private String uid;
+    private final String deviceIdHolder = null;
     private String deviceId;
-    private boolean notificationPromptPending;
+    private boolean projectionConsentPending;
+    private boolean notificationRequestPending;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         deviceId = RemoteLabFirebase.deviceId(this);
-        getWindow().setStatusBarColor(0xff101b2a);
-        getWindow().setNavigationBarColor(0xff101b2a);
-        buildAuthUi();
-        loadSavedConfig();
+        getWindow().setStatusBarColor(0xff101820);
+        getWindow().setNavigationBarColor(0xff101820);
+        buildUi();
+
         try {
             auth = RemoteLabFirebase.auth(this);
-            if (auth.getCurrentUser() != null) onAuthenticated(auth.getCurrentUser());
-        } catch (Exception ignored) { }
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+            authStateListener = firebaseAuth -> {
+                FirebaseUser user = firebaseAuth.getCurrentUser();
+                if (user != null) onAuthenticated(user);
+                else onLoggedOut();
+            };
+            auth.addAuthStateListener(authStateListener);
+        } catch (Exception error) {
+            setGeneralStatus("Firebase setup failed: " + error.getMessage(), false);
         }
     }
 
     @Override protected void onResume() {
         super.onResume();
         refreshInputStatus();
+        if (auth != null && auth.getCurrentUser() != null && uid == null) {
+            onAuthenticated(auth.getCurrentUser());
+        }
     }
 
-    private void buildAuthUi() {
+    private void buildUi() {
+        ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(22), dp(20), dp(24));
-        root.setBackgroundColor(0xff0b1320);
-        ScrollView scroll = new ScrollView(this);
+        root.setPadding(dp(18), dp(18), dp(18), dp(24));
+        root.setBackgroundColor(0xff0b1119);
         scroll.addView(root);
         setContentView(scroll);
 
-        root.addView(label("REMOTE CONTROL LAB", 25, 0xff9ccaff, true));
-        root.addView(label("One app • two phones • both can control or share", 14, 0xffaebed1, false),
-                margins(0, 5, 0, 18));
+        root.addView(label("REMOTE CONTROL LAB", 23, 0xfff2f6fb, true));
+        root.addView(label("One APK on both phones. Share a screen or control the other phone.",
+                13, 0xffb2bdc9, false), margins(0, 4, 0, 14));
 
-        section("1 · Firebase connection");
-        root.addView(label("Use the same existing HomeHost Firebase project and the same account on both devices. These are project configuration values, not your account password.", 13, 0xffb4c4d7, false), margins(0, 0, 0, 8));
-        apiKeyField = field("Firebase Web API key"); root.addView(apiKeyField);
-        projectField = field("Firebase project ID"); root.addView(projectField);
-        databaseField = field("Realtime Database URL (https://…)"); root.addView(databaseField);
-        appIdField = field("Firebase Android app ID (1:…:android:…)"); root.addView(appIdField);
-        Button save = button("Save Firebase settings");
-        save.setOnClickListener(v -> saveConfig());
-        root.addView(save, margins(0, 4, 0, 10));
+        generalStatus = label("Connecting to HomeHost test service…", 13, 0xffffcb74, false);
+        root.addView(generalStatus, margins(0, 0, 0, 8));
 
-        section("2 · Account");
-        emailField = field("Email address");
+        authPanel = new LinearLayout(this);
+        authPanel.setOrientation(LinearLayout.VERTICAL);
+        root.addView(authPanel);
+
+        authPanel.addView(label("Create a temporary test login on Vipanchi's phone first. Then sign into that same test login on your phone. Do not reuse your personal HomeHost password.",
+                13, 0xffd0d9e3, false), margins(0, 2, 0, 8));
+        emailField = field("Test account email");
         emailField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        root.addView(emailField);
-        passwordField = field("Password");
+        authPanel.addView(emailField);
+        passwordField = field("Temporary test password (8+ characters)");
         passwordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        root.addView(passwordField);
+        authPanel.addView(passwordField);
+
+        Button create = button("Create temporary test account");
+        create.setOnClickListener(v -> createTestAccount());
+        authPanel.addView(create, margins(0, 4, 0, 4));
         Button signIn = button("Sign in");
         signIn.setOnClickListener(v -> signIn());
-        root.addView(signIn);
-        Button create = button("Create account");
-        create.setOnClickListener(v -> createAccount());
-        root.addView(create);
-        accountStatus = label("Not signed in.", 13, 0xffffc66d, false);
-        root.addView(accountStatus, margins(0, 6, 0, 8));
+        authPanel.addView(signIn);
 
-        section("3 · Device permissions");
-        root.addView(label("Screen sharing uses Android's system screen-capture approval; choose the entire-screen option when Android asks. Remote touch requires you to enable the gesture-only Accessibility service below. No camera, microphone, file, overlay or notification-reading access is requested.", 13, 0xffb4c4d7, false));
-        Button accessibility = button("Enable remote touch permission");
+        accountStatus = label("Not signed in.", 13, 0xffffcb74, false);
+        authPanel.addView(accountStatus, margins(0, 8, 0, 0));
+
+        remotePanel = new LinearLayout(this);
+        remotePanel.setOrientation(LinearLayout.VERTICAL);
+        root.addView(remotePanel);
+        remotePanel.setVisibility(View.GONE);
+
+        remotePanel.addView(label("THIS PHONE'S PERMISSIONS", 15, 0xfff2f6fb, true),
+                margins(0, 10, 0, 4));
+        remotePanel.addView(label("To control this phone remotely, enable the gesture-only Accessibility service. To share its screen, approve Android's full-screen capture prompt. No camera, microphone, files, overlay or notification-reading access is used.",
+                13, 0xffb2bdc9, false), margins(0, 0, 0, 7));
+
+        Button accessibility = button("Enable / check remote touch access");
         accessibility.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        root.addView(accessibility, margins(0, 7, 0, 5));
-        inputStatus = label("Remote touch: checking…", 13, 0xffffc66d, false);
-        root.addView(inputStatus);
-        root.addView(label("On Android 13+, allow notifications so the active screen-sharing service has its persistent notification visible.", 12, 0xff8fa7c0, false), margins(0, 5, 0, 5));
+        remotePanel.addView(accessibility);
+        inputStatus = label("Remote touch: checking…", 13, 0xffffcb74, false);
+        remotePanel.addView(inputStatus, margins(0, 4, 0, 10));
 
-        section("4 · Share this phone");
-        shareButton = button("Start screen sharing");
-        shareButton.setOnClickListener(v -> beginScreenShare());
-        root.addView(shareButton);
-        stopButton = button("Stop screen sharing");
-        stopButton.setOnClickListener(v -> stopScreenShare());
-        root.addView(stopButton);
-        shareStatus = label("Not sharing.", 13, 0xffaebed1, false);
-        root.addView(shareStatus, margins(0, 6, 0, 3));
-        shareCodeView = label("Session code (valid while sharing): —", 22, 0xffffc66d, true);
-        root.addView(shareCodeView, margins(0, 4, 0, 8));
+        remotePanel.addView(label("SHARE THIS PHONE", 15, 0xfff2f6fb, true),
+                margins(0, 2, 0, 4));
+        shareStatus = label("Not sharing.", 13, 0xffb2bdc9, false);
+        remotePanel.addView(shareStatus);
+        shareCodeView = label("Share code: —", 22, 0xffffcb74, true);
+        remotePanel.addView(shareCodeView, margins(0, 5, 0, 5));
 
-        section("5 · Control another phone");
-        root.addView(label("Other devices signed into the same Firebase account appear here when they are online and sharing their screen. Choose one and enter the code shown on that phone.", 13, 0xffb4c4d7, false), margins(0, 0, 0, 8));
+        Button startShare = button("Start full-screen sharing");
+        startShare.setOnClickListener(v -> beginScreenShare());
+        remotePanel.addView(startShare);
+        Button stopShare = button("Stop sharing");
+        stopShare.setOnClickListener(v -> stopScreenShare());
+        remotePanel.addView(stopShare, margins(0, 4, 0, 8));
+
+        remotePanel.addView(label("CONTROL THE OTHER PHONE", 15, 0xfff2f6fb, true),
+                margins(0, 10, 0, 4));
+        remotePanel.addView(label("The other phone appears here when its owner has started sharing. Select it and enter the code shown on that phone.",
+                13, 0xffb2bdc9, false), margins(0, 0, 0, 6));
         deviceList = new LinearLayout(this);
         deviceList.setOrientation(LinearLayout.VERTICAL);
-        root.addView(deviceList);
+        remotePanel.addView(deviceList);
 
-        Button signOut = button("Sign out");
+        Button signOut = button("Sign out of test account");
         signOut.setOnClickListener(v -> signOut());
-        root.addView(signOut, margins(0, 16, 0, 0));
-        root.addView(label("Test build: direct WebRTC + Firebase signalling. TURN relay is not wired in this first test slice; restrictive NATs may prevent connections until relay support is added.", 12, 0xffffc66d, false), margins(0, 16, 0, 0));
-        setLoggedOutState();
+        remotePanel.addView(signOut, margins(0, 14, 0, 0));
+
+        root.addView(label("Test build: direct peer-to-peer connection is preferred. Some mobile networks need a TURN relay; this version does not yet include one.",
+                11, 0xff95a4b5, false), margins(0, 18, 0, 0));
+
+        onLoggedOut();
     }
 
-    private void loadSavedConfig() {
-        RemoteLabFirebase.Config c = RemoteLabFirebase.loadConfig(this);
-        apiKeyField.setText(c.apiKey);
-        projectField.setText(c.projectId);
-        databaseField.setText(c.databaseUrl);
-        appIdField.setText(c.appId);
-    }
-
-    private void saveConfig() {
-        try {
-            RemoteLabFirebase.Config c = new RemoteLabFirebase.Config(
-                    apiKeyField.getText().toString(), projectField.getText().toString(),
-                    databaseField.getText().toString(), appIdField.getText().toString());
-            RemoteLabFirebase.saveConfig(this, c);
-            RemoteLabFirebase.app(this);
-            toast("Firebase settings saved.");
-        } catch (Exception error) { toast(error.getMessage()); }
+    private void createTestAccount() {
+        if (auth == null) return;
+        String email = emailField.getText().toString().trim();
+        String password = passwordField.getText().toString();
+        if (email.isEmpty() || !email.contains("@")) {
+            toast("Enter a valid email address.");
+            return;
+        }
+        if (password.length() < 8) {
+            toast("Use a temporary password of at least eight characters.");
+            return;
+        }
+        setGeneralStatus("Creating the temporary test account…", false);
+        auth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
+            if (!task.isSuccessful()) {
+                setGeneralStatus(errorMessage(task.getException(), "Account creation failed."), false);
+                return;
+            }
+            passwordField.setText("");
+            onAuthenticated(task.getResult().getUser());
+            toast("Test account created. Sign into this same account on the other phone.");
+        });
     }
 
     private void signIn() {
-        try {
-            RemoteLabFirebase.Config c = new RemoteLabFirebase.Config(
-                    apiKeyField.getText().toString(), projectField.getText().toString(),
-                    databaseField.getText().toString(), appIdField.getText().toString());
-            if (c.valid()) RemoteLabFirebase.saveConfig(this, c);
-            auth = RemoteLabFirebase.auth(this);
-            String email = emailField.getText().toString().trim();
-            String password = passwordField.getText().toString();
-            if (email.isEmpty() || password.isEmpty()) { toast("Enter your email and password."); return; }
-            auth.signInWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
-                if (!task.isSuccessful()) {
-                    toast(task.getException() == null ? "Sign-in failed." : task.getException().getMessage());
-                    return;
-                }
-                onAuthenticated(task.getResult().getUser());
-            });
-        } catch (Exception error) { toast(error.getMessage()); }
+        if (auth == null) return;
+        String email = emailField.getText().toString().trim();
+        String password = passwordField.getText().toString();
+        if (email.isEmpty() || password.isEmpty()) {
+            toast("Enter the test account email and password.");
+            return;
+        }
+        setGeneralStatus("Signing in…", false);
+        auth.signInWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
+            if (!task.isSuccessful()) {
+                setGeneralStatus(errorMessage(task.getException(), "Sign-in failed."), false);
+                return;
+            }
+            passwordField.setText("");
+            onAuthenticated(task.getResult().getUser());
+        });
     }
 
-    private void createAccount() {
-        try {
-            RemoteLabFirebase.Config c = new RemoteLabFirebase.Config(
-                    apiKeyField.getText().toString(), projectField.getText().toString(),
-                    databaseField.getText().toString(), appIdField.getText().toString());
-            if (c.valid()) RemoteLabFirebase.saveConfig(this, c);
-            auth = RemoteLabFirebase.auth(this);
-            String email = emailField.getText().toString().trim();
-            String password = passwordField.getText().toString();
-            if (email.isEmpty() || password.length() < 6) { toast("Enter an email and a password of at least six characters."); return; }
-            auth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(task -> {
-                if (!task.isSuccessful()) {
-                    toast(task.getException() == null ? "Account creation failed." : task.getException().getMessage());
-                    return;
-                }
-                onAuthenticated(task.getResult().getUser());
-            });
-        } catch (Exception error) { toast(error.getMessage()); }
+    private String errorMessage(Exception error, String fallback) {
+        return error == null || error.getMessage() == null ? fallback : error.getMessage();
     }
 
     private void onAuthenticated(FirebaseUser user) {
-        uid = user.getUid();
+        if (user == null) return;
+        String newUid = user.getUid();
+        if (newUid.equals(uid) && ownDeviceRef != null) return;
+
+        detachDeviceListener();
+        uid = newUid;
         devicesRef = RemoteLabFirebase.database(this).getReference()
                 .child("users").child(uid).child("remoteControlLab").child("devices");
         ownDeviceRef = devicesRef.child(deviceId);
         ownDeviceRef.onDisconnect().updateChildren(disconnectedPresence());
         ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
-        accountStatus.setText("Signed in: " + user.getEmail());
-        accountStatus.setTextColor(0xff80e0bd);
-        passwordField.setText("");
+
+        accountStatus.setText("Signed in: " + safe(user.getEmail()));
+        accountStatus.setTextColor(0xff82dfb2);
+        authPanel.setVisibility(View.GONE);
+        remotePanel.setVisibility(View.VISIBLE);
         attachDeviceListener();
         refreshInputStatus();
+        setGeneralStatus("Ready. Choose Share This Phone or Control The Other Phone.", true);
     }
 
-    private Map<String, Object> disconnectedPresence() {
-        Map<String, Object> data = new HashMap<>();
-        data.put("online", false);
-        data.put("sharing", false);
-        data.put("shareCode", null);
-        data.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
-        return data;
+    private void onLoggedOut() {
+        uid = null;
+        ownDeviceRef = null;
+        devicesRef = null;
+        detachDeviceListener();
+        if (authPanel != null) authPanel.setVisibility(View.VISIBLE);
+        if (remotePanel != null) remotePanel.setVisibility(View.GONE);
+        if (accountStatus != null) {
+            accountStatus.setText("Signed out.");
+            accountStatus.setTextColor(0xffffcb74);
+        }
+        if (deviceList != null) deviceList.removeAllViews();
     }
 
     private void attachDeviceListener() {
@@ -230,10 +269,17 @@ public final class MainActivity extends Activity {
                 renderDevices(snapshot);
             }
             @Override public void onCancelled(DatabaseError error) {
-                toast("Device list unavailable: " + error.getMessage());
+                setGeneralStatus("Device list error: " + error.getMessage(), false);
             }
         };
         devicesRef.addValueEventListener(devicesListener);
+    }
+
+    private void detachDeviceListener() {
+        if (devicesRef != null && devicesListener != null) {
+            devicesRef.removeEventListener(devicesListener);
+        }
+        devicesListener = null;
     }
 
     private void renderDevices(DataSnapshot snapshot) {
@@ -245,82 +291,121 @@ public final class MainActivity extends Activity {
             Boolean online = device.child("online").getValue(Boolean.class);
             Boolean sharing = device.child("sharing").getValue(Boolean.class);
             if (!Boolean.TRUE.equals(online) || !Boolean.TRUE.equals(sharing)) continue;
+
             found = true;
             String name = device.child("name").getValue(String.class);
             String targetId = device.getKey();
-            int targetWidth = valueOrDefault(device.child("screenWidth").getValue(Long.class), 720);
-            int targetHeight = valueOrDefault(device.child("screenHeight").getValue(Long.class), 1280);
+            int width = valueOrDefault(device.child("screenWidth").getValue(Long.class), 720);
+            int height = valueOrDefault(device.child("screenHeight").getValue(Long.class), 1600);
             Button connect = button("CONTROL  ·  " + (name == null ? "Android device" : name));
-            connect.setOnClickListener(v -> askForCode(targetId, name, targetWidth, targetHeight));
+            connect.setOnClickListener(v -> askForCode(targetId, name, width, height));
             deviceList.addView(connect, margins(0, 3, 0, 3));
         }
         if (!found) {
-            deviceList.addView(label("No other device is currently sharing.", 13, 0xff8fa7c0, false));
+            deviceList.addView(label("No other phone is sharing right now.", 13, 0xff95a4b5, false));
         }
     }
 
-    private void askForCode(String targetId, String name, int targetWidth, int targetHeight) {
-        EditText code = field("Six-digit code shown on the other phone");
+    private void askForCode(String targetId, String name, int width, int height) {
+        EditText code = field("Six-digit share code");
         code.setInputType(InputType.TYPE_CLASS_NUMBER);
         new AlertDialog.Builder(this)
-                .setTitle("Connect to " + (name == null ? "device" : name))
-                .setMessage("Enter the code displayed on the device that is sharing its screen.")
+                .setTitle("Connect to " + (name == null ? "phone" : name))
+                .setMessage("Ask the owner to read the share code shown in their Remote Control Lab app.")
                 .setView(code)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Connect", (dialog, which) -> {
                     String value = code.getText().toString().trim();
-                    if (value.length() != 6) { toast("The code must contain six digits."); return; }
+                    if (value.length() != 6) {
+                        toast("The code must contain six digits.");
+                        return;
+                    }
                     Intent intent = new Intent(this, RemoteControlActivity.class);
                     intent.putExtra("uid", uid);
                     intent.putExtra("target_device_id", targetId);
                     intent.putExtra("target_name", name);
                     intent.putExtra("access_code", value);
-                    intent.putExtra("screen_width", targetWidth);
-                    intent.putExtra("screen_height", targetHeight);
+                    intent.putExtra("screen_width", width);
+                    intent.putExtra("screen_height", height);
                     startActivity(intent);
                 }).show();
     }
 
     private void beginScreenShare() {
-        if (uid == null) { toast("Sign in first on both phones."); return; }
+        if (uid == null) {
+            toast("Sign in to the shared test account first.");
+            return;
+        }
         if (!isAccessibilityServiceEnabled()) {
             new AlertDialog.Builder(this)
-                    .setTitle("Remote touch permission required")
-                    .setMessage("Enable Remote Control Lab input access in Android Accessibility settings. It can dispatch gestures but does not read screen contents.")
+                    .setTitle("Enable remote touch")
+                    .setMessage("Android Accessibility is needed so the other phone can send taps, swipes and Back. The service does not read screen content or keystrokes.")
                     .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Open settings", (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                    .setPositiveButton("Open Settings", (d, w) ->
+                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                     .show();
             return;
         }
         if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            toast("Notifications are disabled. Android will still show the active projection in system task controls.");
+            notificationRequestPending = true;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+            return;
         }
-        MediaProjectionManager manager = (MediaProjectionManager)
-                getSystemService(MEDIA_PROJECTION_SERVICE);
-        startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_MEDIA_PROJECTION);
+        launchFullDisplayConsent();
+    }
+
+    private void launchFullDisplayConsent() {
+        try {
+            MediaProjectionManager manager = (MediaProjectionManager)
+                    getSystemService(MEDIA_PROJECTION_SERVICE);
+            Intent consent;
+            if (Build.VERSION.SDK_INT >= 34) {
+                consent = manager.createScreenCaptureIntent(
+                        MediaProjectionConfig.createConfigForDefaultDisplay());
+            } else {
+                consent = manager.createScreenCaptureIntent();
+            }
+            startActivityForResult(consent, REQUEST_MEDIA_PROJECTION);
+        } catch (Exception error) {
+            setGeneralStatus("Could not request screen capture: " + error.getMessage(), false);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                                      int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_NOTIFICATIONS && notificationRequestPending) {
+            notificationRequestPending = false;
+            if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+                toast("Notifications are disabled. Android still shows active screen sharing in its system controls.");
+            }
+            launchFullDisplayConsent();
+        }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_MEDIA_PROJECTION) {
-            if (resultCode != RESULT_OK || data == null) {
-                toast("Screen capture was not approved. Nothing is being shared.");
-                return;
-            }
-            String code = String.format(java.util.Locale.US, "%06d",
-                    new SecureRandom().nextInt(1_000_000));
-            Intent service = new Intent(this, ScreenShareService.class);
-            service.putExtra(ScreenShareService.EXTRA_RESULT_CODE, resultCode);
-            service.putExtra(ScreenShareService.EXTRA_RESULT_DATA, data);
-            service.putExtra(ScreenShareService.EXTRA_UID, uid);
-            service.putExtra(ScreenShareService.EXTRA_DEVICE_ID, deviceId);
-            service.putExtra(ScreenShareService.EXTRA_ACCESS_CODE, code);
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
-            else startService(service);
-            shareStatus.setText("Starting screen capture and waiting for a controller…");
-            shareCodeView.setText("Session code (valid while sharing): " + code);
+        if (requestCode != REQUEST_MEDIA_PROJECTION) return;
+        if (resultCode != RESULT_OK || data == null) {
+            setGeneralStatus("Screen sharing was not approved. Nothing is being shared.", false);
+            return;
         }
+
+        String code = String.format(java.util.Locale.US, "%06d",
+                new SecureRandom().nextInt(1_000_000));
+        Intent service = new Intent(this, ScreenShareService.class);
+        service.putExtra(ScreenShareService.EXTRA_RESULT_CODE, resultCode);
+        service.putExtra(ScreenShareService.EXTRA_RESULT_DATA, data);
+        service.putExtra(ScreenShareService.EXTRA_UID, uid);
+        service.putExtra(ScreenShareService.EXTRA_DEVICE_ID, deviceId);
+        service.putExtra(ScreenShareService.EXTRA_ACCESS_CODE, code);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+        else startService(service);
+
+        shareStatus.setText("Sharing starting. Keep the notification visible.");
+        shareCodeView.setText("Share code: " + code);
+        setGeneralStatus("Screen sharing has been approved. The other phone can now connect.", true);
     }
 
     private void stopScreenShare() {
@@ -328,39 +413,31 @@ public final class MainActivity extends Activity {
         if (ownDeviceRef != null) {
             ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
         }
-        shareStatus.setText("Screen sharing stopped.");
-        shareCodeView.setText("Session code (valid while sharing): —");
+        if (shareStatus != null) shareStatus.setText("Not sharing.");
+        if (shareCodeView != null) shareCodeView.setText("Share code: —");
     }
 
     private void signOut() {
         stopScreenShare();
-        if (devicesRef != null && devicesListener != null) {
-            devicesRef.removeEventListener(devicesListener);
-            devicesListener = null;
-        }
         if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
         if (auth != null) auth.signOut();
-        uid = null;
-        setLoggedOutState();
+        onLoggedOut();
     }
 
-    private void setLoggedOutState() {
-        if (accountStatus != null) {
-            accountStatus.setText("Not signed in. Sign in with the same account on both devices.");
-            accountStatus.setTextColor(0xffffc66d);
-        }
-        if (deviceList != null) {
-            deviceList.removeAllViews();
-            deviceList.addView(label("Sign in to see other devices.", 13, 0xff8fa7c0, false));
-        }
+    private Map<String, Object> disconnectedPresence() {
+        Map<String, Object> data = new HashMap<>();
+        data.put("online", false);
+        data.put("sharing", false);
+        data.put("shareCode", null);
+        data.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        return data;
     }
 
     private void refreshInputStatus() {
-        if (inputStatus != null) {
-            boolean enabled = isAccessibilityServiceEnabled();
-            inputStatus.setText("Remote touch: " + (enabled ? "ENABLED" : "NOT ENABLED"));
-            inputStatus.setTextColor(enabled ? 0xff80e0bd : 0xffffc66d);
-        }
+        if (inputStatus == null) return;
+        boolean enabled = isAccessibilityServiceEnabled();
+        inputStatus.setText("Remote touch: " + (enabled ? "ENABLED" : "NOT ENABLED"));
+        inputStatus.setTextColor(enabled ? 0xff82dfb2 : 0xffffcb74);
     }
 
     private boolean isAccessibilityServiceEnabled() {
@@ -377,10 +454,16 @@ public final class MainActivity extends Activity {
         return false;
     }
 
-    private int valueOrDefault(Long value, int fallback) { return value == null || value <= 0 ? fallback : value.intValue(); }
+    private int valueOrDefault(Long value, int fallback) {
+        return value == null || value <= 0 ? fallback : value.intValue();
+    }
 
-    private void section(String value) {
-        root.addView(label(value, 18, 0xff9ccaff, true), margins(0, 16, 0, 7));
+    private String safe(String value) { return value == null ? "" : value; }
+
+    private void setGeneralStatus(String value, boolean good) {
+        if (generalStatus == null) return;
+        generalStatus.setText(value);
+        generalStatus.setTextColor(good ? 0xff82dfb2 : 0xffffcb74);
     }
 
     private TextView label(String value, int size, int color, boolean bold) {
@@ -421,5 +504,14 @@ public final class MainActivity extends Activity {
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    private void toast(String value) { android.widget.Toast.makeText(this, value, android.widget.Toast.LENGTH_LONG).show(); }
+
+    private void toast(String value) {
+        android.widget.Toast.makeText(this, value, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    @Override protected void onDestroy() {
+        detachDeviceListener();
+        if (auth != null && authStateListener != null) auth.removeAuthStateListener(authStateListener);
+        super.onDestroy();
+    }
 }

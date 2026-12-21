@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -16,7 +17,6 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.ValueEventListener;
 
-import org.json.JSONObject;
 import org.webrtc.DataChannel;
 import org.webrtc.DefaultVideoDecoderFactory;
 import org.webrtc.EglBase;
@@ -24,7 +24,6 @@ import org.webrtc.IceCandidate;
 import org.webrtc.MediaConstraints;
 import org.webrtc.PeerConnection;
 import org.webrtc.PeerConnectionFactory;
-import org.webrtc.RtpReceiver;
 import org.webrtc.SdpObserver;
 import org.webrtc.SessionDescription;
 import org.webrtc.SurfaceViewRenderer;
@@ -37,13 +36,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Collections;
 
-/** Full-screen remote video with a separate, non-overlapping control dock beneath it. */
+/** Full-display mirror controller: the screen itself receives touch, with only Back/Disconnect below. */
 public final class RemoteControlActivity extends Activity {
-    private static final String TAG = "RemoteLabController";
-
-    private String uid, targetDeviceId, targetName, accessCode;
+    private String uid, targetDeviceId, accessCode;
     private DatabaseReference sessionRef;
     private PeerConnectionFactory factory;
     private EglBase eglBase;
@@ -51,50 +47,55 @@ public final class RemoteControlActivity extends Activity {
     private DataChannel inputChannel;
     private SurfaceViewRenderer videoView;
     private TextView status;
+    private VideoTrack remoteVideoTrack;
     private float downX, downY;
-    private int sourceWidth = 720, sourceHeight = 1280;
+    private long downTime;
+    private int sourceWidth = 720, sourceHeight = 1600;
     private final List<IceCandidate> pendingCandidates = new ArrayList<>();
     private boolean remoteDescriptionSet;
     private ChildEventListener hostCandidatesListener;
     private ValueEventListener answerListener;
-    private boolean closing;
+    private ValueEventListener stateListener;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         uid = getIntent().getStringExtra("uid");
         targetDeviceId = getIntent().getStringExtra("target_device_id");
-        targetName = getIntent().getStringExtra("target_name");
         accessCode = getIntent().getStringExtra("access_code");
         sourceWidth = getIntent().getIntExtra("screen_width", 720);
-        sourceHeight = getIntent().getIntExtra("screen_height", 1280);
+        sourceHeight = getIntent().getIntExtra("screen_height", 1600);
         if (uid == null || targetDeviceId == null || accessCode == null) {
             finish();
             return;
         }
-        getWindow().setStatusBarColor(0xff07111d);
-        getWindow().setNavigationBarColor(0xff07111d);
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
         buildUi();
+        enterImmersiveMode();
         connect();
+    }
+
+    private void enterImmersiveMode() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                View.SYSTEM_UI_FLAG_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) enterImmersiveMode();
     }
 
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(8), dp(8), dp(8), dp(8));
-        root.setBackgroundColor(0xff081321);
-
-        LinearLayout heading = new LinearLayout(this);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.setOrientation(LinearLayout.HORIZONTAL);
-        TextView title = text("REMOTE CONTROL", 17, 0xff9ccaff, true);
-        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        Button disconnect = button("Disconnect");
-        disconnect.setOnClickListener(v -> finish());
-        heading.addView(disconnect, new LinearLayout.LayoutParams(dp(116), dp(44)));
-        root.addView(heading);
-
-        status = text("Preparing WebRTC…", 12, 0xffffc66d, false);
-        root.addView(status, margins(0, 4, 0, 5));
+        root.setBackgroundColor(Color.BLACK);
+        root.setPadding(0, 0, 0, 0);
 
         FrameLayout videoFrame = new FrameLayout(this);
         videoFrame.setBackgroundColor(Color.BLACK);
@@ -102,34 +103,32 @@ public final class RemoteControlActivity extends Activity {
         videoFrame.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(videoFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        TextView panelTitle = text("CONTROL DOCK  ·  separate from video", 12, 0xff9ccaff, true);
-        root.addView(panelTitle, margins(0, 7, 0, 4));
-        addControlRow(root, "TAP CENTER", () -> sendGesture("tap", .5f, .5f, .5f, .5f),
-                "BACK", () -> sendKey("back"));
-        addControlRow(root, "SWIPE LEFT", () -> sendGesture("swipe", .78f, .5f, .22f, .5f),
-                "SWIPE RIGHT", () -> sendGesture("swipe", .22f, .5f, .78f, .5f));
-        addControlRow(root, "SWIPE UP", () -> sendGesture("swipe", .5f, .78f, .5f, .22f),
-                "SWIPE DOWN", () -> sendGesture("swipe", .5f, .22f, .5f, .78f));
-        TextView instruction = text("Touch or drag directly on the video to send the matching gesture.", 11,
-                0xff8fa7c0, false);
-        root.addView(instruction, margins(0, 5, 0, 2));
+        LinearLayout dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        dock.setBackgroundColor(0xff111820);
+        dock.setPadding(dp(6), dp(3), dp(6), dp(3));
+
+        status = new TextView(this);
+        status.setText("Connecting…");
+        status.setTextSize(11);
+        status.setTextColor(0xffffcb74);
+        status.setMaxLines(2);
+        dock.addView(status, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        Button back = button("BACK");
+        back.setOnClickListener(v -> sendKey("back"));
+        dock.addView(back, new LinearLayout.LayoutParams(dp(78), dp(42)));
+
+        Button disconnect = button("DISCONNECT");
+        disconnect.setOnClickListener(v -> finish());
+        LinearLayout.LayoutParams disconnectParams = new LinearLayout.LayoutParams(dp(112), dp(42));
+        disconnectParams.leftMargin = dp(4);
+        dock.addView(disconnect, disconnectParams);
+
+        root.addView(dock, new LinearLayout.LayoutParams(-1, dp(50)));
         setContentView(root);
-
         videoView.setOnTouchListener((view, event) -> handleVideoTouch(event));
-    }
-
-    private void addControlRow(LinearLayout parent, String left, Runnable leftAction,
-                               String right, Runnable rightAction) {
-        LinearLayout row = new LinearLayout(this);
-        Button a = button(left);
-        Button b = button(right);
-        a.setOnClickListener(v -> leftAction.run());
-        b.setOnClickListener(v -> rightAction.run());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(42), 1f);
-        p.setMargins(dp(2), dp(2), dp(2), dp(2));
-        row.addView(a, p);
-        row.addView(b, p);
-        parent.addView(row);
     }
 
     private void connect() {
@@ -139,15 +138,37 @@ public final class RemoteControlActivity extends Activity {
             sessionRef.onDisconnect().removeValue();
             listenForHostSignals();
             attachHostListeners();
+            stateListener = new ValueEventListener() {
+                @Override public void onDataChange(DataSnapshot snapshot) {
+                    String value = snapshot.getValue(String.class);
+                    if (value == null) return;
+                    if ("rejected".equalsIgnoreCase(value)) {
+                        setStatus("Share code rejected.", false);
+                    } else if ("busy".equalsIgnoreCase(value)) {
+                        setStatus("The target already has a controller.", false);
+                    } else if (value.toLowerCase().contains("failed") ||
+                            value.toLowerCase().contains("closed") ||
+                            value.toLowerCase().contains("error")) {
+                        setStatus("Connection: " + value, false);
+                    }
+                }
+                @Override public void onCancelled(DatabaseError error) {
+                    setStatus("Session status unavailable: " + error.getMessage(), false);
+                }
+            };
+            sessionRef.child("state").addValueEventListener(stateListener);
+
             initialiseRtc();
             videoView.init(eglBase.getEglBaseContext(), null);
             videoView.setEnableHardwareScaler(true);
             videoView.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FIT);
+
             PeerConnection.RTCConfiguration config = new PeerConnection.RTCConfiguration(iceServers());
             config.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
             config.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY;
             peer = factory.createPeerConnection(config, observer());
-            if (peer == null) throw new IllegalStateException("WebRTC could not create a peer connection.");
+            if (peer == null) throw new IllegalStateException("Could not create WebRTC connection.");
+
             peer.addTransceiver(org.webrtc.MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO,
                     new org.webrtc.RtpTransceiver.RtpTransceiverInit(
                             org.webrtc.RtpTransceiver.RtpTransceiverDirection.RECV_ONLY));
@@ -157,11 +178,9 @@ public final class RemoteControlActivity extends Activity {
             inputChannel.registerObserver(new DataChannel.Observer() {
                 @Override public void onBufferedAmountChange(long amount) { }
                 @Override public void onStateChange() {
-                    runOnUiThread(() -> {
-                        if (inputChannel != null && inputChannel.state() == DataChannel.State.OPEN) {
-                            setStatus("Connected • live screen + remote touch ready", true);
-                        }
-                    });
+                    if (inputChannel != null && inputChannel.state() == DataChannel.State.OPEN) {
+                        runOnUiThread(() -> setStatus("Connected · touch the screen to control the phone.", true));
+                    }
                 }
                 @Override public void onMessage(DataChannel.Buffer buffer) {
                     if (buffer.binary) return;
@@ -171,6 +190,7 @@ public final class RemoteControlActivity extends Activity {
                     runOnUiThread(() -> setStatus(message, true));
                 }
             });
+
             peer.createOffer(new SdpObserverAdapter() {
                 @Override public void onCreateSuccess(SessionDescription offer) {
                     peer.setLocalDescription(new SdpObserverAdapter() {
@@ -200,7 +220,8 @@ public final class RemoteControlActivity extends Activity {
     private List<PeerConnection.IceServer> iceServers() {
         return Arrays.asList(
                 PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer());
+                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
+                PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer());
     }
 
     private PeerConnection.Observer observer() {
@@ -212,7 +233,8 @@ public final class RemoteControlActivity extends Activity {
             }
             @Override public void onStandardizedIceConnectionChange(PeerConnection.IceConnectionState state) { }
             @Override public void onConnectionChange(PeerConnection.PeerConnectionState state) {
-                runOnUiThread(() -> setStatus("Peer: " + state, state == PeerConnection.PeerConnectionState.CONNECTED));
+                runOnUiThread(() -> setStatus("Connection: " + state,
+                        state == PeerConnection.PeerConnectionState.CONNECTED));
             }
             @Override public void onIceConnectionReceivingChange(boolean receiving) { }
             @Override public void onIceGatheringChange(PeerConnection.IceGatheringState state) { }
@@ -229,18 +251,17 @@ public final class RemoteControlActivity extends Activity {
             @Override public void onRemoveStream(org.webrtc.MediaStream stream) { }
             @Override public void onDataChannel(DataChannel channel) { }
             @Override public void onRenegotiationNeeded() { }
-            @Override public void onAddTrack(RtpReceiver receiver, org.webrtc.MediaStream[] streams) {
-                if (receiver.track() instanceof VideoTrack) {
-                    VideoTrack track = (VideoTrack) receiver.track();
-                    runOnUiThread(() -> track.addSink(videoView));
-                }
-            }
+            @Override public void onAddTrack(org.webrtc.RtpReceiver receiver, org.webrtc.MediaStream[] streams) { }
             @Override public void onTrack(org.webrtc.RtpTransceiver transceiver) {
-                if (transceiver != null && transceiver.getReceiver() != null &&
-                    transceiver.getReceiver().track() instanceof VideoTrack) {
-                    VideoTrack track = (VideoTrack) transceiver.getReceiver().track();
-                    runOnUiThread(() -> track.addSink(videoView));
-                }
+                if (transceiver == null || transceiver.getReceiver() == null ||
+                        !(transceiver.getReceiver().track() instanceof VideoTrack)) return;
+                VideoTrack track = (VideoTrack) transceiver.getReceiver().track();
+                runOnUiThread(() -> {
+                    if (remoteVideoTrack != null) remoteVideoTrack.removeSink(videoView);
+                    remoteVideoTrack = track;
+                    remoteVideoTrack.addSink(videoView);
+                    setStatus("Live screen · touch to control.", true);
+                });
             }
         };
     }
@@ -252,9 +273,9 @@ public final class RemoteControlActivity extends Activity {
         value.put("offer", descriptionMap(offer));
         value.put("state", "offer_created");
         value.put("createdAt", com.google.firebase.database.ServerValue.TIMESTAMP);
-        sessionRef.updateChildren(value).addOnSuccessListener(unused ->
-                setStatus("Offer sent. Waiting for the phone to accept…", false))
-                .addOnFailureListener(error -> setStatus("Signalling failed: " + error.getMessage(), false));
+        sessionRef.updateChildren(value)
+                .addOnSuccessListener(unused -> setStatus("Waiting for the target phone…", false))
+                .addOnFailureListener(error -> setStatus("Firebase signalling failed: " + error.getMessage(), false));
     }
 
     private Map<String, Object> descriptionMap(SessionDescription description) {
@@ -270,26 +291,28 @@ public final class RemoteControlActivity extends Activity {
                 String mid = snapshot.child("sdpMid").getValue(String.class);
                 String sdp = snapshot.child("candidate").getValue(String.class);
                 Long line = snapshot.child("sdpMLineIndex").getValue(Long.class);
-                if (mid == null || sdp == null || line == null) return;
+                if (mid == null || sdp == null || line == null || peer == null) {
+                    if (mid == null || sdp == null || line == null) return;
+                }
                 IceCandidate candidate = new IceCandidate(mid, line.intValue(), sdp);
-                if (remoteDescriptionSet) peer.addIceCandidate(candidate);
+                if (peer != null && remoteDescriptionSet) peer.addIceCandidate(candidate);
                 else pendingCandidates.add(candidate);
             }
             @Override public void onChildChanged(DataSnapshot snapshot, String previousChildName) { }
             @Override public void onChildRemoved(DataSnapshot snapshot) { }
             @Override public void onChildMoved(DataSnapshot snapshot, String previousChildName) { }
-            @Override public void onCancelled(DatabaseError error) { }
+            @Override public void onCancelled(DatabaseError error) {
+                setStatus("ICE signalling failed: " + error.getMessage(), false);
+            }
         };
     }
 
     private void attachHostListeners() {
-        if (hostCandidatesListener != null) {
-            sessionRef.child("hostCandidates").addChildEventListener(hostCandidatesListener);
-        }
+        sessionRef.child("hostCandidates").addChildEventListener(hostCandidatesListener);
         answerListener = new ValueEventListener() {
             @Override public void onDataChange(DataSnapshot snapshot) {
                 String sdp = snapshot.child("sdp").getValue(String.class);
-                if (sdp == null || remoteDescriptionSet) return;
+                if (sdp == null || remoteDescriptionSet || peer == null) return;
                 SessionDescription answer = new SessionDescription(SessionDescription.Type.ANSWER, sdp);
                 peer.setRemoteDescription(new SdpObserverAdapter() {
                     @Override public void onSetSuccess() {
@@ -298,15 +321,15 @@ public final class RemoteControlActivity extends Activity {
                             peer.addIceCandidate(candidate);
                         }
                         pendingCandidates.clear();
-                        setStatus("Remote answer received. Establishing media…", false);
+                        setStatus("Answer received · establishing stream…", false);
                     }
                     @Override public void onSetFailure(String error) {
-                        setStatus("Could not accept remote answer: " + error, false);
+                        setStatus("Could not accept answer: " + error, false);
                     }
                 }, answer);
             }
             @Override public void onCancelled(DatabaseError error) {
-                setStatus("Signalling error: " + error.getMessage(), false);
+                setStatus("Signalling failed: " + error.getMessage(), false);
             }
         };
         sessionRef.child("answer").addValueEventListener(answerListener);
@@ -325,11 +348,11 @@ public final class RemoteControlActivity extends Activity {
 
     private void sendMessage(String value) {
         if (inputChannel == null || inputChannel.state() != DataChannel.State.OPEN) {
-            setStatus("Remote input channel is not connected yet.", false);
+            setStatus("Input channel is not connected yet.", false);
             return;
         }
-        ByteBuffer bytes = ByteBuffer.wrap(value.getBytes(StandardCharsets.UTF_8));
-        boolean sent = inputChannel.send(new DataChannel.Buffer(bytes, false));
+        boolean sent = inputChannel.send(new DataChannel.Buffer(
+                ByteBuffer.wrap(value.getBytes(StandardCharsets.UTF_8)), false));
         if (!sent) setStatus("Input could not be queued.", false);
     }
 
@@ -337,18 +360,24 @@ public final class RemoteControlActivity extends Activity {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             downX = event.getX();
             downY = event.getY();
+            downTime = event.getEventTime();
             return true;
         }
         if (event.getActionMasked() == MotionEvent.ACTION_UP) {
             float[] start = mapToSource(downX, downY);
             float[] end = mapToSource(event.getX(), event.getY());
-            if (Math.hypot(event.getX() - downX, event.getY() - downY) > dp(14)) {
+            float moved = (float) Math.hypot(event.getX() - downX, event.getY() - downY);
+            long held = event.getEventTime() - downTime;
+            if (moved > dp(14)) {
                 sendGesture("swipe", start[0], start[1], end[0], end[1]);
+            } else if (held >= 550L) {
+                sendGesture("longPress", end[0], end[1], end[0], end[1]);
             } else {
                 sendGesture("tap", end[0], end[1], end[0], end[1]);
             }
             return true;
         }
+        // Keep consuming MOVE/CANCEL events after accepting ACTION_DOWN so gestures remain intact.
         return true;
     }
 
@@ -373,43 +402,29 @@ public final class RemoteControlActivity extends Activity {
     private void setStatus(String text, boolean connected) {
         if (status == null) return;
         status.setText(text);
-        status.setTextColor(connected ? 0xff80e0bd : 0xffffc66d);
-    }
-
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView text = new TextView(this);
-        text.setText(value);
-        text.setTextSize(size);
-        text.setTextColor(color);
-        if (bold) text.setTypeface(null, android.graphics.Typeface.BOLD);
-        return text;
+        status.setTextColor(connected ? 0xff82dfb2 : 0xffffcb74);
     }
 
     private Button button(String value) {
         Button button = new Button(this);
         button.setText(value);
         button.setAllCaps(false);
-        button.setTextSize(11);
+        button.setTextSize(12);
         button.setTextColor(0xff06121e);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff9ccaff));
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffdce8f5));
         return button;
-    }
-
-    private LinearLayout.LayoutParams margins(int l, int t, int r, int b) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(dp(l), dp(t), dp(r), dp(b));
-        return p;
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
     @Override protected void onDestroy() {
-        closing = true;
         if (sessionRef != null) {
             if (hostCandidatesListener != null) sessionRef.child("hostCandidates").removeEventListener(hostCandidatesListener);
             if (answerListener != null) sessionRef.child("answer").removeEventListener(answerListener);
+            if (stateListener != null) sessionRef.child("state").removeEventListener(stateListener);
             sessionRef.removeValue();
         }
+        if (remoteVideoTrack != null && videoView != null) remoteVideoTrack.removeSink(videoView);
         if (inputChannel != null) {
             try { inputChannel.unregisterObserver(); inputChannel.dispose(); } catch (Exception ignored) { }
             inputChannel = null;
@@ -433,7 +448,6 @@ public final class RemoteControlActivity extends Activity {
         @Override public void onSetFailure(String error) { }
     }
 
-    /** Tiny JSON builder keeps command payload construction explicit and bounded. */
     private static final class JSONObjectSafe {
         private final org.json.JSONObject value = new org.json.JSONObject();
         JSONObjectSafe putValue(String key, Object data) {

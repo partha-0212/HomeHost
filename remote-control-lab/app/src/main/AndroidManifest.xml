@@ -17,11 +17,13 @@
         <activity
             android:name=".RemoteControlActivity"
             android:exported="false"
+            android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:screenOrientation="unspecified" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:resizeableActivity="true"
             android:screenOrientation="unspecified">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

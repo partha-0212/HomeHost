@@ -127,11 +127,19 @@ public final class ScreenShareService extends Service {
 
     private void startCapture(int resultCode, Intent permissionData) throws Exception {
         initialiseRtc();
-        DisplayMetrics metrics = getResources().getDisplayMetrics();
-        int w = metrics.widthPixels;
-        int h = metrics.heightPixels;
+        DisplayMetrics metrics = new DisplayMetrics();
+        android.view.WindowManager windowManager = getSystemService(android.view.WindowManager.class);
+        if (windowManager != null) {
+            windowManager.getDefaultDisplay().getRealMetrics(metrics);
+        } else {
+            metrics.setTo(getResources().getDisplayMetrics());
+        }
+        int w = Math.max(1, metrics.widthPixels);
+        int h = Math.max(1, metrics.heightPixels);
         inputWidth = w;
         inputHeight = h;
+        // Galaxy M06 is 720 x 1600. Cap the long edge at 1280 to keep H.264
+        // encode cost and mobile-data use down while preserving full-screen aspect.
         float scale = Math.min(1f, 1280f / Math.max(w, h));
         screenWidth = even((int) (w * scale));
         screenHeight = even((int) (h * scale));
@@ -146,7 +154,7 @@ public final class ScreenShareService extends Service {
         videoSource = factory.createVideoSource(true);
         textureHelper = SurfaceTextureHelper.create("RemoteLab-ScreenCapture", eglBase.getEglBaseContext());
         capturer.initialize(textureHelper, getApplicationContext(), videoSource.getCapturerObserver());
-        capturer.startCapture(screenWidth, screenHeight, 20);
+        capturer.startCapture(screenWidth, screenHeight, 18);
         screenTrack = factory.createVideoTrack("remote-screen", videoSource);
         screenTrack.setEnabled(true);
     }
@@ -166,7 +174,8 @@ public final class ScreenShareService extends Service {
     private List<PeerConnection.IceServer> iceServers() {
         return Arrays.asList(
                 PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer());
+                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
+                PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer());
     }
 
     private void registerPresence() {
@@ -213,6 +222,10 @@ public final class ScreenShareService extends Service {
         if (!running && deviceRef == null) return;
         String sessionId = session.getKey();
         if (sessionId == null || peers.containsKey(sessionId)) return;
+        String sessionState = session.child("state").getValue(String.class);
+        if ("closed".equalsIgnoreCase(sessionState) ||
+                "rejected".equalsIgnoreCase(sessionState) ||
+                "busy".equalsIgnoreCase(sessionState)) return;
         if (peers.size() >= 1) {
             session.getRef().child("state").setValue("busy");
             return;
@@ -360,16 +373,34 @@ public final class ScreenShareService extends Service {
                 float y1 = (float) json.optDouble("y1", .5);
                 float x2 = (float) json.optDouble("x2", x1);
                 float y2 = (float) json.optDouble("y2", y1);
+                boolean accepted = false;
                 if ("tap".equals(op)) {
-                    RemoteInputAccessibilityService.tap(x1, y1, inputWidth, inputHeight);
+                    accepted = RemoteInputAccessibilityService.tap(x1, y1, inputWidth, inputHeight);
+                } else if ("longPress".equals(op)) {
+                    accepted = RemoteInputAccessibilityService.longPress(x1, y1, inputWidth, inputHeight);
                 } else if ("swipe".equals(op)) {
-                    RemoteInputAccessibilityService.swipe(x1, y1, x2, y2, inputWidth, inputHeight);
+                    accepted = RemoteInputAccessibilityService.swipe(x1, y1, x2, y2, inputWidth, inputHeight);
                 } else if ("key".equals(op) && "back".equals(json.optString("key"))) {
-                    RemoteInputAccessibilityService.pressBack();
+                    accepted = RemoteInputAccessibilityService.pressBack();
+                } else {
+                    return;
                 }
+                sendInputResult(op, accepted);
             } catch (Exception error) {
                 android.util.Log.w(TAG, "Invalid remote input command.", error);
             }
+        }
+
+        void sendInputResult(String operation, boolean accepted) {
+            try {
+                org.json.JSONObject result = new org.json.JSONObject();
+                result.put("input", operation);
+                result.put("accepted", accepted);
+                byte[] bytes = result.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                if (inputChannel != null && inputChannel.state() == DataChannel.State.OPEN) {
+                    inputChannel.send(new DataChannel.Buffer(java.nio.ByteBuffer.wrap(bytes), false));
+                }
+            } catch (Exception ignored) { }
         }
 
         void close() {
@@ -387,9 +418,9 @@ public final class ScreenShareService extends Service {
                 peer = null;
             }
             sessionRef.child("state").setValue("closed");
-            // Keep the closed session ID reserved until its Firebase node is removed. ICE
-            // candidate updates from a failed peer must not reopen the same session.
-
+            // Closed state is checked by acceptController(), so late ICE child updates cannot
+            // revive this session. Removing it from the active map permits a fresh reconnect.
+            peers.remove(sessionId, this);
         }
     }
 

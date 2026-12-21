@@ -15,9 +15,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/** Firebase bootstrap for the standalone lab, pointed at the existing HomeHost project. */
 public final class RemoteLabFirebase {
     private static final String PREFS = "remote_control_lab";
     private static FirebaseApp app;
+
+    // Firebase client configuration is public project metadata, not a password or server key.
+    // Database access is still protected by Firebase Authentication and Security Rules.
+    private static final Config BUILT_IN_CONFIG = new Config(
+            "AIzaSyD1EkAQdIhyH32oXDThpCpqO5TQV6otcus",
+            "homehost-928ed",
+            "https://homehost-928ed-default-rtdb.asia-southeast1.firebasedatabase.app",
+            "1:403274955185:web:76cb7fd4e2b8608e43a590"
+    );
 
     private RemoteLabFirebase() { }
 
@@ -45,12 +55,13 @@ public final class RemoteLabFirebase {
 
     public static Config loadConfig(Context context) {
         SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return new Config(p.getString("api_key", ""), p.getString("project_id", ""),
+        Config saved = new Config(p.getString("api_key", ""), p.getString("project_id", ""),
                 p.getString("database_url", ""), p.getString("app_id", ""));
+        return saved.valid() ? saved : BUILT_IN_CONFIG;
     }
 
     public static void saveConfig(Context context, Config config) {
-        if (!config.valid()) throw new IllegalArgumentException("Complete all Firebase fields.");
+        if (!config.valid()) throw new IllegalArgumentException("Incomplete Firebase configuration.");
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("api_key", config.apiKey)
                 .putString("project_id", config.projectId)
@@ -63,7 +74,7 @@ public final class RemoteLabFirebase {
     public static synchronized FirebaseApp app(Context context) {
         if (app != null) return app;
         Config c = loadConfig(context);
-        if (!c.valid()) throw new IllegalStateException("Save your existing HomeHost Firebase configuration first.");
+        if (!c.valid()) throw new IllegalStateException("Firebase configuration is invalid.");
         List<FirebaseApp> apps = FirebaseApp.getApps(context.getApplicationContext());
         for (FirebaseApp existing : apps) {
             if (FirebaseApp.DEFAULT_APP_NAME.equals(existing.getName())) {

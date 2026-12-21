@@ -3,7 +3,6 @@ package com.homehost.remotelab;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.graphics.Path;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.accessibility.AccessibilityEvent;
@@ -36,21 +35,24 @@ public final class RemoteInputAccessibilityService extends AccessibilityService 
     }
 
     public static boolean tap(float x, float y, int width, int height) {
-        float dx = 1f / Math.max(1, width);
-        float dy = 1f / Math.max(1, height);
-        return dispatch(x, y, Math.min(1f, x + dx), Math.min(1f, y + dy),
-                width, height, 85L);
+        return dispatch(x, y, x + 1f / Math.max(1, width),
+                y + 1f / Math.max(1, height), width, height, 75L);
+    }
+
+    public static boolean longPress(float x, float y, int width, int height) {
+        return dispatch(x, y, x + 1f / Math.max(1, width),
+                y + 1f / Math.max(1, height), width, height, 700L);
     }
 
     public static boolean swipe(float x1, float y1, float x2, float y2,
                                 int width, int height) {
-        return dispatch(x1, y1, x2, y2, width, height, 280L);
+        return dispatch(x1, y1, x2, y2, width, height, 260L);
     }
 
     private static boolean dispatch(float nx1, float ny1, float nx2, float ny2,
                                     int width, int height, long duration) {
         RemoteInputAccessibilityService service = instance;
-        if (service == null) return false;
+        if (service == null || width <= 0 || height <= 0) return false;
         float x1 = clamp(nx1) * Math.max(1, width - 1);
         float y1 = clamp(ny1) * Math.max(1, height - 1);
         float x2 = clamp(nx2) * Math.max(1, width - 1);
@@ -59,12 +61,10 @@ public final class RemoteInputAccessibilityService extends AccessibilityService 
             Path path = new Path();
             path.moveTo(x1, y1);
             path.lineTo(x2, y2);
-            GestureDescription.Builder gesture = new GestureDescription.Builder()
-                    .addStroke(new GestureDescription.StrokeDescription(path, 0L, duration));
-            if (Build.VERSION.SDK_INT >= 30) {
-                gesture.setDisplayId(android.view.Display.DEFAULT_DISPLAY);
-            }
-            service.dispatchGesture(gesture.build(), null, null);
+            GestureDescription gesture = new GestureDescription.Builder()
+                    .addStroke(new GestureDescription.StrokeDescription(path, 0L, duration))
+                    .build();
+            service.dispatchGesture(gesture, null, null);
         });
         return true;
     }
