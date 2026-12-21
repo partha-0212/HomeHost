@@ -92,13 +92,18 @@ jobs:
       - name: Validate Little World character cast
         run: python3 scripts/validate-little-world-cast.py
 
-      - name: Build debug APK
-        run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+      - name: Validate Kiki voice isolation and asset contract
+        run: python3 scripts/validate-mochi-voice.py
 
-      - name: Upload debug APK
+      - name: Test and build Standard and Mochi Cuteness Lab variants
+        run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testStandardDebugUnitTest :app:testMochiLabDebugUnitTest :app:assembleStandardDebug :app:assembleMochiLabDebug
+
+      - name: Upload Standard and Mochi Cuteness Lab APKs
         uses: actions/upload-artifact@v4
         with:
-          name: HomeHost-debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: HomeHost-Android-APKs
+          path: |
+            android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+            android/app/build/outputs/apk/mochiLab/debug/app-mochiLab-debug.apk
           if-no-files-found: error
           retention-days: 14

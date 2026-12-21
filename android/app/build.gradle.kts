@@ -29,6 +29,26 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Keep the normal product build voice-free. The isolated Moсhi Cuteness Lab
+    // flavour carries optional pre-generated Kiki clips and local voice controls.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "MOCHI_CUTENESS_LAB", "false")
+        }
+        create("mochiLab") {
+            dimension = "edition"
+            applicationIdSuffix = ".mochilab"
+            versionNameSuffix = "-mochi-lab"
+            buildConfigField("boolean", "MOCHI_CUTENESS_LAB", "true")
+        }
+    }
+
+    androidResources {
+        noCompress += "ogg"
+    }
+
     buildFeatures {
         buildConfig = true
     }

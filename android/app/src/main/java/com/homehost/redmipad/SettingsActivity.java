@@ -131,7 +131,7 @@ public final class SettingsActivity extends Activity {
                 screen = buildGame(route.categoryId());
                 break;
             case NERDS:
-                screen = buildNerdsEntry();
+                screen = BuildConfig.MOCHI_CUTENESS_LAB ? buildLanding() : buildNerdsEntry();
                 break;
             default:
                 screen = buildLanding();
@@ -270,7 +270,7 @@ public final class SettingsActivity extends Activity {
             for (SettingsCatalog.Category category : SettingsCatalog.categories()) {
                 target.addView(buildCategoryRow(category), rowSpacing());
             }
-            target.addView(buildNerdsRow(), rowSpacing());
+            if (!BuildConfig.MOCHI_CUTENESS_LAB) target.addView(buildNerdsRow(), rowSpacing());
             return;
         }
 
@@ -289,7 +289,8 @@ public final class SettingsActivity extends Activity {
                 }
             }
         }
-        if ("nerds".contains(needle) || "protected".contains(needle) || "internal".contains(needle)) {
+        if (!BuildConfig.MOCHI_CUTENESS_LAB
+                && ("nerds".contains(needle) || "protected".contains(needle) || "internal".contains(needle))) {
             target.addView(buildNerdsRow(), rowSpacing());
             matches++;
         }
@@ -464,6 +465,10 @@ public final class SettingsActivity extends Activity {
             MochiAudioController.playUiToggle(this, checked);
             if (SettingsStore.MASTER_MUTE.equals(entry.storageKey)) {
                 MochiAudioController.refreshVolumes(this);
+                if (checked) MochiVoicePlayer.cancel();
+            }
+            if (SettingsStore.MOCHI_VOICE_ENABLED.equals(entry.storageKey) && !checked) {
+                MochiVoicePlayer.cancel();
             }
         });
         if (entry.storageKey.equals(SettingsStore.OFFLINE_PLAY)
@@ -529,8 +534,10 @@ public final class SettingsActivity extends Activity {
         sliderParams.topMargin = dp(4);
         panel.addView(slider, sliderParams);
         updateVolumeLabel(value, slider.getProgress());
-        TextView savedNote = text("Changes take effect immediately. Music and game effects play only in supported games.",
-                12, false, R.color.arcade_ink_muted);
+        String note = "voice_volume".equals(entry.id)
+                ? "Changes apply to the next spoken Mochi line. The voice bank plays offline."
+                : "Changes take effect immediately. Music and game effects play only in supported games.";
+        TextView savedNote = text(note, 12, false, R.color.arcade_ink_muted);
         LinearLayout.LayoutParams savedNoteParams = matchWrap();
         savedNoteParams.topMargin = dp(10);
         panel.addView(savedNote, savedNoteParams);
@@ -582,6 +589,14 @@ public final class SettingsActivity extends Activity {
                     break;
                 case "reset_preferences":
                     confirmResetPreferences();
+                    break;
+                case "voice_audition":
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("https://huggingface.co/spaces/KittenML/KittenTTS-Demo")));
+                    } catch (Exception ex) {
+                        Toast.makeText(this, "The Kiki audition page could not be opened.", Toast.LENGTH_SHORT).show();
+                    }
                     break;
                 default:
                     Toast.makeText(this, "This action is not available in this build.", Toast.LENGTH_SHORT).show();
@@ -956,6 +971,7 @@ public final class SettingsActivity extends Activity {
             case "app_notifications": return "Open Android notification settings";
             case "app_storage": return "Open Android app details";
             case "reset_preferences": return "Reset ordinary preferences";
+            case "voice_audition": return "Open Kiki voice audition";
             default: return "Open";
         }
     }

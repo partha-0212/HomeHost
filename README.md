@@ -1,222 +1,378 @@
-# Mochi Hub
+# HomeHost / Mochi Hub
 
-**A polished six-game arcade with a two-phone private control suite and a J.A.R.V.I.S.-only browser portal.**
+HomeHost is a game-first Android application whose public app is branded **Mochi Hub**. It combines a six-game native arcade, a protected Nerds Only area with J.A.R.V.I.S. and Cute Mode themes, an existing Firebase/WebRTC browser controller, and Mochi's expanding virtual-companion experience.
 
-Mochi Hub is the planned evolution of HomeHost. The repository is source-first and the existing Android/Web application is being evolved one carefully scoped milestone at a time. This is an active project: the roadmap below distinguishes shipped baseline code from planned functionality so that documentation never claims a feature exists before it does.
+This repository also contains two deliberately separate engineering areas: an offline Kiki voice test flavour and a standalone two-phone remote-control laboratory. The secure remote-access foundation is staged source and tests; it is not yet wired into the production runtime.
 
-> **Project rule:** one goal at a time. Finish it, test it, record the decisions and problems, confirm the result, and wait for the owner's explicit **Go** before starting the next goal.
+The status labels below distinguish integrated product code, isolated prototypes, unfinished features and physical-device acceptance. A successful compile is not proof of an end-to-end feature.
 
-> **Current status:** The six-game arcade, Nerds Only access gate, both six-workspace themes, shared device-status feed, read-only local Notes and independent J.A.R.V.I.S./Mochi theme sounds are integrated. Theme audio was merged in [PR #32](https://github.com/partha-0212/HomeHost/pull/32) as [commit 38816e2](https://github.com/partha-0212/HomeHost/commit/38816e2544a5f5ad7c29e900499961d633cb829f); the owner confirmed the sounds work. The existing runtime also supports Firebase email/password login, device registration, browser-to-device file operations, notification-history retrieval and browser calls when local call standby is enabled. The first-run setup entry and automatic host-start continuation are included in [PR #34](https://github.com/partha-0212/HomeHost/pull/34); see the [first-run launch guide](docs/LAUNCH-SETUP.md) for the exact setup sequence. CI currently produces debug-signed builds; stable release signing is still required for safe in-place upgrades. **Not yet a complete product:** mutual device approval/revocation, durable messaging, resumable transfers, home monitoring, screen sharing, remote input and the final mobile-first J.A.R.V.I.S. web portal are still outstanding. Physical-device lifecycle, network, accessibility and long-duration acceptance remain necessary; CI is not a substitute.
+## At a glance
 
-## Getting started
+### Integrated in the main app
 
-Use the [first-run launch guide](docs/LAUNCH-SETUP.md) for Firebase project preparation, Android account/device setup, the third-phone browser path and the current capability limitations. Do not treat a successful APK build as proof that real-device or multi-network acceptance has passed.
+- Six native Android games: 4096, Maze, Tetris, Snake, Sudoku and Minesweeper.
+- A responsive game-first launcher with recognisable game artwork.
+- One nested Android-style Settings hierarchy.
+- Protected Nerds Only access with two separate native themes: J.A.R.V.I.S. and Cute Mode.
+- Shared device-status snapshots consumed by both internal themes.
+- Firebase email/password sign-in, per-installation device identity and existing HomeHost browser/device signalling and transfer paths.
+- Existing browser-controller device selection, file operations, notification-history display and WebRTC call path when the target's local standby is available.
+- Separate J.A.R.V.I.S. and Cute Mode interaction sounds, six game music identities and a curated CC0 game-effect set.
+- Mochi's home thought panel, one-use invitation bell, shared six-game session controller and eighteen entrance profiles.
+- Seven-character cast, emotion-matched rendering, character-specific accessories and stable dialogue IDs.
+- React Native 0.89.1 Android host and the selectable Little World cast preview.
 
-## Non-negotiable product requirements
+### Integrated as isolated development/test work
 
-These requirements govern every implementation decision. A shortcut that breaks one of them is not an acceptable completion.
+- A Mochi Cuteness Lab Android product flavour for local playback of pre-generated Kiki clips. The normal Standard flavour remains silent.
+- A standalone remote-control-lab Android app for experimenting with full-screen screen sharing and gesture-only input between two phones.
+- A remote-access security/protocol foundation containing policy, crypto, signed-command, replay-guard, transfer-resume and Cloudflare Worker source plus isolated tests.
 
-1. **Game-first opening screen.** Launch into a clean, attractive arcade containing the playable mini-games as large illustrated tiles. Do not put messaging, camera, file access, device status or remote controls on the arcade home screen.
-2. **Six-game launch library.** 4096 (2048-style merging with a 4096 target), an Amaze-style maze game, Tetris, Snake, Sudoku and Minesweeper. Each game is an independent, lightweight module with its own settings, saved state, controls and tests.
-3. **One Settings app.** All ordinary app and game settings live in one navigable Settings area. Use real nested screens and meaningful sub-pages, not one long page of headings and toggles. The final destination is **Nerds Only**, after the ordinary settings.
-4. **Nerds Only boundary.** All non-game device systems live exclusively inside this protected area: pairing, device overview, home monitoring, camera and microphone, notifications, file access and transfers, messages, calls, network, storage, security and diagnostics. Do not scatter these controls elsewhere.
-5. **One consistent public-facing arcade design.** The arcade and ordinary Settings share one cohesive game-zone visual language, typography, icon system, spacing, motion and sound rules.
-6. **Two complete Nerds Only themes.** On entering Nerds Only, choose either **J.A.R.V.I.S.** or **Cute Mode**. Each is a complete, meticulously designed theme for the entire internal control suite, not a recoloured screen or a partial skin. Navigation, controls, empty states, errors, dialogs, diagnostics and theme-specific touch/loading sounds must all be covered. J.A.R.V.I.S. gets restrained high-tech relay sounds and a power-up/charging loading sequence; Cute Mode gets distinct soft pops, mallet/bell notes and a gentle sparkle loading sequence. Never reuse one sound family with pitch changes.
-7. **A cute arcade launcher identity.** The Android application icon is a recognisable, friendly game-zone mascot. The internal J.A.R.V.I.S. theme does not change the launcher identity.
-8. **Two-device, same-account model.** Both devices sign in using the same account credentials but have separate device identities. Each device must be explicitly approved and must grant its own local permissions. Either paired device can initiate an allowed session; neither is permanently the host or viewer.
-9. **Reliable communication and cross-app notes.** Chat and notes must be durable across disconnections. Provide a unified, source-aware notes view for both paired phones, covering built-in and installed notes apps wherever a documented, user-authorised text/export interface exists, plus user-selected text files. Respect Android app sandboxing and encryption: unsupported private stores must offer an explicit share/export/import path rather than a claimed bypass. Live calls and direct transfers use peer-to-peer connectivity where possible, with a clearly defined relay/fallback path. Do not promise unlimited bandwidth or offline delivery without storage and infrastructure to support it.
-10. **Transparent home monitoring.** Once a local owner has explicitly armed monitoring and granted the relevant permissions, the paired device should be able to request the live camera feed without a fresh prompt for every view while the monitoring service remains active. Show Android's persistent foreground-service notification and all required camera indicators. Never imply that ordinary Android permissions bypass OS background-camera restrictions, reboot restrictions or process death.
-11. **Permission honesty.** Request every legitimate permission the feature needs, including special settings access where justified. Explain why it is needed and provide a graceful unavailable state when Android or the device manufacturer denies or limits it. No hidden capture, silent permission escalation or misleading “always on” status.
-12. **Source, security and licensing discipline.** Keep the source tree organised, preserve the existing application identity until a planned migration, keep secrets out of Git, audit third-party licenses, and document all adapted assets and code.
-13. **Cross-device quality.** Design and test for different Android screen sizes, densities, orientations, performance levels and audio outputs. Optimise memory, battery, network use and asset size. Do not sacrifice correctness for decorative effects.
-14. **Third-phone browser access.** A third phone must be able to open the existing web companion, sign in and access either Android phone from the same page. Extend the existing Firebase/WebRTC core rather than replacing it. The browser portal is J.A.R.V.I.S.-themed only, mobile-first and deliberately simple; it has no Cute Mode selector and cannot bypass phone-local permissions.
-15. **No unfinished release.** A screen is not complete because it compiles or looks acceptable in one screenshot. It must pass functional, visual, accessibility, performance and regression checks in both applicable Nerds Only themes before being marked done.
+### Not complete
+
+- The full Little World pet room, including persistent needs, pet actions, room objects, conversation memory, push-to-talk, STT and an LLM reply brain.
+- The complete generated Kiki OGG clip bank. The generator and playback path exist; the full bank has not been generated and committed by default.
+- Live Kitten TTS synthesis inside Little World. Current Kiki playback uses pre-generated clips, not runtime TTS.
+- Production integration and deployment of the secure remote-access foundation and TURN Worker.
+- The remaining durable messaging/notes-sync, fully symmetric two-phone session, production monitoring and final NEXUS browser experience.
+- Physical-device acceptance on the original Redmi Pad and Samsung Galaxy M06 5G, plus release signing and upgrade tests.
 
 ## Product structure
 
-```text
-Mochi Hub
-├── Arcade
-│   ├── 4096
-│   ├── Maze
-│   ├── Tetris
-│   ├── Snake
-│   ├── Sudoku
-│   └── Minesweeper
-├── Settings
-│   ├── Display and appearance
-│   ├── Accessibility and input
-│   ├── Sound and haptics
-│   ├── Game library and individual game settings
-│   ├── Saves, statistics, offline play and storage
-│   ├── Help, credits, updates and recovery
-│   └── Nerds Only [final destination]
-│       ├── Mission overview and paired devices
-│       ├── Home security and camera monitoring
-│       ├── Notifications and storage access
-│       ├── Messages, unified notes and calls
-│       ├── P2P networking and transfers
-│       ├── Security and permissions
-│       └── Reports for Nerds
-└── Web Control Portal [third-phone browser]
-    └── J.A.R.V.I.S. only — sign in, choose either phone, use its available controls
-```
+~~~text
+HomeHost / Mochi Hub
+├── Android app
+│   ├── Native arcade: 4096, Maze, Tetris, Snake, Sudoku, Minesweeper
+│   ├── Nested Settings
+│   └── Nerds Only
+│       ├── J.A.R.V.I.S. theme
+│       └── Cute Mode theme
+├── Mochi companion
+│   ├── Native home/game companion
+│   ├── Seven-character cast and dialogue
+│   ├── React Native Little World preview
+│   └── Optional offline Kiki clip playback in Cuteness Lab
+├── Existing browser controller
+├── remote-control-lab (separate Android test application)
+└── remote-access (staged security/protocol foundation)
+~~~
 
-Inside Nerds Only, the selected theme applies consistently to every internal destination. Outside that area, the arcade and ordinary Settings retain the shared game-zone design. The web portal is a separate browser client with J.A.R.V.I.S. styling only; it reuses the existing account, signalling and transport core.
+The arcade and ordinary Settings remain native Android. React Native is mounted only through the Little World Activity. The browser controller is a separate third-phone surface. The remote-control lab is a separate app and does not replace the production APK.
 
-## Audio and interaction quality standard
+## Native arcade
 
-Sound is part of the interface design, not an afterthought. We will curate distinct sound identities rather than collect random effects. Each game receives a soundtrack from a different source/creator and a genuinely different musical palette; one pack is not spread across the launch library by changing BPM. Music has its own volume control, starts only after entering a game and does not autoplay on the arcade home screen. J.A.R.V.I.S. and Cute Mode also have independently sourced touch and loading sound families.
+The six games are independent native screens and engines. Each retains its own local game state, difficulty, sound effects, soundtrack and saved records. Mochi's companion is docked outside the active board hit area.
 
-- Prefer assets from reputable, well-documented sound designers and libraries with clear reuse rights. Prefer CC0 or similarly permissive terms where quality is comparable; record exact source URLs, creator, license, attribution requirements and any edits in an asset register.
-- Evaluate sound on **quality and fit**, not popularity alone: clean transient, natural envelope, no clicks or clipping, appropriate duration, low fatigue, consistent tonal palette and intelligibility on tablet/phone speakers and headphones.
-- Choose coordinated families for tap, selection, navigation, success, failure, notification and game events. J.A.R.V.I.S. may use precise restrained electronic cues; Cute Mode may use warm, soft playful cues. Both should share the same interaction timing and accessibility rules.
-- Keep effects short and lightweight. Avoid repeated loud sounds, unnecessary ambience, overused swooshes and sounds that compete with speech or calls.
-- Give 4096, Maze, Tetris, Snake, Sudoku and Minesweeper six different soundtrack sources and musical identities. The current shortlist assigns one source pack/creator per game; do not reuse one pack across the launch library. Prefer seamless loops, use gentle fades for longer non-looping compositions, and respect audio focus. Keep Music volume separate from short game effects.
-- J.A.R.V.I.S. and Cute Mode must have independent touch and loading sound design. J.A.R.V.I.S. uses crisp, restrained electronic cues and a charging/boot-up sequence. Cute Mode uses warm rounded pops, mallet/music-box notes and a soft sparkle sequence. Never make them the same effects pitch-shifted.
-- Use Android's action-oriented haptic feedback where possible; custom vibration is not the default. Respect system haptic preferences and avoid buzzy or repetitive feedback.
-- Keep a public asset register with source URL, creator, exact licence, rating snapshot, technical metadata, edits and device-audition result. A high rating is a screening signal, not a substitute for listening.
+| Game | Purpose |
+|---|---|
+| 4096 | Number-tile merging with a 4096 target |
+| Maze | Amaze-style arrow-clearance maze |
+| Tetris | Falling-block puzzle |
+| Snake | Grid-based grow-and-avoid game |
+| Sudoku | Number-placement puzzle |
+| Minesweeper | Grid deduction puzzle |
 
-Curated source masters and manifests are under [assets/audio](assets/audio/README.md). All six game modules and shared Soft Arcade UI use the integrated runtime effects. A curated 33-file PlinkFX CC0 OGG set replaces the first-pass WAV payloads under the existing `R.raw` resource IDs; the original Mochi startup puff and all six game music tracks remain unchanged. The [runtime SFX manifest](assets/audio/runtime-sfx/manifest.json) records per-file source paths, licences, checksums and technical details. Physical playback and loudness/loop-seam review remain pending. Current working specifications: [Arcade design system](docs/architecture/ARCADE-DESIGN-SYSTEM.md), [mascot and home-screen design](docs/architecture/ARCADE-MASCOT-AND-HOME.md), [sound asset register](docs/audio/SOUND-ASSET-REGISTER.md), [haptic/motion map](docs/audio/HAPTIC-AND-MOTION-MAP.md), [runtime audio contract](docs/audio/RUNTIME-AUDIO-CONTRACT.md), and [J.A.R.V.I.S. web control portal architecture](docs/architecture/WEB-CONTROL-PORTAL.md).
-- Provide independent UI/game/notification volume controls, a global mute, sensible defaults and respect for Android audio focus and silent settings.
-- Never copy a soundtrack, branded effect or asset pack merely because it is recognisable. License and provenance must be checked before inclusion.
+The recognisability-art draft contributed improved artwork for 4096, Maze, Sudoku and Minesweeper. The current Tetris and Snake artwork is retained. Older game-engine and screen snapshots were not used to replace the newer integrated versions.
 
-The owner approved the six distinct CC0 game-music source mappings and separate Lowbit Lab (J.A.R.V.I.S.) / Eight Lanes (Cute Mode) theme SFX sources on 2026-12-20. The PlinkFX shared/game effect selection is now acquired and integrated as 33 individual CC0 OGG files, with source hashes and the CC0 notice recorded. The paid theme packs have **not** been purchased or bundled; their implementation and audio identities remain separate future work. Device playback, perceived loudness, loop seams and target-device acceptance remain pending. The public repository must not contain raw paid pack archives.
+### Settings and Nerds Only
 
-## Visual quality standard
+One normal Settings destination provides nested pages for display, accessibility, sound, per-game preferences, saves, notifications, assets/storage, support and recovery.
 
-- Use a documented design system: semantic colour tokens, typography scale, spacing, corner radii, elevation, icon rules, motion curves and component states.
-- Maintain consistent hierarchy and interaction patterns across the arcade and ordinary Settings.
-- Build each Nerds Only theme as a complete design system variant, including dialogs, navigation, loading, empty, error, disabled and permission states.
-- Prefer deliberate composition and useful visual richness over either bare minimalism or decorative clutter.
-- No placeholder labels, fake controls, “coming soon” screens presented as finished, generic filler copy, arbitrary gradients or uncoordinated effects.
-- Review screenshots and real-device interactions at multiple sizes and in both internal themes before acceptance.
+Nerds Only is the final protected destination. All non-game device systems belong behind that gate. The two themes use separate design systems and sound identities:
 
+- **J.A.R.V.I.S.**: restrained high-tech panels, telemetry, cyan/ice/amber accents and crisp electronic feedback.
+- **Cute Mode**: warm Mochi-themed panels, plush character language, soft pops and gentle sparkle/loading cues.
 
-## Mochi virtual companion expansion
+The browser controller is J.A.R.V.I.S.-styled only. It does not expose a Cute Mode selector and cannot grant a target phone's local Android permissions.
 
-The owner has approved a larger Mochi experience as a planned post-baseline workstream. The existing six-game companion remains the foundation; this expansion turns Mochi into a plush, expressive virtual pet with its own Little World, a one-game invitation bell, 18 shared entrance animations, curated home/game dialogue, mood-aware win/loss reactions and optional local voice conversation.
+## Mochi and the seven-character cast
 
-- **Home:** Remove the old “little play break” card. Keep the six-game launcher as the focus, with a compact tappable Mochi character and a discreet one-use invitation bell. On opening, Mochi shows one prewritten comment with a matching pose. The comment may appear as a silent thought or occasionally be spoken using a pre-generated Kiki clip; home is not always silent, but it never listens to the user.
-- **Little World:** This is the only React Native feature and the only place where the user talks to Mochi. The entire pet room, interactions, needs/moods, microphone, speech recognition, reply brain, conversation memory, Kiki voice and settings live here. Pet/rub, feed, tickle, boop, toys/play, cuddle and rest. Needs evolve gently; no guilt, punishment, streak pressure or permanent affection loss.
-- **Game companion:** If invited, Mochi arrives as soon as the game opens and is curious/excited. If not invited, Mochi stays hidden until the first accepted gameplay action, then enters mock-offended. The one-game bell state resets after that session. Session tone carries through gameplay and produces different invited/uninvited win/loss reactions.
-- **Character/dialogue:** A seven-member cast with distinct silhouettes, base colours, coordinated expressions, emotion-matched speech/halo palettes and character-specific random accessories. Home comments expand to 100; contextual dialogue expands to roughly 500 event variants across the six games. Every line has stable speaker/content metadata for later voice-clip pairing. Preserve all board-safe placement/accessibility rules.
-- **Cast roles:** Mochi is the lead host; Pip is the scout/messenger; Nori is the caretaker; Sunny is the celebration spark; Miso is the quiet planner; Berry is the playmaker and comic relief; Matcha is the puzzle scout/clue spotter.
-- **Native home/game speech:** These screens use only prewritten lines. Each displayed comment becomes either a **thought** (text bubble only: Mochi is thinking but not saying it) or a **spoken line** (text plus matching pre-generated Kiki audio). Use a balanced cadence of about 35–40% spoken and 60–65% thought-only, ordinarily no more than two thoughts in succession and never two ordinary spoken comments consecutively. A short gameplay speech cooldown prevents chatter; major events may override it. There is no microphone, STT, LLM or runtime TTS inference outside Little World.
-- **Talkback:** Push-to-talk inside Little World only. Local STT → small local reply brain → Kiki TTS. Mochi uses short, playful replies, remembers a small set of running jokes and recent replies locally, and avoids repetition. No always-on mic, cloud inference or retained raw recordings.
+Mochi is the lead character. Six supporting friends have separate jobs rather than being recoloured duplicates.
 
-### Selected offline stack
+| Character | Role |
+|---|---|
+| Mochi | Lead companion and host |
+| Pip | Scout and messenger |
+| Nori | Caretaker and comfort keeper |
+| Sunny | Celebration spark |
+| Miso | Quiet planner |
+| Berry | Playmaker and comic relief |
+| Matcha | Puzzle scout and clue spotter |
 
-| Role | Selected choice | Approx. storage |
-|---|---|---:|
-| Conversational brain (Little World only) | SmolLM2-360M-Instruct GGUF Q4_K_M through llama.cpp/JNI | ~270 MB |
-| Live conversational voice (Little World only) | Kitten TTS Mini 0.8, **Kiki**, via official React Native SDK | ~83 MB |
-| Offline speech fallback (Little World only) | Whisper.cpp Tiny English Q5_1 | ~32.2 MB |
-| Native home/game speech | Pre-generated compressed Kiki clips paired with fixed line IDs | Measure after voice-bank generation |
-| Pet/game effects | Curated CC0/permissive audio | ~5–10 MB |
+Each character has a stable base identity, a distinct silhouette, coordinated expressions, emotion-matched speech/halo colours and character-specific accessories. Accessory selection avoids an immediate repeat when alternatives exist.
 
-The existing Android app remains native Java; only Little World is embedded as a complete React Native feature using React Native's brownfield integration for a single screen/flow. The arcade home, all six games, settings and Nerds Only remain native. Use Android's explicitly on-device SpeechRecognizer on API 31+ only when available; otherwise use the local Whisper fallback. Never silently use a recogniser that may send audio to a server. Kitten's Mini 0.8 Kiki weights are Apache-2.0; Kiki is the selected lively/energetic voice. The current Kitten React Native SDK uses local ONNX inference on Android and supports Kiki, but is documented as a developer preview; pin and validate it on both target devices. SmolLM2 uses llama.cpp through Android NDK/JNI, exposed only to Little World.
+Current authored content:
 
-Home/game speech clips are pre-generated from the same Kiki voice during asset preparation, compressed and packaged as an audio content bank. Native screens only choose and play these clips; they never load the TTS model, run the conversational brain or listen to the microphone.
+- **100** home comments with stable home IDs and speaker/emotion metadata.
+- Roughly **500** contextual game dialogue variants across the six games.
+- **280** cold-start welcome phrases, kept as a separate bank.
+- **28** initial Little World preview thoughts, four per character.
+- **18** game entrance profiles: nine invited and nine mock-offended/uninvited styles.
 
-The optional Little World model pack is expected to be about **390–395 MB** (SmolLM2 ~270 MB, Kitten Mini ~83 MB, Whisper Tiny ~32.2 MB, pet SFX ~5–10 MB), plus small native runtime/phonemiser files and cache. Budget approximately **400–450 MB** for optional intelligence storage. Pre-generated home/game voice clips are a separate compressed content asset bank; measure its exact size after rendering the final line set. Keep model weights out of the normal APK and download on demand with progress, checksum verification and removal controls. Model stages must be benchmarked for peak memory and latency on the Samsung Galaxy M06 5G and original Redmi Pad.
+The invitation bell is one-use. When the player invites Mochi, she enters when the game opens. Without an invitation, she stays hidden and excluded from accessibility until the game engine accepts the first state-changing action. Invalid/no-op inputs do not trigger her. The invitation tone persists for the round and changes entrance and outcome reactions.
 
-The home-presence foundation and one-game invitation bell are integrated into `main`; the home thought bank now contains 100 lines. The React Native 0.89.1 Little World host is also integrated as a preview entry from the home Mochi avatar. The cast preview replaces the flower placeholder with seven selectable friends, mood-matched written thoughts and random accessories. This remains an integration shell, not the completed pet room. The arcade, six games, Settings and Nerds Only remain native Android. No conversational model, microphone/STT, live TTS or pet-state runtime is included in the cast preview. The complete pet room, model inference, thought/spoken scheduler, generated Kiki clips and physical-device acceptance remain open. See [Mochi Character Cast](docs/architecture/MOCHI-CHARACTER-CAST.md) and [Mochi — Virtual Companion and Talkback Expansion](docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md).
+Specifications:
+- docs/architecture/MOCHI-CHARACTER-CAST.md
+- docs/architecture/MOCHI-COMPANION.md
+- docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md
 
-## Implementation roadmap
+### Little World: current boundary
 
-Only the current goal is worked on. Later goals remain queued; they are not silently bundled into the active change.
+The home mascot opens a native-hosted React Native preview. The flower placeholder has been replaced by a selectable seven-character roster, featured-character panel, authored thoughts, emotion-matched palettes and random accessories.
 
-| Order | Goal | Status |
-|---:|---|---|
-| 00 | Convert the release ZIP repository into an organised source tree; make CI and Pages operate directly on source | **Complete** |
-| 01 | Publish the product charter, quality gates, roadmap and progress-log process | **Complete** |
-| 02 | Define the arcade design system and curate/test the sound and haptic library | **Complete — owner-approved source/pack mapping and design foundation recorded; runtime device checks deferred to implementation goals** |
-| 03 | Design the cute arcade mascot, icon family and arcade home screen | **Complete — Mochi mascot, six vector game icons and responsive portrait/tablet home designs** |
-| 04 | Build the arcade shell and reusable navigation/component foundation | **Complete — responsive six-tile launcher, adaptive icon, shared UI components, typed routes and tested back stack** |
-| 05 | Build the unified, nested Android-style Settings experience | **Complete — searchable categories, nested preference pages, local persistence, per-game defaults and scoped recovery** |
-| 06 | Build and polish the 4096 game module | **Core game and swipe-first visual refinement implemented and CI-verified; owner device review pending** |
-| 07 | Build and polish the Amaze-style arrow-clearance Maze module | **Implemented and merged (PR #19); CI-verified; owner device review pending** |
-| 08 | Build and polish the Tetris module | **Implemented and CI-verified (PR #22); owner device review pending** |
-| 09 | Build and polish the Snake module | **Implemented and CI-verified in [PR #23](https://github.com/partha-0212/HomeHost/pull/23); owner device review pending** |
-| 10 | Build and polish the Sudoku module | **Implemented and CI-verified; physical-device review pending** |
-| 11 | Build and polish the Minesweeper module | **Implemented and CI-verified; physical-device review pending** |
-| 12 | Build the Nerds Only entry, access gate and internal navigation | **Implemented — integrated; CI verified; physical review pending** |
-| 13 | Design and finish the complete J.A.R.V.I.S. internal theme | **Implemented — six workspaces; device review and theme SFX acceptance pending** |
-| 14 | Design and finish the complete Cute Mode internal theme | **Implemented — six workspaces and Notes parity; device review and theme SFX acceptance pending** |
-| 15 | Implement account/device identity, mutual pairing and permission state | Queued |
-| 16 | Implement durable messages plus unified, source-aware notes access/import from both phones and supported built-in/third-party notes apps, with reconnect synchronisation | Queued |
-| 17 | Implement calls, P2P negotiation, relay fallback and resumable transfers | Queued |
-| 18 | Integrate notifications, storage and bidirectional device capabilities | Queued |
-| 19 | Implement transparent home monitoring within Android's supported lifecycle | Queued |
-| 20 | Build the third-phone J.A.R.V.I.S. web control portal on the existing Firebase/WebRTC core, with access to both Android phones | Queued |
-| 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
-| 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
-| 23 | Brownfield React Native Little World/model feasibility — RN host, SmolLM2, official Kitten Kiki SDK, Whisper fallback and device acceptance | **RN host and seven-character cast preview integrated; models, full pet room and device feasibility pending** |
-| 24 | Redesign Mochi's character and home presence; remove the play-break card and add comments/one-use bell | **Home panel, 100-line bank, invitation bell and seven-character visual cast integrated; physical-device review pending** |
-| 25 | Build all of Mochi's Little World as a complete React Native feature: virtual pet, interactions, needs, moods, sounds and Talkback shell | Queued |
-| 26 | Add shared invitation/session controller and 18 safe game entrance animations across all six games | **Integrated — invited/uninvited paths, 18 entrance profiles, accepted-action hooks and tone-aware outcomes; physical-device review pending** |
-| 27 | Add prewritten home/game dialogue, thought/spoken scheduler and pre-generated Kiki voice-clip bank | **Written content and stable speaker/line IDs integrated (100 home / ~500 game variants); thought/spoken scheduler and Kiki clips pending** |
-| 28 | Add push-to-talk capture and offline Android/Whisper speech recognition inside React Native Little World only | Queued |
-| 29 | Add SmolLM2 character replies, intent routing, anti-repetition and local running-joke memory inside Little World only | Queued |
-| 30 | Integrate Kitten TTS Kiki through the React Native SDK for live Little World replies and voice controls | Queued |
-| 31 | End-to-end companion polish, privacy, performance, accessibility and two-device acceptance | Queued |
+This is a **cast preview/integration shell**, not the finished pet room. Persistent pet needs/moods, feeding/tickling/cuddling/rest interactions, room inventory, local conversation memory, push-to-talk, speech recognition, a local LLM and live TTS are not yet delivered as a complete feature.
 
-The detailed state, decisions, problems and solutions are recorded in [the progress log](docs/PROGRESS.md). The [Mochi cross-game companion spec](docs/architecture/MOCHI-COMPANION.md) defines the shared buddy, contextual line events, board-relative sizing and placement for all six games. The [Mochi Character Cast spec](docs/architecture/MOCHI-CHARACTER-CAST.md) defines the seven roles, mood system, accessory pools, dialogue IDs and voice boundary. The Goal 04 implementation contract is in [the arcade shell and navigation handoff](docs/architecture/ARCADE-SHELL-AND-NAVIGATION.md). Goal 05's hierarchy, preference behaviour and boundaries are in [the Settings experience specification](docs/architecture/SETTINGS-EXPERIENCE.md). The complete requirement set is in [the product charter](docs/PRODUCT-CHARTER.md). Goals 02, 03, 04 and 05 are complete. The cold-start Mochi welcome and its shared 25ms-per-character reveal are documented in [the startup welcome spec](docs/architecture/MOCHI-STARTUP-WELCOME.md). The 4096 module was merged in [PR #10](https://github.com/partha-0212/HomeHost/pull/10); the companion/startup refinement in [PR #13](https://github.com/partha-0212/HomeHost/pull/13); swipe-first artwork/motion in [PR #15](https://github.com/partha-0212/HomeHost/pull/15); Maze in [PR #19](https://github.com/partha-0212/HomeHost/pull/19); and Tetris in [PR #22](https://github.com/partha-0212/HomeHost/pull/22). Snake and the completed Sudoku/Minesweeper modules are integrated on `main`; source/resource validation and the final debug APK build passed in [run 50588520870](https://github.com/partha-0212/HomeHost/actions/runs/50588520870). Target-device acceptance remains the next real-world gate.
+## Kiki voice: offline test flavour only
 
-## One-goal development and acceptance process
+The selected voice identity for Mochi is **Kiki from Kitten TTS Mini 0.8**. The voice implementation is separate from the Standard product build.
 
-For every goal:
+Implemented:
+- Stable IDs for startup, home and game lines.
+- Voice catalogue and developer export of fixed authored text.
+- Local MediaPlayer for packaged OGG clips, with asynchronous preparation, cleanup and Android audio-focus handling.
+- Persistent thoughts/spoken cadence scheduler targeting approximately 40% spoken lines, a 15-second ordinary speech gap, no consecutive ordinary spoken lines and a short home-speech cap.
+- Voice enabled and volume controls inside the Cuteness Lab flavour.
+- Manual voice-bank generator and static validator.
+- Separate mochiLab product flavour and manual GitHub Actions workflow.
 
-1. Read the current charter, roadmap and last progress entry before editing.
-2. Select only the next queued goal. Do not mix unrelated work into the same change.
-3. Inspect existing implementation and dependencies before deciding how to change them.
-4. Write the scope, exclusions and acceptance checks before implementation.
-5. Implement the smallest complete vertical slice. Reuse proven components only after checking source, maintenance, dependencies and license.
-6. Run relevant automated checks and inspect the actual UI on representative devices/sizes. For theme-dependent work, test both Nerds Only themes.
-7. Fix issues within the current goal. Do not leave known visual or functional defects for a later pass and label the screen complete.
-8. Update this README's roadmap status and append a progress entry including commit, decisions, problems, solutions, tests and remaining limitations.
-9. Report the finished goal and wait for the owner's explicit **Go** before starting the next goal.
+Not implemented:
+- No runtime TTS synthesis runs inside Android.
+- No microphone permission is added for this voice feature.
+- No STT, LLM, voice cloning or cloud speech service is used by the test flavour.
+- Supporting characters are not assigned Kiki's voice; they remain voice-pending.
+- The complete OGG clip bank is not generated/committed by default. Missing clips remain silent thoughts.
+- Live voice conversation belongs to future Little World work, not the current native home/game player.
 
-The next-goal check happens at the start and close of each development turn. It is a planning check only; it must never interrupt or expand the active goal. Work is performed in the current session, not silently in the background.
+The normal **Standard** flavour is silent. The optional **Mochi Cuteness Lab** flavour has voice controls and can play a local Kiki clip only when the matching stable-ID asset exists. It uses application ID suffix .mochilab and a manifest overlay that removes Internet, camera, microphone, storage-management, host-service and notification-listener capabilities not needed for local voice audition.
 
-## Current implementation baseline
+See docs/MOCHI-VOICE-AUDITION.md. The workflow .github/workflows/mochi-voice-lab.yml is a manual developer workflow, not an automatically published voice pack.
 
-The repository contains the reorganised HomeHost 2.1.2 Android and web source, a Mochi arcade launcher and nested Settings experience, plus all six native playable game modules. The protected Nerds Only gate and both six-workspace themes are integrated into the production Android source. Their live device state comes from the shared status contract; read-only Notes use owner-selected Storage Access Framework folders and are also exposed through the third-device J.A.R.V.I.S. dashboard. Physical review on the target phone and tablet, plus acquisition/playback acceptance for the two paid theme SFX packs, remains outstanding. Symmetric device pairing, durable full messaging, screen sharing, remote input and redesigned home monitoring remain later planned work.
+## Audio, haptics and licensing
 
-See [docs/legacy/](docs/legacy/) for historical 2.1.2 release notes. They describe the old baseline and are not proof that roadmap features exist.
+Sound is part of the interaction design. The current app has six distinct game soundtrack mappings, an integrated shared/game CC0 effect set and separate J.A.R.V.I.S./Cute Mode theme feedback.
 
-## Repository layout
+- The shared PlinkFX selection is integrated as **33 individual CC0 OGG effects**.
+- Six game music identities remain separate.
+- J.A.R.V.I.S. and Cute Mode have independently selected touch/entry sound families.
+- Runtime manifests and the source register record provenance and licensing.
+- Music, interface effects and game effects have separate controls.
+- Haptics use Android action-oriented feedback and respect preferences.
 
-```text
-.
-├── android/                 Native Android application
-├── web/                     Browser companion dashboard
-├── config/                  Safe configuration templates
-├── docs/
-│   ├── architecture/        Architecture notes and decisions
-│   ├── legacy/               Historical HomeHost 2.1.2 documents
-│   ├── PRODUCT-CHARTER.md    Detailed requirements and quality gates
-│   └── PROGRESS.md           Dated implementation and decision log
-├── scripts/                 Validation and maintenance tools
-├── .github/workflows/       Android CI and GitHub Pages deployment
-├── database.rules.json      Firebase Realtime Database rules
-└── firebase.json            Firebase CLI configuration
-```
+Audio documentation:
+- docs/audio/SOUND-ASSET-REGISTER.md
+- docs/audio/RUNTIME-AUDIO-CONTRACT.md
+- docs/audio/HAPTIC-AND-MOTION-MAP.md
+- assets/audio/README.md
 
-## Build the current Android baseline
+Physical-speaker/headphone loudness, loop seams and subjective fit still need device review. Paid theme-pack archives are not committed to the public repository.
 
-Requirements: JDK 17, Android SDK Platform 35, Android Build Tools 35.0.0 and Gradle 8.11.1.
+## Existing device and browser runtime
 
-```bash
+The main Android app and browser retain the existing HomeHost Firebase/WebRTC integration. At source level the product includes account sign-in, installation/device registration, host services, browser-to-device file operations, notification-history retrieval and a WebRTC call path when the target device's local standby state permits it.
+
+Do not treat the presence of these code paths as proof of every operating mode. Android background-start restrictions, process death, foreground-service requirements, battery management, permissions and network topology determine whether a target is reachable. A permission grant is not the same as a service being active or a session being connected.
+
+The production TURN path still needs the planned migration and operational configuration before it can be considered replaced by the new Worker foundation.
+
+## Remote Control Lab: separate test application
+
+remote-control-lab is a standalone Android project with its own application ID, Gradle build and Firebase test data path. It is intended to prove a responsive full-screen controller between two phones before stable parts are integrated into Nerds Only.
+
+Current test flow:
+1. Install the same test APK on both phones and sign in to the same test Firebase account.
+2. On the target, explicitly enable the gesture-only AccessibilityService in Android Settings.
+3. Select the other device and request control.
+4. The target owner must approve the in-app access request.
+5. Android MediaProjection consent is required when starting a screen-capture session.
+6. The controller displays the remote screen and forwards tap/swipe/long-press/Back actions through the dedicated test transport.
+7. The target owner can stop capture through Android's persistent foreground-service notification.
+
+Boundaries:
+- The accessibility service dispatches gestures; it does not read screen text or keystrokes.
+- Android's system screen-capture consent and visible notification/indicators remain in effect.
+- Camera, microphone, general storage, notification-listener and device-admin permissions are not part of this test app.
+- The target app must be alive and signed in. If Android kills or force-stops it, the prototype cannot wake it by itself; a push-notification backend is not included.
+- This app is **not** the production HomeHost APK and has not yet passed physical-device acceptance.
+
+Build:
+
+~~~bash
+gradle -p remote-control-lab --no-daemon :app:testDebugUnitTest :app:assembleDebug
+~~~
+
+Output: remote-control-lab/app/build/outputs/apk/debug/app-debug.apk
+
+Details: remote-control-lab/README.md and remote-control-lab/docs/IMPLEMENTATION-PLAN.md.
+
+## Remote Access Foundation: staged, not production-integrated
+
+remote-access contains the selected secure-protocol foundation:
+- Capability policy, crypto/signature primitives, signed command envelopes and replay guard.
+- Pairing/QR primitives retained as isolated experiments, not the selected product enrolment flow.
+- Chunk codec, resumable sender/receiver and receipt/checkpoint logic.
+- Browser session-signing helpers.
+- Cloudflare Worker source for Firebase-token validation and short-lived TURN credential issuance.
+- Threat model, protocol, architecture, staged plan and isolated Java/Node tests.
+
+**This foundation is not wired into the production Android host/browser runtime.** The Worker is not deployed; no Worker secrets are configured; the production app has not migrated to Worker-issued TURN credentials. DurableCommunicationStore under remote-access/prototypes is experimental and is not compiled into the app. It is not shipped durable messaging or notes sync.
+
+Run the isolated foundation tests:
+
+~~~bash
+sh remote-access/tests/run-policy-tests.sh
+node remote-access/web/controller-session-crypto.test.js
+node remote-access/web/signed-command.test.js
+cd remote-access/cloudflare/worker && npm install && npm run typecheck
+~~~
+
+Remote-access stages (preserving the complete intended capability set):
+1. Same-account device enrolment and identity.
+2. Capability/session authorisation and secure command delivery.
+3. TURN Worker deployment and direct-P2P/relay fallback migration.
+4. Bidirectional resumable file transfer.
+5. Durable messages and conflict-safe notes.
+6. Camera, microphone and call lifecycle.
+7. Browser/NEXUS and native theme integration.
+8. Security, regression, performance and multi-device acceptance.
+
+See remote-access/README.md, remote-access/docs/ARCHITECTURE.md, remote-access/docs/PROTOCOL.md, remote-access/docs/THREAT-MODEL.md and remote-access/docs/IMPLEMENTATION-PLAN.md.
+
+## Build environment
+
+| Component | Version / value |
+|---|---|
+| Java | 17 |
+| Gradle | 9.4.1 |
+| Android Gradle Plugin | 9.2.1 |
+| Kotlin | 2.3.21 |
+| Android compile SDK | 36 |
+| Android Build Tools | 36.0.0 |
+| Android NDK | 28.2.13676358 |
+| minSdk | 26 |
+| targetSdk | 34 |
+| Node.js | 22.16.0 |
+| React Native | 0.89.1 |
+| React | 19.3.0 |
+
+The standalone remote-control project uses its own Gradle/SDK setup and cannot silently change the production Android build.
+
+### Build the Android app
+
+~~~bash
+npm install --no-audit --no-fund
+gradle -p android --no-daemon \
+  :device-status:test \
+  :nerds-only-access:testDebugUnitTest \
+  :app:testStandardDebugUnitTest \
+  :app:testMochiLabDebugUnitTest \
+  :app:assembleStandardDebug \
+  :app:assembleMochiLabDebug
+~~~
+
+APK output:
+- Standard: android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+- Mochi Cuteness Lab: android/app/build/outputs/apk/mochiLab/debug/app-mochiLab-debug.apk
+
+Standard is the normal game/companion app and does not include the Kiki clip bank. Lab is an optional parallel installation.
+
+### Run source validators
+
+~~~bash
 python3 scripts/validate-source.py
-gradle -p android --no-daemon assembleDebug
-```
+python3 scripts/validate-mochi-invasions.py
+python3 scripts/validate-game-assets.py
+python3 scripts/validate-rn-integration.py
+python3 scripts/validate-mochi-cast.py
+python3 scripts/validate-little-world-cast.py
+python3 scripts/validate-mochi-voice.py
+~~~
 
-The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+### Generate the offline Kiki clip bank
 
-## Security and public-repository hygiene
+Use Python 3.12, FFmpeg with libvorbis and the pinned Kitten TTS Mini 0.8.1 wheel. The generator reads the voice catalogue exported by the Android unit test and writes stable-ID OGG assets under android/app/src/mochiLab/assets/mochi_voice/kiki/.
 
-The repository is public. Never commit service-account credentials, private keys, passwords, TURN secrets, private chat data, camera footage, device identifiers or personal information. Firebase Web client configuration is public client-side configuration; access control must be enforced by Firebase Authentication and database rules. Keep local secrets outside the repository and review every generated artifact before publishing it.
+Small audition batch:
 
-A successful build is a compilation result, not proof of background reliability, security or real-device behaviour.
+~~~bash
+python3 scripts/generate-mochi-voice-bank.py --limit 12 --speed 1.0
+~~~
+
+Full bank after audition:
+
+~~~bash
+python3 scripts/generate-mochi-voice-bank.py --speed 1.0
+~~~
+
+Generated files are not part of the Standard build. Review the manifest/checksums and clip quality before treating the bank as complete.
+
+## CI workflows
+
+- .github/workflows/homehost-build.yml: validators, unit tests, Standard APK and Mochi Cuteness Lab APK.
+- .github/workflows/mochi-voice-lab.yml: manual Kiki bank generation and Lab APK build.
+- .github/workflows/remote-access-foundation.yml: isolated security/crypto policy, Android adapter compile, browser signing tests and Worker type-check.
+- .github/workflows/remote-control-lab.yml: independent remote-control test application build and unit tests.
+
+CI is necessary, not sufficient. It does not prove screen layout, accessibility, haptics, audio quality, offline runtime, memory use, network traversal or Android background lifecycle on physical phones.
+
+## Security and platform limits
+
+- No Firebase service-account key, Cloudflare TURN secret or private signing key belongs in Git or an APK.
+- Browser authentication does not grant local Android permissions.
+- Remote commands must be authorised by the receiving phone, not only by the browser UI.
+- File and note access must respect Android scoped storage and app sandboxing.
+- Camera/microphone capture must use Android's required permissions, foreground services, privacy indicators and owner-visible controls.
+- Android may restrict background service starts after process death/reboot; never describe that as bypassed.
+- The remote-control lab's AccessibilityService is explicitly user-enabled and gesture-only.
+- The Kiki test flavour uses pre-generated local clips; it does not record, transcribe or send speech.
+
+## Device acceptance and release gates
+
+Target devices:
+- Original Redmi Pad.
+- Samsung Galaxy M06 5G.
+
+Still required:
+- Install and launch Standard and Mochi Cuteness Lab builds.
+- Test all six games and settings; verify game boards, companion docks and touch hit areas.
+- Review seven-character rendering, palette contrast, accessories, TalkBack labels and all entrance profiles.
+- Verify Standard remains silent and Lab plays only existing Kiki clips; test mute, volume, interruption, audio focus and lifecycle cleanup.
+- Verify RN preview launch, Back navigation, orientation and process recreation.
+- Test the remote-control lab on two physical phones, including target approval, MediaProjection consent, gestures, accessibility, disconnect/reconnect and stop-sharing.
+- Test remote-access primitives and Worker deployment only after backend secrets, security rules and receiving-side integration are reviewed.
+- Measure cold start, APK size, memory, battery, background behaviour, network use and audio loudness.
+- Configure release signing and test in-place upgrades before publishing.
+
+## Roadmap
+
+| Goal | Current status |
+|---:|---|
+| 00–14 | Arcade foundation, six games, Settings, Nerds Only and both internal themes integrated; physical-device acceptance remains for parts of the baseline. |
+| 15 | Same-account Firebase identity/device registration exists; mutual session/capability authorisation remains incomplete. |
+| 16 | Existing read-only selected-note access is present; durable messaging and conflict-safe note sync are not integrated. |
+| 17 | Existing WebRTC call/transfer paths exist; production symmetric sessions, TURN Worker migration and exhaustive network acceptance remain. |
+| 18 | Existing notification-history and file operations exist; broader permission-aware device capability integration remains. |
+| 19 | Foreground host/service foundations exist; robust transparent home monitoring across lifecycle/reboot remains incomplete. |
+| 20 | Existing browser controller exists; final mobile-first NEXUS experience and secure backend migration remain. |
+| 21–22 | Security, lifecycle, accessibility, performance and signed-release acceptance pending. |
+| 23 | RN 0.89.1 host and cast preview integrated; models/full pet room/device feasibility pending. |
+| 24 | Home presence, 100 comments, one-use invitation bell and seven-character cast integrated; physical-device review pending. |
+| 25 | Full Little World pet room and persistent pet state queued. |
+| 26 | Invited/uninvited game entrances, 18 profiles, accepted-action hooks and outcome-tone dialogue integrated; physical-device review pending. |
+| 27 | 100 home / roughly 500 game lines and stable IDs integrated; Kiki playback test flavour and generation workflow present; full generated clip bank and quality acceptance pending. |
+| 28 | Little World push-to-talk and offline STT queued. |
+| 29 | Little World SmolLM2 reply brain and local conversation memory queued. |
+| 30 | Live Kitten TTS inside Little World queued. |
+| 31 | Full companion privacy/performance/accessibility/device acceptance pending. |
+
+The remote-control lab and remote-access foundation are parallel engineering workstreams. They do not, by themselves, make Goals 15–20 complete.
+
+## Development rules
+
+1. Read the product requirements, current README and latest progress entry before editing.
+2. Prefer current integrated implementations over old branch snapshots. Compare overlapping files before selecting a version.
+3. Preserve useful additive behaviour and merge compatible improvements rather than replacing whole files indiscriminately.
+4. Keep prototypes, credentials, generated model weights and private media out of the production APK and public source unless explicitly required.
+5. Write tests and validators for security, state transitions and important UI boundaries.
+6. Update README and docs/PROGRESS.md whenever implementation status changes.
+7. Never mark a feature complete based only on a successful build. Physical-device acceptance and documented limitations remain separate gates.
+8. Keep the product identity: game-first outside Nerds Only; non-game device systems behind the protected gate; browser controller J.A.R.V.I.S.-only.

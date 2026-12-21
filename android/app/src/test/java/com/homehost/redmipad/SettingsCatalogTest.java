@@ -11,7 +11,10 @@ public class SettingsCatalogTest {
     public void ordinarySettingsHaveTheRequiredTopLevelCategories() {
         Set<String> ids = new HashSet<>();
         for (SettingsCatalog.Category category : SettingsCatalog.categories()) ids.add(category.id);
-        assertEquals(8, ids.size());
+        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB ? 9 : 8, ids.size());
+        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB, ids.contains("companion"));
+        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB,
+                SettingsCatalog.category("companion") != null);
         assertTrue(ids.contains("display"));
         assertTrue(ids.contains("accessibility"));
         assertTrue(ids.contains("sound"));
@@ -32,8 +35,9 @@ public class SettingsCatalogTest {
         assertTrue(keys.contains(SettingsStore.UI_VOLUME));
         assertTrue(keys.contains(SettingsStore.GAME_MUSIC));
         assertTrue(keys.contains(SettingsStore.GAME_EFFECTS));
-        assertTrue(keys.contains(SettingsStore.NERDS_FEEDBACK));
-        assertEquals(5, keys.size());
+        assertEquals(!BuildConfig.MOCHI_CUTENESS_LAB,
+                keys.contains(SettingsStore.NERDS_FEEDBACK));
+        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB ? 4 : 5, keys.size());
     }
 
     @Test

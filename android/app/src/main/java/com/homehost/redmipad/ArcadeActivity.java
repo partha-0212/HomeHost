@@ -67,7 +67,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        DeviceStatusRuntime.startIfAuthenticated(this);
+        if (!BuildConfig.MOCHI_CUTENESS_LAB) DeviceStatusRuntime.startIfAuthenticated(this);
         applySystemChrome();
 
         contentHost = new FrameLayout(this);
@@ -125,6 +125,7 @@ public final class ArcadeActivity extends android.app.Activity {
         if (snakeGameScreen != null) snakeGameScreen.pauseForLifecycle();
         if (sudokuGameScreen != null) sudokuGameScreen.pauseForLifecycle();
         if (minesweeperGameScreen != null) minesweeperGameScreen.pauseForLifecycle();
+        MochiVoicePlayer.cancel();
         MochiAudioController.pauseForLifecycle(this);
         super.onPause();
     }
@@ -135,6 +136,7 @@ public final class ArcadeActivity extends android.app.Activity {
         if (snakeGameScreen != null) snakeGameScreen.shutdown();
         if (sudokuGameScreen != null) sudokuGameScreen.shutdown();
         if (minesweeperGameScreen != null) minesweeperGameScreen.shutdown();
+        MochiVoicePlayer.cancel();
         MochiAudioController.release(this);
         super.onDestroy();
     }
@@ -532,6 +534,10 @@ public final class ArcadeActivity extends android.app.Activity {
         composition.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
 
         String phrase = MochiWelcomePhrases.next(this);
+        String phraseId = MochiVoiceCatalog.startupIdFor(phrase);
+        boolean speakWelcome = BuildConfig.MOCHI_CUTENESS_LAB
+                && phraseId != null && MochiVoicePlayer.hasClip(this, phraseId)
+                && MochiVoiceScheduler.shouldSpeak(this, phraseId, true, false);
         MochiAudioController.playStartupPuff(this);
         tagline.setText("a little world of games");
         preparation.setVisibility(View.GONE);
@@ -565,6 +571,10 @@ public final class ArcadeActivity extends android.app.Activity {
         MochiTypewriter typewriter = new MochiTypewriter();
         typewriter.reveal(speech, phrase, shouldAnimateWelcome(), () -> {
             if (overlay.getParent() == contentHost) {
+                if (speakWelcome) {
+                    MochiVoicePlayer.play(this, phraseId,
+                            SettingsStore.getVolume(this, SettingsStore.MOCHI_VOICE_VOLUME, 55), null);
+                }
                 overlay.postDelayed(() -> beginMochiLookPause(
                         overlay, speech, speechTail, mascotDisc, mascot, sparkle, tagline),
                         MochiWelcomeTiming.GREETING_HOLD_MS);
@@ -711,12 +721,16 @@ public final class ArcadeActivity extends android.app.Activity {
         copyParams.rightMargin = dp(8);
         card.addView(copy, copyParams);
 
-        TextView eyebrow = text("MOCHI'S THOUGHT", 9, true,
+        MochiHomeContent.HomeLine homeLine = MochiHomeContent.nextLine(this);
+        boolean homeCanSpeak = BuildConfig.MOCHI_CUTENESS_LAB
+                && MochiVoicePlayer.hasClip(this, homeLine.id);
+        boolean speakHome = MochiVoiceScheduler.shouldSpeakHome(this, homeLine.id, homeCanSpeak);
+        TextView eyebrow = text(speakHome ? "MOCHI SAYS" : "MOCHI'S THOUGHT", 9, true,
                 R.color.arcade_accent_secondary);
         eyebrow.setLetterSpacing(0.11f);
         copy.addView(eyebrow, matchWrap());
 
-        TextView thought = text(MochiHomeContent.nextComment(this),
+        TextView thought = text(homeLine.text,
                 Math.round(14 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
         thought.setMaxLines(2);
         thought.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -725,6 +739,14 @@ public final class ArcadeActivity extends android.app.Activity {
         LinearLayout.LayoutParams thoughtParams = matchWrap();
         thoughtParams.topMargin = dp(5);
         copy.addView(thought, thoughtParams);
+        if (speakHome) {
+            card.postDelayed(() -> {
+                if (!isFinishing() && card.isAttachedToWindow()) {
+                    MochiVoicePlayer.play(this, homeLine.id,
+                            SettingsStore.getVolume(this, SettingsStore.MOCHI_VOICE_VOLUME, 55), null);
+                }
+            }, 480L);
+        }
 
         FrameLayout bell = buildMochiInviteBell();
         card.addView(bell, new LinearLayout.LayoutParams(dp(48), dp(48)));

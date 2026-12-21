@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Allows Remote Control Lab to dispatch touch gestures on this device only while you have started screen sharing and an authenticated remote-control session is active. This service does not read screen text, inspect app content, record keystrokes or retrieve window contents.</string>
+</resources>

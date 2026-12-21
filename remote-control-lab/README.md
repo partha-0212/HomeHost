@@ -1,0 +1,74 @@
+# Remote Control Lab — Vipanchi / Galaxy M06 test build
+
+This branch contains one standalone Android APK. Install the same APK on both phones. Each phone can share its screen or control the other.
+
+## Simple device-to-device access
+
+Install the same APK on both phones. Use the same one-time test login on each phone; Firebase Authentication keeps the sign-in on the device, and the app's locally stored device ID remains stable across launches. There is no pairing code, share code, or manual screen-sharing step.
+
+1. On each phone, open Remote Control Lab and sign in once using the same test account. Keep the app installed and signed in.
+2. On the phone that may be controlled, enable **Remote Control Lab** once under Android **Settings → Accessibility → Installed/Downloaded apps**. This service dispatches taps, swipes, long-presses and Back; it does not read screen contents or keystrokes.
+3. On either phone, open **YOUR DEVICES**. The other signed-in phone appears when it is online.
+4. Tap **CONTROL** beside that device. The controller opens a full-screen waiting view and sends an access request to the target phone.
+5. The target phone shows an in-app **Allow remote access?** prompt (or a notification to open the app if it is backgrounded and the app process is still alive). The owner chooses **Allow** or **Decline**.
+6. On first approval after the screen-capture service is stopped, Android also shows its own full-screen capture consent prompt. The device owner must approve this system prompt. The app then starts screen capture and the controller view connects automatically.
+7. The live screen appears inside the controller phone's Remote Control Lab viewer. Tap the picture to tap the other phone; swipe and press-and-hold to send gestures. Use **BACK** to send Android Back, or **DISCONNECT** to end the session.
+
+Each remote-control session requires the target owner to approve it. The app may keep the screen-capture foreground service active after the first approval so later sessions can start without asking Android for a new capture token; each later session still gets a fresh in-app Allow/Decline prompt. The target can stop the active capture at any time using **Stop sharing** in Android's persistent Remote Control Lab notification.
+
+### Availability note
+
+The request prompt is delivered through the target app's live Firebase Realtime Database listener. The target app must be signed in and running (foreground or background with its process alive). If Android force-stops or kills the app process, this test build cannot wake it by itself; the owner must reopen the app. Reliable wake-up after process death requires a push-notification sender/backend (for example Firebase Cloud Messaging plus a trusted server function), which is not part of this test build. Android's notification permission should be allowed so background requests can be surfaced.
+
+The Galaxy M06 5G has a 720 × 1600 HD+ display. The app reads the target device's real display geometry and maps touches from the downscaled video back to that full display. <https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m06-5g-green-64gb-sm-m066blgdins/>
+
+## Permissions requested on the target
+
+- Android's full-display MediaProjection consent, freshly approved by the device owner for each new sharing session.
+- The gesture-only Accessibility service, enabled explicitly by the device owner.
+- Notifications, to keep the active screen-sharing foreground-service notification visible.
+- Internet and network-state permissions for Firebase signalling and WebRTC.
+
+No camera, microphone, storage, contacts, SMS, notification listener, overlay or device-admin permissions are requested.
+
+On Android 14+, the capture request explicitly asks for the **default full display** rather than an app-only window. The app starts its media-projection foreground service only after the owner approves the system capture prompt. Android's persistent notification and screen-capture indicator remain visible. See the Android MediaProjection requirements: https://developer.android.com/media/grow/media-projection and https://developer.android.com/about/versions/14/changes/fgs-types-required.
+
+## Firebase account model
+
+The app is preconfigured with the existing HomeHost Firebase project. Firebase client config is public project metadata; all database access still requires Firebase Authentication and the project's Security Rules. Both phones must sign in to the same temporary test account because the current test project's rules are scoped to one authenticated owner UID.
+
+Firebase Realtime Database carries presence and WebRTC signalling metadata only. Video and remote-touch commands travel over the WebRTC peer connection.
+
+## Cross-city TURN relay setup
+
+This build supports a Metered Open Relay TURN fallback for approved sessions. It still attempts direct WebRTC first, then can relay encrypted WebRTC packets when carrier NAT or firewalls prevent a direct path.
+
+1. Create a free account at [Metered](https://dashboard.metered.ca/).
+2. In the Metered dashboard, create/open a TURN credential and copy its **TURN Credential API endpoint / credential API key**. Do not use the account Secret Key.
+3. On each phone, sign into Remote Control Lab, open **Configure TURN relay**, and paste the complete HTTPS endpoint. It follows this pattern (replace the example app name and key with your own):
+   `https://yourappname.metered.live/api/v1/turn/credentials?apiKey=YOUR_TURN_CREDENTIAL_API_KEY`
+4. Repeat on both phones. The endpoint is stored only in that phone's private app preferences. The app fetches the temporary TURN username/password over HTTPS whenever it starts a connection.
+5. The Galaxy M06 and controller can now use separate cities, carriers, Wi-Fi and mobile-data networks. For a proper cross-network test, put the M06 on mobile data and the controller on a different Wi-Fi or mobile network.
+
+The provider documents 20 GB/month of free TURN relay traffic. If the relay endpoint is missing, invalid, out of quota, or unreachable, the app reports that and falls back to direct P2P; cross-city connection is then not guaranteed. See [Metered Open Relay setup](https://www.metered.ca/tools/openrelay/) and [TURN credential security](https://www.metered.ca/docs/turn-rest-api/).
+
+TURN only relays the WebRTC transport. WebRTC media and DataChannel traffic remain DTLS-SRTP / DTLS encrypted between the two peers; the relay forwards encrypted packets and is not a screen-content viewer. See the [WebRTC security architecture](https://webrtc-security.github.io/).
+
+## Build
+
+```sh
+gradle -p remote-control-lab --no-daemon :app:testDebugUnitTest :app:assembleDebug
+```
+
+Output: `remote-control-lab/app/build/outputs/apk/debug/app-debug.apk`
+
+Do not treat a successful CI build as physical acceptance. Confirm screen video, tap, swipe, long-press, Back, reconnect, stop-sharing notification and both-role reversal on the actual phones.
+
+
+## Repository consolidation boundary
+
+This Android project is stored under remote-control-lab/ as an isolated test application. It is not merged into the production HomeHost APK or its Firebase device records. It exists to test a narrow interaction loop: authenticated discovery, target-owner approval, Android screen-capture consent, full-screen viewing and explicit gesture dispatch.
+
+The target must keep the application process alive for the current request listener. This prototype does not include a push service capable of waking a force-stopped process. No silent capture, hidden screen reader, keystroke collection, camera/microphone recording or storage scraping is part of this test app.
+
+Physical acceptance is still required on both intended Android devices. Do not treat the project build/CI as proof that real carrier NAT, TURN fallback, screen-capture lifecycle or input mapping works on hardware.

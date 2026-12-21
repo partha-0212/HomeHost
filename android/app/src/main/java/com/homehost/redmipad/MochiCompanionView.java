@@ -174,7 +174,13 @@ final class MochiCompanionView extends FrameLayout {
         previousDialogueId = selection.id;
         previousAccessory = selection.characterState.accessory;
         mascot.setState(selection.characterState);
-        speech.setContentDescription(selection.characterState.profile.name + " says: " + line);
+        boolean isMochi = selection.characterState.profile.id == MochiCharacterCast.CharacterId.MOCHI;
+        boolean hasKikiClip = BuildConfig.MOCHI_CUTENESS_LAB && isMochi
+                && !line.contains("{value}") && MochiVoicePlayer.hasClip(getContext(), selection.id);
+        boolean speakLine = MochiVoiceScheduler.shouldSpeak(
+                getContext(), selection.id, hasKikiClip, priority);
+        speech.setContentDescription(selection.characterState.profile.name
+                + (speakLine ? " says: " : " thinks: ") + line);
         applyPalette(selection.characterState.palette);
         typing = true;
         nextAllowedAt = now + MESSAGE_COOLDOWN_MS;
@@ -182,6 +188,15 @@ final class MochiCompanionView extends FrameLayout {
 
         typewriter.reveal(speech, line, animationsEnabled, () -> {
             typing = false;
+            if (speakLine) {
+                mascot.setSpeaking(true);
+                boolean started = MochiVoicePlayer.play(getContext(), selection.id,
+                        SettingsStore.getVolume(getContext(), SettingsStore.MOCHI_VOICE_VOLUME, 55),
+                        () -> {
+                            if (isAttachedToWindow()) mascot.setSpeaking(false);
+                        });
+                if (!started) mascot.setSpeaking(false);
+            }
             if (MochiCompanionBrain.shouldWink(event) && animationsEnabled) {
                 MochiCharacterCast.State restingState = selection.characterState;
                 mascot.setState(restingState.withEmotion(MochiCharacterCast.Emotion.WINK));
@@ -320,6 +335,8 @@ final class MochiCompanionView extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         typewriter.cancel();
+        MochiVoicePlayer.cancel();
+        mascot.setSpeaking(false);
         if(entranceAnimator!=null)entranceAnimator.cancel();
         if (restoreEyes != null) mascot.removeCallbacks(restoreEyes);
         super.onDetachedFromWindow();

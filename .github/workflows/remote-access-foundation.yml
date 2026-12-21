@@ -1,0 +1,82 @@
+name: Remote Access Foundation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - remote-access/**
+      - .github/workflows/remote-access-foundation.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - remote-access/**
+      - .github/workflows/remote-access-foundation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-and-worker-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Run cryptographic and authorization tests
+        run: sh remote-access/tests/run-policy-tests.sh
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android API 35 platform
+        run: sdkmanager --install 'platforms;android-35'
+
+      - name: Compile Android Keystore adapter against Android API
+        run: |
+          TMP=$(mktemp -d)
+          trap 'rm -rf "$TMP"' EXIT
+          javac -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$TMP" \
+            remote-access/android/P256SignatureCodec.java \
+            remote-access/android/P256KeyValidator.java \
+            remote-access/android/PairingTranscript.java \
+            remote-access/android/PairingQrPayload.java \
+            remote-access/android/PairingCrypto.java \
+            remote-access/android/MutualPairingHandshake.java \
+            remote-access/android/RemoteDeviceKeyStore.java \
+            remote-access/android/PairingTrustStore.java \
+            remote-access/android/FileTransferChunkCodec.java \
+            remote-access/android/ResumableFileReceiver.java \
+            remote-access/android/ResumableFileSender.java \
+            remote-access/android/FileTransferReceipt.java
+          # DurableCommunicationStore is retained as an explicitly unintegrated prototype
+          # until Android keystore-backed encryption, crash recovery and lifecycle tests exist.
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test browser controller signing protocol
+        run: node remote-access/web/controller-session-crypto.test.js
+
+      - name: Test browser signed remote commands
+        run: node remote-access/web/signed-command.test.js
+
+      - name: Install Worker dependencies
+        working-directory: remote-access/cloudflare/worker
+        run: npm install
+
+      - name: Type-check TURN credential Worker
+        working-directory: remote-access/cloudflare/worker
+        run: npm run typecheck

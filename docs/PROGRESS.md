@@ -1425,3 +1425,49 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Keep the Kiki voice implementation as a separate follow-on change.
 
 **Acceptance boundary:** The complete seven-character written/visual cast is prepared in both native game companion and RN preview. Voice generation, pet-room behaviour and physical-device acceptance are not claimed complete.
+
+
+---
+
+## Consolidation: drafts unified into one mainline workstream
+
+**Date:** 2026-12-21  
+**Branch:** chore/consolidate-all-workstreams  
+**Purpose:** reconcile overlapping drafts, retain the strongest compatible implementations, and distinguish product code from isolated prototypes.
+
+### Integrated additions
+
+- Added the secure remote-access foundation under remote-access/: capability policy, crypto/signature primitives, signed command envelopes, replay guard, chunk/resume transfer primitives, browser signing helpers, Worker source, threat model, protocol and staged implementation plan.
+- Kept the alternate DurableCommunicationStore under remote-access/prototypes/ only. It is not wired into the production application, not compiled by the app build and is not accepted as durable messaging or notes sync.
+- Added the standalone remote-control-lab Android test application and its own workflow. It is isolated from the production app ID and data paths. Target owner approval, Android MediaProjection consent, the visible foreground service and user-enabled gesture-only accessibility remain mandatory.
+- Added the more recognisable 4096, Maze, Sudoku and Minesweeper artwork while retaining the current Tetris and Snake art.
+- Added Standard / Mochi Cuteness Lab product flavours. Standard remains the default app and remains voice-silent. The Lab is a parallel install with unnecessary network, camera, microphone, storage-management, host-service and notification-listener permissions removed by its manifest overlay.
+- Integrated the local pre-generated Kiki OGG playback path, persistent thought/spoken cadence, stable IDs for startup/home/game lines, optional voice preferences, speaking-mouth animation, audio focus handling and local clip cleanup.
+- Added a manually dispatched Kiki voice-bank generation workflow using a pinned Kitten TTS Mini 0.8.1 wheel and Python 3.12. This is developer asset preparation; it does not make runtime TTS part of the app.
+- Added CI steps to build/test both Standard and Mochi Cuteness Lab Android variants, plus isolated remote-access and remote-control workflows.
+
+### Deliberate conflict resolutions
+
+- Current six native games, Settings, Nerds Only themes, RN 0.89.1 host, current React Native cast screen, shared game session controller and seven-character native renderer were retained. Older snapshots were not allowed to roll them back.
+- Current main browser code was retained instead of the older remote-foundation-review snapshot because main contains the richer existing notes viewer and later browser work.
+- Current six-game sound/music asset set and manifests were retained instead of older draft audio snapshots.
+- Newer recognisable art was selected only for the four icons that the dedicated draft improved.
+- The standalone remote-control app was kept separate; it is a test bench, not merged into the production APK.
+- Remote-access security/protocol primitives were kept under their own foundation folder and explicitly remain unintegrated.
+- The more complete Kiki clip player/scheduler was selected over the transcript-only draft's weaker scheduling approach. Android audio-focus/ducking and async-preparation handling were incorporated without replacing the game/cast implementation.
+- Standard is silent and has no Kiki voice settings or Kiki OGG bank. Lab plays only a matching packaged OGG clip; missing clips remain thoughts. No live TTS, STT, microphone capture or LLM was added.
+- The selected character identities remain Mochi (lead), Pip (scout/messenger), Nori (caretaker), Sunny (celebration), Miso (planner), Berry (playmaker/comic relief) and Matcha (puzzle scout).
+
+### Current acceptance boundaries
+
+- [ ] Combined CI passes Standard and Lab unit tests/APK builds.
+- [ ] Kiki voice-bank generation succeeds on the pinned Python/Kitten/FFmpeg environment and generated OGG manifest/checksums validate.
+- [ ] Remote-access policy/crypto/transfer and Worker checks pass.
+- [ ] Standalone remote-control app builds and passes its own tests.
+- [ ] Both app flavours install and behave correctly on the Redmi Pad and Samsung Galaxy M06 5G.
+- [ ] Kiki audio focus/interruption/mute/cancel lifecycle and generated clip quality are auditioned on physical speakers/headphones.
+- [ ] Remote-control lab receives physical two-phone acceptance with target approval and visible Android screen-capture indicators.
+- [ ] Secure remote-access backend deployment and production integration remain later goals; the Worker has no production secrets and is not deployed.
+- [ ] Stable release signing, upgrades and full device/network/security acceptance remain outstanding.
+
+**Status:** sources and test projects are consolidated on the integration branch. No prototype or source-level primitive is described as production-complete merely because it is present in the tree.
