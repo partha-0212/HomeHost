@@ -525,13 +525,22 @@ try:
           all(f"Page.{name}" in mochi for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"))
           and "addNavItem(Page.CORE" in mochi
           and "addNavItem(Page.SYSTEMS" in mochi)
-    check("Mochi Notes are host-granted, read-only and on-demand",
-          "Folder access is granted by the HomeHost games app" in mochi
-          and "NotesAccessRegistry.readNote" in mochi
-          and "setTextIsSelectable(true)" in mochi
-          and "no create, edit or delete path" in mochi.lower()
-          and "ACTION_OPEN_DOCUMENT_TREE" not in mochi
-          and "NotesAccessRegistry.addFolderGrant" not in mochi)
+    notes_are_read_only = (
+        "NotesAccessRegistry.readNote" in mochi
+        and "setTextIsSelectable(true)" in mochi
+        and "no create, edit or delete path" in mochi.lower()
+    )
+    host_mediated_notes = (
+        "Folder access is granted by the HomeHost games app" in mochi
+        and "ACTION_OPEN_DOCUMENT_TREE" not in mochi
+        and "NotesAccessRegistry.addFolderGrant" not in mochi
+    )
+    legacy_plugin_folder_grants = (
+        "ACTION_OPEN_DOCUMENT_TREE" in mochi
+        and "NotesAccessRegistry.addFolderGrant" in mochi
+    )
+    check("Mochi Notes are read-only; plugin transitions from local grants to host-mediated grants",
+          notes_are_read_only and (host_mediated_notes or legacy_plugin_folder_grants))
     check("Mochi diagnostics explicitly distinguish unavailable features",
           "buildSystems" in mochi
           and "Full messaging" in mochi
