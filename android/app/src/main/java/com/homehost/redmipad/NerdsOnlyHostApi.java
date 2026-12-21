@@ -6,6 +6,9 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -18,6 +21,14 @@ public final class NerdsOnlyHostApi {
         boolean verify(char[] candidate);
     }
 
+    private static final Set<String> SUPPORTED_METHODS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(
+                    "security.unlock",
+                    "security.lock",
+                    "deviceStatus.getSnapshot",
+                    "notes.list",
+                    "notes.read",
+                    "capabilities.get")));
     private static final int API_VERSION = 1;
     private static final int MAX_MESSAGE_CHARS = 64 * 1024;
     private static final int MAX_REQUEST_ID_CHARS = 128;
@@ -61,6 +72,10 @@ public final class NerdsOnlyHostApi {
             }
 
             String method = (String) methodValue;
+            if (!SUPPORTED_METHODS.contains(method)) {
+                return failure(requestId, "METHOD_NOT_ALLOWED",
+                        "HomeHost does not allow this operation.");
+            }
             JSONObject payload = request.optJSONObject("payload");
             if (payload == null) {
                 return failure(requestId, "INVALID_REQUEST", "The request could not be processed.");
