@@ -58,7 +58,7 @@ public final class MinesweeperGameScreen extends ScrollView {
     private boolean resultRecorded;
     private long elapsedSeconds;
 
-    public MinesweeperGameScreen(Activity activity, Runnable onBack, String restoredState) {
+    public MinesweeperGameScreen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
@@ -213,7 +213,7 @@ public final class MinesweeperGameScreen extends ScrollView {
 
         int boardShortSideDp = Math.min(engine.rows(), engine.columns()) * CELL_DP;
         companion = new MochiCompanionView(activity, MochiCompanionBrain.Game.MINESWEEPER,
-                boardShortSideDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled());
+                boardShortSideDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled(), gameSession);
         LinearLayout.LayoutParams companionParams = matchWrap();
         companionParams.topMargin = dp(5);
         companionParams.gravity = Gravity.END;
@@ -316,6 +316,7 @@ public final class MinesweeperGameScreen extends ScrollView {
         int result;
         if (flagMode) {
             if (!engine.toggleFlag(row, column)) return;
+            if(companion!=null)companion.onAcceptedMove();
             MochiAudioController.playMinesweeperFlag(activity);
             SettingsStore.performHapticOnly(boardView);
             if (companion != null) {
@@ -333,6 +334,7 @@ public final class MinesweeperGameScreen extends ScrollView {
             boolean wasInitialized = engine.isInitialized();
             result = engine.reveal(row, column);
             if (result == MinesweeperEngine.RESULT_NO_CHANGE) return;
+            if(companion!=null)companion.onAcceptedMove();
             if (result == MinesweeperEngine.RESULT_EXPLODED) {
                 stopClock();
                 MochiAudioController.playMinesweeperMineHit(activity);

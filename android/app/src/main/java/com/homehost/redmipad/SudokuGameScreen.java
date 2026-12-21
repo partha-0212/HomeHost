@@ -74,7 +74,7 @@ public final class SudokuGameScreen extends ScrollView {
     private int selectedIndex = 40;
     private long elapsedSeconds;
 
-    public SudokuGameScreen(Activity activity, Runnable onBack, String restoredState) {
+    public SudokuGameScreen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
@@ -342,7 +342,7 @@ public final class SudokuGameScreen extends ScrollView {
         page.addView(newPuzzle, topMargin(matchWrap(), 12));
 
         companion = new MochiCompanionView(activity, MochiCompanionBrain.Game.SUDOKU,
-                boardDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled());
+                boardDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled(), gameSession);
         LinearLayout.LayoutParams companionParams = matchWrap();
         companionParams.topMargin = dp(5);
         companionParams.gravity = Gravity.END;
@@ -408,6 +408,7 @@ public final class SudokuGameScreen extends ScrollView {
             status("That number conflicts with the row, column or box, or the cell is fixed.");
             return;
         }
+        if(companion!=null)companion.onAcceptedMove();
         MochiAudioController.playSudokuCellSelect(activity);
         if (companion != null) {
             companion.say(notesEnabled ? MochiCompanionBrain.Event.PROGRESS
@@ -426,6 +427,7 @@ public final class SudokuGameScreen extends ScrollView {
             MochiAudioController.playSudokuInvalid(activity);
             return;
         }
+        if(companion!=null)companion.onAcceptedMove();
         afterBoardChange();
     }
 
@@ -436,6 +438,7 @@ public final class SudokuGameScreen extends ScrollView {
             status(engine.isSolved() ? "Puzzle complete." : "There are no empty cells to hint.");
             return;
         }
+        if(companion!=null)companion.onAcceptedMove();
         selectedIndex = index;
         notesEnabled = false;
         MochiAudioController.playSudokuCellSelect(activity);

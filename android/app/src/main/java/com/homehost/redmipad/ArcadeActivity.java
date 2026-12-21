@@ -39,6 +39,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_SNAKE_GAME = "arcade.snake.game";
     private static final String STATE_SUDOKU_GAME = "arcade.sudoku.game";
     private static final String STATE_MINESWEEPER_GAME = "arcade.minesweeper.game";
+    private static final String STATE_MOCHI_GAME_SESSION = "arcade.mochi.session";
     // Timing is centralised and covered by JVM tests.
 
 
@@ -59,6 +60,8 @@ public final class ArcadeActivity extends android.app.Activity {
     private String restoredSudokuState;
     private MinesweeperGameScreen minesweeperGameScreen;
     private String restoredMinesweeperState;
+    private MochiGameSessionController activeMochiSession;
+    private String restoredMochiSessionState;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,6 +87,7 @@ public final class ArcadeActivity extends android.app.Activity {
             restoredSnakeState = savedInstanceState.getString(STATE_SNAKE_GAME);
             restoredSudokuState = savedInstanceState.getString(STATE_SUDOKU_GAME);
             restoredMinesweeperState = savedInstanceState.getString(STATE_MINESWEEPER_GAME);
+            restoredMochiSessionState = savedInstanceState.getString(STATE_MOCHI_GAME_SESSION);
             navigator.restoreState(savedInstanceState);
             renderRoute(navigator.current());
         } else {
@@ -171,6 +175,12 @@ public final class ArcadeActivity extends android.app.Activity {
         String minesweeperState = minesweeperGameScreen != null
                 ? minesweeperGameScreen.saveState() : restoredMinesweeperState;
         if (minesweeperState != null) outState.putString(STATE_MINESWEEPER_GAME, minesweeperState);
+        if(navigator!=null&&navigator.current().destination()==ArcadeNavigator.Destination.GAME
+                && activeMochiSession!=null) {
+            outState.putString(STATE_MOCHI_GAME_SESSION,activeMochiSession.serialize());
+        } else if(restoredMochiSessionState!=null) {
+            outState.putString(STATE_MOCHI_GAME_SESSION,restoredMochiSessionState);
+        }
         outState.putInt(STATE_HOME_SCROLL, homeScrollPosition);
         super.onSaveInstanceState(outState);
     }
@@ -190,6 +200,11 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
     private void renderRoute(ArcadeNavigator.Route route) {
+        MochiCompanionBrain.Game routeGame=route.destination()==ArcadeNavigator.Destination.GAME
+                ? companionGameFor(route.game()) : null;
+        if(routeGame==null||(activeMochiSession!=null&&activeMochiSession.game()!=routeGame))
+            activeMochiSession=null;
+        if(routeGame==null)restoredMochiSessionState=null;
         if (snakeGameScreen != null
                 && !(route.destination() == ArcadeNavigator.Destination.GAME
                 && route.game() == ArcadeNavigator.GameId.SNAKE)) {
@@ -870,13 +885,34 @@ public final class ArcadeActivity extends android.app.Activity {
     }
 
 
+    private MochiGameSessionController sessionFor(MochiCompanionBrain.Game game) {
+        if(activeMochiSession!=null&&activeMochiSession.game()==game)return activeMochiSession;
+        MochiGameSessionController restored=MochiGameSessionController.restore(game,restoredMochiSessionState);
+        restoredMochiSessionState=null;
+        activeMochiSession=restored!=null?restored:MochiGameSessionController.begin(this,game);
+        return activeMochiSession;
+    }
+
+    private MochiCompanionBrain.Game companionGameFor(ArcadeNavigator.GameId game) {
+        if(game==null)return null;
+        switch(game) {
+            case GAME_4096:return MochiCompanionBrain.Game.NUMBER_GARDEN;
+            case MAZE:return MochiCompanionBrain.Game.MAZE;
+            case TETRIS:return MochiCompanionBrain.Game.TETRIS;
+            case SNAKE:return MochiCompanionBrain.Game.SNAKE;
+            case SUDOKU:return MochiCompanionBrain.Game.SUDOKU;
+            case MINESWEEPER:return MochiCompanionBrain.Game.MINESWEEPER;
+            default:return null;
+        }
+    }
+
     private View build4096GameScreen() {
         // Recreate the view on entry so text scaling and other Settings changes
         // are applied immediately, while retaining the exact in-memory board.
         String savedGame = game4096Screen != null
                 ? game4096Screen.saveState() : restored4096State;
         game4096Screen = new Game4096Screen(this,
-                () -> navigator.goBack(), savedGame);
+                () -> navigator.goBack(), savedGame,sessionFor(MochiCompanionBrain.Game.NUMBER_GARDEN));
         restored4096State = null;
         game4096Screen.onShown();
         return game4096Screen;
@@ -888,7 +924,7 @@ public final class ArcadeActivity extends android.app.Activity {
         String savedGame = mazeGameScreen != null
                 ? mazeGameScreen.saveState() : restoredMazeState;
         mazeGameScreen = new MazeGameScreen(this,
-                () -> navigator.goBack(), savedGame);
+                () -> navigator.goBack(), savedGame,sessionFor(MochiCompanionBrain.Game.MAZE));
         restoredMazeState = null;
         mazeGameScreen.onShown();
         return mazeGameScreen;
@@ -898,7 +934,7 @@ public final class ArcadeActivity extends android.app.Activity {
         String savedGame = tetrisGameScreen != null
                 ? tetrisGameScreen.saveState() : restoredTetrisState;
         tetrisGameScreen = new TetrisGameScreen(this,
-                () -> navigator.goBack(), savedGame);
+                () -> navigator.goBack(), savedGame,sessionFor(MochiCompanionBrain.Game.TETRIS));
         restoredTetrisState = null;
         tetrisGameScreen.onShown();
         return tetrisGameScreen;
@@ -908,7 +944,7 @@ public final class ArcadeActivity extends android.app.Activity {
         String savedGame = snakeGameScreen != null
                 ? snakeGameScreen.saveState() : restoredSnakeState;
         snakeGameScreen = new SnakeGameScreen(this,
-                () -> navigator.goBack(), savedGame);
+                () -> navigator.goBack(), savedGame,sessionFor(MochiCompanionBrain.Game.SNAKE));
         restoredSnakeState = null;
         snakeGameScreen.onShown();
         return snakeGameScreen;
@@ -917,7 +953,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private View buildSudokuGameScreen() {
         String savedGame = sudokuGameScreen != null
                 ? sudokuGameScreen.saveState() : restoredSudokuState;
-        sudokuGameScreen = new SudokuGameScreen(this, () -> navigator.goBack(), savedGame);
+        sudokuGameScreen = new SudokuGameScreen(this, () -> navigator.goBack(), savedGame,sessionFor(MochiCompanionBrain.Game.SUDOKU));
         restoredSudokuState = null;
         sudokuGameScreen.onShown();
         return sudokuGameScreen;
@@ -927,7 +963,7 @@ public final class ArcadeActivity extends android.app.Activity {
         String savedGame = minesweeperGameScreen != null
                 ? minesweeperGameScreen.saveState() : restoredMinesweeperState;
         minesweeperGameScreen = new MinesweeperGameScreen(this,
-                () -> navigator.goBack(), savedGame);
+                () -> navigator.goBack(), savedGame,sessionFor(MochiCompanionBrain.Game.MINESWEEPER));
         restoredMinesweeperState = null;
         minesweeperGameScreen.onShown();
         return minesweeperGameScreen;

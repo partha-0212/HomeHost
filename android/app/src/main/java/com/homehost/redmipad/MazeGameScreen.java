@@ -42,7 +42,7 @@ public final class MazeGameScreen extends ScrollView {
     private MochiCompanionView companion;
     private boolean openingReactionSent;
 
-    public MazeGameScreen(Activity activity, Runnable onBack, String restoredState) {
+    public MazeGameScreen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
@@ -128,7 +128,7 @@ public final class MazeGameScreen extends ScrollView {
                 MochiCompanionBrain.Game.MAZE,
                 boardSizeDp,
                 MochiCompanionView.Placement.LOWER_DOCK,
-                animationsEnabled());
+                animationsEnabled(), gameSession);
         LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         companionParams.topMargin = dp(4);
@@ -298,6 +298,7 @@ public final class MazeGameScreen extends ScrollView {
         MazeEngine.Direction direction = engine.directionAt(index);
         if (!engine.clearArrow(index)) return;
 
+        if(companion!=null)companion.onAcceptedMove();
         SettingsStore.performHapticOnly(boardView);
         boardView.setEngine(engine);
         boardView.animateArrowOut(index, direction, animationsEnabled());
