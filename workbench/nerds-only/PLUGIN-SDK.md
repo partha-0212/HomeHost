@@ -116,6 +116,21 @@ Errors return ok=false, a stable error code and a safe human-readable message. N
 
 All other methods are denied by default. Future host API additions are versioned and individually allow-listed. Pairing/revocation, file operations, messages, calls, camera/monitoring, remote control, diagnostics and TURN/network functions remain planned capabilities; listing them in project scope does not mean they are already implemented or automatically granted. Each will require the correct account authorization, host policy, device-local permission/service state and user consent where Android requires it.
 
+### v1 request and response shapes
+
+Every request has `apiVersion: 1`, a unique opaque `requestId`, one exact allow-listed `method`, and a JSON-object `payload`. The reply is posted as a JSON **string** to the injected object's `onmessage` event; JavaScript must parse `event.data` before reading the envelope. Success is `{requestId, ok: true, data}`; failure is `{requestId, ok: false, code, message}`. A malformed, unknown or mismatched request is rejected without exposing implementation details.
+
+The plugin v1 bundle consumes these exact response bodies:
+
+- `security.unlock`: `data = { "unlocked": true }` only after the host validates the owner-provisioned safety key. A rejected key returns an error envelope; do not return a verifier, hint or comparison detail.
+- `security.lock`: `data = { "locked": true }` after the host clears the session. The UI also locks immediately on its side.
+- `deviceStatus.getSnapshot`: `data` is the immutable status snapshot itself. It contains top-level `availability` and a `devices` report; the report preserves `availability`, `source`, optional `observed_at_ms`, `value` only for CURRENT/STALE, and optional `detail`.
+- `notes.list`: `data = { "notes": <Report<NoteMetadata[]>>, "selected_source_count": <Report<number>> }`. A NoteMetadata item has `id`, `title`, `mime_type`, `size_bytes`, `modified_at_ms` and `source_label`. The list never contains note bodies.
+- `notes.read`: payload is `{ "noteId": "<host-issued-id>" }`. Success data is `{ "noteId": "<same-id>", "title": "...", "availability": "CURRENT", "text": "..." }`. Non-CURRENT outcomes include `noteId`, `availability` and safe `detail`, and omit `text`. The host must re-check that the requested ID remains covered by an owner-approved folder grant.
+- `capabilities.get`: `data = { "capabilities": [ ... ] }`. Each item has `id`, `label`, `availability`, `source` and optional `detail`. The bundle displays only the reported state; an absent item is UNKNOWN, never success.
+
+Report availability uses only `CURRENT`, `STALE`, `UNAVAILABLE`, `NOT_AUTHORIZED`, `UNKNOWN` or `ERROR`. CURRENT/STALE values include their observation timestamp. For every other state, the value is omitted. The host must not translate missing data into zero, false, empty-success or ONLINE.
+
 ### Safety-key rules
 
 - The plugin UI collects the key but never validates it itself.
