@@ -166,7 +166,7 @@ public final class SettingsCatalog {
                         info("updates", "Updates", "Installed version information and Android update guidance.",
                                 "This source build does not have a configured in-app update service or public store listing. Install updates from the project's trusted release channel. The installed version is shown below."),
                         action("reset_preferences", "Reset ordinary preferences", "Restore the default game-zone preferences on this device.",
-                                "This resets only Mochi Hub's ordinary Settings values. It does not erase Firebase sign-in, encrypted Cloudflare credentials, host-service state or Android permissions.")
+                                "This resets only the game and interface preferences stored by the Mochi Hub app.")
                 );
             default:
                 return Collections.emptyList();
