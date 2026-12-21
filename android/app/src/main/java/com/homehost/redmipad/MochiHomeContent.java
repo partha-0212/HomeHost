@@ -113,7 +113,7 @@ final class MochiHomeContent {
         "Miso has a tidy explanation. Berry has a louder one.",
         "Matcha found a mystery. It may just be my missing button.",
         "Let's do something small, clever and a bit lovely.",
-        "The crew is ready. I only need to finish this stretch."
+        "The crew is ready. I only need to finish this stretch.",
     };
 
     private MochiHomeContent() { }
