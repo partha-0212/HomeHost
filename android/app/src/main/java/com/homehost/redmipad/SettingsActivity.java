@@ -465,6 +465,10 @@ public final class SettingsActivity extends Activity {
             MochiAudioController.playUiToggle(this, checked);
             if (SettingsStore.MASTER_MUTE.equals(entry.storageKey)) {
                 MochiAudioController.refreshVolumes(this);
+                if (checked) MochiVoicePlayer.cancel();
+            }
+            if (SettingsStore.MOCHI_VOICE_ENABLED.equals(entry.storageKey) && !checked) {
+                MochiVoicePlayer.cancel();
             }
         });
         if (entry.storageKey.equals(SettingsStore.OFFLINE_PLAY)
