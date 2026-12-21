@@ -734,6 +734,304 @@ These are execution instructions, not merely role descriptions. Follow the order
 **Known Agent 6 baseline corrections:** the music manifest already shows six integrated tracks, including 4096 Quiet Gears and Sudoku Slow Stride; the older resource handoff/source-expansion prose still contains pending/only-four-track language. The 70 procedural WAV archive and 15 first-pass game WAV extracts are preserved source/reference material, while the 33 PlinkFX OGG set is the curated runtime SFX family. Do not merge these categories or accidentally reintroduce superseded audio as duplicate runtime resources.
 
 
+
+
+### Phase 3 execution playbooks: Agents 7–10
+
+These four workstreams build on existing source. They are not permission to replace the existing product or to merge prototypes into the production app without acceptance. Each agent must refresh branch refs before starting, identify which unique work is already on main, keep its assigned path boundary, and deliver a source/test/device evidence handoff. The current repository contains historical branches for all four domains but no active PR for Agents 7–10 at this audit.
+
+#### Agent 7 — React Native Little World, cast and Kiki offline voice (fresh PR)
+
+**Owned scope:** src/little-world/**, scripts/generate-mochi-voice-bank.py, scripts/validate-mochi-*.py, scripts/validate-little-world-cast.py, scripts/validate-rn-integration.py and docs/architecture/MOCHI-*.md. Android native source, Android manifests/Gradle, Android tests, MainApplication/LittleWorldActivity and the native voice player/scheduler remain Agent 2 territory. New root dependencies or native modules require Agent 1 coordination and Agent 2 implementation.
+
+**Current baseline to preserve:** main already has a React Native 0.89.1 / React 19.3 host and a distinct LittleWorldActivity. The current Little World screen is a seven-character cast preview with selectable characters, authored thoughts, mood palettes and accessory pools; it explicitly says it is not yet the finished pet room. The native app already has the seven-character cast, 100-line Mochi home bank, invitation bell/next-game state, shared game-session companion, stable authored dialogue identities and native canvas companion placement. The isolated Cuteness Lab has a pre-generated Kiki voice-bank generator/player/scheduler path. Do not rebuild or fork these systems.
+
+1. **Audit the existing code, owner-approved product direction and historical branch work before editing.**
+   - Read docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md, MOCHI-CHARACTER-CAST.md, MOCHI-COMPANION.md, MOCHI-STARTUP-WELCOME.md and any MOCHI documents linked from docs/architecture/README.md.
+   - Read src/little-world/App.js, CharacterAvatar.js and characterCast.js; scripts/validate-little-world-cast.py, scripts/validate-rn-integration.py and scripts/validate-mochi-voice.py; scripts/generate-mochi-voice-bank.py; docs/MOCHI-VOICE-AUDITION.md; and the native voice catalog/player/scheduler as read-only integration evidence.
+   - Read the current root package.json, index.js, Babel/Metro config, Android RN host and CI workflow as read-only dependencies. Do not casually upgrade React Native, React, Hermes, AGP, Kotlin or Gradle.
+   - Compare feature/goal-23-rn-little-world-host, feature/goal-24-mochi-home-presence, feature/goal-26-mochi-game-invasions, feature/goal-27-mochi-voice-lines, feature/goal-28-kiki-voice-on-rn-plus-invasions, feature/mochi-character-cast-dialogue, feature/mochi-character-cast-integration, feature/mochi-cute-theme and feature/mochi-cuteness-test-lab against current main. The branch names are historical evidence, not a reason to restore old files wholesale.
+   - Report the current main SHA, selected fresh branch base SHA, historical branch heads inspected, changed paths and which features are already integrated. Create a new Agent 7 branch from current main; do not continue editing an old historical branch.
+
+2. **Keep the app boundary exactly as designed.**
+   - The arcade launcher, ordinary Settings, all six games, game engines, home mascot and game companion remain native Android. Only Mochi's Little World room is a self-contained React Native surface hosted inside the existing app.
+   - Little World must be bundled locally with the app. Do not make it a WebView, hosted web page, remote React application or a second APK.
+   - Keep the seven cast members and identities: Mochi, Pip, Nori, Sunny, Miso, Berry and Matcha. Preserve each profile's own role, silhouette, palette, expression/mood vocabulary and accessory pool. Supporting characters must not become recolours or aliases for Mochi.
+   - Preserve stable authored line IDs and mood metadata. Never generate a new ID from rendered sentence text; a wording change must not silently remap a clip or a stored recent-line reference.
+   - The Little World preview currently has local React state only. Do not claim pet-state persistence merely because a component retains useState while mounted.
+
+3. **Build the pet room in small components around a deterministic local state model.**
+   - Replace the cast-preview-only landing composition with the approved warm, pastel room/play space. Mochi remains the visual centre; meters, menus and controls stay secondary. Maintain responsive phone/tablet layout and Android Back navigation.
+   - Break the current large App.js into focused components/modules where useful: room/surface composition, pet avatar/animation, interaction hit regions, toy/food tray, needs/status presentation and local state/controller. Do not add a game engine or a heavy 3D renderer for this small 2D/2.5D character feature.
+   - Implement the small pet state defined in MOCHI-VIRTUAL-COMPANION-EXPANSION: hunger, energy, affection/comfort, playfulness, derived mood, and enough timestamps/versioning to restore state safely. Derive mood from bounded state, not from an LLM or arbitrary string guesses.
+   - Needs change gradually and are capped. Returning after a long absence must be pleasant. Never punish absence, erase progress, impose streak loss, guilt-trip, send negative absence notifications, or create a state that can only be repaired by repeated daily use. Provide a user-visible reset for pet state and local interaction history.
+   - Separate pure state transitions from React component rendering. Make transitions deterministic and injectable with a test clock so elapsed-time behaviour, bounds, reset and restore can be unit-tested without sleeping or timers.
+   - Define a typed persistence interface and versioned state schema. Before implementing persistence, determine whether a supported native storage bridge already exists. If durable app-private storage requires a new Android NativeModule, manifest permission, Gradle package or root dependency, do not edit android/** or package.json; send Agent 2 a narrow interface request and keep the JS adapter mockable until that native work is approved.
+   - Handle malformed, older and partially written state by normalising to safe defaults. Do not store credentials, microphone recordings or voice model weights in pet state.
+
+4. **Implement the approved direct interactions and accessible responses.**
+   - Pet/rub: distinguish a short tap from a stroke across approved head/back regions. Mochi leans into the touch, closes its eyes and has a short purr response.
+   - Feed: allow a food item to be dragged to Mochi; complete a grab/eat/swallow response and adjust hunger/play state within caps. Cancelled or out-of-region drags must not consume an item.
+   - Tickle: touch the defined tickle regions; play a small wiggle/squirm/roll/laugh reaction.
+   - Boop: tap the nose and use a quick surprised/cross-eyed reaction.
+   - Play: offer a small initial toy set such as ball, feather and yarn; Mochi chases/pounces and sometimes misses. Keep toy state bounded and local.
+   - Cuddle/rest: hold or gently stroke Mochi; transition into relax/curl/sleep responses and restore energy gradually.
+   - Touch handling must distinguish tap, drag, long-press and cancel. Avoid accidentally triggering multiple actions from one gesture. Add clear cancellation and prevent the pet room from stealing Android Back or system gestures.
+   - Provide accessible names, roles, state descriptions and non-gesture alternatives for every important interaction. Support TalkBack, keyboard/switch focus where available, large text, reduced motion and touch targets that do not depend only on colour or animation.
+   - Ensure every sound/animation has a visual and accessible equivalent. No perpetual animation or high-frequency JS loop is needed when the room is idle.
+
+5. **Preserve invitation and game-companion continuity without editing native game code.**
+   - The native invitation bell means “Mochi joins the next game only”; it must be consumed and cleared when that game session starts and must not leak into the next game.
+   - Invited and uninvited entrance pools remain separate. An invited Mochi is eager/curious; uninvited entrance cannot start until the first accepted meaningful game action. Invalid/no-op input, menu taps and route changes are not gameplay actions.
+   - Keep the 18 entrance ideas in the owner-approved specification as a future library using one reusable character rig, weighted selection and recent-choice suppression; do not create 18 unrelated videos or an external animation engine.
+   - The native shared companion controller remains the single source of game-event truth. Agent 7 may audit its events and stable IDs, but must not create parallel per-game personalities or infer wins/merges/near-losses from pixels or RN component state.
+   - Send any required native event, home-animation, lifecycle or storage changes to Agent 2 with exact source file, API proposal, expected event, test and acceptance criterion. Do not patch native Java/Kotlin code from this branch.
+
+6. **Keep the current Kiki voice task limited to the selected offline authored-line pipeline.**
+   - The selected voice is Kitten TTS Mini 0.8, Kiki, English, embedding ID expr-voice-5-f. Use the official Hugging Face Kitten TTS demo described in docs/MOCHI-VOICE-AUDITION.md for audition. Do not substitute Kitten TTS 2 or a different voice embedding.
+   - Audition real authored lines from the current stable home/game dialogue catalog, not generic invented sample text only. Compare the approved starting speed 1.0 with 0.95 and 1.05; report the selected speed and owner-listening result. The demo has per-visitor/network limits, so test a small representative sample rather than submitting the full bank.
+   - Continue using scripts/generate-mochi-voice-bank.py as the local developer-side generator. Preserve its pin to the Kitten TTS 0.8.1 wheel/model ID, Kiki voice identity, stable line IDs, text hashes and incremental clip reuse.
+   - Generate compact local mono OGG clips into the existing Cuteness Lab asset path. Model weights stay in the developer Hugging Face cache and are never copied into the APK or committed as a model. Do not add live model inference to the production Standard app.
+   - Check the generated manifest against the exact catalog export: every spoken clip maps to one stable ID and matching text hash; every file has an exact byte count, SHA-256, codec/sample rate/channel metadata and duration; no duplicate IDs/paths; no stale clip is silently mapped to changed text.
+   - Missing, unsupported or dynamic-number lines remain silent thoughts. Never fall back to Android generic TTS or a different speaker. Supporting cast voiceStatus remains voice-pending until separate voice selection and audition is approved.
+   - Preserve the current privacy boundary: no microphone permission, recording, transcription, speech upload, LLM, hosted TTS, runtime Kitten inference or voice cloning in this voice-bank task. Talkback conversation, STT and LLM are separate future decisions and must not be started by implication.
+   - Keep native MochiVoicePlayer, MochiVoiceScheduler, Settings controls, flavour source sets and Android permission merge owned by Agent 2. Agent 7 generates/validates the asset bank and hands the exact manifest/IDs to Agent 2.
+
+7. **Make offline playback and voice cadence testable.**
+   - Extend scripts/validate-mochi-voice.py to verify required source files, the exact Kitten TTS Mini 0.8/Kiki/embedding identity, the Cuteness Lab-only asset destination, stable ID/text-hash manifest structure, no Standard-flavour voice assets and no microphone permission in the Lab merged-manifest contract.
+   - Extend scripts/generate-mochi-voice-bank.py tests or add focused Python tests for catalog parsing, stable ID normalisation, text-hash reuse, missing/duplicate IDs, deterministic manifest ordering, corrupt existing clip replacement and partial generation. Tests must use temporary fixtures and must not generate a full voice bank in CI.
+   - Add Node tests for Little World's pure pet-state transitions and character/dialogue data: seven unique profiles, unique stable line IDs, valid moods/palettes, accessory pool integrity, repeat avoidance, petting/feeding/tickling/booping/playing/cuddling effects, bounds, elapsed-time cap, reset, corrupted restore and state version migration.
+   - Add a fake audio adapter to verify the JS UI requests the correct stable line ID and never guesses a clip from sentence text. Native MediaPlayer/focus/lifecycle tests remain Agent 2's responsibility.
+   - Run the existing React Native source validator, Little World cast validator, voice validator and Mochi companion/invasion validators. Keep each result tied to the exact source SHA.
+   - Run the actual Android Standard and Cuteness Lab tests/builds through Agent 2's owner workflow; a JS static validator alone does not prove the activity, APK asset packaging or device playback.
+
+8. **Update documentation and deliver a bounded handoff.**
+   - Update only the MOCHI docs owned by this workstream. Distinguish implemented room interactions, JS logic/unit-tested, native-persistence bridge pending, generated clip bank, Android playback and physical audition.
+   - Keep the original goal-by-goal sequence in MOCHI-VIRTUAL-COMPANION-EXPANSION. After each authorised goal, test it, update the record and wait for the owner's explicit Go before advancing to another goal. This does not authorise local STT/LLM/conversational Talkback.
+   - Report exact branch/base/head SHA, changed paths, generated clip count/total bytes, manifest checksum, audition settings/results, test commands and Android handoff dependencies.
+   - No audio resource, native Activity, game engine, or Android permissions are merged from this workstream.
+
+**Known Agent 7 baseline boundary:** main already has the cast preview, seven identities, stable sample line IDs, native home/game companion logic and Kiki offline clip player/generator foundation. The missing room/pet-state behaviour is a real feature gap; do not report the cast preview as a finished pet room. The existing voice path is pre-generated authored lines, not live TTS or conversational voice.
+
+#### Agent 8 — isolated two-device Remote Control Lab (fresh PR)
+
+**Owned scope:** remote-control-lab/** and .github/workflows/remote-control-lab.yml. Keep this as an isolated research/test application. It must not alter android/**, production Firebase device records, web/**, the Nerds Only plugin or production remote-access code. At this audit, the current tree already contains a lab application and workflow, and historical branches experiment/remote-control-lab and prototype/remote-control-lab exist; there is no active Agent 8 PR.
+
+1. **Refresh and preserve the existing lab branches before creating work.**
+   - Read remote-control-lab/README.md and docs/IMPLEMENTATION-PLAN.md, the full standalone app manifest/Gradle files, MainActivity, RemoteControlActivity, ScreenShareService, RemoteInputAccessibilityService, RemoteLabFirebase and TurnConfig.
+   - Inspect both experiment/remote-control-lab and prototype/remote-control-lab against main. Preserve every useful unique commit/file before choosing the base. Do not assume the newer-looking branch is the better implementation.
+   - Create a fresh Agent 8 branch from the latest main SHA after this audit; report base SHA and exact owned paths to Agent 1. Retain the isolated app ID and never install this project over HomeHost.
+   - The agreed first deliverable is the reliable two-device loop only: same-account sign-in, target-owner approval, Android capture consent, full-screen remote view and touch/gesture input. Do not expand into the complete remote-access suite.
+
+2. **Retain the same-account identity and target-owner approval flow.**
+   - Both lab installations sign into the same temporary test Firebase account. Keep each installation's stable local device ID and list only records under that authenticated UID.
+   - One installation acts as target/host; the other as controller. Roles can be reversed by opening the other phone as controller.
+   - A controller creates one fresh, unguessable session/request ID under the selected target's authenticated user path. The request identifies controller device, target device, created/expiry time and requested scope. Reject self-target, mismatched UID, stale request and malformed identity.
+   - On the target, show the exact requesting device and a clear Allow/Decline decision. Each new remote-control session requires a fresh in-app approval. Reject/expire stale requests and prevent two simultaneous controllers from racing the same target.
+   - Do not silently trust every signed-in device for screen capture. The same test account limits discovery to the owner's devices; the target user must still approve each remote session.
+   - Requests currently depend on a live Firebase listener and a surviving target process. Preserve the honest limitation: Android force-stop/process death cannot be silently bypassed. Push wake-up is not part of this bounded lab task.
+
+3. **Use Android's system capture consent and a visible foreground service correctly.**
+   - Request MediaProjection only after the target owner taps Allow. Start the mediaProjection foreground service only after the Android system consent result has been granted.
+   - Keep the ongoing, visible notification with Stop sharing and the Android privacy indicator. The owner must be able to stop capture from the notification at any time.
+   - Treat MediaProjection as a revocable, one-session user grant. When capture stops, is revoked, the service is destroyed or the app is re-created without a valid grant, discard the stale token and request fresh Android system consent before a new capture session.
+   - Reusing a still-active projection service for another in-app-approved session is acceptable only while the platform grant/service is still valid. Do not invent an unattended re-arm path. The owner accepts being asked for Android approval again after reconnect when required for reliability/platform compliance.
+   - Handle Android 14+ foreground-service type and projection token rules, notification permission, orientation/size changes, app backgrounding and projection revocation. Failure must stop the service, clear presence and close peers rather than advertising a stale online/share state.
+   - Keep permissions minimal: Internet/network, foreground mediaProjection service and notifications, plus the explicitly enabled gesture-only AccessibilityService. Do not add camera, microphone, contacts, SMS, storage, notification-listener, overlay or device-admin permissions.
+
+4. **Make the screen publisher and full-screen controller robust.**
+   - Preserve the current screen capture flow: MediaProjection → ScreenCapturerAndroid → video source/track → WebRTC PeerConnection → controller SurfaceViewRenderer. Keep Firebase as signalling/presence only; video must flow over WebRTC/DTLS-SRTP, never Firebase.
+   - Keep target capture at a device-aware resolution/frame rate with a long-edge cap; use measured stats and target hardware rather than assuming 60 FPS. Do not increase bitrate/resolution if it makes input latency worse.
+   - Keep the controller view immersive and full-screen with only a compact status/control dock for Back and Disconnect. Show clear pending/denied/busy/connecting/live/failed/closed states.
+   - Ensure video tracks render only for the active session. On every teardown remove the sink, release SurfaceViewRenderer/EGL/PeerConnectionFactory, close DataChannel and clear observers/listeners/queued ICE candidates.
+   - Fix orientation/aspect handling. The controller maps touch from the displayed video content rectangle to target-normalised coordinates, accounting for letterboxing, rotation, changed source dimensions and resize. Never map a black letterbox region into a misleading edge touch.
+   - Keep input independent of video decoding. The ordered DataChannel carries discrete tap/long-press/swipe/Back commands and acknowledgements; reject malformed/unknown operations, non-finite/out-of-range coordinates, oversized messages and commands from a closed/unapproved session.
+   - Input dispatch must use only the explicitly user-enabled gesture-only AccessibilityService. It must not inspect UI trees, collect text, read passwords, scrape screens, bypass keyguard, operate protected system permission prompts or defeat secure-window restrictions.
+   - Provide an explicit stop/disconnect action on both devices. A target stop immediately closes the peer, clears session state and updates presence; a controller disconnect removes its signalling record and stops local resources.
+
+5. **Harden lifecycle, failure and reconnect states.**
+   - Use a single state machine for signed-in, available, request-pending, approval-pending, projection-consent-pending, sharing, controller-connected, disconnected, denied, expired, failed and stopped.
+   - Make each asynchronous callback session-scoped. An answer or ICE candidate from an old session must not attach to the newly selected target/session.
+   - Apply Firebase onDisconnect cleanup and local teardown. Remove listeners and references in onStop/onDestroy as appropriate; also clear server-side stale presence using timestamps/expiry because process death may skip Activity callbacks.
+   - Add a timeout for unanswered target approval and ICE connection. Expire pending requests, stop an abandoned capture when policy says no active session remains, and never report a session as live solely because Firebase says approved.
+   - Reconnect must use a new session ID and redo in-app target approval. Obtain fresh MediaProjection consent whenever the old token/service no longer remains valid.
+   - TURN configuration may continue to use this isolated lab's test-only relay setup. Coordinate future Worker adoption with Agent 9; do not copy a permanent TURN secret into source, APK, web code or logs.
+
+6. **Add tests and run CI that exercises more than compilation.**
+   - The current workflow provisions Java 17, Gradle 8.11.1 and Android API 35, then runs testDebugUnitTest and assembles the APK. The current repository tree has no meaningful lab unit-test suite, so a green test task can be nearly empty.
+   - Add pure-Java/JVM tests for touch coordinate mapping across portrait/landscape/aspect ratios/letterboxing, input message parser allow-list/range checks, session expiry/state transitions, stale callback rejection, duplicate request suppression, single-controller target lock and reconnect ID freshness.
+   - Add Android instrumentation/manual cases for target approval, MediaProjection consent, revoke/Stop sharing, background/foreground lifecycle, notification stop, orientation and accessibility gestures. Keep tests isolated from production HomeHost.
+   - Update the workflow to build/test this app with a toolchain actually supported by its Gradle/AGP files; do not change versions blindly to match main if it breaks the isolated project. Ensure pull_request and push-to-main path triggers work and the test sources are included.
+   - Run static lint/source checks where appropriate, JVM tests, APK assembly and any instrumentation task that can run in CI. Mark emulator-incompatible projection/accessibility tests NOT RUN rather than treating APK compilation as proof.
+   - Do not modify .github/workflows/homehost-build.yml or .github/workflows/remote-access-foundation.yml.
+
+7. **Run the two-device acceptance test and hand off evidence.**
+   - Install the same lab APK on both intended devices. Test both host/controller role orientations over same Wi-Fi and different networks/mobile data.
+   - Confirm both devices sign in once; the peer is listed; the target receives the right request; Decline prevents video/input; Allow plus Android capture approval starts full-screen video; tap, swipe, long press and Back act on the target; Disconnect stops both sides; reconnect starts a fresh approval/grant flow.
+   - Test target app force-stop/process death, capture stop via notification, Android permission revocation, screen rotation, screen lock/secure-window boundaries, network interruption and recovery.
+   - Record device model, Android version/build, app commit/APK hash, selected ICE candidate path (direct or TURN), video resolution/frame rate, input round-trip/visible-response measurement and every failure.
+   - Do not claim “works on all networks” or “low latency” without repeated direct and relayed network tests and measured percentiles.
+   - Report exact branch/base/head SHA, APK artifact/run, tests, physical results, known limitations and the reusable components (if any) that Agent 9/2 may evaluate for later integration. Reuse requires a separate review; this lab does not become production code by passing its own tests.
+
+**Current lab limitation to retain:** the existing README already says the target process must remain alive for request prompts and a push wake service is not included. The workflow currently compiles/assembles the APK but lacks a substantive automated test suite. Solve and report these gaps without trying to bypass Android consent.
+
+#### Agent 9 — remote-access security and transport foundation (fresh PR)
+
+**Owned scope:** remote-access/** and .github/workflows/remote-access-foundation.yml. This workstream owns standalone protocol/security/transfer/Worker primitives and integration contracts. It does not own android/**, web/**, Firebase production rules or Remote Control Lab. At this audit the foundation files and three historical branches exist, but there is no active Agent 9 PR.
+
+**Current source truth:** remote-access/README.md explicitly labels the foundation staged and says runtime integration is pending. The folder already contains P-256 command/key primitives, capability policy, replay protection, chunk codecs, resumable sender/receiver, signed receipts, browser crypto/command/Turn adapters and a Cloudflare Worker source. The Worker is not deployed and has no secrets configured. The production Android app still has the legacy CloudflareTurnManager credential path; the new Worker client is not yet integrated into that app.
+
+1. **Audit the current foundations and historical branches.**
+   - Read remote-access/README.md, docs/ARCHITECTURE.md, PROTOCOL.md, THREAT-MODEL.md, IMPLEMENTATION-PLAN.md, BASELINE-COMPATIBILITY.md, THEME-INTEGRATION-CONTRACT.md and shared/capabilities.json.
+   - Read every Android primitive/test, the browser controller-session-crypto and signed-command tests, turn-credentials.js, Worker source/config/example, package files and .github/workflows/remote-access-foundation.yml.
+   - Compare feature/remote-access-foundation, feature/remote-access-foundation-review and feature/remote-access-foundation-v2 to main. Preserve unique improvements and test cases; do not cherry-pick an older branch over the current integrated baseline without a file-level comparison.
+   - Create a fresh Agent 9 branch from the latest main SHA and a separate PR. Report base SHA and owned paths first.
+
+2. **Freeze the identity and product trust model.**
+   - Use one authenticated Firebase account UID across the owner's two Android installations and optional browser controller. Android installations have stable per-install device IDs and may have non-exportable P-256 keys in Android Keystore. Browser controller key is ephemeral and memory-only.
+   - The receiving host remains the security enforcement point. Each command is bound to authenticated UID, controller ID, exact target device ID, session ID, operation ID, capability, operation, increasing sequence, issue/expiry timestamps, 256-bit nonce, exact payload digest and P-256 signature.
+   - The product's current architecture is same-account auto-enrolment and receiver verification. The QR invitation, mutual pairing and local PairingTrustStore classes retained in remote-access are experimental leftovers from an earlier proposal; do not turn them into a required user-facing product flow or add a second pairing wizard.
+   - Keep the six-digit Nerds Only local workspace PIN separate from Firebase authentication and remote command authorization. Do not treat it as a substitute for session signatures, account auth or device-local permission.
+   - Never put private keys, Firebase service credentials, TURN permanent keys, Analytics tokens or reusable ICE credentials in Git, APK/browser bundles, SharedPreferences, Firebase records or logs.
+
+3. **Complete and test P-256 identity/signature interoperability.**
+   - Keep the strict secp256r1/P-256 key parameter validation. Reject other curves and malformed public keys even when a caller claims the key type is EC.
+   - Keep Android's DER-to-P1363 adapter exact and test both directions, leading zero padding, long-form invalid DER lengths, negative/truncated integers, wrong signature size and malformed sequence.
+   - Ensure Android Keystore private keys are non-exportable; public key registration is bound to authenticated UID and the exact stable device ID. Handle key invalidation/reinstall by requiring a new enrolment and new session rather than falling back to a software plaintext private key.
+   - Keep browser CryptoKey private material non-extractable and memory-only. Clear references on sign-out, page reload, selected-controller session close and expiry.
+   - Add a shared deterministic cross-platform test vector that is signed by browser WebCrypto and verified by the Java implementation, and vice versa where supported. Include exact transcript bytes and 64-byte P1363 signature encoding; don't compare only parsed JSON fields.
+
+4. **Complete command authorization as one fail-closed receiving pipeline.**
+   - Keep one allow-list for capability IDs and operations. Reject unknown capability/operation, too-large payload, wrong protocol version, wrong UID, wrong controller, wrong target, wrong session, expired/not-yet-valid timestamps, stale/duplicate nonce, sequence rollback, invalid signature, payload digest mismatch, revoked session or absent local grant.
+   - Evaluate current Android readiness for each operation: user-selected storage scope, notification access, camera/microphone runtime permission, monitoring armed state, correct foreground service, hardware availability and explicit confirmation. A previous permission grant is not sufficient when the current service/hardware state is unavailable.
+   - Keep capability requests distinct from granted capabilities. A capability can be requested, granted by account/session policy, denied by device permission, unavailable by hardware/service state or unimplemented. Never infer success from missing telemetry.
+   - Make RemoteCommandAuthorizer verify the exact source/target/session context, signature, payload digest, expiry, nonce, sequence and capability policy before any operation executes. ReplayGuard commits the sequence atomically only after all prior validations pass. A failed validation must not advance state; process/service restart invalidates the active session and requires a new handshake.
+   - Keep replay memory bounded; at capacity reject or close an old session rather than evicting replay state for an active session.
+   - Add tests for every denial path, including null/oversized fields, wrong account/target/controller/session, invalid signature, tampered payload, clock boundary, duplicate nonce, old sequence, sequence overflow, expired/revoked session, disabled permission/service, missing capability grant, repeated session-close, capacity exhaustion and concurrent submissions.
+   - Keep public error codes stable and safe. Never leak signing key bytes, nonce secrets or internal provider responses.
+
+5. **Complete bounded resumable file transfers.**
+   - Keep binary transfer chunks off Firebase. Firebase carries only authenticated signalling/session/metadata; WebRTC DataChannel carries chunk bytes.
+   - Preserve bounded chunk size, transfer ID, file name/path validation, sequence/offset, per-chunk hash, backpressure, durable ACK/checkpoint and final SHA-256.
+   - Receiver must write to a private partial file, validate every offset/chunk/hash, flush and persist a bounded checkpoint, reject conflicting duplicate chunks, validate final byte count and digest, and only then atomically commit to the selected destination. A failed or cancelled transfer must never appear as a completed file.
+   - Sender must resume only from an authenticated receiver checkpoint that matches transfer ID, source size/hash, target device, session and chunk size. A checkpoint from another file/session or a future/non-aligned offset is rejected.
+   - Signed FileTransferReceipt must bind owner UID, sender/receiver device IDs, session, transfer ID, file name, size, SHA-256 and completion time; validate it against the expected transfer context and pinned peer key.
+   - Test crash/restart at several offsets, duplicate/conflicting chunks, out-of-order chunks, corrupted chunks, wrong resume checkpoint, path traversal, filename collision, disk full, cancellation, source mutation during send, final hash mismatch and atomic-rename unsupported. If atomic finalisation is not supported by the filesystem, retain the partial and report failure rather than claiming completion.
+   - Keep any prototype DurableCommunicationStore clearly unintegrated until its Android Keystore encryption, crash recovery, schema migration, lifecycle and instrumentation tests exist. Do not claim durable messages/notes are complete based on that file.
+
+6. **Harden the Cloudflare TURN credential Worker before any deployment.**
+   - Treat remote-access/cloudflare/worker/src/index.ts as source, not a deployed backend. Verify current Cloudflare API semantics and dependency versions before changing the integration.
+   - Verify Firebase ID tokens using the configured Firebase secure-token JWKs, exact project issuer/audience, RS256 algorithm, valid subject, iat/auth_time bounds and signature. Reject missing, malformed, wrong-project, expired and invalid tokens.
+   - Enforce the configured owner UID allow-list. Keep CORS restricted to the exact Pages origin; native clients may omit Origin but still require a valid Firebase token and owner UID. Deny unexpected browser origins, non-POST methods, oversized requests and missing configuration.
+   - Generate only short-lived TURN credentials (current contract: 600 seconds). Do not return the permanent Cloudflare TURN key or Analytics token. Do not log tokens, TURN usernames/passwords, full request headers or raw provider bodies.
+   - Query monthly TURN egress and fail closed for new TURN issuance if Analytics is unavailable, malformed, incomplete or indicates the 200 GB issuance threshold was reached. Preserve direct STUN/P2P when TURN is unavailable. State truthfully that issuance cutoff is not an instantaneous absolute billing cap because existing allocations and analytics delay remain.
+   - Verify correct response cache policy (no-store), expiration metadata, authenticated TURN server presence, bounded response payload and safe error mapping. Verify any cookie/header behaviour against the deployed Cloudflare API; do not assume a process-global mutable cookie is safe for all Worker requests without evidence.
+   - Add Worker tests using a local test harness with mocked Firebase JWK/token verification and mocked Cloudflare TURN/Analytics endpoints. Cover valid owner, wrong UID, wrong issuer/audience/algorithm, expired token, missing secrets, bad Origin/preflight, oversized body, Analytics failure/partial results, threshold reached, TURN API rejection, malformed ICE response, TTL/expiry and no-secret/no-provider-detail response. The tests must never need production secrets.
+   - Run Worker typecheck and unit tests. Keep wrangler.toml.example as placeholders only. A successful local typecheck is not deployment.
+
+7. **Make browser and Android adapters compatible with one protocol.**
+   - Keep remote-access/web/controller-session-crypto.js, signed-command.js and turn-credentials.js as the shared browser security/credential modules. Add tests for key non-extractability, transcript canonical bytes, P1363 output, operation/capability allow-list, payload size, nonce length, sequence/time limits, abort handling, redirect errors, stale credentials and selected ICE route.
+   - Keep WorkerTurnClient as a native adapter source; it is not production-connected merely because the class compiles. Keep permanent TURN secrets out of it.
+   - Align the capability catalogue, Java enums, JavaScript allow-lists and Worker endpoint response with one versioned schema. Add a machine-readable contract fixture and test that all implementations agree on names/versions/maximum sizes/status codes.
+   - Coordinate with Agent 10 for browser-module integration and Agent 2 for Android host/device-key/receiver integration. Send exact API signatures, transcript test vector, expected credential response and migration notes. Do not edit web/** or android/** from this branch.
+
+8. **Use CI to prove all isolated foundations and state what remains untested.**
+   - Preserve .github/workflows/remote-access-foundation.yml's current Java 17, standalone policy tests, Android API compilation, Node browser crypto tests and Worker typecheck; add the Worker unit-test command and cross-platform vectors.
+   - Keep the job read-only and secret-free. It should not require an actual Cloudflare key or deploy the Worker.
+   - Pin Node/toolchain/package lock files; avoid unconstrained npm install for a security-sensitive Worker where a lockfile can be committed.
+   - Run the full policy script, Java/browser crypto tests, Android API compile, Worker tests and typecheck on the final pushed head SHA. Provide the exact log/run link.
+   - Mark production Android integration, browser dashboard integration, Worker deployment, real TURN routing, resumable live transfer and physical NAT/device tests as pending until their owners complete them.
+
+9. **Deliver integration contracts, not unreviewed production claims.**
+   - Send Agent 2 a native contract for Android Keystore key lifecycle, session handshake, RemoteCommandAuthorizer context creation, receiver policy checks, transfer adapter and WorkerTurnClient. Identify exactly which classes remain test-only until wired.
+   - Send Agent 10 the browser module import contract, signed-session/session-command fixtures, Worker URL configuration and credential renewal/route-inspection API. Agent 10 owns web/** and chooses when to integrate it.
+   - Update only remote-access/** documentation and the owned workflow. Report branch/base/head SHA, all test commands, test vector checksums, Worker deployment state and unimplemented host/portal work.
+   - Do not mark remote access as production ready until Agent 2 and Agent 10 have integrated the compatible code and real-device tests pass.
+
+**Current Agent 9 baseline corrections:** the remote-access README already warns that the Worker is undeployed, permanent TURN secrets are still in the legacy production Android path, the Worker source is not connected to the production host, and DurableCommunicationStore is a prototype. Preserve those distinctions. Do not convert the old QR-pairing classes into the chosen same-account product identity model.
+
+#### Agent 10 — NEXUS third-phone browser portal, Firebase and Pages delivery (fresh PR)
+
+**Owned scope:** web/**, config/**, firebase.json, database.rules.json, index.js, package.json, babel.config.js, metro.config.js and .github/workflows/homehost-pages.yml. The user-facing outcome is the browser controller that signs into the same Firebase account and can select either enrolled Android device. Agent 10 does not own Android device services, remote-access security primitives, Remote Control Lab or Little World component source.
+
+**Current baseline to preserve:** web/index.html/app.js/styles.css already provide browser sign-in, account-scoped device discovery, one selected-device WebRTC session, remote file browse/download/upload, read-only Notes, notification history and browser-originated calls when host call standby is enabled. Firebase is used for authentication/device metadata/WebRTC signalling; the actual file and media payload travels through WebRTC. The current page is a generic 900px dashboard with a single selected target; it is not yet the finished narrow-third-phone-first NEXUS console. The current browser auth uses browserSessionPersistence.
+
+1. **Audit current app, config and deployment before redesigning the UI.**
+   - Read docs/architecture/WEB-CONTROL-PORTAL.md, web/index.html, web/app.js, web/styles.css, web/firebase-config.js, config/firebase-web.template.js, firebase.json, database.rules.json, .github/workflows/homehost-pages.yml and root React Native package/build files.
+   - Trace all existing browser DataChannel messages and host handlers for file list/download/upload/cancel/ACK, Notes list/read, notification history and call negotiation. Read the Android/Worker code as a read-only contract dependency; do not claim a button can invoke an operation unless an actual host handler and device permission/service path exist.
+   - Identify where browser calls, file transfers, TURN status/credentials, connection teardown and active device selection are implemented. Preserve working event/data contracts unless Agent 2/9 approve a versioned change.
+   - Create a fresh Agent 10 branch from the latest main SHA; compare the current web branch and any relevant previous portal branch/history before porting unique improvements. There is no active Agent 10 PR at this audit.
+   - Keep the production static site deployment limited to web/**. Do not move the website into the native Android WebView or replace the native app shell with a website.
+
+2. **Complete the NEXUS device-selection and multi-device control model.**
+   - The browser signs into the same Firebase Auth account used by the two HomeHost devices. It is a controller session, not another Android host: do not generate a deviceId or write a fake device registration for the browser.
+   - Preserve browserSessionPersistence as the default unless the owner explicitly approves another session-storage policy. Clear password fields after sign-in; offer an obvious sign-out; tear down all active calls, peer connections, DataChannels, transfer writers and Firebase listeners on sign-out.
+   - Keep both enrolled Android devices in a stable device overview. Show a name, freshness/last-seen timestamp, real status and capabilities reported by that device. Distinguish OFFLINE, STALE, UNKNOWN, permission-denied, service-inactive and available; do not call a device ONLINE because an old database record exists.
+   - Let the user select phone A, return to the device overview, select phone B and switch targets without signing out or repeating account setup. A switch must first close the previous session and release local resources; stale callbacks from A must not update B's selected-device UI.
+   - Bind every action, listener path, transfer and status panel to the exact selected device ID under the authenticated UID. Never interpolate an untrusted device name into innerHTML; use DOM textContent.
+   - Design narrow-phone-first: clear device chooser, selected-device header, high-value status, concise feature navigation, readable transfer list, large touch targets and a usable return-to-devices action. Desktop can expand the same information hierarchy, not create a second divergent dashboard.
+   - Keep the existing single auth surface; do not add independent accounts, pair codes, QR registration or a browser-side permission bypass.
+
+3. **Harden Firebase data shape and security rules without breaking the existing host.**
+   - The current database.rules.json has root read/write false and permits authenticated users to read/write only their own /users/{uid} subtree. This is the essential privacy boundary; do not replace it with public or cross-UID access.
+   - Audit every actual Android/browser path under users/{uid}: devices, device presence, ICE servers/turnStatus, sessions/SDP/ICE candidates, Notes responses, notification history, call state and transfer metadata. Add validation/index rules where the current write schema is stable and the rules can express it.
+   - Keep host-owned writes and browser/controller writes distinct where feasible. A same-account browser can write only within its UID tree, but this rule alone does not authenticate a signed remote command or prove that a device approved an operation; the receiving Android host must enforce Agent 9's signature/capability/session contract.
+   - Use Firebase Emulator Suite/rules-unit-testing for allowed same-UID reads/writes, denied cross-UID reads/writes, unauthenticated requests, malformed device/session schema and path-level access. Do not weaken rules merely to make a demo connect.
+   - Preserve the exact existing schema until tests prove a tighter rule is compatible with current Android clients. Coordinate any native path or field rename with Agent 2 and Agent 9 before changing it.
+   - Keep Firebase web API key/app ID/project/database URL as public client configuration only. Never add service-account JSON, Admin SDK private key, Firebase service credentials, TURN permanent key or Cloudflare Analytics token to web/**, config/**, pages artifacts or localStorage.
+   - Keep web/firebase-config.js and config/firebase-web.template.js consistent. Place only the public Firebase project fields in the shipped static bundle; no secret configuration is required for Firebase client authentication.
+
+4. **Integrate the current WebRTC features without sending payload through Firebase.**
+   - Keep Firebase as Auth/device registry/presence/signalling only. Do not upload file bytes, screen frames, audio or video blobs to Realtime Database or static storage.
+   - Keep SDP and ICE candidate exchange session-scoped and bound to UID/device/session IDs. On disconnect, timeout, sign-out, target switch or page shutdown, remove the Firebase session record and listeners.
+   - Preserve current browser DataChannel support for file listing, download and upload. Retain File System Access API streaming for large downloads where supported; do not load multi-gigabyte files into a JavaScript Blob or RAM fallback. Clearly show unsupported-browser capability and never say a transfer succeeded merely because the local stream was written.
+   - Preserve bounded chunk upload, DataChannel backpressure, upload ACK waits, completion size verification, cancellation and partial-file cleanup. Add digest/verified-completion display only when the host supplies the expected checksum/receipt.
+   - Preserve read-only Notes and notification history. Treat them as optional host capabilities with truthful unavailable/permission states. Do not add note write/delete, arbitrary file paths or Android private database access from the browser.
+   - Preserve current browser-to-device call behaviour and local microphone permission prompt. Display the target's actual call readiness/permission state. End the call and stop browser media tracks on target switch, disconnect, tab/page lifecycle and sign-out.
+   - Camera viewing, monitoring, remote input, durable messages, remote control or pairing are not enabled just because UI space exists. Add them only after Agent 2/9 exposes a stable signed capability/action contract and a device-side implementation.
+
+5. **Consume Agent 9's security/Worker modules through an explicit interface.**
+   - Coordinate with Agent 9 before integrating remote-access/web/controller-session-crypto.js, signed-command.js or turn-credentials.js. Treat their exported functions and test vectors as the source interface; do not copy their crypto/signature code into web/app.js.
+   - Each browser controller session uses a fresh non-extractable P-256 WebCrypto private key held in memory only. Clear it on sign-out, page reload, target/session switch and expiry. The browser does not store private keys in localStorage, IndexedDB, URL parameters or Firebase.
+   - Sign the exact session transcript/command bytes expected by Android: account UID, controller ID, target ID, session/operation IDs, allowed capability/operation, sequence, issue/expiry window, 256-bit nonce and payload digest. Do not invent another canonical JSON or signature format.
+   - Every command is an allow-listed operation with a bounded payload. UI hiding is not authorization; the Android receiver must reject an unsigned/expired/replayed/ungranted command. Keep the older unsigned legacy browser transport only as a compatibility path until Agent 2 has migrated the receiver; do not silently claim it is secured.
+   - Obtain short-lived TURN credentials from Agent 9's HTTPS Worker adapter using the current Firebase ID token in an Authorization header, no-store, credentials omitted and redirects rejected. Never place the token/credentials in URL, database, logs or persistent browser storage.
+   - Start with direct P2P/STUN and TURN candidates available according to the shared policy. Use actual selected candidate-pair statistics to display direct vs relay route. If the first direct/ICE attempt fails, allow only the agreed bounded relay ICE restart and preserve the active session/transfer state.
+   - Refresh short-lived TURN credentials before expiry (current Worker contract is 10 minutes; target renewal around 8 minutes) only when the selected route uses TURN. Do not restart healthy direct sessions unnecessarily.
+   - Keep the UI available when Worker/TURN fails if direct STUN/P2P can still work; show relay unavailable and the actual route rather than pretending relay is ready.
+
+6. **Make the portal truthful, private and resilient.**
+   - Separate account state, device freshness, transport state, capability state, permission state, active session and transfer state in the UI. One “connected” boolean must not imply all capabilities are usable.
+   - Validate all Firebase/host-provided strings and numbers before display. Use textContent and safe DOM construction for names, filenames, notification content, Notes titles/text, status/error details and route labels. Avoid dynamic innerHTML.
+   - Add explicit loading, empty, denied, stale, offline, error, retry and disconnected states. Never map missing data to 0%, online, complete, granted or empty-success.
+   - Do not request microphone/camera until the user deliberately starts a call or another approved capability. Stop media tracks and release peer resources deterministically.
+   - Add CSP appropriate for the Firebase SDK/CDN modules, WebRTC and exact application origins. Keep no inline JavaScript/eval or arbitrary third-party analytics. Pin CDN module versions and review the required connect-src for Firebase Auth/Realtime Database and the approved TURN Worker. Do not copy the stricter plugin-bundle connect-src none policy to this network-enabled website.
+   - Preserve the site's HTTPS-only delivery and accessible/mobile layout: visible focus, keyboard use, contrast, text zoom, safe-area insets, 44–48dp touch targets and reduced-motion support.
+
+7. **Add functional tests for browser, Firebase and protocol behaviour.**
+   - Add unit tests for device freshness/selection, switch-target teardown, session lifecycle, ICE candidate queueing, Worker credential expiry/renewal, route detection, signed-command payload bounds, malformed Firebase objects, safe DOM rendering and status-state mapping.
+   - Add rules tests using Firebase Emulator for same-UID allow, cross-UID deny, anonymous deny and malformed path/schema rejection. Keep emulator data isolated and reset per test.
+   - Add integration tests against mocked WebRTC/Firebase adapters for browser sign-in, device A → device B switch, disconnect during ICE setup, sign-out during transfer, transfer cancel/ACK timeout, call end and page reload cleanup.
+   - Test actual supported browser families. The current large-file path depends on secure-context File System Access API support; where unsupported, explain the limitation rather than falling back to an unbounded RAM buffer.
+   - Coordinate signed-session and Worker contract test vectors with Agent 9 and the host receiver handshake with Agent 2. A browser test that only verifies its own signature generation is not proof the Android verifier accepts it.
+
+8. **Make GitHub Pages deployment reproducible and safe.**
+   - Preserve .github/workflows/homehost-pages.yml as the owner-controlled deployment workflow. It currently deploys only on push to main/manual dispatch, verifies web/index.html, web/app.js and web/firebase-config.js, rejects REPLACE_ placeholders and uploads only the web directory.
+   - Add a pull_request validation path that checks HTML/JS/CSS, test suites, config placeholders and rules tests without deploying. Keep deployment credentials scoped to GitHub Pages permissions; do not give a PR build write/deploy access.
+   - Ensure web/** changes trigger validation/deploy; ensure firebase.json/database.rules.json/config template changes trigger the appropriate non-deploy validation. Do not push Firebase rules to production from an ordinary Pages deploy.
+   - Preserve the separation between root package.json/index.js/Metro/Babel for the React Native Android host and web/app.js for the static site. If changing root dependencies is necessary, coordinate with Agent 7 and Agent 1; do not remove React Native packages because the portal uses Firebase CDN modules.
+   - Test a clean Pages artifact with only web/ content and verify relative asset paths, Firebase config, HTTPS, auth persistence, device discovery and no leaked local environment/config files.
+
+9. **Coordinate API compatibility and complete the portal handoff.**
+   - Send Agent 9 the exact browser adapter needs for signed session proofs, command envelopes, capability IDs and Worker TURN credentials. Do not modify remote-access/**.
+   - Send Agent 2 the exact Firebase session schema, target actions, browser controller identity fields, file/Notes/notification/call protocol and any receiver changes required. Do not modify android/**.
+   - Send Agent 1 the feature list that is actually integrated, any UI-only/future workspace items, the browser/Android compatibility matrix, Firebase rules test result and Pages workflow run.
+   - Report exact branch/base/head SHA, changed paths, browser/Node/emulator commands, CI result and physical third-phone tests. Keep the browser features that already work while migrating one protocol at a time.
+   - Do not call NEXUS complete until a real third Android phone can sign into the same account, see both enrolled phones, select either, switch between them, run the currently supported actions and see truthful offline/permission/unavailable states with secure session teardown.
+
+**Current portal risks to preserve in the work plan:** the present dashboard connects to one selected target at a time and requires a return-to-devices flow to switch; browser auth uses session persistence; Firebase rules currently isolate each UID but have only broad per-user read/write permissions; the active Pages workflow deploys on main but has no PR validation job; the browser still uses the legacy host signalling/DataChannel path until Agent 2/9 integration. Do not claim the new signed-command or Worker architecture is live until both ends are connected and tested.
+
+
 ### Required agent handoff format
 
 Every agent posts in the merger coordination PR using this structure:
