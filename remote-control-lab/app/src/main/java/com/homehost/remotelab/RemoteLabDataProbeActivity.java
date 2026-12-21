@@ -79,6 +79,8 @@ public final class RemoteLabDataProbeActivity extends Activity {
     private boolean closing;
     private boolean preserveSessionState;
     private boolean gotRemoteTerminalState;
+    private boolean userRequestedDisconnect;
+    private ValueEventListener hostAvailabilityListener;
     private boolean pingLoopStarted;
 
     private final Runnable timeoutRunnable = () -> {
@@ -199,7 +201,10 @@ public final class RemoteLabDataProbeActivity extends Activity {
         Button disconnect = new Button(this);
         disconnect.setText("Disconnect");
         disconnect.setAllCaps(false);
-        disconnect.setOnClickListener(v -> finish());
+        disconnect.setOnClickListener(v -> {
+            userRequestedDisconnect = true;
+            finish();
+        });
         root.addView(disconnect);
     }
 
@@ -276,12 +281,33 @@ public final class RemoteLabDataProbeActivity extends Activity {
                 }
                 hostLeaseClaimed = true;
                 activeLeaseRef.onDisconnect().removeValue();
+                attachHostAvailabilityListener();
                 setStatus("WAITING FOR CONTROLLER OFFER", false);
                 detail.setText("The owner approved this data-only test. No MediaProjection or touch-access service is running.");
                 attachOfferListener();
                 startConnectTimeout();
             }
         });
+    }
+
+    private void attachHostAvailabilityListener() {
+        DatabaseReference availabilityRef = RemoteLabFirebase.deviceRef(this, uid, targetDeviceId)
+                .child("hostAvailable");
+        hostAvailabilityListener = new ValueEventListener() {
+            @Override public void onDataChange(DataSnapshot snapshot) {
+                if (!Boolean.TRUE.equals(snapshot.getValue(Boolean.class)) && !closing) {
+                    preserveSessionState = true;
+                    setSessionState("host_unavailable");
+                    setStatus("HOST MODE DISABLED", false);
+                    detail.setText("Host Mode was turned off. The data-only peer is closing.");
+                    closePeer();
+                }
+            }
+            @Override public void onCancelled(DatabaseError error) {
+                failSession("host_availability_listener_failed");
+            }
+        };
+        availabilityRef.addValueEventListener(hostAvailabilityListener);
     }
 
     private void attachOfferListener() {
@@ -339,7 +365,8 @@ public final class RemoteLabDataProbeActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         setStatus("NEGOTIATING WEBRTC", false);
         detail.setText("Gathering ICE candidates and opening the data-only channel…");
-        TurnConfig.load(this, (iceServers, turnStatus) -> {
+        startConnectTimeout();
+        TurnConfig.Callback callback = (iceServers, turnStatus) -> {
             if (closing || isFinishing() || isDestroyed()) return;
             try {
                 RemoteLabRtcRuntime.initialize(getApplicationContext());
@@ -356,6 +383,7 @@ public final class RemoteLabDataProbeActivity extends Activity {
                 if (peer == null) throw new IllegalStateException("Could not create peer connection.");
 
                 if (RemoteLabProbeProtocol.ROLE_CONTROLLER.equals(role)) {
+                    attachAnswerListener();
                     DataChannel.Init init = new DataChannel.Init();
                     init.ordered = true;
                     channel = peer.createDataChannel(RemoteLabProbeProtocol.CHANNEL, init);
@@ -364,15 +392,19 @@ public final class RemoteLabDataProbeActivity extends Activity {
                 } else if (remoteOfferSdp != null) {
                     applyRemoteOffer(remoteOfferSdp);
                 }
-                startConnectTimeout();
                 detail.setText(turnStatus + (forceRelay
                         ? "\nTURN relay-only policy is enforced for this test."
-                        : "\nDirect connectivity is preferred; TURN is available only when configured."));
+                        : "\nDirect P2P test uses STUN only; TURN servers are excluded."));
             } catch (Exception failure) {
                 failSession("peer_setup_failed");
                 detail.setText("WebRTC setup failed: " + safeMessage(failure));
             }
-        });
+        };
+        if (forceRelay) {
+            TurnConfig.load(this, callback);
+        } else {
+            callback.onLoaded(TurnConfig.stunOnlyServers(), "Direct P2P test · STUN only");
+        }
     }
 
     private PeerConnection.Observer createPeerObserver() {
@@ -402,11 +434,8 @@ public final class RemoteLabDataProbeActivity extends Activity {
                 runOnUiThread(() -> {
                     if (closing) return;
                     if (state == PeerConnection.PeerConnectionState.CONNECTED) {
-                        connected = true;
-                        handler.removeCallbacks(timeoutRunnable);
-                        setSessionState("connected");
-                        setStatus("WEBRTC PEER CONNECTED", true);
-                        detail.setText("Waiting for the bidirectional data channel to open…");
+                        setStatus("WEBRTC PEER CONNECTED · WAITING FOR DATA CHANNEL", true);
+                        detail.setText("The ICE peer is connected. The data channel must still open before this probe passes.");
                     } else if (state == PeerConnection.PeerConnectionState.FAILED) {
                         failSession("peer_failed");
                     } else if (state == PeerConnection.PeerConnectionState.CLOSED) {
@@ -545,6 +574,9 @@ public final class RemoteLabDataProbeActivity extends Activity {
                     runOnUiThread(() -> {
                         if (closing) return;
                         handler.removeCallbacks(timeoutRunnable);
+                        connected = true;
+                        handler.removeCallbacks(timeoutRunnable);
+                        setSessionState("connected");
                         setStatus("DATA CHANNEL OPEN", true);
                         if (echoPings) {
                             detail.setText("Host echo is active. The controller's ping packets should receive matching pong replies.");
@@ -676,6 +708,10 @@ public final class RemoteLabDataProbeActivity extends Activity {
             if (offerListener != null) sessionRef.child("offer").removeEventListener(offerListener);
             if (answerListener != null) sessionRef.child("answer").removeEventListener(answerListener);
             if (stateListener != null) sessionRef.child("state").removeEventListener(stateListener);
+            if (hostAvailabilityListener != null) {
+                RemoteLabFirebase.deviceRef(this, uid, targetDeviceId)
+                        .child("hostAvailable").removeEventListener(hostAvailabilityListener);
+            }
         }
         closePeer();
         if (factory != null) {
@@ -683,9 +719,9 @@ public final class RemoteLabDataProbeActivity extends Activity {
             factory = null;
         }
         if (RemoteLabProbeProtocol.ROLE_HOST.equals(role)) releaseHostLease();
-        if (sessionRef != null && !preserveSessionState) {
-            sessionRef.child("state").setValue("closed");
-            sessionRef.removeValue();
+        if (sessionRef != null && (!preserveSessionState || userRequestedDisconnect)) {
+            sessionRef.child("state").setValue("closed").addOnCompleteListener(task ->
+                    sessionRef.removeValue());
         }
         super.onDestroy();
     }
