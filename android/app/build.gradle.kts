@@ -77,6 +77,7 @@ tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
 
 dependencies {
     implementation("androidx.core:core:1.15.0")
+    implementation("org.apache.commons:commons-compress:1.28.0")
     testImplementation("junit:junit:4.13.2")
 
     // React Native is mounted only by LittleWorldActivity; native arcade/game screens stay Java.
