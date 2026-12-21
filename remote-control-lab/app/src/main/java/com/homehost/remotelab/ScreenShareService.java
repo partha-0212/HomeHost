@@ -1,0 +1,459 @@
+package com.homehost.remotelab;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.MediaCodec;
+import android.media.projection.MediaProjection;
+import android.os.Build;
+import android.os.IBinder;
+import android.util.DisplayMetrics;
+
+import com.google.firebase.database.ChildEventListener;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+
+import org.json.JSONObject;
+import org.webrtc.DataChannel;
+import org.webrtc.DefaultVideoEncoderFactory;
+import org.webrtc.EglBase;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnectionFactory;
+import org.webrtc.RtpReceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
+import org.webrtc.ScreenCapturerAndroid;
+import org.webrtc.SurfaceTextureHelper;
+import org.webrtc.VideoSource;
+import org.webrtc.VideoTrack;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Screen owner. The user starts this service only after Android's screen-capture consent. */
+public final class ScreenShareService extends Service {
+    public static final String EXTRA_RESULT_CODE = "projection_result_code";
+    public static final String EXTRA_RESULT_DATA = "projection_result_data";
+    public static final String EXTRA_UID = "uid";
+    public static final String EXTRA_DEVICE_ID = "device_id";
+    public static final String EXTRA_ACCESS_CODE = "access_code";
+    private static final String CHANNEL_ID = "remote_control_lab_screen_share";
+    private static final int NOTIFICATION_ID = 7201;
+    private static final String TAG = "RemoteLabHost";
+    private static boolean factoryInitialised;
+
+    private volatile boolean running;
+    private String uid, deviceId, accessCode;
+    private DatabaseReference deviceRef, sessionsRef;
+    private ChildEventListener sessionsListener;
+    private PeerConnectionFactory factory;
+    private EglBase eglBase;
+    private ScreenCapturerAndroid capturer;
+    private SurfaceTextureHelper textureHelper;
+    private VideoSource videoSource;
+    private VideoTrack screenTrack;
+    private int screenWidth, screenHeight;
+    private final Map<String, HostPeer> peers = new ConcurrentHashMap<>();
+
+    @Override public void onCreate() {
+        super.onCreate();
+        createNotificationChannel();
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent == null) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if ("STOP".equals(intent.getAction())) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (running) return START_NOT_STICKY;
+        try {
+            uid = intent.getStringExtra(EXTRA_UID);
+            deviceId = intent.getStringExtra(EXTRA_DEVICE_ID);
+            accessCode = intent.getStringExtra(EXTRA_ACCESS_CODE);
+            int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
+            Intent permissionData = Build.VERSION.SDK_INT >= 33
+                    ? intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent.class)
+                    : intent.getParcelableExtra(EXTRA_RESULT_DATA);
+            if (uid == null || deviceId == null || accessCode == null || permissionData == null) {
+                throw new IllegalStateException("Screen-capture approval or device identity is missing.");
+            }
+            startForegroundNow();
+            startCapture(resultCode, permissionData);
+            registerPresence();
+            listenForControllers();
+            running = true;
+            return START_NOT_STICKY;
+        } catch (Exception error) {
+            android.util.Log.e(TAG, "Could not start screen sharing.", error);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+    }
+
+    private void startForegroundNow() {
+        Intent stop = new Intent(this, ScreenShareService.class).setAction("STOP");
+        PendingIntent stopPending = PendingIntent.getService(this, 7202, stop,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification notification = new Notification.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.presence_video_online)
+                .setContentTitle("Remote Control Lab is sharing")
+                .setContentText("Your screen is available to an authenticated controller.")
+                .setOngoing(true)
+                .addAction(android.R.drawable.ic_media_pause, "Stop sharing", stopPending)
+                .build();
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        } else {
+            startForeground(NOTIFICATION_ID, notification);
+        }
+    }
+
+    private void startCapture(int resultCode, Intent permissionData) throws Exception {
+        initialiseRtc();
+        DisplayMetrics metrics = getResources().getDisplayMetrics();
+        int w = metrics.widthPixels;
+        int h = metrics.heightPixels;
+        float scale = Math.min(1f, 1280f / Math.max(w, h));
+        screenWidth = even((int) (w * scale));
+        screenHeight = even((int) (h * scale));
+
+        MediaProjection.Callback callback = new MediaProjection.Callback() {
+            @Override public void onStop() {
+                android.util.Log.i(TAG, "Android stopped the MediaProjection.");
+                stopSelf();
+            }
+        };
+        capturer = new ScreenCapturerAndroid(permissionData, callback);
+        videoSource = factory.createVideoSource(true);
+        textureHelper = SurfaceTextureHelper.create("RemoteLab-ScreenCapture", eglBase.getEglBaseContext());
+        capturer.initialize(textureHelper, getApplicationContext(), videoSource.getCapturerObserver());
+        capturer.startCapture(screenWidth, screenHeight, 20);
+        screenTrack = factory.createVideoTrack("remote-screen", videoSource);
+        screenTrack.setEnabled(true);
+    }
+
+    private int even(int value) { return Math.max(2, value & ~1); }
+
+    private void initialiseRtc() {
+        if (!factoryInitialised) {
+            synchronized (ScreenShareService.class) {
+                if (!factoryInitialised) {
+                    PeerConnectionFactory.initialize(
+                            PeerConnectionFactory.InitializationOptions.builder(getApplicationContext()).createInitializationOptions());
+                    factoryInitialised = true;
+                }
+            }
+        }
+        eglBase = EglBase.create();
+        PeerConnectionFactory.Options options = new PeerConnectionFactory.Options();
+        factory = PeerConnectionFactory.builder()
+                .setOptions(options)
+                .setVideoEncoderFactory(new DefaultVideoEncoderFactory(eglBase.getEglBaseContext(), true, true))
+                .createPeerConnectionFactory();
+    }
+
+    private List<PeerConnection.IceServer> iceServers() {
+        return Arrays.asList(
+                PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
+                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer());
+    }
+
+    private void registerPresence() {
+        DatabaseReference base = RemoteLabFirebase.deviceRef(this, uid, deviceId).getParent();
+        deviceRef = RemoteLabFirebase.deviceRef(this, uid, deviceId);
+        sessionsRef = deviceRef.child("sessions");
+        Map<String, Object> data = RemoteLabFirebase.devicePresence(this, true, true, accessCode);
+        data.put("screenWidth", screenWidth);
+        data.put("screenHeight", screenHeight);
+        data.put("sharingStartedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        deviceRef.updateChildren(data);
+        deviceRef.onDisconnect().updateChildren(disconnectedPresence());
+    }
+
+    private Map<String, Object> disconnectedPresence() {
+        Map<String, Object> values = new HashMap<>();
+        values.put("online", false);
+        values.put("sharing", false);
+        values.put("shareCode", null);
+        return values;
+    }
+
+    private void listenForControllers() {
+        sessionsListener = new ChildEventListener() {
+            @Override public void onChildAdded(DataSnapshot snapshot, String previousChildName) {
+                acceptController(snapshot);
+            }
+            @Override public void onChildChanged(DataSnapshot snapshot, String previousChildName) { }
+            @Override public void onChildRemoved(DataSnapshot snapshot) {
+                HostPeer peer = peers.remove(snapshot.getKey());
+                if (peer != null) peer.close();
+            }
+            @Override public void onChildMoved(DataSnapshot snapshot, String previousChildName) { }
+            @Override public void onCancelled(DatabaseError error) {
+                android.util.Log.e(TAG, "Signalling listener cancelled: " + error.getMessage());
+            }
+        };
+        sessionsRef.addChildEventListener(sessionsListener);
+    }
+
+    private void acceptController(DataSnapshot session) {
+        if (!running && deviceRef == null) return;
+        String sessionId = session.getKey();
+        if (sessionId == null || peers.containsKey(sessionId)) return;
+        if (peers.size() >= 1) {
+            session.getRef().child("state").setValue("busy");
+            return;
+        }
+        String suppliedCode = session.child("accessCode").getValue(String.class);
+        String offerSdp = session.child("offer").child("sdp").getValue(String.class);
+        if (!constantTimeEquals(accessCode, suppliedCode) || offerSdp == null) {
+            session.getRef().child("state").setValue("rejected");
+            return;
+        }
+        HostPeer hostPeer = new HostPeer(sessionId, session.getRef());
+        peers.put(sessionId, hostPeer);
+        hostPeer.start(offerSdp);
+    }
+
+    private final class HostPeer {
+        final String sessionId;
+        final DatabaseReference sessionRef;
+        final DatabaseReference localCandidatesRef;
+        final List<IceCandidate> pendingCandidates = new ArrayList<>();
+        PeerConnection peer;
+        DataChannel inputChannel;
+        ChildEventListener remoteCandidatesListener;
+        boolean remoteDescriptionSet;
+        boolean closed;
+
+        HostPeer(String id, DatabaseReference ref) {
+            sessionId = id;
+            sessionRef = ref;
+            localCandidatesRef = ref.child("hostCandidates");
+        }
+
+        void start(String offerSdp) {
+            PeerConnection.RTCConfiguration config = new PeerConnection.RTCConfiguration(iceServers());
+            config.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+            config.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY;
+            peer = factory.createPeerConnection(config, new PeerConnection.Observer() {
+                @Override public void onSignalingChange(PeerConnection.SignalingState state) { }
+                @Override public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+                    sessionRef.child("state").setValue(state.toString());
+                    if (state == PeerConnection.IceConnectionState.FAILED ||
+                            state == PeerConnection.IceConnectionState.CLOSED) {
+                        close();
+                    }
+                }
+                @Override public void onStandardizedIceConnectionChange(PeerConnection.IceConnectionState state) { }
+                @Override public void onConnectionChange(PeerConnection.PeerConnectionState state) {
+                    sessionRef.child("peerState").setValue(state.toString());
+                }
+                @Override public void onIceConnectionReceivingChange(boolean receiving) { }
+                @Override public void onIceGatheringChange(PeerConnection.IceGatheringState state) { }
+                @Override public void onIceCandidate(IceCandidate candidate) {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("sdpMid", candidate.sdpMid);
+                    item.put("sdpMLineIndex", candidate.sdpMLineIndex);
+                    item.put("candidate", candidate.sdp);
+                    localCandidatesRef.push().setValue(item);
+                }
+                @Override public void onIceCandidatesRemoved(IceCandidate[] candidates) { }
+                @Override public void onAddStream(org.webrtc.MediaStream stream) { }
+                @Override public void onRemoveStream(org.webrtc.MediaStream stream) { }
+                @Override public void onDataChannel(DataChannel channel) {
+                    inputChannel = channel;
+                    inputChannel.registerObserver(new DataChannel.Observer() {
+                        @Override public void onBufferedAmountChange(long amount) { }
+                        @Override public void onStateChange() { }
+                        @Override public void onMessage(DataChannel.Buffer buffer) {
+                            if (buffer.binary || buffer.data.remaining() > 4096) return;
+                            byte[] bytes = new byte[buffer.data.remaining()];
+                            buffer.data.get(bytes);
+                            handleRemoteInput(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                        }
+                    });
+                }
+                @Override public void onRenegotiationNeeded() { }
+                @Override public void onAddTrack(RtpReceiver receiver, org.webrtc.MediaStream[] streams) { }
+                @Override public void onTrack(org.webrtc.RtpTransceiver transceiver) { }
+            });
+            if (peer == null) {
+                sessionRef.child("state").setValue("error_peer_creation");
+                return;
+            }
+            peer.addTrack(screenTrack, Collections.singletonList("screen-stream"));
+            observeRemoteCandidates();
+            SessionDescription offer = new SessionDescription(SessionDescription.Type.OFFER, offerSdp);
+            peer.setRemoteDescription(new SdpObserverAdapter() {
+                @Override public void onSetSuccess() {
+                    remoteDescriptionSet = true;
+                    for (IceCandidate candidate : new ArrayList<>(pendingCandidates)) peer.addIceCandidate(candidate);
+                    pendingCandidates.clear();
+                    peer.createAnswer(new SdpObserverAdapter() {
+                        @Override public void onCreateSuccess(SessionDescription answer) {
+                            peer.setLocalDescription(new SdpObserverAdapter() {
+                                @Override public void onSetSuccess() {
+                                    Map<String, Object> value = new HashMap<>();
+                                    value.put("type", "answer");
+                                    value.put("sdp", answer.description);
+                                    sessionRef.child("answer").setValue(value);
+                                    sessionRef.child("state").setValue("answer_sent");
+                                }
+                                @Override public void onSetFailure(String error) {
+                                    sessionRef.child("state").setValue("answer_set_failed");
+                                }
+                            }, answer);
+                        }
+                        @Override public void onCreateFailure(String error) {
+                            sessionRef.child("state").setValue("answer_failed");
+                        }
+                    }, new MediaConstraints());
+                }
+                @Override public void onSetFailure(String error) {
+                    sessionRef.child("state").setValue("offer_rejected:" + error);
+                    close();
+                }
+            }, offer);
+        }
+
+        void observeRemoteCandidates() {
+            remoteCandidatesListener = new ChildEventListener() {
+                @Override public void onChildAdded(DataSnapshot snapshot, String previousChildName) {
+                    String mid = snapshot.child("sdpMid").getValue(String.class);
+                    String sdp = snapshot.child("candidate").getValue(String.class);
+                    Integer line = snapshot.child("sdpMLineIndex").getValue(Integer.class);
+                    if (mid == null || sdp == null || line == null) return;
+                    IceCandidate candidate = new IceCandidate(mid, line, sdp);
+                    if (remoteDescriptionSet) peer.addIceCandidate(candidate);
+                    else pendingCandidates.add(candidate);
+                }
+                @Override public void onChildChanged(DataSnapshot snapshot, String previousChildName) { }
+                @Override public void onChildRemoved(DataSnapshot snapshot) { }
+                @Override public void onChildMoved(DataSnapshot snapshot, String previousChildName) { }
+                @Override public void onCancelled(DatabaseError error) { }
+            };
+            sessionRef.child("controllerCandidates").addChildEventListener(remoteCandidatesListener);
+        }
+
+        void handleRemoteInput(String message) {
+            try {
+                org.json.JSONObject json = new org.json.JSONObject(message);
+                String op = json.optString("op", "");
+                float x1 = (float) json.optDouble("x1", .5);
+                float y1 = (float) json.optDouble("y1", .5);
+                float x2 = (float) json.optDouble("x2", x1);
+                float y2 = (float) json.optDouble("y2", y1);
+                if ("tap".equals(op)) {
+                    RemoteInputAccessibilityService.tap(x1, y1, screenWidth, screenHeight);
+                } else if ("swipe".equals(op)) {
+                    RemoteInputAccessibilityService.swipe(x1, y1, x2, y2, screenWidth, screenHeight);
+                } else if ("key".equals(op) && "back".equals(json.optString("key"))) {
+                    RemoteInputAccessibilityService.pressBack();
+                }
+            } catch (Exception error) {
+                android.util.Log.w(TAG, "Invalid remote input command.", error);
+            }
+        }
+
+        void close() {
+            if (closed) return;
+            closed = true;
+            if (remoteCandidatesListener != null) {
+                sessionRef.child("controllerCandidates").removeEventListener(remoteCandidatesListener);
+            }
+            if (inputChannel != null) {
+                try { inputChannel.unregisterObserver(); inputChannel.dispose(); } catch (Exception ignored) { }
+                inputChannel = null;
+            }
+            if (peer != null) {
+                try { peer.close(); peer.dispose(); } catch (Exception ignored) { }
+                peer = null;
+            }
+            sessionRef.child("state").setValue("closed");
+            peers.remove(sessionId);
+        }
+    }
+
+    private abstract static class SdpObserverAdapter implements SdpObserver {
+        @Override public void onCreateSuccess(SessionDescription description) { }
+        @Override public void onSetSuccess() { }
+        @Override public void onCreateFailure(String error) { }
+        @Override public void onSetFailure(String error) { }
+    }
+
+    private void initialiseRtc() {
+        if (!factoryInitialised) {
+            synchronized (ScreenShareService.class) {
+                if (!factoryInitialised) {
+                    PeerConnectionFactory.initialize(
+                            PeerConnectionFactory.InitializationOptions.builder(getApplicationContext()).createInitializationOptions());
+                    factoryInitialised = true;
+                }
+            }
+        }
+    }
+
+    private boolean constantTimeEquals(String a, String b) {
+        if (a == null || b == null) return false;
+        return java.security.MessageDigest.isEqual(
+                a.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                b.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Override public void onDestroy() {
+        running = false;
+        if (sessionsRef != null && sessionsListener != null) sessionsRef.removeEventListener(sessionsListener);
+        for (HostPeer peer : new ArrayList<>(peers.values())) peer.close();
+        peers.clear();
+
+        if (capturer != null) {
+            try { capturer.stopCapture(); } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (Exception ignored) { }
+            try { capturer.dispose(); } catch (Exception ignored) { }
+            capturer = null;
+        }
+        if (screenTrack != null) { screenTrack.dispose(); screenTrack = null; }
+        if (videoSource != null) { videoSource.dispose(); videoSource = null; }
+        if (textureHelper != null) { textureHelper.dispose(); textureHelper = null; }
+        if (factory != null) { factory.dispose(); factory = null; }
+        if (eglBase != null) { eglBase.release(); eglBase = null; }
+        if (deviceRef != null) {
+            Map<String, Object> state = new HashMap<>();
+            state.put("sharing", false);
+            state.put("shareCode", null);
+            state.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+            deviceRef.updateChildren(state);
+        }
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        super.onDestroy();
+    }
+
+    private void createNotificationChannel() {
+        NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
+                "Remote screen sharing", NotificationManager.IMPORTANCE_LOW);
+        channel.setDescription("Visible while this device is sharing its screen.");
+        getSystemService(NotificationManager.class).createNotificationChannel(channel);
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+}
