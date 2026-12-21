@@ -18,7 +18,6 @@ import java.util.List;
  * token never enter this client. Returned ICE credentials are short-lived and memory-only.
  */
 public final class WorkerTurnClient {
-    private static final int MAX_RESPONSE_BYTES = 64 * 1024;
     private static final String DIRECT_STUN = "stun:stun.cloudflare.com:3478";
 
     private WorkerTurnClient() { }
@@ -53,14 +52,12 @@ public final class WorkerTurnClient {
     }
 
     public static Result fetch(String workerUrl, String firebaseIdToken) throws Exception {
-        if (workerUrl == null || !workerUrl.startsWith("https://")) {
-            throw new IllegalArgumentException("TURN Worker URL must use HTTPS.");
-        }
+        URL endpoint = TurnWorkerHttpRequest.validateEndpoint(workerUrl);
         if (firebaseIdToken == null || firebaseIdToken.trim().isEmpty()) {
             throw new SecurityException("A current Firebase ID token is required.");
         }
 
-        HttpURLConnection connection = (HttpURLConnection) new URL(workerUrl).openConnection();
+        HttpURLConnection connection = (HttpURLConnection) endpoint.openConnection();
         TurnWorkerHttpRequest.configure(connection, firebaseIdToken);
 
         String responseText;
@@ -75,7 +72,7 @@ public final class WorkerTurnClient {
                 byte[] chunk = new byte[4096];
                 int count;
                 while ((count = input.read(chunk)) != -1) {
-                    if (buffer.size() + count > MAX_RESPONSE_BYTES) {
+                    if (buffer.size() + count > TurnWorkerContract.MAX_RESPONSE_BYTES) {
                         throw new IllegalStateException("TURN Worker response exceeded the size limit.");
                     }
                     buffer.write(chunk, 0, count);
@@ -93,24 +90,24 @@ public final class WorkerTurnClient {
 
         JSONObject json = new JSONObject(responseText);
         long nowMillis = System.currentTimeMillis();
-        if (json.optInt("ttlSeconds", -1) != 600) {
+        if (json.optInt("ttlSeconds", -1) != TurnWorkerContract.TTL_SECONDS) {
             throw new IllegalStateException("TURN Worker returned an unsupported credential lifetime.");
         }
         long expiresAt = json.optLong("expiresAt", 0L);
-        if (expiresAt <= nowMillis || expiresAt > nowMillis + 660_000L) {
+        if (expiresAt <= nowMillis || expiresAt > nowMillis + TurnWorkerContract.TTL_SECONDS * 1000L + TurnWorkerContract.EXPIRY_CLOCK_SKEW_MS) {
             throw new IllegalStateException("TURN Worker returned missing, expired or overlong credentials.");
         }
         JSONObject relay = json.optJSONObject("relay");
         if (relay == null
                 || !"cloudflare-realtime-turn".equals(relay.optString("provider", ""))
-                || relay.optLong("issuanceStopBytes", -1L) != 200_000_000_000L
+                || relay.optLong("issuanceStopBytes", -1L) != TurnWorkerContract.ISSUANCE_STOP_BYTES
                 || relay.optLong("monthEgressBytes", -1L) < 0L
-                || relay.optLong("monthEgressBytes", -1L) >= 200_000_000_000L) {
+                || relay.optLong("monthEgressBytes", -1L) >= TurnWorkerContract.ISSUANCE_STOP_BYTES) {
             throw new IllegalStateException("TURN Worker returned invalid relay budget metadata.");
         }
 
         JSONArray rawServers = json.optJSONArray("iceServers");
-        if (rawServers == null || rawServers.length() == 0 || rawServers.length() > 16) {
+        if (rawServers == null || rawServers.length() == 0 || rawServers.length() > TurnWorkerContract.MAX_ICE_SERVERS) {
             throw new IllegalStateException("TURN Worker returned an invalid ICE server list.");
         }
 
@@ -121,13 +118,13 @@ public final class WorkerTurnClient {
             JSONArray rawUrls = raw.optJSONArray("urls");
             ArrayList<String> urls = new ArrayList<>();
             if (rawUrls != null) {
-                if (rawUrls.length() == 0 || rawUrls.length() > 16) {
+                if (rawUrls.length() == 0 || rawUrls.length() > TurnWorkerContract.MAX_URLS_PER_SERVER) {
                     throw new IllegalStateException("TURN Worker returned an invalid ICE URL list.");
                 }
                 for (int j = 0; j < rawUrls.length(); j++) {
                     Object rawUrl = rawUrls.opt(j);
                     if (!(rawUrl instanceof String) || !validIceUrl((String) rawUrl)
-                            || ((String) rawUrl).length() > 512) {
+                            || ((String) rawUrl).length() > TurnWorkerContract.MAX_ICE_URL_CHARS) {
                         throw new IllegalStateException("TURN Worker returned an invalid ICE URL.");
                     }
                     urls.add((String) rawUrl);
@@ -149,7 +146,7 @@ public final class WorkerTurnClient {
             }
             String username = rawUsername == null ? "" : (String) rawUsername;
             String credential = rawCredential == null ? "" : (String) rawCredential;
-            if (username.length() > 2048 || credential.length() > 2048) {
+            if (username.length() > TurnWorkerContract.MAX_CREDENTIAL_FIELD_CHARS || credential.length() > TurnWorkerContract.MAX_CREDENTIAL_FIELD_CHARS) {
                 throw new IllegalStateException("TURN Worker returned oversized ICE credentials.");
             }
             for (String value : urls) {
