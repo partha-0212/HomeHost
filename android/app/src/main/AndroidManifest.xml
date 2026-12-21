@@ -34,5 +34,10 @@
             android:label="Settings"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".NerdsOnlyPluginActivity"
+            android:exported="false"
+            android:label="Nerds Only" />
+
     </application>
 </manifest>
