@@ -66,7 +66,7 @@ public final class ScreenShareService extends Service {
     private SurfaceTextureHelper textureHelper;
     private VideoSource videoSource;
     private VideoTrack screenTrack;
-    private int screenWidth, screenHeight;
+    private int screenWidth, screenHeight, inputWidth, inputHeight;
     private final Map<String, HostPeer> peers = new ConcurrentHashMap<>();
 
     @Override public void onCreate() {
@@ -131,6 +131,8 @@ public final class ScreenShareService extends Service {
         DisplayMetrics metrics = getResources().getDisplayMetrics();
         int w = metrics.widthPixels;
         int h = metrics.heightPixels;
+        inputWidth = w;
+        inputHeight = h;
         float scale = Math.min(1f, 1280f / Math.max(w, h));
         screenWidth = even((int) (w * scale));
         screenHeight = even((int) (h * scale));
@@ -363,9 +365,9 @@ public final class ScreenShareService extends Service {
                 float x2 = (float) json.optDouble("x2", x1);
                 float y2 = (float) json.optDouble("y2", y1);
                 if ("tap".equals(op)) {
-                    RemoteInputAccessibilityService.tap(x1, y1, screenWidth, screenHeight);
+                    RemoteInputAccessibilityService.tap(x1, y1, inputWidth, inputHeight);
                 } else if ("swipe".equals(op)) {
-                    RemoteInputAccessibilityService.swipe(x1, y1, x2, y2, screenWidth, screenHeight);
+                    RemoteInputAccessibilityService.swipe(x1, y1, x2, y2, inputWidth, inputHeight);
                 } else if ("key".equals(op) && "back".equals(json.optString("key"))) {
                     RemoteInputAccessibilityService.pressBack();
                 }
@@ -398,24 +400,6 @@ public final class ScreenShareService extends Service {
         @Override public void onSetSuccess() { }
         @Override public void onCreateFailure(String error) { }
         @Override public void onSetFailure(String error) { }
-    }
-
-    private void initialiseRtc() {
-        if (!factoryInitialised) {
-            synchronized (ScreenShareService.class) {
-                if (!factoryInitialised) {
-                    PeerConnectionFactory.initialize(
-                            PeerConnectionFactory.InitializationOptions.builder(getApplicationContext()).createInitializationOptions());
-                    factoryInitialised = true;
-                }
-            }
-        }
-        eglBase = EglBase.create();
-        factory = PeerConnectionFactory.builder()
-                .setOptions(new PeerConnectionFactory.Options())
-                .setVideoEncoderFactory(new org.webrtc.DefaultVideoEncoderFactory(
-                        eglBase.getEglBaseContext(), true, true))
-                .createPeerConnectionFactory();
     }
 
     private boolean constantTimeEquals(String a, String b) {

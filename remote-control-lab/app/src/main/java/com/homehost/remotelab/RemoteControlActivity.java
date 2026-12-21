@@ -137,6 +137,7 @@ public final class RemoteControlActivity extends Activity {
         try {
             sessionRef = RemoteLabFirebase.deviceRef(this, uid, targetDeviceId)
                     .child("sessions").push();
+            sessionRef.onDisconnect().removeValue();
             listenForHostSignals();
             attachHostListeners();
             initialiseRtc();

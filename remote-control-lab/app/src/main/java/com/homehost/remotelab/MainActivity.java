@@ -108,7 +108,7 @@ public final class MainActivity extends Activity {
         root.addView(accountStatus, margins(0, 6, 0, 8));
 
         section("3 · Device permissions");
-        root.addView(label("Screen sharing uses Android's system screen-capture approval. Remote touch requires you to enable the gesture-only Accessibility service below. No camera, microphone, file, overlay or notification-reading access is requested.", 13, 0xffb4c4d7, false));
+        root.addView(label("Screen sharing uses Android's system screen-capture approval; choose the entire-screen option when Android asks. Remote touch requires you to enable the gesture-only Accessibility service below. No camera, microphone, file, overlay or notification-reading access is requested.", 13, 0xffb4c4d7, false));
         Button accessibility = button("Enable remote touch permission");
         accessibility.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         root.addView(accessibility, margins(0, 7, 0, 5));

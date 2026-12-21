@@ -21,7 +21,7 @@ Both phones install the **same APK**. Either phone can share its own screen or c
 1. Configure both phones with the same existing HomeHost Firebase project values: Web API key, project ID, Realtime Database URL and Android app ID.
 2. Sign in to the same Firebase email/password account on both phones.
 3. On each phone, open Android Settings → Accessibility → Remote Control Lab input access and enable it. This is required on every device that might be remotely controlled.
-4. On the phone to be controlled, press **Start screen sharing** and approve Android's system screen-capture prompt. Keep the ongoing notification visible. Read the six-digit code shown in the app.
+4. On the phone to be controlled, press **Start screen sharing** and approve Android's system screen-capture prompt. When Android offers a choice, choose **entire screen** (not a single app) to allow control across apps. Keep the ongoing notification visible. Read the six-digit code shown in the app.
 5. On the other phone, select the sharing device, enter that code, and connect. Touch or drag on the live video, or use the separate dock.
 
 The first launch may ask for notification permission. Screen sharing can still be started if notification permission is denied, but Android may hide the foreground-service notification from the notification drawer; the system's active-app/task controls remain available.
@@ -39,7 +39,7 @@ It does **not** request camera, microphone, storage, contacts, SMS, notification
 
 ### Android consent and lifecycle
 
-- Android's screen-capture approval is requested on the target phone, in the foreground, each time a new share session starts. Do not cache/reuse the projection result.
+- Android's screen-capture approval is requested on the target phone, in the foreground, each time a new share session starts. Choose the whole-display option when prompted. Do not cache/reuse the projection result.
 - The capture service is promoted to the `mediaProjection` foreground-service type before the WebRTC screen capturer obtains the projection.
 - The user can stop sharing from the app or the persistent notification.
 - Closing the controller does not stop the target phone's foreground screen-sharing service.
@@ -56,6 +56,8 @@ Accessibility is a powerful system capability. This is a sideloaded development/
 The current peer configuration uses public STUN servers and direct WebRTC connectivity. There is no TURN relay in this testbench commit. Same-Wi-Fi and many ordinary internet paths should be testable, but symmetric NAT, strict carrier-grade NAT or restrictive firewalls can prevent a direct connection. A TURN relay is the next networking improvement if real-device tests show that direct ICE is insufficient; no claim of universal cross-network connectivity is made yet.
 
 Firebase Realtime Database carries only device presence and WebRTC signalling metadata. Screen video and touch commands travel through the peer connection, not through Firebase.
+
+The controller registers an on-disconnect cleanup for its Firebase session so an abruptly lost controller connection is removed and the host releases its peer.
 
 The six-digit code is a short-lived lab-session gate, not production-grade end-to-end authentication. The existing HomeHost owner-level Firebase database rules allow the same signed-in owner account to read and write its own subtree. This testbench must remain limited to trusted devices and test accounts until the remote-session protocol receives a security review.
 
