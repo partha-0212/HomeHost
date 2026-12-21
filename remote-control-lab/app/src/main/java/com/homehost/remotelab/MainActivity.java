@@ -72,7 +72,6 @@ public final class MainActivity extends Activity {
     private String uid;
     private String deviceId;
     private boolean projectionConsentPending;
-    private boolean notificationRequestPending;
     private boolean activityVisible;
     private boolean waitingForAccessibilitySetup;
     private DatabaseReference approvalRequestRef;
@@ -521,13 +520,8 @@ public final class MainActivity extends Activity {
     }
 
     private void requestNotificationThenContinueApproval() {
-        if (approvalRequestRef == null) return;
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            notificationRequestPending = true;
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
-            return;
-        }
+        // Notifications are requested once during sign-in. They are helpful for background
+        // prompts, but declining them must not block an owner's in-app approval.
         continueApproval();
     }
 
@@ -615,17 +609,6 @@ public final class MainActivity extends Activity {
             setGeneralStatus("Could not request screen capture: " + error.getMessage(), false);
             approvalRequestRef = null;
             approvalRequestId = null;
-        }
-    }
-
-    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                                                      int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_NOTIFICATIONS && notificationRequestPending) {
-            notificationRequestPending = false;
-            // Notification permission improves visibility of the active session but is not needed
-            // for the owner's explicit in-app approval or Android's screen-capture consent.
-            continueApproval();
         }
     }
 
