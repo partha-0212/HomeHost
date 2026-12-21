@@ -420,7 +420,28 @@ try:
           and "ic_mochi_sparkle" in arcade_activity)
     home_content = (ROOT / "android/app/src/main/java/com/homehost/redmipad/MochiHomeContent.java").read_text()
     home_content_test = (ROOT / "android/app/src/test/java/com/homehost/redmipad/MochiHomeContentTest.java").read_text()
-    home_comments = re.findall(r'^\\s*"([^"\\n]*)",?    check("Settings specification records persistence and explicit feature boundaries",
+    home_comments = [
+        line.strip().strip(",").strip('"')
+        for line in home_content.splitlines()
+        if line.strip().startswith('"') and line.strip().endswith('",')
+    ]
+    check("Mochi home has 40–60 curated comments with recent-line avoidance",
+          40 <= len(home_comments) <= 60
+          and len(set(home_comments)) == len(home_comments)
+          and "RECENT_COUNT = 3" in home_content
+          and "selectionAvoidsTheThreeMostRecentComments" in home_content_test)
+    check("home invitation bell toggles one-game state with accessibility feedback",
+          "MochiHomeContent.toggleNextGameInvitation(this)" in arcade_activity
+          and "consumeNextGameInvitation(Context context)" in home_content
+          and "Invite Mochi to the next game." in arcade_activity
+          and "Mochi is invited to the next game. Tap to cancel." in arcade_activity)
+    check("Mochi invitation bell vector resources parse",
+          all((ROOT / rel).is_file()
+              and ET.parse(ROOT / rel).getroot().tag.endswith("vector")
+              for rel in (
+                  "android/app/src/main/res/drawable/ic_mochi_invite_bell.xml",
+                  "android/app/src/main/res/drawable/ic_mochi_invite_bell_active.xml")))
+    check("Settings specification records persistence and explicit feature boundaries",
           all(term in settings_spec for term in (
               "eight ordinary categories", "mochi_hub_settings", "Goal 12",
               "audio channel", "search", "scroll position")))
