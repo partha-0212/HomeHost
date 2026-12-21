@@ -28,7 +28,7 @@ public final class RemoteCommandEnvelopeTest {
         testNonCanonicalWhitespaceRejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 15/15 scenarios passed");
+        System.out.println("RemoteCommandEnvelopeTest: 16/16 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -174,6 +174,22 @@ public final class RemoteCommandEnvelopeTest {
                     1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
         } catch (IllegalArgumentException expected) { trailingRejected = true; }
         check(trailingRejected, "trailing whitespace is rejected rather than silently normalized");
+
+        boolean nonBreakingSpaceRejected = false;
+        try {
+            RemoteCommandEnvelope.create("\u00A0owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { nonBreakingSpaceRejected = true; }
+        check(nonBreakingSpaceRejected, "Unicode non-breaking edge space rejected");
+
+        boolean bomRejected = false;
+        try {
+            RemoteCommandEnvelope.create("\uFEFFowner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { bomRejected = true; }
+        check(bomRejected, "Unicode BOM edge whitespace rejected");
     }
 
     private static void testSessionCapacityFailsClosed() throws Exception {
