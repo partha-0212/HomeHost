@@ -418,7 +418,7 @@ try:
           and "Developer & Beta Tester Access" in settings_activity
           and "verified, signed Nerds Only .hhplugin" in settings_activity
           and "Plugin not published yet" in settings_activity
-          and "Import .hhplugin" in settings_activity
+          and "Choose .hhplugin" in settings_activity
           and "getLaunchIntentForPackage" not in settings_activity
           and "NerdsOnlyBridgeContract" not in settings_activity)
     check("arcade home uses the compact Mochi presence instead of the old promotional panel",
