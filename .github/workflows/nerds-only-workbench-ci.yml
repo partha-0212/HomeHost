@@ -63,6 +63,11 @@ jobs:
           python3 workbench/nerds-only/scripts/validate-plugin-bundle.py \
             --archive workbench/nerds-only/build/nerds-only-development-preview.hhplugin
 
+      - name: Set up Node.js for JavaScript bridge regression tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Verify release-signature and tamper-rejection regression tests
         run: python3 -m unittest discover -s workbench/nerds-only/tests -v
 
