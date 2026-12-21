@@ -856,26 +856,15 @@ public final class MochiDashboardActivity extends Activity {
     }
 
     private void chooseNotesFolder() {
-        if (!NotesAccessRegistry.currentSnapshot().getSelectedSourceCount().hasValue()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Notes access comes from HomeHost")
-                    .setMessage("Open the HomeHost games app, sign in, and grant a folder there. This companion only reads the host-approved Notes feed; the cross-app bridge is not connected yet.")
-                    .setPositiveButton("OPEN HOMEHOST", (dialog, which) -> openDeviceSetup())
-                    .setNegativeButton("CLOSE", null)
-                    .show();
-            return;
-        }
-        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try {
-            startActivityForResult(picker, REQUEST_NOTE_FOLDER);
-        } catch (Exception error) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Document picker unavailable")
-                    .setMessage("Android could not open a folder picker on this device.")
-                    .setPositiveButton("CLOSE", null).show();
-        }
+        new AlertDialog.Builder(this)
+                .setTitle("Manage Notes in HomeHost")
+                .setMessage("Folder access is granted by the HomeHost games app. Open HomeHost, sign in, and select the folders you want to share. This plugin only reads the host-approved Notes feed.")
+                .setPositiveButton("OPEN HOMEHOST", (dialog, which) -> openDeviceSetup())
+                .setNegativeButton("CLOSE", null)
+                .show();
     }
+
+
     private void openNote(NoteEntry note) {
         NotesAccessRegistry.readNote(note.getId(), this::runOnUiThread, new NotesSource.ReadCallback() {
             @Override public void onRead(NoteEntry opened, String text) {
