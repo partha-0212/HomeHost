@@ -22,6 +22,14 @@ The request prompt is delivered through the target app's live Firebase Realtime 
 
 The Galaxy M06 5G has a 720 × 1600 HD+ display. The app reads the target device's real display geometry and maps touches from the downscaled video back to that full display. <https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m06-5g-green-64gb-sm-m066blgdins/>
 
+## Encoder capability report (RC-LAB-00)
+
+Before account sign-in, tap **Export encoder capability report** on the opening screen. The app reads the local Android MediaCodec inventory and the WebRTC encoder factories, then opens Android's share sheet with a plain-text report. This check does not start screen capture, contact Firebase, or require an account.
+
+Run it separately on both phones and retain both reports. Compare the codec names/profiles supported by the two devices, plus the advertised portrait/landscape resolution and frame-rate checks. These are device declarations only; they do not prove that a codec can sustain the rate during a live remote-control session.
+
+The currently pinned stock WebRTC hardware encoder rate-allocation path clamps its requested frame rate to 30 FPS. The current app's `startCapture(..., 18)` argument is ignored by `ScreenCapturerAndroid` and is not an 18-FPS guarantee. See [the pinned encoder feasibility note](docs/ENCODER-FEASIBILITY.md) before interpreting the report.
+
 ## Permissions requested on the target
 
 - Android's full-display MediaProjection consent, freshly approved by the device owner for each new sharing session.

@@ -135,7 +135,42 @@ public final class MainActivity extends Activity {
                 13, 0xffb2bdc9, false), margins(0, 4, 0, 14));
 
         generalStatus = label("Connecting to HomeHost…", 13, 0xffffcb74, false);
-        root.addView(generalStatus, margins(0, 0, 0, 12));
+        root.addView(generalStatus, margins(0, 0, 0, 8));
+
+        Button encoderReport = button("Export encoder capability report");
+        encoderReport.setOnClickListener(v -> {
+            encoderReport.setEnabled(false);
+            setGeneralStatus("Reading this device's local media codec capabilities…", false);
+            Thread worker = new Thread(() -> {
+                try {
+                    String report = EncoderDiagnostics.collect(getApplicationContext());
+                    runOnUiThread(() -> {
+                        encoderReport.setEnabled(true);
+                        setGeneralStatus("Encoder report ready. Share it so both device reports can be compared.", true);
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT,
+                                "Remote Control Lab encoder report — " + Build.MODEL);
+                        share.putExtra(Intent.EXTRA_TEXT, report);
+                        try {
+                            startActivity(Intent.createChooser(share, "Share encoder report"));
+                        } catch (Exception error) {
+                            setGeneralStatus("Could not open the share sheet: " + error.getMessage(), false);
+                        }
+                    });
+                } catch (Throwable error) {
+                    runOnUiThread(() -> {
+                        encoderReport.setEnabled(true);
+                        setGeneralStatus("Encoder inventory failed: " + error.getClass().getSimpleName()
+                                + " — " + (error.getMessage() == null ? "no detail" : error.getMessage()), false);
+                    });
+                }
+            }, "RemoteLab-Encoder-Diagnostics");
+            worker.start();
+        });
+        root.addView(encoderReport, margins(0, 0, 0, 3));
+        root.addView(label("Local hardware/codec inventory only. No screen capture, network access or account sign-in is needed.",
+                11, 0xff8193a5, false), margins(0, 0, 0, 12));
 
         authPanel = new LinearLayout(this);
         authPanel.setOrientation(LinearLayout.VERTICAL);
