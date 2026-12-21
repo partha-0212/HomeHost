@@ -77,7 +77,7 @@ export default function App() {
   }
   
   function performPetAction(actionId) {
-    const result = applyPetAction(petState, actionId);
+    const result = applyPetAction(petState, actionId, selectedCharacter.name);
     if (result.accepted) {
       setPetStates(previous => ({...previous, [selectedId]: result.state}));
     }
@@ -195,7 +195,7 @@ export default function App() {
             <View style={styles.careHeader}>
               <View style={styles.careHeaderCopy}>
                 <Text style={styles.sectionEyebrow}>A LITTLE CARE GOES A LONG WAY</Text>
-                <Text style={styles.careTitle}>Mochi's cosy corner</Text>
+                <Text style={styles.careTitle}>{selectedCharacter.name + "'s cosy corner"}</Text>
                 <Text style={styles.careSubtitle}>Look after the little things, one tap at a time.</Text>
               </View>
               <View style={styles.careSpark}>
