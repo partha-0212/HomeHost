@@ -1148,3 +1148,37 @@ CI source/resource checks and the production APK build are required for this pas
 - Raised the relative clip gains so the 40% Nerds Only slider default does not produce the excessively quiet initial mix.
 - Added validator checks to prevent a future regression to the separate system-sound stream.
 - Rebuild and re-test all entry/touch cues on physical devices before closing acceptance. The previous APK is superseded; use the latest PR build after this correction.
+
+
+---
+
+## Mochi virtual companion expansion — requirements and architecture recorded
+
+**Date:** 2026-12-21  
+**Status:** Owner-approved experience and model direction recorded; documentation only. No app code, model download, native bridge, UI, animations or APK changes were made.
+
+### Decisions recorded
+
+- Expand the existing Mochi mascot into a consistent plush, expressive virtual pet while preserving its established brand cues and native lightweight rendering approach.
+- Remove the old “little play break” card. Keep the six-game launcher as the focus; add only a compact tappable Mochi/comment area and one-use invitation bell.
+- Define Mochi's Little World interactions (pet/rub, feed, tickle, boop, toys/play, cuddle/rest), gentle need/mood state, and non-punitive behaviour.
+- Define invited/uninvited game-session rules: invited Mochi enters when the game opens; uninvited Mochi waits for the first accepted move, then arrives with a mock-offended animation/line. The invitation resets after one game.
+- Create 18 reusable entrance variations, approximately 40–60 home comments and 100 tagged gameplay comments, with mood-aware win/loss dialogue and repetition control.
+- Choose SmolLM2-360M-Instruct GGUF Q4_K_M for short local character replies, Kitten TTS Mini 0.8 **Kiki** for spoken output, and Whisper.cpp Tiny English Q5_1 as the fully local fallback when Android on-device STT is unavailable.
+- Use Android's explicitly on-device SpeechRecognizer on API 31+ only when available; never silently use a recogniser path that may stream audio remotely. The project minSdk is 26, so the bundled local fallback remains necessary.
+- Keep the Java 17/native Android architecture. Evaluate the Rust kittentts C-FFI port for native Kiki integration; audit and device-test it before adopting. Do not migrate the application to React Native/Flutter for TTS.
+- Estimate 386–392 MB for the selected models/audio, and budget approximately 400–450 MB including small runtime/phonemiser files and cache. Keep model downloads optional and outside the normal APK.
+
+### Documentation and implementation sequence
+
+- Added [Mochi — Virtual Companion and Talkback Expansion](architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md) with the complete product contract, model sources/licensing, privacy/performance rules and acceptance gates.
+- Updated the README expansion section and queued Goals 23–31 in implementation order.
+- Added a supersession note to the Goal 03 mascot/home design so the old home-only composition is not mistaken for the new approved target.
+- The first implementation task is Goal 23: a native model/runtime feasibility spike on Samsung Galaxy M06 5G and original Redmi Pad. It must not begin until the owner gives explicit **Go**.
+
+### Verification boundary
+
+- [x] README and architecture requirements updated on main.
+- [x] Existing game-engine, six-game, save-format and board-placement invariants retained in the new specification.
+- [ ] SmolLM2, Kitten Kiki and Whisper fallback not yet integrated or benchmarked.
+- [ ] No physical-device acceptance, APK build or runtime test is claimed for this documentation-only update.
