@@ -197,7 +197,18 @@ public final class PluginBundleStore {
     /** Restore the last-known-good version after the new version fails startup validation. */
     public synchronized boolean rollback() throws IOException {
         String previous = readPointer(rollbackPointer);
-        if (previous == null || !isVersionId(previous)) return false;
+        if (previous == null) {
+            // A first install has no last-known-good version. Deactivate the failed
+            // candidate instead of leaving Settings pointing at an unusable plugin.
+            String failedActive = readPointer(activePointer);
+            if (failedActive == null) return false;
+            if (!activePointer.delete() && activePointer.exists()) {
+                throw new IOException("HomeHost could not deactivate the failed first plugin.");
+            }
+            cleanupInactiveVersions();
+            return true;
+        }
+        if (!isVersionId(previous)) return false;
         File previousDirectory = new File(versionsRoot, previous);
         if (!previousDirectory.isDirectory()
                 || !new File(previousDirectory, MANIFEST_NAME).isFile()
