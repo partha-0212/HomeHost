@@ -311,6 +311,9 @@ public final class PluginBundleStore {
                 throw new IOException("HomeHost could not make a verified plugin file read-only.");
             }
         }
+        if (!directory.setReadOnly()) {
+            throw new IOException("HomeHost could not make a verified plugin directory read-only.");
+        }
     }
 
     private File resolveInside(File base, String relativePath) throws IOException {
@@ -430,6 +433,9 @@ public final class PluginBundleStore {
 
     private static void deleteRecursively(File target) throws IOException {
         if (target == null || !target.exists()) return;
+        // Verified bundle trees are read-only after staging. Reopen permissions only
+        // for explicit host-owned cleanup of abandoned/inactive private versions.
+        target.setWritable(true);
         if (target.isDirectory()) {
             File[] children = target.listFiles();
             if (children == null) throw new IOException("Could not inspect a plugin cleanup directory.");
