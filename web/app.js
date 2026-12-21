@@ -7,7 +7,7 @@ import {
   getDatabase, ref, get, set, push, onValue, onChildAdded, remove, onDisconnect
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import { resolveDeviceState, capabilityLabel, callReadinessLabel } from "./device-status.mjs";
-import { firebaseUserPath } from "./firebase-paths.mjs";
+import { firebaseUserPath, validateKey } from "./firebase-paths.mjs";
 import { boundedText, finiteNonNegative, isRecord, normaliseDeviceEntries, normaliseFileItems, normaliseIceServers as normalisePortalIceServers, normaliseNotesResponse, normaliseNotificationItems, normaliseNoteText, normaliseTurnStatus, parsePortalMessage } from "./portal-data.mjs";
 import { createSessionEpoch } from "./session-epoch.mjs";
 
@@ -379,7 +379,7 @@ function waitForTurnCheck(uid, deviceId, timeoutMs = 65000, signal) {
 }
 
 async function connectDevice(deviceId, name) {
-  const targetId = firebaseUserPath("validated-user", "devices", deviceId).split("/").at(-1);
+  const targetId = validateKey(deviceId, "HomeHost device ID");
   const generation = remoteSessionEpoch.next();
   await teardownRemoteResources();
   const user = currentUser;
@@ -623,8 +623,13 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
       : ArrayBuffer.isView(chunk)
         ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength)
         : null;
-    if (!bytes || bytes.byteLength === 0 || bytes.byteLength > 1_048_576) {
-      download.failure = new Error("The device sent an invalid or oversized file chunk.");
+    if (!bytes || bytes.byteLength === 0 || bytes.byteLength > 1_048_576
+        || download.written + bytes.byteLength > download.expected) {
+      download.failure = new Error("The device sent an invalid, oversized or excess file chunk.");
+      clearTimeout(download.startTimer);
+      activeDownload = null;
+      try { await download.writer.abort(); } catch { }
+      if (isCurrent()) $("transferDetail").textContent = download.failure.message;
       try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
       return;
     }
@@ -655,17 +660,17 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
     const fullSize = finiteNonNegative(msg.size);
     const offset = msg.offset === undefined ? 0 : finiteNonNegative(msg.offset);
     if (fullSize === null || offset === null || !Number.isSafeInteger(fullSize)
-        || !Number.isSafeInteger(offset) || offset > fullSize) {
+        || !Number.isSafeInteger(offset) || offset !== 0) {
       const download = activeDownload;
       activeDownload = null;
       clearTimeout(download.startTimer);
       try { await download.writer.abort(); } catch { }
-      if (isCurrent()) $("transferDetail").textContent = "The device returned invalid file-size metadata. Download aborted.";
+      if (isCurrent()) $("transferDetail").textContent = "The device returned invalid file-size or unsupported resume metadata. Download aborted.";
       try { if (isCurrent() && channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
       return;
     }
     clearTimeout(activeDownload.startTimer);
-    activeDownload.expected = fullSize - offset;
+    activeDownload.expected = fullSize;
     activeDownload.lastAck = 0;
     showTransfer(boundedText(msg.name, 255, "Download"), "Receiving file directly from your device…");
     updateTransfer(0, activeDownload.expected);
@@ -1169,6 +1174,7 @@ async function downloadFile(item) {
     && dataChannel === channel && currentUser?.uid === uid && activeDevice === deviceId;
 
   let writer = null;
+  let download = null;
   try {
     const handle = await window.showSaveFilePicker({ suggestedName: boundedText(item.name, 255, "download") });
     if (!isCurrent()) return;
@@ -1178,7 +1184,7 @@ async function downloadFile(item) {
       return;
     }
 
-    const download = {
+    download = {
       writer,
       written: 0,
       expected: item.size,
@@ -1197,11 +1203,13 @@ async function downloadFile(item) {
       if (isCurrent()) $("transferDetail").textContent = "The device did not start the download. Check the connection and try again.";
     }, 60000);
   } catch (error) {
-    if (writer && activeDownload?.writer !== writer) {
-      try { await writer.abort(); } catch { }
+    if (download && activeDownload === download) {
+      activeDownload = null;
+      clearTimeout(download.startTimer);
     }
+    if (writer) { try { await writer.abort(); } catch { } }
     if (error?.name !== "AbortError" && isCurrent()) {
-      alert("Could not start download: " + boundedText(error?.message, 220, "file access failed"));
+      $("transferDetail").textContent = "Could not start download: " + boundedText(error?.message, 220, "file access failed");
     }
   }
 }
