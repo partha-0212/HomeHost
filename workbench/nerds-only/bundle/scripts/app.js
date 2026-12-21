@@ -137,8 +137,9 @@
     return true;
   }
 
-  function clearPendingRequests(reason) {
+  function clearPendingRequests(reason, shouldClear) {
     for (const [id, item] of pending.entries()) {
+      if (shouldClear && !shouldClear(item)) continue;
       pending.delete(id);
       window.clearTimeout(item.timer);
       item.reject(new Error(reason));
@@ -464,7 +465,7 @@
     if (!dialog.open) dialog.showModal();
     try {
       const result = await request("notes.read", { noteId: noteId });
-      if (!state.unlocked) return;
+      if (!state.unlocked || state.page !== "NOTES") return;
       if (result.noteId !== noteId) {
         throw new Error("HomeHost returned a different note identifier.");
       }
@@ -573,7 +574,12 @@
     });
     document.querySelectorAll("[data-page]").forEach(button => {
       button.addEventListener("click", () => {
-        state.page = button.dataset.page;
+        const nextPage = button.dataset.page;
+        if (nextPage !== state.page) {
+          clearPendingRequests("Workspace view changed.", item => item.method === "notes.read");
+          if ($("note-dialog").open) $("note-dialog").close();
+        }
+        state.page = nextPage;
         render();
       });
     });
