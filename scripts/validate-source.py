@@ -78,6 +78,29 @@ check("pet storage tests cover bounded writes, isolation, removal and process-re
           "rejectsAnyKeyOutsideTheTwoPetStateRecords",
           "oversizedWriteDoesNotReplaceLastKnownGoodPetState",
           "stateSurvivesStoreRecreation")))
+
+# The restricted plugin renderer is exercised through the real Android WebView,
+# not only token checks or a parallel test-only implementation.
+webview_instrumentation_path = ROOT / "android/app/src/androidTest/java/com/homehost/redmipad/NerdsOnlyPluginActivityInstrumentedTest.java"
+webview_instrumentation = webview_instrumentation_path.read_text() if webview_instrumentation_path.is_file() else ""
+app_gradle_source = (ROOT / "android/app/build.gradle.kts").read_text()
+android_workflow_source = (ROOT / ".github/workflows/homehost-build.yml").read_text()
+check("Nerds Only WebView has an Android instrumentation suite",
+      webview_instrumentation_path.is_file()
+      and "restrictedWebViewAndMainFrameStringBridgeWorkTogether" in webview_instrumentation)
+check("instrumented WebView fixture tests the real Activity and private active-bundle path",
+      all(token in webview_instrumentation for token in (
+          "ActivityScenario.launch(NerdsOnlyPluginActivity.class)",
+          "nerds-only-plugin", "active-version", "manifest.json",
+          "JavaScriptReplyProxy", "requestHostTest", "https://example.com/")))
+check("Android Gradle config enables AndroidJUnitRunner and instrumentation dependencies",
+      'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"' in app_gradle_source
+      and all(dep in app_gradle_source for dep in (
+          "androidx.test:runner", "androidx.test:core", "androidx.test.ext:junit")))
+check("HomeHost CI runs Nerds Only instrumented tests on an Android emulator",
+      "reactivecircus/android-emulator-runner@v2" in android_workflow_source
+      and ":app:connectedStandardDebugAndroidTest" in android_workflow_source
+      and "Instrument the real Nerds Only host WebView" in android_workflow_source)
 webrtc_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/WebRtcHost.java").read_text()
 check("WebRtcHost imports java.util.List", "import java.util.List;" in webrtc_source)
 file_access_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/FileTreeAccess.java").read_text()
