@@ -10,13 +10,20 @@ public final class ResumableFileSenderTest {
     private static final int CHUNK = FileTransferChunkCodec.DEFAULT_CHUNK_BYTES;
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && "crash-writer".equals(args[0])) {
+            runCrashWriter(new File(args[1]), new File(args[2]), new File(args[3]));
+            return;
+        }
         testSendPauseResumeAndFinalReceipt();
+        testAbruptProcessDeathResendsFromAuthenticatedRemoteOffset();
+        testActiveSenderLockPreventsConcurrentResume();
+        testManifestFailureDoesNotAdvanceSentWatermark();
         testSourceChangeRefusesResume();
         testAckBoundsEnforced();
         testCancelDoesNotDeleteOriginal();
         testReceiverOffsetBeyondSentWatermarkRejected();
         testSourceChangeDuringTransferRejected();
-        System.out.println("ResumableFileSenderTest: 6/6 checks passed");
+        System.out.println("ResumableFileSenderTest: 9/9 checks passed");
     }
 
     private static void testSendPauseResumeAndFinalReceipt() throws Exception {
@@ -76,6 +83,91 @@ public final class ResumableFileSenderTest {
         check(resumedSender.isCompleted(), "sender completed after verified receiver receipt");
         check(!new File(journal, "mochi-send-" + hex(id) + ".journal").exists(), "sender journal removed after receipt");
         check(Arrays.equals(Files.readAllBytes(receipt.destination.toPath()), data), "receiver bytes match original source");
+    }
+
+    private static void testAbruptProcessDeathResendsFromAuthenticatedRemoteOffset() throws Exception {
+        File root = Files.createTempDirectory("mochi-sender-crash").toFile();
+        File journal = new File(root, "outbox");
+        check(journal.mkdir(), "crash outbox created");
+        File source = new File(root, "source.bin");
+        File emittedFrame = new File(root, "first-frame.bin");
+        byte[] data = data(CHUNK * 2 + 77);
+        Files.write(source.toPath(), data);
+        byte[] id = fixedTransferId();
+
+        Process child = new ProcessBuilder(
+                new File(System.getProperty("java.home"), "bin/java").getAbsolutePath(),
+                "-cp", System.getProperty("java.class.path"),
+                ResumableFileSenderTest.class.getName(),
+                "crash-writer", source.getAbsolutePath(), journal.getAbsolutePath(), emittedFrame.getAbsolutePath())
+                .redirectErrorStream(true)
+                .start();
+        check(child.waitFor() == 0, "sender crash-writer subprocess halted");
+        check(emittedFrame.isFile(), "child persisted the first frame for comparison");
+
+        ResumableFileSender recovered = ResumableFileSender.resume(
+                source, journal, id, CHUNK, binding(), 0L);
+        check(recovered.sentBytes() == 0L, "sender rewinds to receiver's last authenticated durable offset");
+        check(recovered.acknowledgedBytes() == 0L, "lost ACK was not guessed after a crash");
+        byte[] resent = recovered.nextFrame();
+        check(Arrays.equals(resent, Files.readAllBytes(emittedFrame.toPath())),
+                "same first chunk is retransmitted byte-for-byte after uncertain delivery");
+        recovered.acknowledge(CHUNK);
+        recovered.close();
+
+        ResumableFileSender recoveredAfterAck = ResumableFileSender.resume(
+                source, journal, id, CHUNK, binding(), CHUNK);
+        check(recoveredAfterAck.sentBytes() == CHUNK, "authenticated receiver offset advances sender resume point");
+        check(recoveredAfterAck.acknowledgedBytes() == CHUNK, "resume records the authenticated durable ACK");
+        recoveredAfterAck.close();
+        check(new File(journal, "mochi-send-" + hex(id) + ".journal").isFile(),
+                "sender outbox remains until a verified final receipt");
+    }
+
+    private static void runCrashWriter(File source, File journal, File emittedFrame) throws Exception {
+        ResumableFileSender sender = ResumableFileSender.create(
+                source, journal, fixedTransferId(), CHUNK, binding());
+        byte[] frame = sender.nextFrame(); // Persists sent watermark before returning the frame.
+        Files.write(emittedFrame.toPath(), frame);
+        Runtime.getRuntime().halt(0); // Simulate process death before an authenticated ACK.
+    }
+
+    private static void testActiveSenderLockPreventsConcurrentResume() throws Exception {
+        File root = Files.createTempDirectory("mochi-sender-lock").toFile();
+        File journal = new File(root, "outbox");
+        check(journal.mkdir(), "sender lock journal directory created");
+        File source = new File(root, "source.bin");
+        Files.write(source.toPath(), data(CHUNK));
+        byte[] id = transferId();
+        ResumableFileSender active = ResumableFileSender.create(source, journal, id, CHUNK, binding());
+        boolean rejected = false;
+        try { ResumableFileSender.resume(source, journal, id, CHUNK, binding(), 0L); }
+        catch (IllegalStateException expected) { rejected = true; }
+        check(rejected, "second live sender cannot own the same outbox");
+        active.close();
+        try (ResumableFileSender resumed = ResumableFileSender.resume(
+                source, journal, id, CHUNK, binding(), 0L)) {
+            check(resumed.sentBytes() == 0L, "sender can resume after orderly lock release");
+        }
+    }
+
+    private static void testManifestFailureDoesNotAdvanceSentWatermark() throws Exception {
+        File root = Files.createTempDirectory("mochi-sender-manifest-failure").toFile();
+        File journal = new File(root, "outbox");
+        check(journal.mkdir(), "manifest failure journal directory created");
+        File source = new File(root, "source.bin");
+        Files.write(source.toPath(), data(CHUNK * 2));
+        byte[] id = transferId();
+        ResumableFileSender sender = ResumableFileSender.create(source, journal, id, CHUNK, binding());
+        File temporaryAsDirectory = new File(journal, "mochi-send-" + hex(id) + ".journal.tmp");
+        check(temporaryAsDirectory.mkdir(), "inject atomic manifest temporary-path failure");
+        boolean rejected = false;
+        try { sender.nextFrame(); } catch (java.io.IOException expected) { rejected = true; }
+        check(rejected, "failed manifest persist surfaced to caller");
+        check(sender.sentBytes() == 0L, "failed manifest persist rolls back the in-memory sent watermark");
+        byte[] frame = sender.nextFrame();
+        check(frame != null && sender.sentBytes() == CHUNK, "retry succeeds after persistence failure is removed");
+        sender.cancel();
     }
 
     private static void testSourceChangeRefusesResume() throws Exception {
@@ -173,6 +265,12 @@ public final class ResumableFileSenderTest {
     private static byte[] data(int size) {
         byte[] bytes = new byte[size];
         new SecureRandom().nextBytes(bytes);
+        return bytes;
+    }
+
+    private static byte[] fixedTransferId() {
+        byte[] bytes = new byte[16];
+        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) (i + 1);
         return bytes;
     }
 
