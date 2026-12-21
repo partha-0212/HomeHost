@@ -80,7 +80,7 @@ public final class RemoteCapabilityPolicyTest {
     }
 
     private static void testCameraRequiresAvailableHardware() {
-        RemoteCapabilityPolicy.Context context = context(true, true, true, true, true, false,
+        RemoteCapabilityPolicy.Context context = context(true, true, true, false, true, true,
                 true, true, true, true, true, 0);
         equal(RemoteCapabilityPolicy.Denial.HARDWARE_UNAVAILABLE,
                 evaluate(RemoteCapabilityPolicy.Capability.CAMERA_VIEW,
@@ -120,7 +120,7 @@ public final class RemoteCapabilityPolicyTest {
 
     private static void testDeleteNeedsConfirmation() {
         RemoteCapabilityPolicy.Context context = context(true, true, true, true, true, true,
-                true, true, true, false, true, 0);
+                false, true, true, true, true, 0);
         equal(RemoteCapabilityPolicy.Denial.EXPLICIT_CONFIRMATION_REQUIRED,
                 evaluate(RemoteCapabilityPolicy.Capability.FILES_DELETE,
                         RemoteCapabilityPolicy.Operation.DELETE, context, 1).reason, "delete confirmation");
