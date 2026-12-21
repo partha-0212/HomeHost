@@ -142,8 +142,8 @@ used_methods = set(re.findall(
 unknown_methods = sorted(used_methods - set(METHODS))
 check("bundle uses only SDK v1 bridge methods", not unknown_methods,
       "Unlisted methods: " + ", ".join(unknown_methods))
-for method in ("security.unlock", "security.lock", "deviceStatus.getSnapshot", "notes.list"):
-    check(f"bundle currently uses {method}", method in js)
+for method in METHODS:
+    check(f"bundle uses v1 method {method}", method in js)
 check("bundle sends JSON request envelopes",
       "HomeHostPlugin" in js and "postMessage" in js
       and "apiVersion" in js and "requestId" in js and "payload" in js)
@@ -159,6 +159,8 @@ check("bundle parses JSON string responses from JavaScriptReplyProxy",
       "AndroidX JavaScriptReplyProxy.postMessage(String) dispatches String data in event.data.")
 check("bundle handles success and error response envelopes",
       "response.ok" in handler and "response.data" in handler and "response.message" in handler)
+check("bundle rejects malformed response JSON safely",
+      "JSON.parse" in handler and "try" in handler and "catch" in handler)
 
 # Local-only content: the plugin must not reach around the host bridge.
 bundle_sources = source_files(BUNDLE, (".html", ".js", ".css"))
@@ -208,6 +210,7 @@ for identifier in LEGACY_IDENTIFIERS:
     check(f"core no longer references obsolete sidecar identifier {identifier}",
           identifier not in active_core_config)
 check("core Settings retains a Nerds Only destination", "Nerds Only" in core_text)
+check("core Settings provides a download action", "Download Nerds Only plugin" in core_text)
 check("core Settings provides an import action", "Import downloaded plugin" in core_text)
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
