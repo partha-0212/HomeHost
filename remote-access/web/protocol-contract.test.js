@@ -128,7 +128,13 @@ const turnContract = {
   maxUrlsPerServer: number(properties, "turn.maxUrlsPerServer"),
   maxIceUrlChars: number(properties, "turn.maxIceUrlChars"),
   maxCredentialFieldChars: number(properties, "turn.maxCredentialFieldChars"),
-  relayProvider: required(properties, "turn.relayProvider")
+  successStatus: number(properties, "turn.successStatus"),
+  preflightStatus: number(properties, "turn.preflightStatus"),
+  relayProvider: required(properties, "turn.relayProvider"),
+  requiredSuccessFields: list(properties, "turn.requiredSuccessFields"),
+  errorCodes: list(properties, "turn.errorCodes"),
+  errorStatus: Object.fromEntries(list(properties, "turn.errorCodes").map((code) =>
+    [code, number(properties, "turn.errorStatus." + code)]))
 };
 assert.deepEqual(TURN_WORKER_CONTRACT, turnContract,
   "browser TURN adapter metadata must exactly match protocol-v1 fixture");
@@ -145,14 +151,23 @@ assert.ok(workerSource.includes('url.pathname !== "' + turnContract.path + '"'),
 assert.ok(workerSource.includes('"provider": "cloudflare-realtime-turn"')
   || workerSource.includes('provider: "cloudflare-realtime-turn"'),
   "Worker response must use the pinned provider name");
-assert.ok(javaTurnClient.includes("TurnWorkerContract.TTL_SECONDS")
+assert.ok(javaTurnClient.includes("status != TurnWorkerContract.SUCCESS_STATUS")
+  && javaTurnClient.includes("TurnWorkerContract.expectedErrorStatus(code)")
+  && javaTurnClient.includes("TurnWorkerContract.TTL_SECONDS")
   && javaTurnClient.includes("TurnWorkerContract.ISSUANCE_STOP_BYTES")
   && javaTurnClient.includes("TurnWorkerContract.MAX_RESPONSE_BYTES"),
-  "native TURN client must consume shared Java constants");
+  "native TURN client must consume shared Java HTTP/status/response constants");
 
-for (const code of list(properties, "turn.errorCodes")) {
-  assert.ok(workerSource.includes('"' + code + '"'),
-    "Worker implementation must retain the documented error code " + code);
+for (const field of turnContract.requiredSuccessFields) {
+  assert.ok(workerSource.includes(field + ":"),
+    "Worker success payload must retain required field " + field);
+}
+for (const code of turnContract.errorCodes) {
+  const status = turnContract.errorStatus[code];
+  const index = workerSource.indexOf('error: "' + code + '"');
+  assert.ok(index >= 0, "Worker implementation must retain the documented error code " + code);
+  assert.ok(workerSource.slice(index, index + 450).includes(status + ", headers)"),
+    "Worker status must match the protocol fixture for " + code);
 }
 
 console.log("protocol-contract: shared capability catalog, Java/JS command limits and browser/Android/Worker TURN contract passed.");
