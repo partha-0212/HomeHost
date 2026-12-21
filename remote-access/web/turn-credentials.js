@@ -1,21 +1,53 @@
 // Browser adapter for the same Cloudflare Worker used by Android.
 // Pass the current Firebase User object; the ID token is never persisted or placed in a URL.
 
+export const TURN_WORKER_CONTRACT = Object.freeze({
+  method: "POST",
+  path: "/turn-credentials",
+  requestBodyBytes: 0,
+  ttlSeconds: 600,
+  expiryClockSkewMs: 60_000,
+  issuanceStopBytes: 200_000_000_000,
+  maxResponseBytes: 65_536,
+  maxIceServers: 16,
+  maxUrlsPerServer: 16,
+  maxIceUrlChars: 512,
+  maxCredentialFieldChars: 2_048,
+  relayProvider: "cloudflare-realtime-turn"
+});
 const DIRECT_STUN = [{ urls: "stun:stun.cloudflare.com:3478" }];
-const WORKER_PATH = "/turn-credentials";
-const TTL_SECONDS = 600;
-const MAX_CLOCK_SKEW_MS = 60_000;
-const MAX_RESPONSE_BYTES = 65_536;
-const MAX_ICE_SERVERS = 16;
-const MAX_URLS_PER_SERVER = 16;
-const MAX_ICE_URL_CHARS = 512;
-const MAX_CREDENTIAL_CHARS = 2_048;
-const ISSUANCE_STOP_BYTES = 200_000_000_000;
+const { path: WORKER_PATH, ttlSeconds: TTL_SECONDS, expiryClockSkewMs: MAX_CLOCK_SKEW_MS,
+  maxResponseBytes: MAX_RESPONSE_BYTES, maxIceServers: MAX_ICE_SERVERS,
+  maxUrlsPerServer: MAX_URLS_PER_SERVER, maxIceUrlChars: MAX_ICE_URL_CHARS,
+  maxCredentialFieldChars: MAX_CREDENTIAL_CHARS, issuanceStopBytes: ISSUANCE_STOP_BYTES
+} = TURN_WORKER_CONTRACT;
 
 async function readBoundedJson(response) {
-  const body = await response.text();
-  if (new TextEncoder().encode(body).length > MAX_RESPONSE_BYTES) {
-    throw new Error("TURN Worker response exceeded the protocol size limit.");
+  let body = "";
+  if (response.body && typeof response.body.getReader === "function") {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_RESPONSE_BYTES) {
+          await reader.cancel();
+          throw new Error("TURN Worker response exceeded the protocol size limit.");
+        }
+        body += decoder.decode(value, { stream: true });
+      }
+      body += decoder.decode();
+    } finally {
+      reader.releaseLock?.();
+    }
+  } else {
+    body = await response.text();
+    if (new TextEncoder().encode(body).length > MAX_RESPONSE_BYTES) {
+      throw new Error("TURN Worker response exceeded the protocol size limit.");
+    }
   }
   try {
     return JSON.parse(body);
@@ -35,7 +67,7 @@ function validateWorkerResult(result, nowMillis = Date.now()) {
     throw new Error("TURN Worker returned missing, expired or overlong credentials.");
   }
   const relay = result.relay;
-  if (!relay || relay.provider !== "cloudflare-realtime-turn"
+  if (!relay || relay.provider !== TURN_WORKER_CONTRACT.relayProvider
       || !Number.isSafeInteger(relay.monthEgressBytes) || relay.monthEgressBytes < 0
       || relay.monthEgressBytes >= ISSUANCE_STOP_BYTES
       || relay.issuanceStopBytes !== ISSUANCE_STOP_BYTES) {
@@ -80,11 +112,21 @@ export async function fetchTurnCredentials(workerUrl, firebaseUser, signal) {
       || endpoint.search || endpoint.hash || endpoint.pathname !== WORKER_PATH) {
     throw new Error("TURN Worker URL must be the exact HTTPS credential endpoint.");
   }
+  if (signal?.aborted) {
+    const error = new Error("TURN request aborted.");
+    error.name = "AbortError";
+    throw error;
+  }
   if (!firebaseUser || typeof firebaseUser.getIdToken !== "function") {
     throw new Error("A signed-in Firebase user is required.");
   }
 
   const idToken = await firebaseUser.getIdToken();
+  if (signal?.aborted) {
+    const error = new Error("TURN request aborted.");
+    error.name = "AbortError";
+    throw error;
+  }
   const response = await fetch(workerUrl, {
     method: "POST",
     headers: {
