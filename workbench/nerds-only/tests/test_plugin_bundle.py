@@ -107,7 +107,7 @@ class PluginBundleTests(unittest.TestCase):
                     signature_info["signatureBase64"] = base64.b64encode(raw).decode("ascii")
                     data = (json.dumps(signature_info, sort_keys=True,
                                        separators=(",", ":")) + "\n").encode("utf-8")
-                target.writestr(info.filename, data)
+                target.writestr(info, data)
         result = self.validate_release(tampered, self.public_key_path)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("signature verification failed", result.stdout.lower())
@@ -138,9 +138,10 @@ class PluginBundleTests(unittest.TestCase):
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
         with zipfile.ZipFile(self.dev_archive, "r") as archive:
             manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+            names = archive.namelist()
         self.assertEqual(manifest["distribution"], "development_preview")
         self.assertEqual(manifest["signatureAlgorithm"], "NONE")
-        self.assertNotIn("META-INF/signature.json", zipfile.ZipFile(self.dev_archive).namelist())
+        self.assertNotIn("META-INF/signature.json", names)
 
 
 if __name__ == "__main__":
