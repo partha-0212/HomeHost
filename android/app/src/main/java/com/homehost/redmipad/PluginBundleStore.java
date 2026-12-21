@@ -46,6 +46,7 @@ public final class PluginBundleStore {
     private final File versionsRoot;
     private final File activePointer;
     private final File rollbackPointer;
+    private final File healthyPointer;
 
     public PluginBundleStore(File appPrivateDirectory) throws IOException {
         if (appPrivateDirectory == null) {
@@ -56,6 +57,7 @@ public final class PluginBundleStore {
         this.versionsRoot = new File(root, "versions");
         this.activePointer = new File(root, "active-version");
         this.rollbackPointer = new File(root, "rollback-version");
+        this.healthyPointer = new File(root, "healthy-version");
         ensureDirectory(root);
         ensureDirectory(stagingRoot);
         ensureDirectory(versionsRoot);
@@ -190,6 +192,9 @@ public final class PluginBundleStore {
         if (activeBundleDirectory() == null) {
             throw new IOException("There is no active plugin to mark healthy.");
         }
+        String active = readPointer(activePointer);
+        if (active == null) throw new IOException("There is no active plugin to mark healthy.");
+        writePointer(healthyPointer, active);
         rollbackPointer.delete();
         cleanupInactiveVersions();
     }
@@ -198,10 +203,15 @@ public final class PluginBundleStore {
     public synchronized boolean rollback() throws IOException {
         String previous = readPointer(rollbackPointer);
         if (previous == null) {
-            // A first install has no last-known-good version. Deactivate the failed
-            // candidate instead of leaving Settings pointing at an unusable plugin.
-            String failedActive = readPointer(activePointer);
-            if (failedActive == null) return false;
+            String active = readPointer(activePointer);
+            String healthy = readPointer(healthyPointer);
+            if (active == null || active.equals(healthy)) return false;
+            if (healthy != null && new File(versionsRoot, healthy).isDirectory()) {
+                writePointer(activePointer, healthy);
+                cleanupInactiveVersions();
+                return true;
+            }
+            // A failed first install has no last-known-good version to restore.
             if (!activePointer.delete() && activePointer.exists()) {
                 throw new IOException("HomeHost could not deactivate the failed first plugin.");
             }
@@ -217,6 +227,7 @@ public final class PluginBundleStore {
             return false;
         }
         writePointer(activePointer, previous);
+        writePointer(healthyPointer, previous);
         rollbackPointer.delete();
         cleanupInactiveVersions();
         return true;
@@ -238,8 +249,10 @@ public final class PluginBundleStore {
         Set<String> keep = new HashSet<>();
         String active = readPointer(activePointer);
         String rollback = readPointer(rollbackPointer);
+        String healthy = readPointer(healthyPointer);
         if (active != null && isVersionId(active)) keep.add(active);
         if (rollback != null && isVersionId(rollback)) keep.add(rollback);
+        if (healthy != null && isVersionId(healthy)) keep.add(healthy);
         File[] children = versionsRoot.listFiles();
         if (children == null) return;
         for (File child : children) {
