@@ -53,6 +53,8 @@ public final class SettingsCatalog {
                     "Motion, haptics, focus and comfortable controls.", R.drawable.ic_settings_accessibility),
             new Category("sound", "Sound & haptics",
                     "Independent levels for interface and game audio.", R.drawable.ic_settings_sound),
+            new Category("companion", "Mochi & Kiki voice",
+                    "Choose when Mochi speaks and adjust her voice.", R.drawable.ic_settings_sound),
             new Category("games", "Game library",
                     "Individual difficulty, animation and audio preferences.", R.drawable.ic_settings_games),
             new Category("saves", "Saves & offline play",
@@ -94,7 +96,7 @@ public final class SettingsCatalog {
                                 "Game tiles, Settings rows and controls expose standard Android focus and accessibility semantics. Use a hardware keyboard, DPAD or switch-access service to move between actions. Game-specific control remapping appears with the individual game modules.")
                 );
             case "sound":
-                return Arrays.asList(
+                List<Entry> sound = new ArrayList<>(Arrays.asList(
                         toggle("master_mute", "Mute all Mochi Hub audio", "Keep all app sound channels silent.",
                                 SettingsStore.MASTER_MUTE, false),
                         slider("ui_volume", "Interface sounds", "Live level for button taps, selection, toggles and navigation feedback.",
@@ -107,6 +109,25 @@ public final class SettingsCatalog {
                                 SettingsStore.NERDS_FEEDBACK, 40),
                         info("sound_status", "Audio asset status", "Soft Arcade feedback and the 4096 / Maze soundtracks are installed.",
                                 "The public arcade cues, six game tracks and game events are bundled as app resources. J.A.R.V.I.S. and Cute Mode also ship their own separate touch and entry cues in the protected theme modules. The Nerds Only feedback slider controls those theme sounds; global mute still overrides them. Device-speaker and headphone audition is still required.")
+                ));
+                if (BuildConfig.MOCHI_CUTENESS_LAB) {
+                    sound.removeIf(entry -> "nerds_feedback".equals(entry.id));
+                }
+                return sound;
+            case "companion":
+                return Arrays.asList(
+                        toggle("voice_enabled", "Mochi's spoken comments",
+                                "Let Mochi occasionally speak her existing prewritten lines.", 
+                                SettingsStore.MOCHI_VOICE_ENABLED, true),
+                        slider("voice_volume", "Kiki voice volume",
+                                "Adjust the volume of Mochi's pre-generated voice clips.",
+                                SettingsStore.MOCHI_VOICE_VOLUME, 55),
+                        action("voice_audition", "Try Kiki voice",
+                                "Open the official Kitten TTS audition page.",
+                                "On the Hugging Face demo, select 0.8 Mini and Kiki. The app uses Kiki from Kitten TTS Mini 0.8; it does not use Kitten TTS 2."),
+                        info("voice_bank", "Offline voice bank",
+                                "Spoken comments are pre-generated and played locally.",
+                                "This build never synthesises speech on the device. Missing clips stay as silent thoughts. Run the developer voice-bank generator after auditioning the selected Kiki voice to install the complete offline clip bank.")
                 );
             case "games":
                 return gameEntries();
