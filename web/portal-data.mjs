@@ -52,6 +52,31 @@ export function normaliseDeviceEntries(inventory, telemetry, now = Date.now()) {
     .sort((a, b) => a.deviceId.localeCompare(b.deviceId));
 }
 
+export function normaliseIceServers(value) {
+  const list = Array.isArray(value) ? value : (isRecord(value) ? Object.values(value) : []);
+  const servers = list.flatMap(server => {
+    if (!isRecord(server)) return [];
+    const supplied = Array.isArray(server.urls) ? server.urls : [server.urls];
+    const urls = supplied.map(url => boundedText(url, 512))
+      .filter(url => /^(stun|stuns|turn|turns):/i.test(url));
+    if (!urls.length) return [];
+
+    const username = boundedText(server.username, 1024);
+    const credential = boundedText(server.credential, 1024);
+    const stunUrls = urls.filter(url => /^stuns?:/i.test(url));
+    const turnUrls = urls.filter(url => /^turns?:/i.test(url));
+    const usableUrls = turnUrls.length && (!username || !credential)
+      ? stunUrls : urls;
+    if (!usableUrls.length) return [];
+
+    return [{
+      urls: usableUrls.length === 1 ? usableUrls[0] : usableUrls,
+      ...(turnUrls.length && username && credential ? { username, credential } : {})
+    }];
+  });
+  return servers.length ? servers : [{ urls: "stun:stun.cloudflare.com:3478" }];
+}
+
 export function normaliseTurnStatus(value) {
   if (!isRecord(value)) return null;
   const usedBytes = finiteNonNegative(value.monthEgressBytes);
