@@ -57,5 +57,7 @@ await rejectsWith({ nonce: Buffer.from(new Uint8Array(31)).toString("base64url")
 await rejectsWith({}, new Uint8Array(REMOTE_COMMAND_CONTRACT.maxPayloadBytes + 1),
   /payload exceeds the protocol limit/);
 await rejectsWith({ ownerUid: "€".repeat(86) }, payload, /Invalid command string field/);
+await rejectsWith({ ownerUid: " owner-uid" }, payload, /Invalid owner UID/);
+await rejectsWith({ ownerUid: "owner-uid " }, payload, /Invalid owner UID/);
 
-console.log("signed-command: positive encoding plus 11 fail-closed boundary cases passed");
+console.log("signed-command: positive encoding plus 13 fail-closed boundary cases passed");
