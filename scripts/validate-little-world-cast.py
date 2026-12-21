@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -19,6 +21,65 @@ def main() -> int:
     cast = read("src/little-world/characterCast.js")
     avatar = read("src/little-world/CharacterAvatar.js")
     app = read("src/little-world/App.js")
+    pet_state = read("src/little-world/petState.js")
+    pet_store = read("src/little-world/petStateStore.js")
+    pet_test = "src/little-world/petState.contract.test.cjs"
+
+    action_ids = re.findall(r"^\s*\{id: '([a-z]+)', label:", pet_state, flags=re.MULTILINE)
+    expected_actions = {"feed", "rub", "tickle", "boop", "play", "rest"}
+    if len(action_ids) != 6 or set(action_ids) != expected_actions:
+        errors.append("Little World must expose exactly the six approved first-slice care actions.")
+    for token in (
+        "createPetState", "normalisePetState", "getPetMood", "applyPetAction",
+        "hunger", "energy", "comfort", "playfulness", "interactions",
+        "const LIMIT = 100", "Number.isFinite", "function clamp",
+    ):
+        if token not in pet_state:
+            errors.append(f"Pet state model is missing {token!r}.")
+    effect_ids = set(re.findall(r"^  ([a-z]+): \{", pet_state.split("const EFFECTS = {", 1)[-1].split("\n};", 1)[0], flags=re.MULTILINE))
+    if effect_ids != expected_actions:
+        errors.append("Every care action must have exactly one explicit, local state effect.")
+    for token in (
+        "petStates", "applyPetAction", "createPetState", "getPetMood",
+        "advancePetStates", "loadPetStateSnapshot", "savePetStateSnapshot",
+        "resetPetStateSnapshot", "AppState", "setInterval", "confirmPetReset",
+        "NeedMeter", "ACTIONS.map", "performPetAction",
+        'accessibilityRole="progressbar"', "accessibilityValue",
+        "Loading your little world", "Saved on this device",
+        "Temporary memory only", "Away-time catch-up is capped at eight hours",
+        "storageDurable", "Updating temporary memory",
+    ):
+        if token not in app:
+            errors.append(f"Little World pet-room UI is missing {token!r}.")
+    for token in (
+        "createPetStateStore", "createMemoryPetStateAdapter", "PET_STATE_SCHEMA_VERSION = 1",
+        "loadPetStateSnapshot", "savePetStateSnapshot", "resetPetStateSnapshot",
+        "legacyPetStates", "future-version", "protectCorruptSave",
+        "PET_STATE_KEY", "PET_STATE_RECOVERY_KEY", "schemaVersion", "isPersistent", "durable",
+    ):
+        if token not in pet_store:
+            errors.append(f"Little World pet-state storage is missing {token!r}.")
+    for token in (
+        "NativeModules", "HomeHostPetStorage", "createNativePetStateAdapter",
+        "nativePetStateAdapter", "isPersistent: true",
+    ):
+        if token not in pet_store:
+            errors.append(f"Little World native persistence integration is missing {token!r}.")
+    for token in (
+        "PET_PROGRESSION", "maxElapsedMs: 8 * HOUR_MS",
+        "hungerPerHour: 1.5", "energyLossPerHour: 1",
+        "playfulnessLossPerHour: 1.25", "comfort: state.comfort",
+        "advancePetState", "advancePetStates",
+    ):
+        if token not in pet_state:
+            errors.append(f"Little World pet progression is missing {token!r}.")
+    if any(term in (pet_state + pet_store).lower() for term in (
+        "speechrecognizer", "texttospeech", "llama", "whisper", "kitten",
+        "https://", "fetch(",
+    )):
+        errors.append("Pet state and persistence must remain local and independent of voice/model/network runtimes.")
+    if "State resets when this screen session ends" in app:
+        errors.append("Little World still contains the obsolete ephemeral-state claim.")
 
     character_ids = re.findall(r"^\s*id:\s*'([a-z]+)',\s*$", cast, flags=re.MULTILINE)
     roles = re.findall(r"^\s*role:\s*'([^']+)',\s*$", cast, flags=re.MULTILINE)
@@ -53,6 +114,24 @@ def main() -> int:
         errors.append("Little World cast preview must not implement or alter voice playback.")
     if "voice-pending" not in cast or "existing-kiki-selection" not in cast:
         errors.append("Voice identities must remain separated from this visual/text preview.")
+
+    if not (ROOT / pet_test).is_file():
+        errors.append(f"Missing executable pet-state contract tests: {pet_test}")
+    elif not shutil.which("node"):
+        errors.append("Node.js is required to execute Little World pet-state contract tests.")
+    else:
+        completed = subprocess.run(
+            ["node", str(ROOT / pet_test)],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if completed.returncode != 0:
+            detail = (completed.stdout + "\n" + completed.stderr).strip()
+            errors.append("Little World pet-state contract tests failed: " + detail[-2500:])
+        elif completed.stdout.strip():
+            print(completed.stdout.strip())
 
     if errors:
         print("Little World cast validation failed:")

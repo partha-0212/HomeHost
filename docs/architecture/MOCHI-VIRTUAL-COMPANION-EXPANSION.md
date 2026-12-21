@@ -246,6 +246,23 @@ Only one numbered goal is active at a time.
 | 30 | **Little World Kiki Talkback speech output.** Integrate Kitten TTS Kiki via the pinned React Native SDK (or approved fallback), mouth animation and independent voice controls. Keep the same Kiki identity used by pre-generated home/game clips. | Kiki runs offline in Little World; speech is clear and recognisable; animation timing matches; inference never blocks UI; audio focus, mute and lifecycle tests pass. |
 | 31 | **End-to-end polish and device acceptance.** Join Little World, home/game companion, invitation, speech scheduler and content banks; tune performance, model download/removal, audio, accessibility, thermal behaviour and regression suite. | Full offline and online-disabled tests pass on Galaxy M06 5G and original Redmi Pad; model storage/RSS/latency and phrase-bank size are recorded; all existing six games and app features regress cleanly. |
 
+
+### Goal 25 — pet-state and progression foundation (partial; native persistence wired, acceptance pending)
+
+The Agent #7 branch `agent-7/goal-25-pet-interactions` extends the Little World cast preview with a deterministic local pet-state model for hunger, energy, comfort and playfulness. Six direct care actions (feed, rub, tickle, boop, play and rest) update bounded values and display action-specific reactions. Mood is derived from the current state; the four needs are exposed as accessible progress indicators.
+
+**Time progression is implemented in the pure state layer and wired to the React Native lifecycle.** Hunger increases by 1.5 points/hour, energy decreases by 1 point/hour, and playfulness decreases by 1.25 points/hour. Comfort does not decay. Values are clamped to 0–100, backward/invalid clock movement has no effect, and catch-up after background/absence is capped at eight hours. The cadence is updated while Little World is active and reconciled when the app leaves/returns to the foreground.
+
+**Versioned state serialization and migration logic are implemented behind an injectable string key/value adapter.** Schema v1 stores all seven characters, their needs/interactions and the last progression timestamp. The adapter contract is `getItem(key)`, `setItem(key, value)`, and `removeItem(key)`, with an optional `isPersistent` capability flag. Contract tests cover schema round-trip, the early single-pet schema-0 migration, corrupt-record backup, explicit reset, invalid version markers and protection against overwriting newer-version saves.
+
+**Native persistence integration:** Agent #2 has added the narrowly scoped `HomeHostPetStorage` React Native module on PR #46. It exposes only `getItem`, `setItem` and `removeItem` for the two approved records, stores bounded values in the app-private no-backup directory, and performs disk work away from the UI thread. Its Android package is registered in the existing RN host. Agent #7 now detects `NativeModules.HomeHostPetStorage` and selects it only when the bridge advertises `isPersistent: true` and all three methods are present. The existing schema, migration, recovery and serial-write logic remain JS-owned. When the native module is absent (for example, before PR #46 is integrated), the default remains explicitly memory-only and the UI retains that disclosure.
+
+The JS contract suite now covers automatic native-bridge selection, persistent adapter round-trip and the no-bridge memory fallback. Agent #2's native unit tests cover key allow-listing, bounded writes and store recreation. These are code-level tests; they do not establish a successful current-head Android CI run or physical-device process-restart acceptance. PR #46 remains a separate draft integration dependency until its exact-head checks pass and it is merged into the host.
+
+Food/toy drag gestures, the reusable full-body animation rig, pet-world sound effects, Talkback conversational UI, microphone/STT, LLM and live Kiki synthesis remain unimplemented. The established Kiki clip pipeline for native home/game comments remains separate and unchanged. Home, Settings and all six games remain native Android surfaces.
+
+Goal 25 is **not accepted**. Remaining gates include exact-head host CI, integration of PR #46, persisted-state process-restart testing on both target devices, full gestures/animation/audio/accessibility, Android Back/lifecycle review and physical-device validation.
+
 ## 10. References and pinned implementation sources
 
 - [React Native integration with existing Android apps](https://reactnative.dev/docs/integration-with-existing-apps/) — single-screen brownfield integration; the rest of the app can remain native.
@@ -263,4 +280,4 @@ Only one numbered goal is active at a time.
 - [Existing Mochi mascot and home design](ARCADE-MASCOT-AND-HOME.md)
 - [Audio asset register](../audio/SOUND-ASSET-REGISTER.md)
 
-**Documentation boundary:** This plan records the selected architecture and owner-approved experience. It does not mean the models have been integrated, downloaded, benchmarked or accepted on either physical device. Goal 23 is the first implementation task and must receive its own explicit **Go**.
+**Documentation boundary:** This plan records the selected architecture and owner-approved experience. It does not mean the optional models have been integrated, downloaded, benchmarked or accepted on either physical device. Goal 23's RN host feasibility spike and Goal 24's home-presence foundation are already represented on `main`; Goal 25 is active only through the explicitly labelled first pet-state/action slice above. The rest of Goal 25 remains incomplete and must not be treated as accepted.
