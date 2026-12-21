@@ -251,8 +251,11 @@ public final class ProviderSnapshotSources {
                     try {
                         next = readSnapshot();
                     } catch (SecurityException denied) {
-                        next = NotesSnapshot.unknown(
-                                "HomeHost denied access to its read-only Notes provider.");
+                        long now = Math.max(1L, System.currentTimeMillis());
+                        String detail = "HomeHost denied access to its read-only Notes provider.";
+                        next = new NotesSnapshot(now,
+                                DeviceStatusSnapshot.Report.notAuthorized(detail, SOURCE),
+                                DeviceStatusSnapshot.Report.notAuthorized(detail, SOURCE));
                     } catch (ProtocolException | JSONException | IllegalArgumentException malformed) {
                         next = NotesSnapshot.unknown(
                                 "HomeHost returned an incompatible or invalid Notes payload.");
