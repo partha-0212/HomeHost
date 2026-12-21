@@ -529,6 +529,9 @@ try:
               and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
               and "UNSIGNED_PREVIEW" in plugin_verifier)
         app_gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+        check("verifier JVM tests use real org.json without adding it to the runtime APK",
+              'testImplementation("org.json:json:20261213")' in app_gradle
+              and 'implementation("org.json:json:20261213")' not in app_gradle)
         check("Ed25519 uses the maintained API-26-compatible patched pure-Java provider",
               'com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1' in app_gradle
               and "EdDSAEngine" in plugin_verifier
@@ -552,6 +555,17 @@ try:
                   "invalidEd25519SignatureIsRejected",
                   "unsafeZipPathIsRejectedBeforeExtraction",
                   "storeActivatesNewVersionAndCanRestoreLastKnownGoodBundle")))
+        check("Settings import uses SAF with bounded content-URI copying and typed verification",
+              all(token in settings_activity for token in (
+                  "Intent.ACTION_OPEN_DOCUMENT", "Intent.CATEGORY_OPENABLE",
+                  "copySelectedPluginBounded(", "MAX_COMPRESSED_ARCHIVE_BYTES",
+                  "productionTrustAnchor()", "PluginArchiveVerifier.VerificationException",
+                  "RELEASE_KEY_NOT_CONFIGURED", "Plugin not published yet"))
+              and "getLaunchIntentForPackage" not in settings_activity
+              and "NerdsOnlyBridgeProvider" not in settings_activity)
+        check("verified bundles cannot be activated before the restricted in-app host is integrated",
+              "Plugin verified — not activated" in settings_activity
+              and "activation is disabled until the restricted in-app WebView" in settings_activity)
     check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
           "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
           and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
