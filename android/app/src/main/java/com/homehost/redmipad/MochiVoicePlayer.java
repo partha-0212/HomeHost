@@ -60,8 +60,21 @@ final class MochiVoicePlayer {
                 finish(failed, false);
                 return true;
             });
-            prepared.prepare();
-            prepared.start();
+            prepared.setOnPreparedListener(done -> {
+                synchronized (MochiVoicePlayer.class) {
+                    if (activePlayer != done) {
+                        try { done.release(); } catch (RuntimeException ignored) { }
+                        return;
+                    }
+                    try {
+                        done.start();
+                    } catch (RuntimeException startFailure) {
+                        finish(done, false);
+                    }
+                }
+            });
+            // Preparing from a packaged asset should not block the game/UI thread.
+            prepared.prepareAsync();
             return true;
         } catch (IOException | RuntimeException failure) {
             if (player != null) {
