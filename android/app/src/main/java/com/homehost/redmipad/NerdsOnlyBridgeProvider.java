@@ -32,16 +32,24 @@ public final class NerdsOnlyBridgeProvider extends ContentProvider {
     public Cursor query(Uri uri, String[] projection, String selection,
                         String[] selectionArgs, String sortOrder) {
         String path = uri == null ? "" : uri.getPath();
+        final long capturedAtMs = System.currentTimeMillis();
         final String payload;
         if (NerdsOnlyBridgeContract.CAPABILITIES_PATH.equals(path)) {
-            payload = "{\"host_role\":\"games_only\",\"account_state\":\"NOT_EXPOSED\","
+            payload = "{\"host_role\":\"games_only\",\"account_state\":\"UNKNOWN\","
                     + "\"status_state\":\"UNAVAILABLE\",\"notes_state\":\"UNAVAILABLE\"}";
         } else if (NerdsOnlyBridgeContract.STATUS_PATH.equals(path)) {
-            payload = "{\"state\":\"UNAVAILABLE\","
-                    + "\"reason\":\"The games app does not host device services.\"}";
+            payload = "{\"local_device_id\":\"\",\"captured_at_ms\":" + capturedAtMs
+                    + ",\"devices\":{\"availability\":\"UNAVAILABLE\","
+                    + "\"detail\":\"The games app does not host device services.\","
+                    + "\"source\":\"HomeHost games-only provider\"}}";
         } else if (NerdsOnlyBridgeContract.NOTES_PATH.equals(path)) {
-            payload = "{\"state\":\"UNAVAILABLE\","
-                    + "\"reason\":\"Notes are not provided by the games app.\"}";
+            payload = "{\"captured_at_ms\":" + capturedAtMs
+                    + ",\"notes\":{\"availability\":\"UNAVAILABLE\","
+                    + "\"detail\":\"Notes are not provided by the games app.\","
+                    + "\"source\":\"HomeHost games-only provider\"},"
+                    + "\"selected_source_count\":{\"availability\":\"UNAVAILABLE\","
+                    + "\"detail\":\"Notes are not provided by the games app.\","
+                    + "\"source\":\"HomeHost games-only provider\"}}";
         } else {
             throw new IllegalArgumentException("Unknown Nerds Only bridge endpoint: " + path);
         }
@@ -55,7 +63,7 @@ public final class NerdsOnlyBridgeProvider extends ContentProvider {
                     values[i] = NerdsOnlyBridgeContract.PROTOCOL_VERSION;
                     break;
                 case NerdsOnlyBridgeContract.COLUMN_ACCOUNT_STATE:
-                    values[i] = "NOT_EXPOSED";
+                    values[i] = "UNKNOWN";
                     break;
                 case NerdsOnlyBridgeContract.COLUMN_STATUS_STATE:
                     values[i] = "UNAVAILABLE";
@@ -64,7 +72,7 @@ public final class NerdsOnlyBridgeProvider extends ContentProvider {
                     values[i] = "UNAVAILABLE";
                     break;
                 case NerdsOnlyBridgeContract.COLUMN_CAPTURED_AT_MS:
-                    values[i] = System.currentTimeMillis();
+                    values[i] = capturedAtMs;
                     break;
                 case NerdsOnlyBridgeContract.COLUMN_PAYLOAD_JSON:
                     values[i] = payload;
