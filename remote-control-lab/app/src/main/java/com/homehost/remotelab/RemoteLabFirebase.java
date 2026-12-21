@@ -116,12 +116,10 @@ public final class RemoteLabFirebase {
                 .child("remoteControlLab").child("devices").child(deviceId);
     }
 
-    public static Map<String, Object> devicePresence(Context context, boolean online, boolean sharing,
-                                                      String shareCode) {
+    public static Map<String, Object> devicePresence(Context context, boolean online, boolean sharing) {
         Map<String, Object> data = new HashMap<>();
         data.put("online", online);
         data.put("sharing", sharing);
-        data.put("shareCode", sharing ? shareCode : null);
         data.put("deviceId", deviceId(context));
         data.put("name", Build.MANUFACTURER + " " + Build.MODEL);
         data.put("model", Build.MODEL);
