@@ -166,25 +166,38 @@ At minimum, test both directions between the actual target devices, plus:
 
 The first test target should be interaction responsiveness and correctness. Visual quality is tuned only after input is reliably prompt.
 
+## Current implementation checkpoints (21 December 2026)
+
+### RC-LAB-00 — source review and per-device inventory
+- The exact `io.github.webrtc-sdk:android:150.7871.10` source revision has been reviewed; see [ENCODER-FEASIBILITY.md](ENCODER-FEASIBILITY.md).
+- The app now exports an on-device MediaCodec/WebRTC encoder inventory before sign-in, with share-sheet output and no account/device identifier fields.
+- Dedicated CI run [#50762955195](https://github.com/partha-0212/HomeHost/actions/runs/50762955195) completed successfully: unit tests, debug APK assembly and artifact upload all passed.
+- **Not physically complete:** the inventory has not yet been collected from either phone, and sustained encode FPS/bitrate/thermal/latency are not measured. Treat the stock hardware encoder path as 30-FPS-capped until a separately tested alternative is chosen.
+
+### RC-LAB-01 — authenticated device discovery and explicit roles
+- Firebase email/password sign-in and stable per-installation identity remain in use. Presence and discovery are confined to `/users/{uid}/remoteControlLab/devices`; production device/session paths are not used.
+- Host Mode is an explicit, device-local preference. When enabled, the device publishes `hostAvailable=true` and starts listening for same-account requests; it does not start screen capture by itself. Disabling it clears availability, cancels pending requests and stops the host capture service.
+- Controller Mode lists registered devices with distinct OFFLINE, ONLINE · HOST MODE OFF and AVAILABLE · HOST MODE ON states. A CONTROL action is shown only for the available state, and availability is re-read before creating a request.
+- Firebase on-disconnect presence clears both `online` and `hostAvailable`. If the app process is killed, the target must be reopened before it is advertised again; no push wake-up service is included.
+- Five unit tests cover device-availability classification. Dedicated CI run [#50764598317](https://github.com/partha-0212/HomeHost/actions/runs/50764598317) passed the Gradle tests, debug APK assembly and artifact upload at the recorded head; the latest documentation-only checkpoint is rerun separately. **Physical two-phone validation remains NOT RUN.**
+
 ## Next goals
 
 The prototype is intentionally split into bounded implementation goals. Complete and verify each goal before starting the next.
 
 1. **RC-LAB-00 — Prototype prerequisites and encoder feasibility**
-   - Create the isolated Android Gradle application skeleton and unique application ID.
-   - Confirm build tooling, dependency compatibility and SDK/permission requirements.
-   - Inspect the exact WebRTC AAR and hardware encoder constraints.
-   - Enumerate actual codec/resolution/FPS capabilities on both phones.
-   - Produce a short feasibility report and choose whether the existing WebRTC encoder is sufficient or needs a maintained alternative.
-   - **Exit:** reproducible debug build; verified codec/encoder choice; no production files or runtime behaviour changed.
+   - The isolated Android Gradle skeleton, unique application ID, dependency resolution and permission declarations already exist.
+   - Exact pinned WebRTC AAR source and stock encoder policy have been reviewed; see [ENCODER-FEASIBILITY.md](ENCODER-FEASIBILITY.md).
+   - The pre-login device report now inventories Android MediaCodec encoders and WebRTC factory codecs, including advertised resolution and 18/30/60 FPS capabilities.
+   - Dedicated CI passed at [run #50762955195](https://github.com/partha-0212/HomeHost/actions/runs/50762955195).
+   - **Exit status:** source review, report implementation and reproducible CI build are complete. Physical codec inventory on both phones and sustained real-session measurements remain unmeasured acceptance tasks; do not claim a final device-specific codec choice until those reports exist.
 
 2. **RC-LAB-01 — Login and authenticated device discovery**
-   - Minimal email/password login.
-   - Register a separate prototype device identity.
-   - Show available lab devices under the same authenticated account.
-   - Add explicit Host / Controller roles and online/offline state.
-   - Keep all prototype records isolated from production records.
-   - **Exit:** both phones sign in, see one another and can start/stop host presence.
+   - Firebase email/password sign-in and stable per-installation device identity are implemented.
+   - Presence and device discovery use the isolated lab namespace under the authenticated UID.
+   - Explicit Host Mode controls whether this device is advertised as available; Controller Mode shows offline, online-but-host-disabled and available states.
+   - The controller rechecks target availability before writing a request; the host rejects pending requests while Host Mode is disabled or changing.
+   - **Exit status:** implementation and availability-state unit tests are present; dedicated CI run #50764598317 passed at source head `68866cbae1906e6fa216b51db91c6a7a0c3b1b97`. Real two-phone tests are still required before acceptance.
 
 3. **RC-LAB-02 — WebRTC signalling and session lifecycle**
    - Add offer/answer/ICE exchange in the lab namespace.

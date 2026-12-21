@@ -4,21 +4,25 @@ This branch contains one standalone Android APK. Install the same APK on both ph
 
 ## Simple device-to-device access
 
-Install the same APK on both phones. Use the same one-time test login on each phone; Firebase Authentication keeps the sign-in on the device, and the app's locally stored device ID remains stable across launches. There is no pairing code, share code, or manual screen-sharing step.
+Install the same APK on both phones. Sign in to the same HomeHost Firebase account on both; Firebase Authentication keeps each sign-in on that phone, and each installation has its own stable lab device ID. There is no pairing code or manual device pairing.
+
+The two roles are independent and can be used on either phone:
+- **Host:** turn on **Host Mode** in the app. This advertises the phone as available to the same-account controller, but it does not start screen capture.
+- **Controller:** open **CONTROLLER MODE · YOUR DEVICES**. The app displays registered devices as **OFFLINE**, **ONLINE · HOST MODE OFF**, or **AVAILABLE · HOST MODE ON**. The **CONTROL** action is enabled only for an available host.
 
 1. On each phone, open Remote Control Lab and sign in once using the same test account. Keep the app installed and signed in.
-2. On the phone that may be controlled, enable **Remote Control Lab** once under Android **Settings → Accessibility → Installed/Downloaded apps**. This service dispatches taps, swipes, long-presses and Back; it does not read screen contents or keystrokes.
-3. On either phone, open **YOUR DEVICES**. The other signed-in phone appears when it is online.
-4. Tap **CONTROL** beside that device. The controller opens a full-screen waiting view and sends an access request to the target phone.
+2. On the phone that may be controlled, switch **Host Mode** on. It only advertises availability; the screen is not captured yet. Enable **Remote Control Lab** once under Android **Settings → Accessibility → Installed/Downloaded apps** so approved remote taps, swipes, long-presses and Back can be dispatched. The service does not read screen contents or keystrokes.
+3. On the controller phone, open **CONTROLLER MODE · YOUR DEVICES**. Wait until the target is shown as **AVAILABLE · HOST MODE ON**. Offline devices and devices with Host Mode off remain visible but cannot be controlled.
+4. Tap **CONTROL** beside the available device. The controller opens a full-screen waiting view and sends an access request to the target phone.
 5. The target phone shows an in-app **Allow remote access?** prompt (or a notification to open the app if it is backgrounded and the app process is still alive). The owner chooses **Allow** or **Decline**.
 6. Whenever a new capture session is needed (including after reconnecting), Android shows its own full-screen capture consent prompt. The device owner must approve this system prompt. The app then starts screen capture and the controller view connects automatically.
-7. The live screen appears inside the controller phone's Remote Control Lab viewer. Tap the picture to tap the other phone; swipe and press-and-hold to send gestures. Use **BACK** to send Android Back, or **DISCONNECT** to end the session.
+7. The live screen appears inside the controller phone's Remote Control Lab viewer. Tap the picture to tap the other phone; swipe and press-and-hold to send gestures. Use **BACK** to send Android Back, or **DISCONNECT** to end the session. Turn Host Mode off to stop accepting new requests and stop any active host capture.
 
 Each remote-control session requires the target owner to approve it. When the last controller disconnects (or the active peer fails), Remote Control Lab stops the screen-capture foreground service and releases its projection and encoder resources. A later reconnect therefore requires a fresh Android full-display screen-capture approval as well as the in-app Allow/Decline decision. The target can stop an active capture earlier using **Stop sharing** in Android's persistent Remote Control Lab notification.
 
 ### Availability note
 
-The request prompt is delivered through the target app's live Firebase Realtime Database listener. The target app must be signed in and running (foreground or background with its process alive). If Android force-stops or kills the app process, this test build cannot wake it by itself; the owner must reopen the app. Reliable wake-up after process death requires a push-notification sender/backend (for example Firebase Cloud Messaging plus a trusted server function), which is not part of this test build. Android's notification permission should be allowed so background requests can be surfaced.
+The request prompt is delivered through the target app's live Firebase Realtime Database listener and is active only while Host Mode is enabled. The target app must be signed in and running (foreground or background with its process alive). If Android force-stops or kills the app process, this test build cannot wake it by itself; its Firebase on-disconnect handler marks the device offline and host unavailable, and the owner must reopen the app. If Host Mode was left enabled, the saved preference is republished after Firebase reconnects; otherwise the owner must enable Host Mode again. Reliable wake-up after process death requires a push-notification sender/backend (for example Firebase Cloud Messaging plus a trusted server function), which is not part of this test build. Android's notification permission should be allowed so background requests can be surfaced.
 
 The Galaxy M06 5G has a 720 × 1600 HD+ display. The app reads the target device's real display geometry and maps touches from the downscaled video back to that full display. <https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m06-5g-green-64gb-sm-m066blgdins/>
 

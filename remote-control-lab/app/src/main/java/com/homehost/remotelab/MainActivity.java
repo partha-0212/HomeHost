@@ -58,13 +58,18 @@ public final class MainActivity extends Activity {
     private TextView connectionStatus;
     private TextView generalStatus;
     private TextView turnStatus;
+    private TextView hostModeStatus;
+    private Button hostModeButton;
 
     private FirebaseAuth auth;
     private DatabaseReference devicesRef;
     private DatabaseReference ownDeviceRef;
+    private DatabaseReference connectedRef;
+    private ValueEventListener connectedListener;
     private ValueEventListener devicesListener;
     private ChildEventListener incomingRequestsListener;
     private final Set<String> promptedRequestIds = new HashSet<>();
+    private final Set<String> removedRequestIds = new HashSet<>();
     private final Map<String, DataSnapshot> pendingRequests = new LinkedHashMap<>();
     private FirebaseAuth.AuthStateListener authStateListener;
 
@@ -73,6 +78,9 @@ public final class MainActivity extends Activity {
     private boolean projectionConsentPending;
     private boolean activityVisible;
     private boolean waitingForAccessibilitySetup;
+    private boolean hostModeEnabled;
+    private boolean hostModeTransition;
+    private long hostModeChangeGeneration;
     private DatabaseReference approvalRequestRef;
     private String approvalRequestId;
 
@@ -101,6 +109,7 @@ public final class MainActivity extends Activity {
         activityVisible = true;
         refreshInputStatus();
         refreshTurnStatus();
+        refreshHostModeUi();
         if (auth != null && auth.getCurrentUser() != null && uid == null) {
             onAuthenticated(auth.getCurrentUser());
         }
@@ -196,9 +205,20 @@ public final class MainActivity extends Activity {
         connectionPanel.setOrientation(LinearLayout.VERTICAL);
         root.addView(connectionPanel);
         connectionPanel.setVisibility(View.GONE);
-        connectionPanel.addView(label("YOUR DEVICES", 18, 0xfff2f6fb, true),
+        connectionPanel.addView(label("HOST MODE", 18, 0xfff2f6fb, true),
                 margins(0, 8, 0, 4));
-        connectionPanel.addView(label("Choose a device and press CONTROL. Its owner gets an approval prompt. Once they allow it, the live screen opens here.",
+        hostModeStatus = label("Host Mode is off. This phone is not available for remote access.",
+                13, 0xffffcb74, false);
+        connectionPanel.addView(hostModeStatus, margins(0, 0, 0, 8));
+        hostModeButton = button("Enable Host Mode");
+        hostModeButton.setOnClickListener(v -> setHostModeEnabled(!hostModeEnabled));
+        connectionPanel.addView(hostModeButton, margins(0, 0, 0, 4));
+        connectionPanel.addView(label("Host Mode only makes this phone available for an access request. It does not start screen capture. Each session still requires your in-app approval and Android's screen-capture consent.",
+                11, 0xff8193a5, false), margins(0, 0, 0, 14));
+
+        connectionPanel.addView(label("CONTROLLER MODE · YOUR DEVICES", 18, 0xfff2f6fb, true),
+                margins(0, 4, 0, 4));
+        connectionPanel.addView(label("Only devices with Host Mode enabled can be controlled. Offline and online-but-unavailable devices remain visible with their real status.",
                 13, 0xffb2bdc9, false), margins(0, 0, 0, 10));
 
         inputStatus = label("Remote touch permission: checking…", 13, 0xffffcb74, false);
@@ -279,6 +299,86 @@ public final class MainActivity extends Activity {
         turnStatus.setTextColor(configured ? 0xff82dfb2 : 0xffffcb74);
     }
 
+    private void refreshHostModeUi() {
+        if (hostModeStatus == null || hostModeButton == null) return;
+        if (hostModeTransition) {
+            hostModeStatus.setText(hostModeEnabled
+                    ? "Turning Host Mode off…"
+                    : "Turning Host Mode on…");
+            hostModeStatus.setTextColor(0xffffcb74);
+            hostModeButton.setText("Please wait…");
+            hostModeButton.setEnabled(false);
+            return;
+        }
+        hostModeButton.setEnabled(ownDeviceRef != null);
+        hostModeButton.setText(hostModeEnabled ? "Disable Host Mode" : "Enable Host Mode");
+        hostModeStatus.setText(hostModeEnabled
+                ? "HOST AVAILABLE · signed-in devices on this account can request access."
+                : "HOST UNAVAILABLE · this phone will not receive access requests.");
+        hostModeStatus.setTextColor(hostModeEnabled ? 0xff82dfb2 : 0xffffcb74);
+    }
+
+    private void setHostModeEnabled(boolean enabled) {
+        if (ownDeviceRef == null || hostModeTransition || enabled == hostModeEnabled) return;
+        hostModeTransition = true;
+        final long generation = ++hostModeChangeGeneration;
+        final DatabaseReference targetDeviceRef = ownDeviceRef;
+        refreshHostModeUi();
+
+        Map<String, Object> update = new HashMap<>();
+        update.put("hostAvailable", enabled);
+        update.put("hostAvailabilityChangedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        update.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        if (!enabled) update.put("sharing", false);
+
+        targetDeviceRef.updateChildren(update)
+                .addOnSuccessListener(unused -> {
+                    if (generation != hostModeChangeGeneration ||
+                            targetDeviceRef != ownDeviceRef || uid == null) return;
+                    hostModeEnabled = enabled;
+                    hostModeTransition = false;
+                    RemoteLabFirebase.setHostModeEnabled(this, enabled);
+                    if (enabled) {
+                        attachIncomingRequestsListener();
+                    } else {
+                        detachIncomingRequestsListener();
+                        cancelPendingHostRequests();
+                        stopService(new Intent(this, ScreenShareService.class));
+                        NotificationManager manager =
+                                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                        if (manager != null) manager.cancel(7311);
+                    }
+                    refreshHostModeUi();
+                    setGeneralStatus(enabled
+                            ? "Host Mode enabled. This phone is available, but capture starts only after you approve a request."
+                            : "Host Mode disabled. This phone is no longer available for remote access.", true);
+                })
+                .addOnFailureListener(error -> {
+                    if (generation != hostModeChangeGeneration || targetDeviceRef != ownDeviceRef) return;
+                    hostModeTransition = false;
+                    if (hostModeEnabled) attachIncomingRequestsListener();
+                    refreshHostModeUi();
+                    setGeneralStatus("Could not change Host Mode: " + error.getMessage(), false);
+                });
+    }
+
+    private void cancelPendingHostRequests() {
+        for (DataSnapshot request : pendingRequests.values()) {
+            String state = request.child("state").getValue(String.class);
+            if ("requested".equalsIgnoreCase(state)) {
+                request.getRef().child("state").setValue("host_unavailable");
+            }
+        }
+        pendingRequests.clear();
+        promptedRequestIds.clear();
+        if (approvalRequestRef != null) {
+            approvalRequestRef.child("state").setValue("host_unavailable");
+        }
+        approvalRequestRef = null;
+        approvalRequestId = null;
+        waitingForAccessibilitySetup = false;
+    }
+
     private void createTestAccount() {
         if (auth == null) return;
         String email = emailField.getText().toString().trim();
@@ -331,33 +431,47 @@ public final class MainActivity extends Activity {
         String newUid = user.getUid();
         if (newUid.equals(uid) && ownDeviceRef != null) return;
 
+        ++hostModeChangeGeneration;
         detachDeviceListener();
         detachIncomingRequestsListener();
         uid = newUid;
+        hostModeEnabled = RemoteLabFirebase.isHostModeEnabled(this);
+        hostModeTransition = false;
         devicesRef = RemoteLabFirebase.database(this).getReference()
                 .child("users").child(uid).child("remoteControlLab").child("devices");
         ownDeviceRef = devicesRef.child(deviceId);
-        ownDeviceRef.onDisconnect().updateChildren(disconnectedPresence());
-        ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true));
+        attachPresenceConnectionListener();
 
         accountStatus.setText("Signed in · this device is linked");
         accountStatus.setTextColor(0xff82dfb2);
         authPanel.setVisibility(View.GONE);
         connectionPanel.setVisibility(View.VISIBLE);
         attachDeviceListener();
-        attachIncomingRequestsListener();
+        if (hostModeEnabled) attachIncomingRequestsListener();
+        else detachIncomingRequestsListener();
         ensureRequestNotificationsPermission();
         refreshInputStatus();
         refreshTurnStatus();
-        setGeneralStatus("Linked. Select the other device and press CONTROL.", true);
+        refreshHostModeUi();
+        setGeneralStatus(hostModeEnabled
+                ? "Linked as Host and Controller. Host capture still requires your approval."
+                : "Linked as Controller. Enable Host Mode separately when this phone should receive access requests.", true);
     }
 
     private void onLoggedOut() {
+        ++hostModeChangeGeneration;
+        detachDeviceListener();
+        detachIncomingRequestsListener();
+        detachPresenceConnectionListener();
+        if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
+        stopService(new Intent(this, ScreenShareService.class));
+        RemoteLabFirebase.setHostModeEnabled(this, false);
+        hostModeEnabled = false;
+        hostModeTransition = false;
+        cancelPendingHostRequests();
         uid = null;
         ownDeviceRef = null;
         devicesRef = null;
-        detachDeviceListener();
-        detachIncomingRequestsListener();
         if (authPanel != null) authPanel.setVisibility(View.VISIBLE);
         if (connectionPanel != null) connectionPanel.setVisibility(View.GONE);
         if (accountStatus != null) {
@@ -365,8 +479,42 @@ public final class MainActivity extends Activity {
             accountStatus.setTextColor(0xffffcb74);
         }
         if (deviceList != null) deviceList.removeAllViews();
-        pendingRequests.clear();
-        promptedRequestIds.clear();
+        removedRequestIds.clear();
+        refreshHostModeUi();
+    }
+
+    private void attachPresenceConnectionListener() {
+        if (connectedListener != null) return;
+        connectedRef = RemoteLabFirebase.database(this).getReference(".info/connected");
+        connectedListener = new ValueEventListener() {
+            @Override public void onDataChange(DataSnapshot snapshot) {
+                Boolean connected = snapshot.getValue(Boolean.class);
+                if (Boolean.TRUE.equals(connected)) publishDevicePresence();
+            }
+
+            @Override public void onCancelled(DatabaseError error) {
+                setGeneralStatus("Firebase connection state unavailable: " + error.getMessage(), false);
+            }
+        };
+        connectedRef.addValueEventListener(connectedListener);
+    }
+
+    private void publishDevicePresence() {
+        DatabaseReference currentDevice = ownDeviceRef;
+        if (currentDevice == null || uid == null) return;
+        currentDevice.onDisconnect().updateChildren(disconnectedPresence());
+        Map<String, Object> presence = RemoteLabFirebase.devicePresence(this, true);
+        presence.put("hostAvailable", hostModeEnabled && !hostModeTransition);
+        presence.put("hostAvailabilityChangedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        currentDevice.updateChildren(presence);
+    }
+
+    private void detachPresenceConnectionListener() {
+        if (connectedRef != null && connectedListener != null) {
+            connectedRef.removeEventListener(connectedListener);
+        }
+        connectedRef = null;
+        connectedListener = null;
     }
 
     private void attachDeviceListener() {
@@ -392,39 +540,96 @@ public final class MainActivity extends Activity {
     private void renderDevices(DataSnapshot snapshot) {
         if (deviceList == null) return;
         deviceList.removeAllViews();
-        boolean found = false;
+        boolean foundOtherDevice = false;
         for (DataSnapshot device : snapshot.getChildren()) {
-            if (deviceId.equals(device.getKey())) continue;
-            Boolean online = device.child("online").getValue(Boolean.class);
-            if (!Boolean.TRUE.equals(online)) continue;
-
-            found = true;
-            String name = device.child("name").getValue(String.class);
             String targetId = device.getKey();
-            int width = valueOrDefault(device.child("screenWidth").getValue(Long.class), 720);
-            int height = valueOrDefault(device.child("screenHeight").getValue(Long.class), 1600);
+            if (targetId == null || deviceId.equals(targetId)) continue;
 
-            TextView deviceName = label(name == null ? "Android device" : name, 16, 0xfff2f6fb, true);
+            foundOtherDevice = true;
+            Boolean online = device.child("online").getValue(Boolean.class);
+            Boolean hostAvailable = device.child("hostAvailable").getValue(Boolean.class);
+            RemoteLabDeviceAvailability.State availability =
+                    RemoteLabDeviceAvailability.from(online, hostAvailable);
+
+            String name = device.child("name").getValue(String.class);
+            if (name == null || name.trim().isEmpty()) {
+                name = device.child("model").getValue(String.class);
+            }
+            if (name == null || name.trim().isEmpty()) name = "Android device";
+
+            TextView deviceName = label(name, 16, 0xfff2f6fb, true);
             deviceList.addView(deviceName, margins(0, 8, 0, 1));
-            deviceList.addView(label("Online · waiting for a control request", 12, 0xff82dfb2, false),
+
+            String statusText;
+            int statusColor;
+            if (availability == RemoteLabDeviceAvailability.State.AVAILABLE) {
+                statusText = "AVAILABLE · HOST MODE ON";
+                statusColor = 0xff82dfb2;
+            } else if (availability == RemoteLabDeviceAvailability.State.ONLINE_HOST_DISABLED) {
+                statusText = "ONLINE · HOST MODE OFF";
+                statusColor = 0xffffcb74;
+            } else {
+                statusText = "OFFLINE";
+                statusColor = 0xff95a4b5;
+            }
+            deviceList.addView(label(statusText, 12, statusColor, false),
                     margins(0, 0, 0, 3));
-            Button control = button("CONTROL");
-            control.setTextSize(16);
-            control.setOnClickListener(v -> requestAccess(targetId, name, width, height));
-            deviceList.addView(control, margins(0, 2, 0, 10));
+
+            if (availability == RemoteLabDeviceAvailability.State.AVAILABLE) {
+                final String targetName = name;
+                Button control = button("CONTROL");
+                control.setTextSize(16);
+                control.setOnClickListener(v -> requestAccess(targetId, targetName));
+                deviceList.addView(control, margins(0, 2, 0, 10));
+            } else {
+                deviceList.addView(label(
+                        availability == RemoteLabDeviceAvailability.State.OFFLINE
+                                ? "Open Remote Control Lab on this phone to bring it online."
+                                : "The owner must enable Host Mode before it can be controlled.",
+                        11, 0xff8193a5, false), margins(0, 0, 0, 10));
+            }
+
             View divider = new View(this);
             divider.setBackgroundColor(0xff263545);
             deviceList.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
         }
-        if (!found) {
-            deviceList.addView(label("No other device is online. Open Remote Control Lab on the other phone and sign in once with this same test account.",
+        if (!foundOtherDevice) {
+            deviceList.addView(label("No other device is registered yet. Sign in on the second phone using this same account.",
                     13, 0xffffcb74, false), margins(0, 8, 0, 8));
         }
     }
 
-    private void requestAccess(String targetId, String name, int width, int height) {
-        if (devicesRef == null || uid == null) return;
-        DatabaseReference session = devicesRef.child(targetId).child("sessions").push();
+    private void requestAccess(String targetId, String name) {
+        DatabaseReference requestingDevices = devicesRef;
+        String requestingUid = uid;
+        if (requestingDevices == null || requestingUid == null) return;
+
+        DatabaseReference targetRef = requestingDevices.child(targetId);
+        targetRef.get().addOnSuccessListener(snapshot -> {
+            if (requestingDevices != devicesRef || !requestingUid.equals(uid)) return;
+            Boolean online = snapshot.child("online").getValue(Boolean.class);
+            Boolean hostAvailable = snapshot.child("hostAvailable").getValue(Boolean.class);
+            RemoteLabDeviceAvailability.State availability =
+                    RemoteLabDeviceAvailability.from(online, hostAvailable);
+            if (availability != RemoteLabDeviceAvailability.State.AVAILABLE) {
+                toast(availability == RemoteLabDeviceAvailability.State.OFFLINE
+                        ? "That device is offline."
+                        : "That device is online but Host Mode is disabled.");
+                requestingDevices.get().addOnSuccessListener(this::renderDevices);
+                return;
+            }
+
+            int width = valueOrDefault(snapshot.child("screenWidth").getValue(Long.class), 720);
+            int height = valueOrDefault(snapshot.child("screenHeight").getValue(Long.class), 1600);
+            createAccessRequest(requestingDevices, requestingUid, targetId, name, width, height);
+        }).addOnFailureListener(error ->
+                setGeneralStatus("Could not check device availability: " + error.getMessage(), false));
+    }
+
+    private void createAccessRequest(DatabaseReference requestingDevices, String requestingUid,
+                                     String targetId, String name, int width, int height) {
+        if (requestingDevices != devicesRef || !requestingUid.equals(uid)) return;
+        DatabaseReference session = requestingDevices.child(targetId).child("sessions").push();
         String sessionId = session.getKey();
         if (sessionId == null) {
             toast("Could not create the access request.");
@@ -438,8 +643,12 @@ public final class MainActivity extends Activity {
         request.put("createdAt", com.google.firebase.database.ServerValue.TIMESTAMP);
         session.onDisconnect().removeValue();
         session.setValue(request).addOnSuccessListener(unused -> {
+            if (requestingDevices != devicesRef || !requestingUid.equals(uid)) {
+                session.removeValue();
+                return;
+            }
             Intent intent = new Intent(this, RemoteControlActivity.class);
-            intent.putExtra("uid", uid);
+            intent.putExtra("uid", requestingUid);
             intent.putExtra("target_device_id", targetId);
             intent.putExtra("target_name", name);
             intent.putExtra("session_id", sessionId);
@@ -453,7 +662,8 @@ public final class MainActivity extends Activity {
     }
 
     private void attachIncomingRequestsListener() {
-        if (ownDeviceRef == null || incomingRequestsListener != null) return;
+        if (!hostModeEnabled || hostModeTransition ||
+                ownDeviceRef == null || incomingRequestsListener != null) return;
         DatabaseReference requests = ownDeviceRef.child("sessions");
         incomingRequestsListener = new ChildEventListener() {
             @Override public void onChildAdded(DataSnapshot snapshot, String previousChildName) {
@@ -464,8 +674,15 @@ public final class MainActivity extends Activity {
             }
             @Override public void onChildRemoved(DataSnapshot snapshot) {
                 String id = snapshot.getKey();
+                if (id != null) removedRequestIds.add(id);
                 pendingRequests.remove(id);
                 promptedRequestIds.remove(id);
+                if (id != null && id.equals(approvalRequestId)) {
+                    approvalRequestRef = null;
+                    approvalRequestId = null;
+                    waitingForAccessibilitySetup = false;
+                    setGeneralStatus("The requesting device disconnected. No capture session was started.", false);
+                }
             }
             @Override public void onChildMoved(DataSnapshot snapshot, String previousChildName) { }
             @Override public void onCancelled(DatabaseError error) {
@@ -484,10 +701,15 @@ public final class MainActivity extends Activity {
 
     private void collectIncomingRequest(DataSnapshot snapshot) {
         String id = snapshot.getKey();
+        if (id != null) removedRequestIds.remove(id);
         String state = snapshot.child("state").getValue(String.class);
         String requester = snapshot.child("requesterDeviceId").getValue(String.class);
         if (id == null || !"requested".equalsIgnoreCase(state) ||
                 requester == null || requester.equals(deviceId)) return;
+        if (!hostModeEnabled || hostModeTransition) {
+            snapshot.getRef().child("state").setValue("host_unavailable");
+            return;
+        }
         Long created = snapshot.child("createdAt").getValue(Long.class);
         if (created != null && System.currentTimeMillis() - created > 180000L) {
             snapshot.getRef().child("state").setValue("expired");
@@ -502,7 +724,8 @@ public final class MainActivity extends Activity {
     }
 
     private void showNextPendingRequest() {
-        if (!activityVisible || isFinishing() || approvalRequestRef != null) return;
+        if (!hostModeEnabled || hostModeTransition || !activityVisible ||
+                isFinishing() || approvalRequestRef != null) return;
         for (Map.Entry<String, DataSnapshot> entry : pendingRequests.entrySet()) {
             if (promptedRequestIds.contains(entry.getKey())) continue;
             DataSnapshot request = entry.getValue();
@@ -533,21 +756,36 @@ public final class MainActivity extends Activity {
     }
 
     private void prepareApproval(DatabaseReference requestRef) {
-        approvalRequestRef = requestRef;
-        approvalRequestId = requestRef.getKey();
-        if (!isAccessibilityServiceEnabled()) {
-            waitingForAccessibilitySetup = true;
-            new AlertDialog.Builder(this)
-                    .setTitle("One-time setup required")
-                    .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. After you enable it and return, this access request will continue automatically.")
-                    .setPositiveButton("Open Accessibility settings", (d, w) ->
-                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                    .setNegativeButton("Cancel request", (d, w) -> cancelApprovalRequest())
-                    .setCancelable(false)
-                    .show();
+        if (!hostModeEnabled || hostModeTransition || ownDeviceRef == null) {
+            requestRef.child("state").setValue("host_unavailable");
             return;
         }
-        requestNotificationThenContinueApproval();
+        requestRef.get().addOnSuccessListener(snapshot -> {
+            String requestId = requestRef.getKey();
+            String state = snapshot.child("state").getValue(String.class);
+            if (!hostModeEnabled || hostModeTransition || ownDeviceRef == null ||
+                    requestId == null || removedRequestIds.contains(requestId) ||
+                    !snapshot.exists() || !"requested".equalsIgnoreCase(state)) {
+                setGeneralStatus("The requesting device is no longer waiting. No capture session was started.", false);
+                return;
+            }
+            approvalRequestRef = requestRef;
+            approvalRequestId = requestRef.getKey();
+            if (!isAccessibilityServiceEnabled()) {
+                waitingForAccessibilitySetup = true;
+                new AlertDialog.Builder(this)
+                        .setTitle("One-time setup required")
+                        .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. After you enable it and return, this access request will continue automatically.")
+                        .setPositiveButton("Open Accessibility settings", (d, w) ->
+                                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                        .setNegativeButton("Cancel request", (d, w) -> cancelApprovalRequest())
+                        .setCancelable(false)
+                        .show();
+                return;
+            }
+            requestNotificationThenContinueApproval();
+        }).addOnFailureListener(error ->
+                setGeneralStatus("Could not verify the access request: " + error.getMessage(), false));
     }
 
     private void requestNotificationThenContinueApproval() {
@@ -566,8 +804,14 @@ public final class MainActivity extends Activity {
     }
 
     private void continueApproval() {
-        if (approvalRequestRef == null || ownDeviceRef == null) return;
+        if (!hostModeEnabled || hostModeTransition || approvalRequestRef == null || ownDeviceRef == null) {
+            if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("host_unavailable");
+            approvalRequestRef = null;
+            approvalRequestId = null;
+            return;
+        }
         ownDeviceRef.child("sharing").get().addOnSuccessListener(snapshot -> {
+            if (!hostModeEnabled || hostModeTransition || approvalRequestRef == null) return;
             boolean alreadyCapturing = Boolean.TRUE.equals(snapshot.getValue(Boolean.class));
             if (alreadyCapturing) {
                 markRequestApproved();
@@ -579,7 +823,12 @@ public final class MainActivity extends Activity {
     }
 
     private void markRequestApproved() {
-        if (approvalRequestRef == null) return;
+        if (!hostModeEnabled || hostModeTransition || approvalRequestRef == null) {
+            if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("host_unavailable");
+            approvalRequestRef = null;
+            approvalRequestId = null;
+            return;
+        }
         Map<String, Object> update = new HashMap<>();
         update.put("approved", true);
         update.put("state", "approved");
@@ -647,6 +896,13 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode != REQUEST_MEDIA_PROJECTION || !projectionConsentPending) return;
         projectionConsentPending = false;
+        if (!hostModeEnabled || hostModeTransition || uid == null || approvalRequestRef == null) {
+            if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("host_unavailable");
+            approvalRequestRef = null;
+            approvalRequestId = null;
+            setGeneralStatus("Host Mode is off. No screen-sharing service was started.", false);
+            return;
+        }
         if (resultCode != RESULT_OK || data == null) {
             if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("denied");
             approvalRequestRef = null;
@@ -666,15 +922,33 @@ public final class MainActivity extends Activity {
     }
 
     private void signOut() {
+        ++hostModeChangeGeneration;
+        RemoteLabFirebase.setHostModeEnabled(this, false);
+        hostModeEnabled = false;
+        hostModeTransition = false;
+        detachIncomingRequestsListener();
+        cancelPendingHostRequests();
         stopService(new Intent(this, ScreenShareService.class));
-        if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
-        if (auth != null) auth.signOut();
-        onLoggedOut();
+        refreshHostModeUi();
+
+        DatabaseReference currentDeviceRef = ownDeviceRef;
+        if (currentDeviceRef != null) {
+            currentDeviceRef.updateChildren(disconnectedPresence())
+                    .addOnCompleteListener(task -> {
+                        if (auth != null) auth.signOut();
+                        else onLoggedOut();
+                    });
+        } else if (auth != null) {
+            auth.signOut();
+        } else {
+            onLoggedOut();
+        }
     }
 
     private Map<String, Object> disconnectedPresence() {
         Map<String, Object> data = new HashMap<>();
         data.put("online", false);
+        data.put("hostAvailable", false);
         data.put("sharing", false);
         data.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
         return data;
@@ -757,8 +1031,18 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (isFinishing() && !isChangingConfigurations() && ownDeviceRef != null) {
+            ++hostModeChangeGeneration;
+            RemoteLabFirebase.setHostModeEnabled(this, false);
+            hostModeEnabled = false;
+            hostModeTransition = false;
+            cancelPendingHostRequests();
+            stopService(new Intent(this, ScreenShareService.class));
+            ownDeviceRef.updateChildren(disconnectedPresence());
+        }
         detachDeviceListener();
         detachIncomingRequestsListener();
+        detachPresenceConnectionListener();
         if (auth != null && authStateListener != null) auth.removeAuthStateListener(authStateListener);
         super.onDestroy();
     }

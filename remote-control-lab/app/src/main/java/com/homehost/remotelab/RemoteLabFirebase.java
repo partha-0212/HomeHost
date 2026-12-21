@@ -18,6 +18,7 @@ import java.util.UUID;
 /** Firebase bootstrap for the standalone lab, pointed at the existing HomeHost project. */
 public final class RemoteLabFirebase {
     private static final String PREFS = "remote_control_lab";
+    private static final String KEY_HOST_MODE_ENABLED = "host_mode_enabled";
     private static FirebaseApp app;
 
     // Firebase client configuration is public project metadata, not a password or server key.
@@ -101,8 +102,20 @@ public final class RemoteLabFirebase {
         return FirebaseDatabase.getInstance(app(context), loadConfig(context).databaseUrl);
     }
 
+    public static boolean isHostModeEnabled(Context context) {
+        return preferences(context).getBoolean(KEY_HOST_MODE_ENABLED, false);
+    }
+
+    public static void setHostModeEnabled(Context context, boolean enabled) {
+        preferences(context).edit().putBoolean(KEY_HOST_MODE_ENABLED, enabled).apply();
+    }
+
+    private static SharedPreferences preferences(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
     public static String deviceId(Context context) {
-        SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences p = preferences(context);
         String id = p.getString("device_id", "");
         if (id.isEmpty()) {
             id = UUID.randomUUID().toString().replace("-", "");
