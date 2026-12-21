@@ -67,7 +67,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        DeviceStatusRuntime.startIfAuthenticated(this);
+        if (!BuildConfig.MOCHI_CUTENESS_LAB) DeviceStatusRuntime.startIfAuthenticated(this);
         applySystemChrome();
 
         contentHost = new FrameLayout(this);
