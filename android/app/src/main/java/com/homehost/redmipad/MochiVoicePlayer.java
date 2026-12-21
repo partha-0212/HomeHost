@@ -93,6 +93,7 @@ final class MochiVoicePlayer {
 
     static synchronized void cancel() {
         MediaPlayer player = activePlayer;
+        Runnable callback = activeCompletion;
         activePlayer = null;
         activeLineId = null;
         activeCompletion = null;
@@ -102,6 +103,7 @@ final class MochiVoicePlayer {
             } catch (RuntimeException ignored) { }
             try { player.release(); } catch (RuntimeException ignored) { }
         }
+        if (callback != null) callback.run();
     }
 
     static synchronized String activeLineId() {
@@ -110,7 +112,7 @@ final class MochiVoicePlayer {
 
     private static synchronized void finish(MediaPlayer finished, boolean completed) {
         if (finished == null || activePlayer != finished) return;
-        Runnable callback = completed ? activeCompletion : null;
+        Runnable callback = activeCompletion;
         activePlayer = null;
         activeLineId = null;
         activeCompletion = null;
