@@ -382,6 +382,8 @@ for test_name in (
     "test_signed_release_rejects_symlink_entries",
     "test_signed_release_rejects_native_and_executable_payloads",
     "test_signed_release_rejects_unlisted_extra_file",
+    "test_signed_release_rejects_missing_payload_file",
+    "test_signed_release_rejects_unsupported_host_api_version",
 ):
     check("bundle archive regression exists: " + test_name,
           test_name in bundle_test_text)
