@@ -457,7 +457,7 @@ public final class ProviderSnapshotSources {
                     }
                     return result;
                 }),
-                parseReport(json.getJSONObject("last_transfer"), ProviderSnapshotSources::parseTransfer),
+                parseReport(json.getJSONObject("last_transfer"), value -> parseTransfer(asObject(value))),
                 parseReport(json.getJSONObject("camera_permission"), ProviderSnapshotSources::asBoolean),
                 parseReport(json.getJSONObject("microphone_permission"), ProviderSnapshotSources::asBoolean),
                 parseReport(json.getJSONObject("notification_access"), ProviderSnapshotSources::asBoolean),
