@@ -83,6 +83,9 @@ jobs:
       - name: Validate React Native host boundary
         run: python3 scripts/validate-rn-integration.py
 
+      - name: Validate Little World character cast
+        run: python3 scripts/validate-little-world-cast.py
+
       - name: Build debug APK
         run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
 
