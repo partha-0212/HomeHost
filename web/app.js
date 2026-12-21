@@ -6,6 +6,7 @@ import {
 import {
   getDatabase, ref, get, set, push, onValue, onChildAdded, remove, onDisconnect
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { resolveDeviceState, capabilityLabel, callReadinessLabel } from "./device-status.mjs";
 
 const $ = (id) => document.getElementById(id);
 const cfg = window.HOMEHOST_FIREBASE_CONFIG;
@@ -32,6 +33,14 @@ let uploadCompleteReject = null;
 let uploadAckBytes = 0;
 let uploadAckWaiters = [];
 let sessionUnsubscribers = [];
+let deviceInventory = {};
+let deviceTelemetry = {};
+let deviceOverviewUnsubscribers = [];
+let deviceFreshnessTimer = null;
+let inventoryLoaded = false;
+let telemetryLoaded = false;
+let inventoryError = "";
+let telemetryError = "";
 
 const supportsLargeSave = window.isSecureContext && typeof window.showSaveFilePicker === "function";
 $("browserSupport").textContent = supportsLargeSave
@@ -154,37 +163,159 @@ $("signOut").addEventListener("click", async () => { await disconnectRemote(); a
 
 if (auth) onAuthStateChanged(auth, async (user) => {
   currentUser = user;
-  if (!user) { await disconnectRemote(); show("authPanel"); return; }
+  if (!user) {
+    stopDeviceOverview();
+    await disconnectRemote();
+    show("authPanel");
+    return;
+  }
   $("password").value = "";
-  await loadDevices();
+  loadDevices();
   show("devicePanel");
 });
 
-async function loadDevices() {
+function stopDeviceOverview() {
+  for (const off of deviceOverviewUnsubscribers.splice(0)) {
+    try { off(); } catch { }
+  }
+  if (deviceFreshnessTimer !== null) {
+    clearInterval(deviceFreshnessTimer);
+    deviceFreshnessTimer = null;
+  }
+}
+
+function loadDevices() {
+  stopDeviceOverview();
+  if (!currentUser || !db) return;
+
+  deviceInventory = {};
+  deviceTelemetry = {};
+  inventoryLoaded = false;
+  telemetryLoaded = false;
+  inventoryError = "";
+  telemetryError = "";
+  $("deviceInfo").textContent = "Loading enrolled devices and live host status…";
+
+  const uid = currentUser.uid;
+  deviceOverviewUnsubscribers.push(onValue(
+    ref(db, `users/${uid}/devices`),
+    snapshot => {
+      deviceInventory = snapshot.exists() && snapshot.val() && typeof snapshot.val() === "object"
+        ? snapshot.val() : {};
+      inventoryLoaded = true;
+      renderDevices();
+    },
+    error => {
+      inventoryLoaded = true;
+      inventoryError = error?.message || "Device inventory could not be read.";
+      renderDevices();
+    }
+  ));
+  deviceOverviewUnsubscribers.push(onValue(
+    ref(db, `users/${uid}/deviceStatus`),
+    snapshot => {
+      deviceTelemetry = snapshot.exists() && snapshot.val() && typeof snapshot.val() === "object"
+        ? snapshot.val() : {};
+      telemetryLoaded = true;
+      telemetryError = "";
+      renderDevices();
+    },
+    error => {
+      telemetryLoaded = true;
+      deviceTelemetry = {};
+      telemetryError = error?.message || "Live status could not be read.";
+      renderDevices();
+    }
+  ));
+
+  // A stopped heartbeat must age into STALE even when Firebase sends no new event.
+  deviceFreshnessTimer = setInterval(() => {
+    if (!$("devicePanel").classList.contains("hidden")) renderDevices();
+  }, 15_000);
+}
+
+function renderDevices() {
   const list = $("devices");
   list.replaceChildren();
-  const snap = await get(ref(db, `users/${currentUser.uid}/devices`));
-  if (!snap.exists()) {
-    $("deviceInfo").textContent = "No device has registered yet. Open HomeHost on your Android device, sign in and complete setup.";
+  if (!inventoryLoaded || !telemetryLoaded) {
+    $("deviceInfo").textContent = "Loading enrolled devices and live host status…";
     return;
   }
-  const entries = Object.entries(snap.val()).filter(([id, value]) => value && value.name);
-  if (!entries.length) { $("deviceInfo").textContent = "No HomeHost device is registered yet."; return; }
-  for (const [deviceId, device] of entries) {
+
+  const ids = new Set([
+    ...Object.keys(deviceInventory || {}),
+    ...Object.keys(deviceTelemetry || {})
+  ]);
+  const entries = [...ids]
+    .map(deviceId => [deviceId, deviceInventory[deviceId] || {}, deviceTelemetry[deviceId] || null])
+    .filter(([deviceId, metadata, telemetry]) =>
+      Boolean(deviceId) && (Boolean(metadata && typeof metadata === "object") ||
+      Boolean(telemetry && typeof telemetry === "object")));
+
+  if (!entries.length) {
+    $("deviceInfo").textContent = inventoryError
+      ? `Device inventory unavailable: ${inventoryError}`
+      : "No HomeHost devices are registered yet. Open HomeHost on each Android phone and complete account setup.";
+    if (telemetryError) $("deviceInfo").textContent += ` Live status unavailable: ${telemetryError}`;
+    return;
+  }
+
+  const now = Date.now();
+  for (const [deviceId, metadata, telemetry] of entries) {
+    const health = resolveDeviceState(telemetry, now);
+    const metadataName = typeof metadata.name === "string" ? metadata.name.trim() : "";
+    const telemetryName = typeof telemetry?.name === "string" ? telemetry.name.trim() : "";
+    const modelName = [telemetry?.manufacturer, telemetry?.model]
+      .filter(value => typeof value === "string" && value.trim())
+      .join(" ").trim();
+    const deviceName = metadataName || telemetryName || modelName || "Android device";
+
     const button = document.createElement("button");
     button.className = "device-card";
+    button.disabled = health.state !== "ONLINE";
+    button.title = health.detail;
+    button.setAttribute("aria-label", `${deviceName}, ${health.state}`);
+
     const left = document.createElement("div");
-    const name = document.createElement("div"); name.className = "device-name"; name.textContent = device.name;
-    const sub = document.createElement("div"); sub.className = "device-sub"; sub.textContent = `Last seen ${device.lastSeen ? new Date(device.lastSeen).toLocaleString() : "unknown"}`;
-    left.append(name, sub);
-    const status = document.createElement("span"); status.className = `device-status${device.status === "online" ? "" : " offline"}`;
-    status.textContent = device.status === "online" ? "ONLINE · CONNECT" : "OFFLINE";
+    left.className = "device-card-main";
+    const name = document.createElement("div");
+    name.className = "device-name";
+    name.textContent = deviceName;
+
+    const details = document.createElement("div");
+    details.className = "device-sub";
+    details.textContent = health.lastSeen
+      ? `Last heartbeat ${new Date(health.lastSeen).toLocaleString()}`
+      : "No verified live heartbeat";
+
+    const capabilityRow = document.createElement("div");
+    capabilityRow.className = "device-capabilities";
+    const capabilities = [
+      ["Storage", capabilityLabel(telemetry, "sharedStorageAccess")],
+      ["Notifications", capabilityLabel(telemetry, "notificationAccess")],
+      ["Camera", capabilityLabel(telemetry, "cameraPermission")],
+      ["Calls", callReadinessLabel(telemetry)]
+    ];
+    for (const [label, value] of capabilities) {
+      const chip = document.createElement("span");
+      chip.className = "device-capability";
+      chip.textContent = `${label}: ${value}`;
+      capabilityRow.append(chip);
+    }
+    left.append(name, details, capabilityRow);
+
+    const status = document.createElement("span");
+    status.className = `device-status ${health.state.toLowerCase()}`;
+    status.textContent = health.state === "ONLINE" ? "ONLINE · SELECT" : health.state;
     button.append(left, status);
-    button.disabled = device.status !== "online";
-    button.addEventListener("click", () => connectDevice(deviceId, device.name));
+    button.addEventListener("click", () => connectDevice(deviceId, deviceName));
     list.append(button);
   }
-  $("deviceInfo").textContent = "Only devices registered to your signed-in account are shown.";
+
+  const count = entries.length;
+  $("deviceInfo").textContent = `${count} enrolled device${count === 1 ? "" : "s"} · only a recent measured host heartbeat is selectable. Switching targets closes the previous session first.`;
+  if (inventoryError) $("deviceInfo").textContent += ` Inventory warning: ${inventoryError}`;
+  if (telemetryError) $("deviceInfo").textContent += ` Live status unavailable: ${telemetryError}; all devices are shown as UNKNOWN until a measured status arrives.`;
 }
 
 async function readDeviceIceServers(deviceId) {
