@@ -507,3 +507,9 @@ footer {
     transition-duration: .01ms !important;
   }
 }
+
+.secure.insecure {
+  border-color: rgba(255, 133, 133, .32);
+  background: rgba(255, 133, 133, .07);
+  color: var(--red);
+}
