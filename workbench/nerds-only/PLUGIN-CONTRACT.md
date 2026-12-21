@@ -25,7 +25,7 @@ The HomeHost host app owns the provider. The provider manifest entry must:
 - reject insert/update/delete and all mutating calls;
 - expose no endpoint for remote commands, sensor activation, pairing approval, camera, microphone or file writes.
 
-The host must declare the custom permission with `android:protectionLevel="signature"`. The release plugin and host must use the same trusted signing certificate. The debug workflows use independent ephemeral signing and therefore cannot prove this cross-app permission works.
+The host must declare the custom permission with `android:protectionLevel="signature"`. The plugin checks the declared protection level itself before it accepts the bridge; a provider using a weaker permission is rejected. The release plugin and host must use the same trusted signing certificate. The debug workflows use independent ephemeral signing and therefore cannot prove this cross-app permission works.
 
 ## Protocol v1 endpoints
 
@@ -132,7 +132,7 @@ The plugin APK now detects:
 - whether Android granted the signature permission to this plugin;
 - whether the provider answers the protocol-v1 capabilities query.
 
-The plugin-side `ProviderSnapshotSources` adapters are implemented and installed by `NerdsOnlyPluginApplication`. They query the provider off the main thread, refresh on ContentObserver notifications, map all report availability states into the shared model, and reject malformed/current values that do not match the contract. Notes folder grants are still created only in HomeHost; the plugin has no folder-grant mutation API and only fetches metadata or an individually authorised note body.
+The plugin-side `ProviderSnapshotSources` adapters are implemented and installed by `NerdsOnlyPluginApplication`. They query the provider off the main thread, refresh on ContentObserver notifications, map all report availability states into the shared model, and reject malformed/current values that do not match the contract. Provider permission denial maps to `NOT_AUTHORIZED`. Notes folder grants are still created only in HomeHost; the plugin has no folder-grant mutation API and only fetches metadata or an individually authorised note body.
 
 The **production host provider** remains the core-app workstream's task. Until that provider is present and accessible under the signature permission, the adapters expose unavailable/not-authorized snapshots. The plugin must not infer telemetry from app installation, cached Firebase data, UI state or a guessed device count.
 
