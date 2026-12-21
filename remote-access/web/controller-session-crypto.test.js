@@ -93,7 +93,7 @@ assert.equal(directPeer.restarted, false, "direct route stays unchanged");
 // Both adapters must reject responses that disagree with the Worker contract.
 mockTurnResponse = { ...mockTurnResponse, ttlSeconds: 300 };
 await assert.rejects(() => fetchTurnCredentials(
-  "https://example.workers.dev/turn-credentials", firebaseUser), /credential lifetime/);
+  "https://example.workers.dev/turn-credentials", firebaseUser), /missing, expired or overlong credentials/);
 mockTurnResponse = { ...mockTurnResponse, ttlSeconds: 600, expiresAt: Date.now() + 3_600_000 };
 await assert.rejects(() => fetchTurnCredentials(
   "https://example.workers.dev/turn-credentials", firebaseUser), /overlong credentials/);
