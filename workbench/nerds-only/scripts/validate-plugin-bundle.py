@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import stat
 import sys
 import zipfile
@@ -22,7 +24,12 @@ def fail(errors: list[str], message: str) -> None:
     errors.append(message)
 
 def safe_path(value: str) -> bool:
-    if not value or "\\" in value or value.startswith("/"):
+    if not value or "\\" in value or "\\x00" in value or value.startswith("/") or value.endswith("/"):
+        return False
+    parts = value.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        return False
+    if re.match(r"^[A-Za-z]:", parts[0]):
         return False
     path = PurePosixPath(value)
     return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
@@ -80,6 +87,12 @@ def validate_source(errors: list[str]) -> None:
                 fail(errors, f"HTML must not contain external origins, frames or inline event handlers: {token}")
         if 'src="scripts/app.js"' not in html or 'href="styles/app.css"' not in html:
             fail(errors, "Plugin must load its own local script and stylesheet.")
+    for source_path in SOURCE.rglob("*"):
+        if source_path.is_file() and source_path.suffix.lower() in (".html", ".css", ".js"):
+            source_text = source_path.read_text(encoding="utf-8")
+            for external in ("https://", "http://", "url(http", "url(https"):
+                if external in source_text.lower():
+                    fail(errors, f"Plugin UI must not contain external network references: {source_path.relative_to(SOURCE)} ({external})")
     if js.is_file():
         source = js.read_text(encoding="utf-8")
         for token in ("security.unlock", "deviceStatus.getSnapshot", "notes.list",
@@ -134,6 +147,8 @@ def validate_archive(path: Path, errors: list[str]) -> None:
                     fail(errors, f"Encrypted ZIP entries are not accepted: {name}")
                 if item.file_size > MAX_FILE_BYTES and name != "manifest.json":
                     fail(errors, f"Archive entry exceeds size limit: {name}")
+                if item.file_size > 0 and item.compress_size == 0:
+                    fail(errors, f"Archive entry has an invalid zero compressed size: {name}")
                 if item.file_size > 0 and item.compress_size > 0:
                     if item.file_size / item.compress_size > 100:
                         fail(errors, f"Archive compression ratio is suspicious: {name}")
@@ -151,12 +166,28 @@ def validate_archive(path: Path, errors: list[str]) -> None:
                 return
             if manifest.get("format") != "homehost.plugin" or manifest.get("formatVersion") != 1:
                 fail(errors, "Archive format/version is not supported.")
+            if manifest.get("pluginId") != "nerds-only" or manifest.get("nativeCode") is not False:
+                fail(errors, "Archive identity or native-code policy is invalid.")
+            if manifest.get("requiresSafetyKey") is not True:
+                fail(errors, "Archive must require the host-verified safety key.")
+            if manifest.get("workspaces") != ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"]:
+                fail(errors, "Archive has removed or reordered the six original workspaces.")
             if manifest.get("distribution") == "development_preview":
-                if "META-INF/signature.json" in names:
-                    fail(errors, "Development preview must not present a fake release signature.")
+                if "META-INF/signature.json" in names or manifest.get("signatureAlgorithm") != "NONE":
+                    fail(errors, "Development preview must be unsigned and explicitly marked NONE.")
             elif manifest.get("distribution") == "signed_release":
-                if "META-INF/signature.json" not in names:
-                    fail(errors, "Signed release is missing META-INF/signature.json.")
+                if "META-INF/signature.json" not in names or manifest.get("signatureAlgorithm") != "Ed25519":
+                    fail(errors, "Signed release is missing its Ed25519 signature envelope.")
+                else:
+                    try:
+                        signature_info = json.loads(archive.read("META-INF/signature.json").decode("utf-8"))
+                        signature = base64.b64decode(signature_info.get("signatureBase64", ""), validate=True)
+                        if (signature_info.get("algorithm") != "Ed25519"
+                                or signature_info.get("keyId") != manifest.get("signingKeyId")
+                                or len(signature) != 64 or not manifest.get("signingKeyId")):
+                            fail(errors, "Release signature envelope is malformed or inconsistent.")
+                    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError):
+                        fail(errors, "Release signature envelope is not valid Ed25519 metadata.")
             else:
                 fail(errors, "Archive distribution marker is invalid.")
 
