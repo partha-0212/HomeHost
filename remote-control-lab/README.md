@@ -39,7 +39,7 @@ Run both network policies in both directions:
 
 A data-channel RTT is only a transport diagnostic. It does **not** measure screen input-to-visible-response latency, video FPS, encoder performance or full-screen remote-control reliability. The data-only result is a prerequisite for the later video work, not proof that the complete remote-control experience is accepted.
 
-Requests expire after three minutes if not approved. Once approved, ICE/data-channel setup is bounded to 35 seconds; a persistently disconnected ICE path is failed after a 10-second recovery window. A host allows only one data-only probe lease at a time. Disconnect, terminal failure or timeout releases the peer resources and host lease so a fresh probe can be started.
+Requests expire after three minutes if not approved. Once approved, host-slot acquisition and ICE/data-channel setup are bounded to 35 seconds; a persistently disconnected ICE path is failed after a 10-second recovery window. A host allows only one data-only probe lease at a time. Disconnect, terminal failure or timeout releases the peer resources and host lease so a fresh probe can be started.
 
 ### Availability note
 
