@@ -179,7 +179,7 @@ public final class WorkerTurnClient {
         }
         double value = ((Number) raw).doubleValue();
         if (!Double.isFinite(value) || value < 0.0d
-                || value > RemoteCommandEnvelope.MAX_SAFE_INTEGER || value != Math.rint(value)) {
+                || value > TurnWorkerContract.MAX_SAFE_INTEGER || value != Math.rint(value)) {
             throw new IllegalStateException("TURN Worker returned an unsafe integer " + field + ".");
         }
         long integer = ((Number) raw).longValue();
