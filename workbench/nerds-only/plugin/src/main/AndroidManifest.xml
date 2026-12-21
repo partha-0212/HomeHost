@@ -9,6 +9,7 @@
     <uses-permission android:name="com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" />
 
     <application
+        android:name=".NerdsOnlyPluginApplication"
         android:allowBackup="false"
         android:label="HomeHost Nerds Only"
         android:icon="@drawable/ic_nerds_only_plugin"
