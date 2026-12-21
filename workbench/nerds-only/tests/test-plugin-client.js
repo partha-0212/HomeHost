@@ -61,6 +61,9 @@ function boot() {
   pageButtons[1].dataset.page = "CORE";
   const noteButtons = [makeElement()];
   noteButtons[0].dataset.noteRead = "note-1";
+  const themeButtons = [makeElement(), makeElement()];
+  themeButtons[0].dataset.themeChoice = "mochi";
+  themeButtons[1].dataset.themeChoice = "jarvis";
   let nextTimerId = 1;
 
   const bridge = {
@@ -91,6 +94,7 @@ function boot() {
     querySelectorAll(selector) {
       if (selector === "[data-page]") return pageButtons;
       if (selector === "[data-note-read]") return noteButtons;
+      if (selector === "[data-theme-choice]") return themeButtons;
       return [];
     }
   };
@@ -134,8 +138,8 @@ function boot() {
     timer.callback();
   }
   return {
-    elements, requests, requestHistory, timers, pageButtons, noteButtons,
-    bridge, fire, fireButton, reply, errorReply, takeRequest, runTimeout
+    elements, requests, requestHistory, timers, pageButtons, noteButtons, themeButtons,
+    document, bridge, fire, fireButton, reply, errorReply, takeRequest, runTimeout
   };
 }
 
@@ -151,7 +155,7 @@ function currentDeviceSnapshot() {
   };
 }
 
-function currentNotesList() {
+function currentNotesList(title = "Approved note") {
   return {
     notes: {
       availability: "CURRENT",
@@ -159,7 +163,7 @@ function currentNotesList() {
       observed_at_ms: 1797854400000,
       value: [{
         id: "note-1",
-        title: "Approved note",
+        title: title,
         mime_type: "text/plain",
         size_bytes: 12,
         modified_at_ms: 1797854300000,
@@ -237,6 +241,50 @@ async function testStringResponseAndRequestCorrelation() {
   assert.match(app.elements["page-content"].innerHTML, /Command overview/);
 }
 
+async function testNoteIdBindingHostileTextAndThemeSwitching() {
+  const app = boot();
+  const hostileTitle = "<img src=x onerror=alert(1)>";
+  app.elements["safety-key"].value = "contract-test-key";
+  const unlockPromise = app.fire("safety-form", "submit", { preventDefault() {} });
+  const unlockRequest = app.takeRequest("security.unlock");
+  app.reply(unlockRequest, { unlocked: true });
+  await flushMicrotasks();
+
+  const deviceRequest = app.takeRequest("deviceStatus.getSnapshot");
+  app.reply(deviceRequest, currentDeviceSnapshot());
+  await flushMicrotasks();
+
+  const notesRequest = app.takeRequest("notes.list");
+  app.reply(notesRequest, currentNotesList(hostileTitle));
+  await flushMicrotasks();
+
+  const capabilitiesRequest = app.takeRequest("capabilities.get");
+  app.reply(capabilitiesRequest, { capabilities: [] });
+  await unlockPromise;
+
+  app.fireButton(app.pageButtons[0], "click");
+  assert.match(app.elements["page-content"].innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(app.elements["page-content"].innerHTML, /<img src=x onerror=/);
+
+  app.fireButton(app.noteButtons[0], "click");
+  const noteRequest = app.takeRequest("notes.read");
+  app.reply(noteRequest, {
+    noteId: "different-host-note-id",
+    title: hostileTitle,
+    availability: "CURRENT",
+    text: "host text must not be accepted for a mismatched ID"
+  });
+  await flushMicrotasks();
+  assert.equal(app.elements["note-dialog-title"].textContent, "Note unavailable");
+  assert.match(app.elements["note-dialog-body"].textContent, /invalid SDK v1 response/i);
+  assert.doesNotMatch(app.elements["note-dialog-body"].textContent, /host text must not be accepted/);
+
+  app.fireButton(app.themeButtons[0], "click");
+  assert.equal(app.document.body.dataset.theme, "mochi");
+  app.fireButton(app.themeButtons[1], "click");
+  assert.equal(app.document.body.dataset.theme, "jarvis");
+}
+
 async function testLockCancelsPendingRequestsAndIgnoresLateReply() {
   const app = boot();
   app.elements["safety-key"].value = "key-for-lock-race";
@@ -304,6 +352,7 @@ async function testTimeoutAndHostErrorAreHandled() {
 
 async function main() {
   await testStringResponseAndRequestCorrelation();
+  await testNoteIdBindingHostileTextAndThemeSwitching();
   await testLockCancelsPendingRequestsAndIgnoresLateReply();
   await testInvalidSuccessEnvelopeFailsClosed();
   await testTimeoutAndHostErrorAreHandled();
