@@ -44,6 +44,22 @@ def safe_path(value: str) -> bool:
     return not path.is_absolute() and path.as_posix() == value
 
 
+def read_bounded(archive: zipfile.ZipFile, info: zipfile.ZipInfo,
+                 limit: int) -> bytes:
+    """Read a ZIP member incrementally and enforce the actual decompressed size."""
+    output = bytearray()
+    with archive.open(info, "r") as source:
+        while True:
+            remaining = limit + 1 - len(output)
+            chunk = source.read(min(64 * 1024, remaining))
+            if not chunk:
+                break
+            output.extend(chunk)
+            if len(output) > limit:
+                raise ValueError(f"Decompressed ZIP entry exceeds {limit} bytes: {info.filename}")
+    return bytes(output)
+
+
 def _read_text(path: Path, errors: list[str]) -> str:
     try:
         return path.read_text(encoding="utf-8")
@@ -275,10 +291,10 @@ def validate_archive(path: Path, errors: list[str],
                 if total > MAX_TOTAL_BYTES:
                     fail(errors, "Archive exceeds 20 MiB total uncompressed payload.")
                     continue
-                payload[name] = archive.read(item)
+                payload[name] = read_bounded(archive, item, MAX_FILE_BYTES)
 
             try:
-                manifest_bytes = archive.read("manifest.json")
+                manifest_bytes = read_bounded(archive, archive.getinfo("manifest.json"), 256 * 1024)
                 manifest = json.loads(manifest_bytes.decode("utf-8"))
             except (KeyError, UnicodeDecodeError, json.JSONDecodeError) as error:
                 fail(errors, f"Archive manifest is malformed: {error}")
@@ -310,7 +326,7 @@ def validate_archive(path: Path, errors: list[str],
                 if manifest.get("signatureAlgorithm") != "Ed25519":
                     fail(errors, "Signed release must declare Ed25519.")
                 if "META-INF/signature.json" in names:
-                    signature_bytes = archive.read("META-INF/signature.json")
+                    signature_bytes = read_bounded(archive, archive.getinfo("META-INF/signature.json"), MAX_FILE_BYTES)
                     verify_release_signature(manifest_bytes, signature_bytes, manifest,
                                              trusted_key, trusted_key_id, errors)
                 expected_names.add("META-INF/signature.json")
