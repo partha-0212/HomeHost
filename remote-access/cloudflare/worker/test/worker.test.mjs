@@ -227,7 +227,7 @@ test("Cloudflare TURN issuer rejects invalid requests, budgets and provider fail
     assert.equal(body.status, 400);
     assert.equal((await responseBody(body)).error, "request_body_not_allowed");
 
-    const oversized = await call({ token, body: "x".repeat(2048) });
+    const oversized = await call({ token, body: "x".repeat(2048), headers: { "Content-Length": "2048" } });
     assert.equal(oversized.status, 413);
     assert.equal(state.analyticsCalls, 0);
     assert.equal(state.turnCalls, 0);
