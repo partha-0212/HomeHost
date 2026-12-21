@@ -18,7 +18,6 @@ public final class SettingsStore {
     public static final String GAME_EFFECTS = "game_effects";
     public static final String MOCHI_VOICE_ENABLED = "mochi_voice_enabled";
     public static final String MOCHI_VOICE_VOLUME = "mochi_voice_volume";
-    public static final String NERDS_FEEDBACK = "nerds_feedback";
     public static final String OFFLINE_PLAY = "offline_play";
     public static final String AUTO_SAVE = "auto_save";
 
@@ -104,8 +103,7 @@ public final class SettingsStore {
     }
 
     public static void resetOrdinaryPreferences(Context context) {
-        // This file contains only game-zone preferences. FirebaseRuntime,
-        // SecretStore credentials and host-service state remain untouched.
+        // This file contains only local games-app preferences.
         prefs(context).edit().clear().apply();
     }
 }
