@@ -181,6 +181,18 @@ The first test target should be interaction responsiveness and correctness. Visu
 - Firebase on-disconnect presence clears both `online` and `hostAvailable`. If the app process is killed, the target must be reopened before it is advertised again; no push wake-up service is included.
 - Five unit tests cover device-availability classification. Dedicated CI run [#50764598317](https://github.com/partha-0212/HomeHost/actions/runs/50764598317) passed the Gradle tests, debug APK assembly and artifact upload at the recorded head; the latest documentation-only checkpoint is rerun separately. **Physical two-phone validation remains NOT RUN.**
 
+### RC-LAB-02 — data-only WebRTC signalling and session lifecycle
+
+- Added a separate **data-only probe Activity** for the first peer-connection acceptance gate. It does not start MediaProjection, screen capture, video encoding, Accessibility or remote input.
+- Controller requests and host approval use the existing authenticated lab session namespace. The host still approves each test in-app.
+- The probe exchanges SDP offer/answer and trickle ICE candidates through the lab Firebase session record, then opens an ordered WebRTC data channel and exchanges periodic ping/pong packets.
+- Separate network policies are exposed in the device list: **STUN-only direct P2P** (TURN excluded) and **TURN-only relay** (relay transport policy enforced). The relay test requires valid TURN credentials on both phones; it does not silently fall back to direct.
+- The host claims a transactional single-probe lease. The probe has a 3-minute approval timeout, a 35-second host-slot/connection/data-channel timeout and a 10-second ICE-disconnect recovery window. Peer/channel cleanup and host-lease release occur on disconnect, terminal state and timeout.
+- The existing full-screen capture service ignores sessions marked `data_probe_v1`, so the isolated test cannot accidentally start a screen/video peer inside that service.
+- Four protocol unit tests cover mode recognition, terminal states, ping/pong IDs and timeout bounds.
+- **Implementation status:** source and documentation are present on draft PR [#59](https://github.com/partha-0212/HomeHost/pull/59), stacked on RC-LAB-01 PR #56. CI status is pending/not yet reported for this head; no local Android SDK/device build was run in this environment.
+- **Physical acceptance status: NOT RUN.** Direct P2P and forced TURN relay still need to be tested on the two intended phones, in both directions. Record results from both policies and both orientations. A displayed data-channel RTT is not screen input-to-display latency and does not accept the complete remote-control system.
+
 ## Next goals
 
 The prototype is intentionally split into bounded implementation goals. Complete and verify each goal before starting the next.
@@ -200,10 +212,9 @@ The prototype is intentionally split into bounded implementation goals. Complete
    - **Exit status:** implementation and availability-state unit tests are present; dedicated CI run #50764598317 passed at source head `68866cbae1906e6fa216b51db91c6a7a0c3b1b97`. Real two-phone tests are still required before acceptance.
 
 3. **RC-LAB-02 — WebRTC signalling and session lifecycle**
-   - Add offer/answer/ICE exchange in the lab namespace.
-   - Add bounded connection timeouts, teardown, duplicate-session protection and clean reconnect.
-   - Verify direct P2P and TURN fallback.
-   - **Exit:** stable data-only test connection in both device directions.
+   - The isolated data-only probe, offer/answer/ICE exchange, ordered ping/pong channel, bounded timeouts, teardown and one-host-session lease are implemented on draft PR #59.
+   - CI still needs to pass on the final PR head, and the actual phones must complete STUN-only direct and TURN-only relay tests in both device directions.
+   - **Exit:** stable, repeatable data-only test connection in both directions on direct P2P and forced TURN relay, with recorded RTT results and clean disconnect/retry. Do not start RC-LAB-03 until this gate has been accepted.
 
 4. **RC-LAB-03 — Native screen capture and full-screen viewer**
    - Implement MediaProjection consent, foreground capture service, screen capturer, hardware encoder and WebRTC video track.

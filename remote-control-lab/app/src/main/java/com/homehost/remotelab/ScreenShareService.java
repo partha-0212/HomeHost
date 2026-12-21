@@ -271,6 +271,10 @@ public final class ScreenShareService extends Service {
 
     private void acceptController(DataSnapshot session) {
         if (!running && deviceRef == null) return;
+        // The data-only feasibility probe owns its own lightweight PeerConnection. Never
+        // attach its offer to the capture service's screen/video peer.
+        if (RemoteLabProbeProtocol.isDataOnlyMode(
+                session.child("mode").getValue(String.class))) return;
         String sessionId = session.getKey();
         if (sessionId == null || peers.containsKey(sessionId)) return;
         String sessionState = session.child("state").getValue(String.class);

@@ -20,6 +20,27 @@ The two roles are independent and can be used on either phone:
 
 Each remote-control session requires the target owner to approve it. When the last controller disconnects (or the active peer fails), Remote Control Lab stops the screen-capture foreground service and releases its projection and encoder resources. A later reconnect therefore requires a fresh Android full-display screen-capture approval as well as the in-app Allow/Decline decision. The target can stop an active capture earlier using **Stop sharing** in Android's persistent Remote Control Lab notification.
 
+### Data-only WebRTC connection test (RC-LAB-02)
+
+The device list also has two separate diagnostic actions for the available host:
+
+- **TEST DIRECT P2P · DATA ONLY** uses STUN servers only. TURN is deliberately excluded, so a successful connection demonstrates that the pair can establish a direct ICE path on that network.
+- **TEST TURN RELAY · DATA ONLY** forces relay-only ICE. Configure the same Metered TURN credential endpoint in Remote Control Lab on **both phones** before starting this test. The controller button is disabled until TURN is configured locally; the host must also have working TURN credentials.
+
+These probes still require the host owner to approve each request. The prompt explains that it is a data-only connection test. It does not need Accessibility permission, MediaProjection consent, screen capture, video encoding or remote input. After approval, both phones open a temporary test screen and exchange small ping/pong messages over an ordered WebRTC data channel. The controller displays round-trip time samples approximately every two seconds.
+
+Run both network policies in both directions:
+
+1. Enable Host Mode on both phones so each is available when acting as the target.
+2. On phone A, choose **TEST DIRECT P2P · DATA ONLY** for phone B and approve the data-only request on B. Wait for **DATA LINK OPEN** and RTT samples, then disconnect on both sides.
+3. Reverse the direction and repeat.
+4. Configure the TURN credential endpoint on both devices. Repeat using **TEST TURN RELAY · DATA ONLY**, again in both directions.
+5. Save the observed results and note which network each phone was using. A relay-only attempt should fail rather than silently use a direct path when valid TURN connectivity is unavailable.
+
+A data-channel RTT is only a transport diagnostic. It does **not** measure screen input-to-visible-response latency, video FPS, encoder performance or full-screen remote-control reliability. The data-only result is a prerequisite for the later video work, not proof that the complete remote-control experience is accepted.
+
+Requests expire after three minutes if not approved. Once approved, host-slot acquisition and ICE/data-channel setup are bounded to 35 seconds; a persistently disconnected ICE path is failed after a 10-second recovery window. A host allows only one data-only probe lease at a time. Disconnect, terminal failure or timeout releases the peer resources and host lease so a fresh probe can be started.
+
 ### Availability note
 
 The request prompt is delivered through the target app's live Firebase Realtime Database listener and is active only while Host Mode is enabled. The target app must be signed in and running (foreground or background with its process alive). If Android force-stops or kills the app process, this test build cannot wake it by itself; its Firebase on-disconnect handler marks the device offline and host unavailable, and the owner must reopen the app. If Host Mode was left enabled, the saved preference is republished after Firebase reconnects; otherwise the owner must enable Host Mode again. Reliable wake-up after process death requires a push-notification sender/backend (for example Firebase Cloud Messaging plus a trusted server function), which is not part of this test build. Android's notification permission should be allowed so background requests can be surfaced.
