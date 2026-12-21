@@ -19,8 +19,26 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            buildConfigField("boolean", "MOCHI_CUTENESS_LAB", "false")
+        }
+        create("mochiLab") {
+            dimension = "edition"
+            applicationIdSuffix = ".mochilab"
+            versionNameSuffix = "-mochi-lab"
+            buildConfigField("boolean", "MOCHI_CUTENESS_LAB", "true")
+        }
+    }
+
+    androidResources {
+        noCompress += "ogg"
+    }
+
     buildFeatures {
-        buildConfig = false
+        buildConfig = true
     }
 }
 
