@@ -72,10 +72,14 @@ public final class RemoteDeviceKeyStore {
         java.security.PublicKey publicKey = KeyFactory.getInstance("EC")
                 .generatePublic(new X509EncodedKeySpec(encodedKey));
         if (!P256KeyValidator.isP256(publicKey)) return false;
-        Signature verifier = Signature.getInstance("SHA256withECDSA");
-        verifier.initVerify(publicKey);
-        verifier.update(transcript);
-        return verifier.verify(P256SignatureCodec.p1363ToDer(signatureP1363));
+        try {
+            Signature verifier = Signature.getInstance("SHA256withECDSA");
+            verifier.initVerify(publicKey);
+            verifier.update(transcript);
+            return verifier.verify(P256SignatureCodec.p1363ToDer(signatureP1363));
+        } catch (IllegalArgumentException malformedP1363) {
+            return false;
+        }
     }
 
     public static void deleteLocalIdentity() throws Exception {

@@ -16,8 +16,12 @@ import java.util.Base64;
 public final class RemoteCommandEnvelope {
     public static final int VERSION = 1;
     public static final int MAX_PAYLOAD_BYTES = 64 * 1024;
+    public static final int MAX_STRING_BYTES = 256;
     public static final long MAX_COMMAND_LIFETIME_MS = 120_000L;
-    private static final byte[] DOMAIN = "MOCHI-HUB-REMOTE-COMMAND-V1".getBytes(StandardCharsets.US_ASCII);
+    // JavaScript Number and Java long must represent the same protocol-v1 integers.
+    public static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
+    public static final String DOMAIN_NAME = "MOCHI-HUB-REMOTE-COMMAND-V1";
+    private static final byte[] DOMAIN = DOMAIN_NAME.getBytes(StandardCharsets.US_ASCII);
 
     public final String ownerUid;
     public final String controllerId;
@@ -29,8 +33,8 @@ public final class RemoteCommandEnvelope {
     public final long sequence;
     public final long issuedAtMillis;
     public final long expiresAtMillis;
-    public final byte[] nonce;
-    public final byte[] payloadDigest;
+    private final byte[] nonce;
+    private final byte[] payloadDigest;
 
     private RemoteCommandEnvelope(String ownerUid, String controllerId, String targetDeviceId,
                                   String sessionId, String operationId,
@@ -49,8 +53,9 @@ public final class RemoteCommandEnvelope {
         if (capability == null || operation == null) throw new IllegalArgumentException("Capability and operation are required.");
         this.capability = capability;
         this.operation = operation;
-        if (sequence < 1L || sequence == Long.MAX_VALUE) throw new IllegalArgumentException("Command sequence is invalid.");
-        if (issuedAtMillis <= 0L || expiresAtMillis <= issuedAtMillis
+        if (sequence < 1L || sequence > MAX_SAFE_INTEGER) throw new IllegalArgumentException("Command sequence is invalid.");
+        if (issuedAtMillis <= 0L || issuedAtMillis > MAX_SAFE_INTEGER
+                || expiresAtMillis <= issuedAtMillis || expiresAtMillis > MAX_SAFE_INTEGER
                 || expiresAtMillis - issuedAtMillis > MAX_COMMAND_LIFETIME_MS) {
             throw new IllegalArgumentException("Command time window is invalid.");
         }
@@ -130,17 +135,60 @@ public final class RemoteCommandEnvelope {
     }
 
     private static void writeString(DataOutputStream out, String value) throws IOException {
+        if (!isWellFormedUtf16(value)) throw new IllegalArgumentException("Command string field is invalid.");
         byte[] utf8 = value.getBytes(StandardCharsets.UTF_8);
-        if (utf8.length == 0 || utf8.length > 256) throw new IllegalArgumentException("Command string field is invalid.");
+        if (utf8.length == 0 || utf8.length > MAX_STRING_BYTES) throw new IllegalArgumentException("Command string field is invalid.");
         out.writeInt(utf8.length);
         out.write(utf8);
     }
 
+    private static boolean isWellFormedUtf16(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (Character.isHighSurrogate(current)) {
+                if (i + 1 >= value.length() || !Character.isLowSurrogate(value.charAt(i + 1))) return false;
+                i++;
+            } else if (Character.isLowSurrogate(current)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static String required(String value, int max, String label) {
-        if (value == null || value.trim().isEmpty() || value.length() > max) {
+        if (value == null || value.isEmpty() || value.length() > max || hasEdgeWhitespace(value)) {
             throw new IllegalArgumentException("Invalid " + label + ".");
         }
-        return value.trim();
+        return value;
+    }
+
+    private static boolean hasEdgeWhitespace(String value) {
+        int first = value.codePointAt(0);
+        int last = value.codePointBefore(value.length());
+        return isEcmaWhitespace(first) || isEcmaWhitespace(last);
+    }
+
+    /** Exact ECMAScript WhiteSpace + LineTerminator set used by String.trim(). */
+    private static boolean isEcmaWhitespace(int codePoint) {
+        switch (codePoint) {
+            case 0x0009: // TAB
+            case 0x000A: // LF
+            case 0x000B: // VT
+            case 0x000C: // FF
+            case 0x000D: // CR
+            case 0x0020: // SPACE
+            case 0x00A0: // NO-BREAK SPACE
+            case 0x1680:
+            case 0x2028: // LINE SEPARATOR
+            case 0x2029: // PARAGRAPH SEPARATOR
+            case 0x202F:
+            case 0x205F:
+            case 0x3000:
+            case 0xFEFF: // ZERO WIDTH NO-BREAK SPACE / BOM
+                return true;
+            default:
+                return codePoint >= 0x2000 && codePoint <= 0x200A;
+        }
     }
 
     private static String deviceId(String value) {

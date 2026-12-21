@@ -1,14 +1,18 @@
 package com.mochihub.remote;
 
 import java.io.ByteArrayOutputStream;
+import java.math.BigInteger;
 import java.util.Arrays;
 
 /**
- * Converts Java's ASN.1 DER ECDSA signatures to/from the 64-byte P-256 P1363 form
- * used by browser WebCrypto. Wire signatures are always r(32) || s(32).
+ * Strict DER <-> IEEE P1363 adapter for secp256r1 ECDSA.
+ * Wire signatures are exactly 64 bytes: r(32) || s(32).
  */
 public final class P256SignatureCodec {
     private static final int COMPONENT_BYTES = 32;
+    private static final BigInteger P256_ORDER = new BigInteger(
+            "FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16);
+
     private P256SignatureCodec() { }
 
     public static byte[] derToP1363(byte[] der) {
@@ -34,6 +38,8 @@ public final class P256SignatureCodec {
         if (raw == null || raw.length != COMPONENT_BYTES * 2) {
             throw new IllegalArgumentException("P-256 P1363 signature must be exactly 64 bytes.");
         }
+        validateRawComponent(raw, 0);
+        validateRawComponent(raw, COMPONENT_BYTES);
         byte[] r = integerBytes(raw, 0);
         byte[] s = integerBytes(raw, COMPONENT_BYTES);
         ByteArrayOutputStream body = new ByteArrayOutputStream();
@@ -49,12 +55,26 @@ public final class P256SignatureCodec {
 
     private static void putComponent(byte[] integer, byte[] output, int offset) {
         int start = 0;
-        while (start < integer.length - 1 && integer[start] == 0) start++;
+        if (integer.length > 1 && integer[0] == 0) {
+            if ((integer[1] & 0x80) == 0) {
+                throw new IllegalArgumentException("Non-canonical ECDSA INTEGER padding.");
+            }
+            start = 1;
+        }
         int length = integer.length - start;
-        if (length <= 0 || length > COMPONENT_BYTES) {
+        if (length < 1 || length > COMPONENT_BYTES) {
             throw new IllegalArgumentException("ECDSA integer exceeds the P-256 field size.");
         }
         System.arraycopy(integer, start, output, offset + COMPONENT_BYTES - length, length);
+        validateRawComponent(output, offset);
+    }
+
+    private static void validateRawComponent(byte[] raw, int offset) {
+        byte[] value = Arrays.copyOfRange(raw, offset, offset + COMPONENT_BYTES);
+        BigInteger scalar = new BigInteger(1, value);
+        if (scalar.signum() == 0 || scalar.compareTo(P256_ORDER) >= 0) {
+            throw new IllegalArgumentException("ECDSA component is outside the P-256 scalar range.");
+        }
     }
 
     private static byte[] integerBytes(byte[] raw, int offset) {
@@ -84,7 +104,9 @@ public final class P256SignatureCodec {
         int readLength() {
             if (position >= input.length) throw new IllegalArgumentException("Truncated DER length.");
             int first = input[position++] & 0xff;
-            if (first >= 0x80) throw new IllegalArgumentException("Long-form DER lengths are not expected for P-256.");
+            if (first >= 0x80) {
+                throw new IllegalArgumentException("Long-form DER lengths are not expected for P-256.");
+            }
             return first;
         }
 

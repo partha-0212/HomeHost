@@ -7,7 +7,9 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "typegen": "wrangler types"
+    "typegen": "wrangler types",
+    "test": "npm run typecheck && tsc -p tsconfig.test.json --pretty false && node --test test/worker.test.mjs",
+    "test:worker": "tsc -p tsconfig.test.json --pretty false && node --test test/worker.test.mjs"
   },
   "dependencies": {
     "jose": "6.1.0"

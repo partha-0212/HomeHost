@@ -19,11 +19,17 @@ public final class RemoteCommandEnvelopeTest {
         testExpiredEnvelopeRejected();
         testSequenceReplayRejected();
         testDuplicateNonceRejected();
+        testDuplicateOperationIdRejected();
+        testSessionIdentityCannotChange();
         testDifferentSessionHasIndependentSequence();
         testOversizedPayloadRejected();
+        testUnsafeIntegerFieldsRejected();
+        testUtf8StringByteLimit();
+        testNonCanonicalWhitespaceRejected();
+        testMalformedUtf16Rejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 10/10 checks passed");
+        System.out.println("RemoteCommandEnvelopeTest: 18/18 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -75,6 +81,27 @@ public final class RemoteCommandEnvelopeTest {
         check(!guard.accept(two), "repeated nonce rejected even with higher sequence");
     }
 
+    private static void testDuplicateOperationIdRejected() throws Exception {
+        RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
+        RemoteCommandEnvelope one = createWithOperationId(OPERATION_ID, 1, randomNonce(), SESSION);
+        RemoteCommandEnvelope two = createWithOperationId(OPERATION_ID, 2, randomNonce(), SESSION);
+        check(guard.accept(one), "first operation ID accepted");
+        check(!guard.accept(two), "operation ID cannot be replayed with a new nonce and sequence");
+        check(guard.lastSequence(SESSION) == 1L, "duplicate operation ID does not advance sequence");
+    }
+
+    private static void testSessionIdentityCannotChange() throws Exception {
+        RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
+        RemoteCommandEnvelope first = create(new byte[0], 1, randomNonce(), SESSION);
+        RemoteCommandEnvelope changedController = RemoteCommandEnvelope.create(
+                "owner-uid", "another-controller-0001", TARGET, SESSION, "operation_00000000002",
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                2, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        check(guard.accept(first), "initial session identity accepted");
+        check(!guard.accept(changedController), "same session ID cannot change controller identity");
+        check(guard.lastSequence(SESSION) == 1L, "identity mismatch does not advance sequence");
+    }
+
     private static void testDifferentSessionHasIndependentSequence() throws Exception {
         RemoteCommandReplayGuard guard = new RemoteCommandReplayGuard();
         byte[] nonceA = randomNonce();
@@ -93,6 +120,96 @@ public final class RemoteCommandEnvelopeTest {
             create(new byte[RemoteCommandEnvelope.MAX_PAYLOAD_BYTES + 1], 1, randomNonce(), SESSION);
         } catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "oversized payload rejected");
+    }
+
+    private static void testUnsafeIntegerFieldsRejected() throws Exception {
+        long unsafe = RemoteCommandEnvelope.MAX_SAFE_INTEGER + 1L;
+        boolean sequenceRejected = false;
+        try {
+            create(new byte[0], unsafe, randomNonce(), SESSION);
+        } catch (IllegalArgumentException expected) { sequenceRejected = true; }
+        check(sequenceRejected, "sequence above JavaScript's safe integer range rejected");
+
+        boolean issuedAtRejected = false;
+        try {
+            RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, unsafe, unsafe + 1L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { issuedAtRejected = true; }
+        check(issuedAtRejected, "issued-at above safe integer range rejected");
+
+        boolean expiryRejected = false;
+        try {
+            RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, unsafe, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { expiryRejected = true; }
+        check(expiryRejected, "expiry above safe integer range rejected");
+    }
+
+    private static void testUtf8StringByteLimit() throws Exception {
+        RemoteCommandEnvelope envelope = RemoteCommandEnvelope.create(
+                "€".repeat(86), CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        boolean rejected = false;
+        try {
+            envelope.encodeForSignature();
+        } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "UTF-8 string exceeding the shared byte limit rejected");
+    }
+
+    private static void testNonCanonicalWhitespaceRejected() throws Exception {
+        boolean leadingRejected = false;
+        try {
+            RemoteCommandEnvelope.create(" owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { leadingRejected = true; }
+        check(leadingRejected, "leading whitespace is rejected rather than silently normalized");
+
+        boolean trailingRejected = false;
+        try {
+            RemoteCommandEnvelope.create("owner-uid ", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { trailingRejected = true; }
+        check(trailingRejected, "trailing whitespace is rejected rather than silently normalized");
+
+        boolean nonBreakingSpaceRejected = false;
+        try {
+            RemoteCommandEnvelope.create("\u00A0owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { nonBreakingSpaceRejected = true; }
+        check(nonBreakingSpaceRejected, "Unicode non-breaking edge space rejected");
+
+        boolean bomRejected = false;
+        try {
+            RemoteCommandEnvelope.create("\uFEFFowner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { bomRejected = true; }
+        check(bomRejected, "Unicode BOM edge whitespace rejected");
+
+        RemoteCommandEnvelope controlSeparator = RemoteCommandEnvelope.create(
+                String.valueOf((char) 0x001C) + "owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        check(controlSeparator.encodeForSignature().length > 0,
+                "non-ECMAScript control separator is not silently treated as trim whitespace");
+    }
+
+    private static void testMalformedUtf16Rejected() throws Exception {
+        RemoteCommandEnvelope envelope = RemoteCommandEnvelope.create(
+                String.valueOf((char) 0xD800), CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        boolean rejected = false;
+        try {
+            envelope.encodeForSignature();
+        } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "unpaired UTF-16 surrogate rejected before UTF-8 encoding");
     }
 
     private static void testSessionCapacityFailsClosed() throws Exception {
@@ -121,9 +238,21 @@ public final class RemoteCommandEnvelopeTest {
     private static RemoteCommandEnvelope create(byte[] payload, long sequence,
                                                  byte[] nonce, String sessionId) throws Exception {
         return RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, sessionId,
-                OPERATION_ID, RemoteCapabilityPolicy.Capability.FILES_LIST,
+                operationIdFor(sequence), RemoteCapabilityPolicy.Capability.FILES_LIST,
                 RemoteCapabilityPolicy.Operation.LIST, sequence, NOW, NOW + 30_000L,
                 nonce, payload);
+    }
+
+    private static RemoteCommandEnvelope createWithOperationId(String operationId, long sequence,
+            byte[] nonce, String sessionId) throws Exception {
+        return RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, sessionId,
+                operationId, RemoteCapabilityPolicy.Capability.FILES_LIST,
+                RemoteCapabilityPolicy.Operation.LIST, sequence, NOW, NOW + 30_000L,
+                nonce, new byte[0]);
+    }
+
+    private static String operationIdFor(long sequence) {
+        return String.format(java.util.Locale.ROOT, "operation_%011d", sequence);
     }
 
     private static byte[] randomNonce() {

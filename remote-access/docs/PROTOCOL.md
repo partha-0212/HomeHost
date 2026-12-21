@@ -18,7 +18,7 @@ Every message includes:
 
 Only secp256r1/P-256 keys are accepted. Curve parameters are checked rather than trusting a caller-supplied algorithm label. Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Product device keys are generated automatically and bound to the authenticated account/device record; no QR-pairing transcript is used. Do not sign a parsed and re-serialized object with unspecified property order.
 
-For JSON control envelopes use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
+The remote command envelope v1 below uses its fixed binary transcript; it must not be re-serialized as JSON. Other signed JSON control structures must use RFC 8785 JSON Canonicalization Scheme or another fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
 
 ## 2. Automatic account/device enrollment
 
@@ -95,14 +95,17 @@ The P-256 ECDSA signature is 64-byte P1363 `r || s`. Java/JCA DER signatures are
 Bounds: payload <=64 KiB, command lifetime <=120 seconds, clock skew <=30 seconds, nonces exactly 32 bytes. IDs, capability and operation are allow-listed/bounded. The receiver requires the expected account, local target, active controller ID and session ID from trusted runtime state.
 
 The receiving pipeline order is:
-1. bind account, target, controller and session;
-2. verify P-256 signature;
-3. verify expiry/skew and payload SHA-256;
-4. build a capability request and run the local default-deny policy;
-5. atomically accept a strictly increasing sequence and unused nonce in the active-session replay guard;
-6. pass the verified payload to the narrow operation-specific adapter.
+1. require a currently authenticated owner account and an active, verified, non-revoked session;
+2. bind the signed owner UID, exact local target, expected controller ID and expected session ID to trusted receiver-side state;
+3. require the command expiry to be no later than the active session expiry;
+4. verify the 64-byte P1363 P-256 signature, command time window and SHA-256 of the exact bounded payload bytes;
+5. build a capability request from receiver-owned permission/service/hardware facts and run the local default-deny policy;
+6. atomically accept a strictly increasing sequence, unused 256-bit nonce and unique operation ID in the active-session replay guard;
+7. pass the verified payload to the narrow operation-specific adapter.
 
-Do not advance replay state for a command that failed signature, payload or capability policy. The replay guard is bounded at 32 active sessions and 4,096 accepted commands per session. It does not evict active session history; when full, a new session is denied until an old one closes. Active sessions are invalidated on process/service restart.
+Every failure is a stable denial, including malformed P1363 input; malformed signature encodings must not escape as an execution exception. Do not advance replay state for a command that failed account/session binding, signature, payload, time or capability policy. The replay guard is bounded at 32 active sessions and 4,096 accepted commands per session. Each replay window is pinned to its owner UID, controller ID and target device ID; it rejects sequence rollback, duplicate nonces and reused operation IDs. It does not evict active session history; when full, a new session is denied until an old one closes. Active sessions are invalidated on process/service restart.
+
+The DER/P1363 adapter accepts only canonical short-form DER for P-256, rejects negative, zero, non-canonical, truncated or out-of-range scalars, and emits/accepts exactly 64-byte P1363 values. The Java and browser tests share the fixed test-only protocol vector in `tests/fixtures/p256-interoperability-v1.properties`. It pins the exact transcript bytes; CI has WebCrypto sign and Java verify them, then Java sign and WebCrypto verify the same transcript. The private key in that fixture is public test data and must never be reused outside automated tests.
 
 Unknown capability and operation names are rejected. The protocol has no shell/root/arbitrary activity/permission-grant operations.
 
@@ -113,9 +116,15 @@ The isolated Android-independent receiver uses the `MHX1` frame in `FileTransfer
 
 `ResumableFileReceiver` writes only in a caller-supplied destination directory that must already have been resolved through the local approved storage scope. It writes a hidden per-transfer partial file and checkpoint metadata in that same directory. A cumulative ACK is generated only after `FileDescriptor.sync()` on the partial file and an atomic checkpoint update. A normal disconnect calls close/checkpoint and retains state; explicit user cancellation deletes it.
 
-Resume requires exact transfer ID, destination name, declared size, chunk size, source fingerprint and mandatory expected SHA-256 manifest. It truncates any tail beyond the last durable ACK and requires complete aligned chunks (except a completed final chunk). Duplicate chunks are accepted only if their bytes exactly match the already written range. Out-of-order chunks and conflicting duplicates are rejected.
+Each transfer ID is protected by an exclusive OS file lock. A second receiver/sender instance cannot open the same active transfer; the lock is released on orderly close and automatically by the operating system after process death. The small lock sentinel may remain after completion/cancel and is reused by the next attempt. Temporary checkpoint files left by a crashed writer are removed only after the new process acquires the transfer lock.
 
-Resumable transfer v1 requires a whole-file SHA-256 manifest; it is not optional. Completion requires the exact declared file size and a matching full-file SHA-256. The receiver then performs a same-directory atomic move into the first free collision-safe filename; if atomic move is not supported, it fails without presenting the partial as complete. The sender should retain its outbox until it receives the final receipt. The sender-side `ResumableFileSender` keeps the original source file in place and writes an app-private durable outbox journal, avoiding a second copy of multi-GB files. It stores a source fingerprint and hash, the highest frame boundary emitted and the last durable receiver ACK. The source is revalidated on resume and before each read. A receiver resume offset must be aligned, at least as new as the sender's prior durable ACK, and no farther than the sender's persisted sent watermark.
+Resume requires exact transfer ID, destination name, declared size, chunk size, source fingerprint and mandatory expected SHA-256 manifest. It truncates any tail beyond the last durable ACK and requires canonical chunk index/offset/length alignment (except the shorter final chunk). Duplicate chunks are accepted only if their bytes exactly match the already written range. Non-canonical duplicate frames, out-of-order chunks and conflicting duplicates are rejected. A failed checkpoint replacement restores the in-memory durable offset; no ACK is emitted for an offset whose metadata rename did not complete.
+
+The sender persists the highest frame boundary before returning a frame to the transport. On resume, it rewinds to the authenticated receiver's durable offset (never a controller-supplied offset), allowing safe retransmission where delivery/ACK status was uncertain. Sender manifest updates and receiver checkpoints use file sync plus same-directory atomic replacement; directory fsync is attempted where the platform permits directory channels. Some Android storage/document providers do not expose directory fsync, so this is not represented as a guarantee against every hardware/power-loss mode.
+
+Resumable transfer v1 requires a whole-file SHA-256 manifest; it is not optional. Completion requires the exact declared file size and a matching full-file SHA-256. Before moving, the receiver persists a `finalizing` checkpoint containing the chosen collision-safe destination name and expected hash. It reserves the destination with an exclusive create, then performs a same-directory atomic move. A subsequent `completed` checkpoint records that the final path/hash is committed. If the process dies before the move, resume verifies the partial and completes the move; if it dies after the move but before the completed marker, resume verifies the committed destination and reconstructs completion.
+
+The completed checkpoint is deliberately retained until the adapter has signed and delivered the final receipt over the active authenticated session. The adapter must call `acknowledgeReceiptDelivered()` only after receipt delivery succeeds; a recovered receiver exposes the same final file receipt until that acknowledgement removes the completion marker. Do not delete the sender outbox until it verifies this receipt. If atomic move is unsupported, the receiver fails closed, retains resumable state, and does not present the partial as complete. The sender-side `ResumableFileSender` keeps the original source file in place and writes an app-private durable outbox journal, avoiding a second copy of multi-GB files. It stores a source fingerprint and hash, the highest frame boundary emitted and the last durable receiver ACK. The source is revalidated on resume and before each read. A receiver resume offset must be aligned, at least as new as the sender's prior durable ACK, and no farther than the sender's persisted sent watermark.
 
 After the receiver commits the file, it issues a P-256 signed `FileTransferReceipt` binding owner, sender/receiver devices, session, transfer ID, final filename, byte count, SHA-256 and completion time. The sender verifies this receipt against the registered target device public key and the expected active-session context. The sender outbox journal is removed only after this verification, matching the sender's persisted account/device/session binding, and a final source re-hash.
 
@@ -134,3 +143,15 @@ Transfer completion is not established by a UI percentage or an unsigned DataCha
 - completion timestamp.
 
 The receiver signs the fixed-order, domain-separated binary receipt with its P-256 device key. Sender verifies it against the registered receiver device public key and expected account, device, session, transfer ID, size and SHA-256. The sender outbox journal is removed only after the receipt becomes a verified immutable result and matches its source manifest. A receipt for another session, device, transfer, hash or expired time window is rejected.
+
+## 11. Shared protocol-v1 conformance contract
+
+`shared/protocol-v1-contract.properties` is the machine-readable source for limits and cross-language mappings used by the Java receiver, browser signer and TURN Worker/client adapters. A change to a capability ID, operation, signed-envelope field bound, TURN endpoint, response field, TTL, usage cutoff or size limit must update this fixture and all corresponding implementations in the same reviewed change.
+
+The command contract pins protocol version 1, domain `MOCHI-HUB-REMOTE-COMMAND-V1`, a 64 KiB payload maximum, 120-second maximum command lifetime, 256-byte UTF-8 field maximum, 32-byte nonce, 64-byte P1363 signature and the JavaScript safe-integer maximum (`9007199254740991`). Java rejects sequence and timestamp values above that safe-integer boundary rather than accepting values that the browser cannot represent exactly. The lowercase dotted IDs and operation arrays in `shared/capabilities.json` map one-to-one to the uppercase Java/JavaScript enum names; the contract test exercises every capability/operation combination against the Java default-deny policy.
+
+The TURN Worker contract is `POST /turn-credentials` with a zero-byte request body and Firebase bearer token. Success is no-store and includes `iceServers`, `ttlSeconds=600`, `expiresAt`, and relay usage metadata. It pins the Cloudflare provider identity, 200 GB issuance cutoff, 64 KiB maximum response, maximum ICE server/URL counts, URL length and credential-field lengths. Clients reject malformed, overlong or inconsistent responses and continue to use direct STUN when relay issuance is unavailable. The endpoint returns only temporary credentials; permanent TURN and Analytics secrets remain Worker-side.
+
+The bodyless request is important: the Worker rejects any request body. Both native and browser adapters must therefore send POST with the Firebase bearer token and no JSON body or `Content-Type` header. This is covered by a pure-Java request test and browser fetch-contract tests.
+
+CI runs `web/protocol-contract.test.js` and `RemoteAccessContractTest` alongside the browser command boundary tests, Java policy suite and mocked Worker tests. These checks prove that the staged protocol modules agree with the fixture; they do not imply that the production Android host/browser portal have integrated the adapters or that the Worker is deployed.

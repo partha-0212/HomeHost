@@ -31,8 +31,25 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Prepare browser P-256 signature for Java verifier
+        env:
+          P256_INTEROP_DIR: ${{ runner.temp }}/p256-interop
+        run: node remote-access/web/p256-interoperability.test.js prepare remote-access/tests/fixtures/p256-interoperability-v1.properties "$P256_INTEROP_DIR"
+
       - name: Run cryptographic and authorization tests
+        env:
+          P256_INTEROP_DIR: ${{ runner.temp }}/p256-interop
         run: sh remote-access/tests/run-policy-tests.sh
+
+      - name: Verify Java P-256 signature with browser WebCrypto
+        env:
+          P256_INTEROP_DIR: ${{ runner.temp }}/p256-interop
+        run: node remote-access/web/p256-interoperability.test.js verify-java remote-access/tests/fixtures/p256-interoperability-v1.properties "$P256_INTEROP_DIR"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -59,13 +76,15 @@ jobs:
             remote-access/android/ResumableFileReceiver.java \
             remote-access/android/ResumableFileSender.java \
             remote-access/android/FileTransferReceipt.java
+          # Compile the actual native TURN adapter against Android's org.json API and a
+          # compile-only WebRTC surface stub. The production build supplies google-webrtc.
+          javac -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$TMP" \
+            remote-access/tests/stubs/org/webrtc/PeerConnection.java \
+            remote-access/android/TurnWorkerContract.java \
+            remote-access/android/TurnWorkerHttpRequest.java \
+            remote-access/android/WorkerTurnClient.java
           # DurableCommunicationStore is retained as an explicitly unintegrated prototype
           # until Android keystore-backed encryption, crash recovery and lifecycle tests exist.
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
 
       - name: Test browser controller signing protocol
         run: node remote-access/web/controller-session-crypto.test.js
@@ -73,9 +92,16 @@ jobs:
       - name: Test browser signed remote commands
         run: node remote-access/web/signed-command.test.js
 
+      - name: Verify shared JavaScript, Java, catalogue and Worker protocol contract
+        run: node remote-access/web/protocol-contract.test.js
+
       - name: Install Worker dependencies
         working-directory: remote-access/cloudflare/worker
         run: npm install
+
+      - name: Run mocked TURN Worker unit tests
+        working-directory: remote-access/cloudflare/worker
+        run: npm test
 
       - name: Type-check TURN credential Worker
         working-directory: remote-access/cloudflare/worker

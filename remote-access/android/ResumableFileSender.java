@@ -4,10 +4,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -24,6 +28,10 @@ public final class ResumableFileSender implements AutoCloseable {
     private final File sourceFile;
     private final String sourceCanonicalPath;
     private final File journalFile;
+    private final File journalTempFile;
+    private final File lockFile;
+    private FileChannel lockChannel;
+    private FileLock transferLock;
     private final Binding binding;
     private final byte[] transferId;
     private final String transferIdHex;
@@ -81,30 +89,46 @@ public final class ResumableFileSender implements AutoCloseable {
         if (!journalDir.getCanonicalPath().equals(journalFile.getParent())) {
             throw new SecurityException("Sender journal path escaped private storage.");
         }
+        this.journalTempFile = checkedJournalChild(journalFile.getName() + ".tmp", journalDir);
+        this.lockFile = checkedJournalChild(journalFile.getName() + ".lock", journalDir);
 
         byte[] hash = sha256(sourceFile);
         verifySourceMetadata();
         this.expectedSha256 = hash;
         this.sourceFingerprint = fingerprint(expectedSize, sourceModifiedAt, expectedSha256);
 
-        if (resume) {
-            loadManifest();
-            if (remoteDurableOffset < acknowledgedBytes || remoteDurableOffset > sentBytes
-                    || remoteDurableOffset > expectedSize
-                    || (remoteDurableOffset != expectedSize && remoteDurableOffset % chunkSize != 0L)) {
-                throw new SecurityException("Receiver durable offset conflicts with the sender outbox checkpoint.");
+        acquireTransferLock();
+        try {
+            // A stale temporary manifest can only be left by a terminated writer.
+            if (journalTempFile.exists() && !journalTempFile.delete()) {
+                throw new java.io.IOException("Could not remove stale sender manifest temporary file.");
             }
-            sentBytes = remoteDurableOffset;
-            acknowledgedBytes = remoteDurableOffset;
-            persistManifest();
-        } else {
-            if (journalFile.exists()) throw new IllegalStateException("An outbox journal already exists; resume or cancel that transfer first.");
-            sentBytes = 0L;
-            acknowledgedBytes = 0L;
-            persistManifest();
+            if (resume) {
+                loadManifest();
+                if (remoteDurableOffset < acknowledgedBytes || remoteDurableOffset > sentBytes
+                        || remoteDurableOffset > expectedSize
+                        || (remoteDurableOffset != expectedSize && remoteDurableOffset % chunkSize != 0L)) {
+                    throw new SecurityException("Receiver durable offset conflicts with the sender outbox checkpoint.");
+                }
+                sentBytes = remoteDurableOffset;
+                acknowledgedBytes = remoteDurableOffset;
+                persistManifest();
+            } else {
+                if (journalFile.exists()) throw new IllegalStateException("An outbox journal already exists; resume or cancel that transfer first.");
+                sentBytes = 0L;
+                acknowledgedBytes = 0L;
+                persistManifest();
+            }
+            input = new RandomAccessFile(sourceFile, "r");
+            input.seek(sentBytes);
+        } catch (Exception error) {
+            if (input != null) {
+                try { input.close(); } catch (Exception closeError) { error.addSuppressed(closeError); }
+                input = null;
+            }
+            try { releaseTransferLock(); } catch (Exception lockError) { error.addSuppressed(lockError); }
+            throw error;
         }
-        input = new RandomAccessFile(sourceFile, "r");
-        input.seek(sentBytes);
     }
 
     /** Returns the next bounded binary frame, or null once every source byte has been sent. */
@@ -164,13 +188,22 @@ public final class ResumableFileSender implements AutoCloseable {
         if (!MessageDigest.isEqual(expectedSha256, currentHash)) {
             throw new SecurityException("Original source file changed before completion.");
         }
-        input.close();
-        input = null;
+        // Keep the source and its reader intact if durable journal deletion fails, so the
+        // caller can retry cleanup after a transient storage error.
         if (journalFile.exists() && !journalFile.delete()) {
             throw new IllegalStateException("Transfer completed, but the sender outbox journal could not be removed.");
         }
+        syncDirectoryBestEffort(journalFile.getParentFile());
+        Exception failure = null;
+        try { input.close(); } catch (Exception error) { failure = error; }
+        input = null;
         completed = true;
         closed = true;
+        try { releaseTransferLock(); } catch (Exception error) {
+            if (failure == null) failure = error;
+            else failure.addSuppressed(error);
+        }
+        if (failure != null) throw failure;
     }
 
     public synchronized long sentBytes() { return sentBytes; }
@@ -185,22 +218,45 @@ public final class ResumableFileSender implements AutoCloseable {
 
     /** Explicit cancel drops only the sender journal; it never deletes the user's original source. */
     public synchronized void cancel() throws Exception {
+        Exception failure = null;
         if (input != null) {
-            input.close();
+            try { input.close(); } catch (Exception error) { failure = error; }
             input = null;
         }
         closed = true;
-        if (journalFile.exists() && !journalFile.delete()) throw new IllegalStateException("Could not remove cancelled sender journal.");
+        for (File file : new File[] { journalFile, journalTempFile }) {
+            try {
+                if (file.exists() && !file.delete()) throw new java.io.IOException("Could not remove cancelled sender file: " + file.getName());
+            } catch (Exception error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
+        }
+        if (failure == null) syncDirectoryBestEffort(journalFile.getParentFile());
+        try { releaseTransferLock(); } catch (Exception error) {
+            if (failure == null) failure = error;
+            else failure.addSuppressed(error);
+        }
+        if (failure != null) throw failure;
     }
 
     @Override public synchronized void close() throws Exception {
         if (closed) return;
-        verifySourceMetadata();
+        Exception failure = null;
+        try { verifySourceMetadata(); } catch (Exception error) { failure = error; }
         if (input != null) {
-            input.close();
+            try { input.close(); } catch (Exception error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
             input = null;
         }
         closed = true; // manifest remains for later resume
+        try { releaseTransferLock(); } catch (Exception error) {
+            if (failure == null) failure = error;
+            else failure.addSuppressed(error);
+        }
+        if (failure != null) throw failure;
     }
 
     private void loadManifest() throws Exception {
@@ -234,6 +290,53 @@ public final class ResumableFileSender implements AutoCloseable {
         }
     }
 
+    private static File checkedJournalChild(String name, File journalDirectory) throws Exception {
+        File child = new File(journalDirectory, name).getCanonicalFile();
+        if (!journalDirectory.getCanonicalPath().equals(child.getParent())) {
+            throw new SecurityException("Sender journal temporary path escaped private storage.");
+        }
+        return child;
+    }
+
+    private void acquireTransferLock() throws java.io.IOException {
+        lockChannel = FileChannel.open(lockFile.toPath(),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try {
+            transferLock = lockChannel.tryLock();
+        } catch (OverlappingFileLockException alreadyLocked) {
+            releaseTransferLock();
+            throw new IllegalStateException("This sender transfer is already active in this process.", alreadyLocked);
+        }
+        if (transferLock == null) {
+            releaseTransferLock();
+            throw new IllegalStateException("This sender transfer is already active in another process.");
+        }
+    }
+
+    private void releaseTransferLock() throws java.io.IOException {
+        java.io.IOException failure = null;
+        if (transferLock != null) {
+            try { transferLock.release(); } catch (java.io.IOException error) { failure = error; }
+            transferLock = null;
+        }
+        if (lockChannel != null) {
+            try { lockChannel.close(); } catch (java.io.IOException error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
+            lockChannel = null;
+        }
+        if (failure != null) throw failure;
+    }
+
+    private static void syncDirectoryBestEffort(File directory) {
+        try (FileChannel channel = FileChannel.open(directory.toPath(), StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (Exception unsupportedByFilesystem) {
+            // Some Android app-private/document storage providers do not permit directory fsync.
+        }
+    }
+
     private void persistManifest() throws Exception {
         Properties properties = new Properties();
         properties.setProperty("version", "1");
@@ -249,17 +352,26 @@ public final class ResumableFileSender implements AutoCloseable {
         properties.setProperty("chunkSize", Integer.toString(chunkSize));
         properties.setProperty("sentBytes", Long.toString(sentBytes));
         properties.setProperty("acknowledgedBytes", Long.toString(acknowledgedBytes));
-        File temporary = new File(journalFile.getParentFile(), journalFile.getName() + ".tmp");
-        try (FileOutputStream output = new FileOutputStream(temporary, false)) {
-            properties.store(output, "Mochi Hub sender outbox checkpoint v1");
-            output.getFD().sync();
-        }
         try {
-            Files.move(temporary.toPath(), journalFile.toPath(),
+            try (FileOutputStream output = new FileOutputStream(journalTempFile, false)) {
+                properties.store(output, "Mochi Hub sender outbox checkpoint v1");
+                output.getFD().sync();
+            }
+            Files.move(journalTempFile.toPath(), journalFile.toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            syncDirectoryBestEffort(journalFile.getParentFile());
         } catch (AtomicMoveNotSupportedException unsupported) {
-            temporary.delete();
+            deleteQuietly(journalTempFile);
             throw new java.io.IOException("Sender journal atomic update is not supported.", unsupported);
+        } catch (Exception error) {
+            deleteQuietly(journalTempFile);
+            throw error;
+        }
+    }
+
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists()) {
+            try { Files.deleteIfExists(file.toPath()); } catch (Exception ignored) { }
         }
     }
 

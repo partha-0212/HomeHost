@@ -32,8 +32,7 @@ public final class RemoteCapabilityPolicy {
         SESSION_NOT_VERIFIED, CONTROLLER_NOT_AUTHORIZED, SESSION_EXPIRED,
         SESSION_REVOKED, REPLAY_DETECTED, CAPABILITY_NOT_GRANTED,
         OPERATION_NOT_ALLOWED, LOCAL_PERMISSION_MISSING, STORAGE_SCOPE_MISSING,
-        MONITORING_NOT_ARMED, FOREGROUND_SERVICE_INACTIVE, HARDWARE_UNAVAILABLE,
-        CALL_STANDBY_DISABLED, EXPLICIT_CONFIRMATION_REQUIRED
+        FOREGROUND_SERVICE_INACTIVE, HARDWARE_UNAVAILABLE, EXPLICIT_CONFIRMATION_REQUIRED
     }
 
     public static final class Request {
@@ -74,12 +73,10 @@ public final class RemoteCapabilityPolicy {
         public final boolean notificationAccessGranted;
         public final boolean cameraPermissionGranted;
         public final boolean microphonePermissionGranted;
-        public final boolean monitoringArmed;
         public final boolean cameraForegroundServiceActive;
         public final boolean microphoneForegroundServiceActive;
         public final boolean cameraAvailable;
         public final boolean microphoneAvailable;
-        public final boolean callStandbyEnabled;
         public final boolean explicitConfirmationSatisfied;
         public final Set<Capability> grantedCapabilities;
 
@@ -88,9 +85,8 @@ public final class RemoteCapabilityPolicy {
                        long sessionExpiresAtMillis, long lastAcceptedSequence,
                        boolean storageScopeGranted, boolean notificationAccessGranted,
                        boolean cameraPermissionGranted, boolean microphonePermissionGranted,
-                       boolean monitoringArmed, boolean cameraForegroundServiceActive,
-                       boolean microphoneForegroundServiceActive, boolean cameraAvailable,
-                       boolean microphoneAvailable, boolean callStandbyEnabled,
+                       boolean cameraForegroundServiceActive, boolean microphoneForegroundServiceActive,
+                       boolean cameraAvailable, boolean microphoneAvailable,
                        boolean explicitConfirmationSatisfied, Set<Capability> grantedCapabilities) {
             this.ownerUid = clean(ownerUid);
             this.localDeviceId = clean(localDeviceId);
@@ -104,12 +100,10 @@ public final class RemoteCapabilityPolicy {
             this.notificationAccessGranted = notificationAccessGranted;
             this.cameraPermissionGranted = cameraPermissionGranted;
             this.microphonePermissionGranted = microphonePermissionGranted;
-            this.monitoringArmed = monitoringArmed;
             this.cameraForegroundServiceActive = cameraForegroundServiceActive;
             this.microphoneForegroundServiceActive = microphoneForegroundServiceActive;
             this.cameraAvailable = cameraAvailable;
             this.microphoneAvailable = microphoneAvailable;
-            this.callStandbyEnabled = callStandbyEnabled;
             this.explicitConfirmationSatisfied = explicitConfirmationSatisfied;
             this.grantedCapabilities = grantedCapabilities == null || grantedCapabilities.isEmpty()
                     ? Collections.emptySet()
@@ -177,20 +171,18 @@ public final class RemoteCapabilityPolicy {
             case NOTIFICATIONS_READ:
                 return c.notificationAccessGranted ? Denial.NONE : Denial.LOCAL_PERMISSION_MISSING;
             case CAMERA_VIEW:
+                if (request.operation == Operation.CLOSE) return Denial.NONE;
                 if (!c.cameraPermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
-                if (!c.monitoringArmed) return Denial.MONITORING_NOT_ARMED;
                 if (!c.cameraForegroundServiceActive) return Denial.FOREGROUND_SERVICE_INACTIVE;
                 return c.cameraAvailable ? Denial.NONE : Denial.HARDWARE_UNAVAILABLE;
             case MICROPHONE_STREAM:
+                if (request.operation == Operation.CLOSE) return Denial.NONE;
                 if (!c.microphonePermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
-                if (!c.monitoringArmed) return Denial.MONITORING_NOT_ARMED;
                 if (!c.microphoneForegroundServiceActive) return Denial.FOREGROUND_SERVICE_INACTIVE;
                 return c.microphoneAvailable ? Denial.NONE : Denial.HARDWARE_UNAVAILABLE;
             case CALLS_MANAGE:
-                if (!c.callStandbyEnabled) return Denial.CALL_STANDBY_DISABLED;
+                if (request.operation == Operation.END) return Denial.NONE;
                 if (!c.cameraPermissionGranted || !c.microphonePermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
-                // Calls have their own explicit, time-bounded standby state. They do not
-                // require the separate persistent home-monitoring arm switch.
                 if (!c.cameraForegroundServiceActive || !c.microphoneForegroundServiceActive) {
                     return Denial.FOREGROUND_SERVICE_INACTIVE;
                 }
