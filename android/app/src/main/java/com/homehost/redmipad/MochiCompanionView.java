@@ -174,6 +174,7 @@ final class MochiCompanionView extends FrameLayout {
         previousDialogueId = selection.id;
         previousAccessory = selection.characterState.accessory;
         mascot.setState(selection.characterState);
+        speech.setContentDescription(selection.characterState.profile.name + " says: " + line);
         applyPalette(selection.characterState.palette);
         typing = true;
         nextAllowedAt = now + MESSAGE_COOLDOWN_MS;
