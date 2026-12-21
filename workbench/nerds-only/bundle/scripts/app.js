@@ -534,7 +534,9 @@
       button.setAttribute("aria-pressed", String(button.dataset.themeChoice === state.theme));
     });
     document.querySelectorAll("[data-page]").forEach(button => {
-      button.classList.toggle("active", button.dataset.page === state.page);
+      const isCurrentPage = button.dataset.page === state.page;
+      button.classList.toggle("active", isCurrentPage);
+      button.setAttribute("aria-current", isCurrentPage ? "page" : "false");
     });
     const renderers = {
       CORE: renderCore, NODES: renderNodes, DATA: renderData,
