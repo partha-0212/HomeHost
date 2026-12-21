@@ -112,6 +112,7 @@
     state.snapshot = null;
     state.notes = null;
     state.capabilities = null;
+    if ($("note-dialog").open) $("note-dialog").close();
     $("workspace").classList.add("hidden");
     $("lock-screen").classList.remove("hidden");
     $("safety-key").value = "";
@@ -267,9 +268,9 @@
         throw new Error("HomeHost returned a different note identifier.");
       }
       $("note-dialog-title").textContent = result.title || "Shared note";
-      if (result.availability && result.availability !== "CURRENT") {
+      if (result.availability !== "CURRENT") {
         $("note-dialog-body").textContent = result.detail ||
-          ("Note state: " + result.availability.replaceAll("_", " "));
+          ("Note state: " + (result.availability || "UNKNOWN").replaceAll("_", " "));
         return;
       }
       if (typeof result.text !== "string") {
