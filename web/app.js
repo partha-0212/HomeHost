@@ -10,6 +10,12 @@ import { resolveDeviceState, capabilityLabel, callReadinessLabel } from "./devic
 
 const $ = (id) => document.getElementById(id);
 const cfg = window.HOMEHOST_FIREBASE_CONFIG;
+const secureBadge = $("secureBadge");
+if (secureBadge) {
+  const secureOrigin = window.isSecureContext && window.location.protocol === "https:";
+  secureBadge.textContent = secureOrigin ? "HTTPS · SECURE" : "INSECURE LINK";
+  secureBadge.classList.toggle("insecure", !secureOrigin);
+}
 const configReady = cfg && cfg.apiKey && !cfg.apiKey.startsWith("REPLACE_") && cfg.projectId && !cfg.projectId.startsWith("REPLACE_");
 let auth = null;
 let db = null;
