@@ -22,6 +22,7 @@ android {
         targetSdk = 34
         versionCode = 3
         versionName = "1.2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -82,6 +83,9 @@ dependencies {
     // Patched pure-Java Ed25519 verifier keeps signed plugin import compatible with API 26+.
     implementation("com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     // Use the real JSON implementation in local JVM tests instead of Android mock stubs.
     testImplementation("org.json:json:20261213")
 
