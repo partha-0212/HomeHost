@@ -348,8 +348,7 @@ public final class PluginArchiveVerifier {
                 throw reject(Rejection.INVALID_ARCHIVE,
                         "The archive contains an invalid compressed-size value.");
             }
-            if (size > 0L && compressed > 0L && size / Math.max(1L, compressed)
-                    > MAX_COMPRESSION_RATIO) {
+            if (size > 0L && compressed > 0L && size > compressed * MAX_COMPRESSION_RATIO) {
                 throw reject(Rejection.COMPRESSION_RATIO_TOO_HIGH,
                         "The archive contains an entry with an unsafe compression ratio.");
             }
@@ -554,6 +553,10 @@ public final class PluginArchiveVerifier {
     }
 
     private static String canonicalJson(Object value) throws VerificationException {
+        return serializeJson(value) + "\\n";
+    }
+
+    private static String serializeJson(Object value) throws VerificationException {
         if (value == null || value == JSONObject.NULL) return "null";
         if (value instanceof JSONObject) {
             JSONObject object = (JSONObject) value;
@@ -569,16 +572,16 @@ public final class PluginArchiveVerifier {
                 if (!first) out.append(',');
                 first = false;
                 out.append(JSONObject.quote(entry.getKey())).append(':')
-                        .append(canonicalJson(entry.getValue()));
+                        .append(serializeJson(entry.getValue()));
             }
-            return out.append("}\n").toString().replace("}\n", "}");
+            return out.append('}').toString();
         }
         if (value instanceof JSONArray) {
             JSONArray array = (JSONArray) value;
             StringBuilder out = new StringBuilder("[");
             for (int i = 0; i < array.length(); i++) {
                 if (i > 0) out.append(',');
-                out.append(canonicalJson(array.opt(i)));
+                out.append(serializeJson(array.opt(i)));
             }
             return out.append(']').toString();
         }
