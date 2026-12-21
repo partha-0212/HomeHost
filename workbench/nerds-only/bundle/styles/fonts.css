@@ -1,0 +1,2 @@
+/* System fonts only: no remote font requests or external asset dependencies. */
+body { font-family: Inter, "Segoe UI", Roboto, "Noto Sans", sans-serif; }

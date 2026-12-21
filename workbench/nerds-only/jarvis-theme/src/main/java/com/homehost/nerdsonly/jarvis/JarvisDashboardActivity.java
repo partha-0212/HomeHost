@@ -60,7 +60,7 @@ public final class JarvisDashboardActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(64)));
 
         TextView previewNotice = JarvisComponents.monoText(
-                this, "NERDS ONLY  /  LIVE STATUS FEED  /  READ ONLY", 8, JarvisPalette.CYAN);
+                this, "NERDS ONLY  /  HOST-REPORTED STATUS  /  READ ONLY", 8, JarvisPalette.CYAN);
         previewNotice.setGravity(Gravity.CENTER);
         previewNotice.setLetterSpacing(0.12f);
         previewNotice.setBackgroundColor(0xFF101C28);
@@ -513,16 +513,14 @@ public final class JarvisDashboardActivity extends Activity {
     }
 
     private void chooseNotesFolder() {
-        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try {
-            startActivityForResult(picker, REQUEST_NOTE_FOLDER);
-        } catch (Exception error) {
-            new AlertDialog.Builder(this).setTitle("Document picker unavailable")
-                    .setMessage("Android could not open a folder picker on this device.")
-                    .setPositiveButton("CLOSE", null).show();
-        }
+        new AlertDialog.Builder(this)
+                .setTitle("Manage Notes in HomeHost")
+                .setMessage("Folder access is granted by the HomeHost games app. Open HomeHost, sign in, and select the folders you want to share. This plugin only reads the host-approved Notes feed.")
+                .setPositiveButton("OPEN HOMEHOST", (dialog, which) -> openDeviceSetup())
+                .setNegativeButton("CLOSE", null)
+                .show();
     }
+
 
     private void openNote(NoteEntry note) {
         NotesAccessRegistry.readNote(note.getId(), this::runOnUiThread, new NotesSource.ReadCallback() {
@@ -635,12 +633,13 @@ public final class JarvisDashboardActivity extends Activity {
     private void openDeviceSetup() {
         playThemeTap();
         try {
-            Intent intent = new Intent().setClassName(this, "com.homehost.redmipad.MainActivity");
+            Intent intent = getPackageManager().getLaunchIntentForPackage("com.homehost.redmipad");
+            if (intent == null) throw new IllegalStateException("HomeHost launcher activity is unavailable.");
             startActivity(intent);
         } catch (Exception error) {
             new AlertDialog.Builder(this)
-                    .setTitle("Device setup unavailable")
-                    .setMessage("HomeHost could not open the account setup screen. Return to the main app and try again.")
+                    .setTitle("HomeHost isn't available")
+                    .setMessage("Install the HomeHost games app, then reopen this companion to continue device setup.")
                     .setPositiveButton("CLOSE", null)
                     .show();
         }
