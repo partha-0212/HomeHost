@@ -26,9 +26,10 @@ public final class RemoteCommandEnvelopeTest {
         testUnsafeIntegerFieldsRejected();
         testUtf8StringByteLimit();
         testNonCanonicalWhitespaceRejected();
+        testMalformedUtf16Rejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 16/16 scenarios passed");
+        System.out.println("RemoteCommandEnvelopeTest: 17/17 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -190,6 +191,18 @@ public final class RemoteCommandEnvelopeTest {
                     1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
         } catch (IllegalArgumentException expected) { bomRejected = true; }
         check(bomRejected, "Unicode BOM edge whitespace rejected");
+    }
+
+    private static void testMalformedUtf16Rejected() throws Exception {
+        RemoteCommandEnvelope envelope = RemoteCommandEnvelope.create(
+                "\uD800", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        boolean rejected = false;
+        try {
+            envelope.encodeForSignature();
+        } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "unpaired UTF-16 surrogate rejected before UTF-8 encoding");
     }
 
     private static void testSessionCapacityFailsClosed() throws Exception {
