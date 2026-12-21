@@ -32,6 +32,7 @@ final class MochiCompanionView extends FrameLayout {
     private final int avatarSizeDp;
     private final MochiTypewriter typewriter = new MochiTypewriter();
     private final Random random = new Random();
+    private final MochiVoiceCadence voiceCadence = new MochiVoiceCadence();
     private final TextView speech;
     private final ImageView mascot;
     private final FrameLayout mascotDisc;
@@ -175,6 +176,10 @@ final class MochiCompanionView extends FrameLayout {
 
         typewriter.reveal(speech, line, animationsEnabled, () -> {
             typing = false;
+            boolean priorityVoice = isVoicePriorityEvent(event);
+            if (priorityVoice || voiceCadence.nextOrdinaryLineIsSpoken()) {
+                MochiVoiceController.playGameLine(getContext(), line, priorityVoice);
+            }
             if (MochiCompanionBrain.isHighPriority(event) && animationsEnabled) {
                 mascot.setImageResource(R.drawable.ic_mochi_wink);
                 restoreEyes = () -> mascot.setImageResource(R.drawable.ic_mochi_mascot);
@@ -182,6 +187,21 @@ final class MochiCompanionView extends FrameLayout {
             }
             if(afterComplete!=null)afterComplete.run();
         });
+    }
+
+    private static boolean isVoicePriorityEvent(MochiCompanionBrain.Event event) {
+        return event == MochiCompanionBrain.Event.INVITED_ENTRANCE
+                || event == MochiCompanionBrain.Event.UNINVITED_ENTRANCE
+                || event == MochiCompanionBrain.Event.WIN
+                || event == MochiCompanionBrain.Event.GAME_OVER
+                || event == MochiCompanionBrain.Event.EXIT_REACHED
+                || event == MochiCompanionBrain.Event.SOLVED
+                || event == MochiCompanionBrain.Event.CLEARED
+                || event == MochiCompanionBrain.Event.MINE_HIT
+                || event == MochiCompanionBrain.Event.MERGE_LARGE
+                || event == MochiCompanionBrain.Event.HIGH_TILE
+                || event == MochiCompanionBrain.Event.FOUR_LINE_CLEAR
+                || event == MochiCompanionBrain.Event.LEVEL_UP;
     }
 
     private void buildLowerDock(Context context) {

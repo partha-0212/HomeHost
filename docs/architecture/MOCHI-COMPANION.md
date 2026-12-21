@@ -83,3 +83,12 @@ A new native game route creates one `MochiGameSessionController` and consumes th
 - Session tone remains fixed for the round and chooses invited/uninvited win/loss copy. Tone and entrance progress are saved with the active game route so Activity recreation does not consume the bell again or replay a completed entrance.
 - A new board/reset within the open screen is not a new game session. Leaving the route ends the session; the next route consumes the next invitation.
 - Every animation obeys the existing Reduced Motion and per-game animation setting. With motion disabled, Mochi appears at her final dock position without animated transforms.
+
+
+## Offline Kiki voice clips (Goal 27)
+
+The native home and six game screens use the fixed prewritten dialogue bank. A build-time generator extracts the exact current text from `MochiCompanionBrain`, `MochiHomeContent` and `MochiWelcomePhrases`, then converts each distinct line into a local pre-generated Kitten TTS Mini 0.8 **Kiki · Playful** Ogg/Opus clip. Dynamic 4096 `{value}` lines are materialised for the supported tile values. Identical text is stored once and referenced by a stable SHA-256-derived asset name.
+
+The native player uses `MediaPlayer` and local Android assets only. The welcome uses UI volume, home tap-to-hear/game comments use game-effects volume, and master mute silences output. Major game events are spoken; ordinary game lines use a controlled two-in-five cadence. The home comment card remains a silent thought unless tapped. No live TTS inference, LLM, microphone, speech recognition or network speech request runs in the native home/game area. The 80 MB TTS model is a build-time dependency and is not intended to ship inside the APK.
+
+See [MOCHI-KIKI-VOICE.md](MOCHI-KIKI-VOICE.md) for the selected model, browser tests, generator, build steps and acceptance boundary.

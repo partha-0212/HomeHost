@@ -24,6 +24,11 @@ android {
         versionName = "1.2.0"
     }
 
+    // Ogg/Opus voice clips must remain directly accessible to MediaPlayer.
+    androidResources {
+        noCompress += "ogg"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

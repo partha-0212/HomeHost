@@ -15,6 +15,46 @@ This file is the chronological project record. Add a new dated entry after each 
 - **Execution rule:** Keep each implementation and validation slice bounded. Do not mark a product capability complete merely because its UI or APK compiles.
 - **No background work:** work is performed during active sessions only; no later delivery is implied.
 
+## Active feature development — combined Little World host, invasions and Kiki voice
+
+**Date:** 2026-12-21  
+**Side branch:** `feature/goal-28-kiki-voice-on-rn-plus-invasions`  
+**Base preserved:** React Native host commit `a21a7c51542344ee16889a2400c590a28d7a14a2`.  
+**Goal 26 integration commit:** [`23168d3`](https://github.com/partha-0212/HomeHost/commit/23168d35f6d3e99fc34679a81249d3f05854111a), a two-parent merge of the React Native host and Goal 26 invasion branch. It does not modify `main`.
+
+### Verified starting build
+
+- The owner-supplied `HomeHost-Mochi-Little-World-RN-test-build.zip` contains only `app-debug.apk`; it does not contain source.
+- The supplied ZIP is 72,940,283 bytes compressed and the enclosed APK is 179,970,242 bytes.
+- Its size matches the React Native host PR #36 artifact (72,940,282 bytes compressed). Goal 26's native-only artifact was 35,684,702 bytes compressed. The difference is consistent with the additional React Native host bundle/dependencies; it is not a second source project.
+- Integration therefore starts from the PR #36 source branch and ports Goal 26 source changes while retaining the RN host, home, Settings, games and Nerds Only code. Nerds Only files are not part of this change.
+
+### Goal 26 carried into the RN host branch
+
+- The shared one-use game-invitation session controller, both invited/uninvited entry paths, eighteen entrance styles, accepted-move hooks in all six games, tone-aware outcomes, restore state, unit tests and dedicated source validator are integrated.
+- The original Goal 26 CI run [50716366265](https://github.com/partha-0212/HomeHost/actions/runs/50716366265) passed for its original branch. The combined RN + Goal 26 branch still requires its own CI run and physical-device acceptance.
+
+### Goal 27 — fixed Kiki voice for the existing line banks
+
+- Preserved the selected **Kitten TTS Mini 0.8 / Kiki · Playful** voice. This is the open-source 0.8 Mini model, not Kitten TTS 2 and not Android system TTS.
+- Tested three exact existing lines on the official Hugging Face demo with 0.8 Mini, Kiki · Playful and speed 1.0: one game entrance line produced 3.37 seconds of audio, one home comment 3.07 seconds, and one startup greeting 3.77 seconds.
+- Added a build-time voice-bank generator that extracts the current game, 50 home and 280 startup phrases directly from source, expands the 4096 dynamic `{value}` phrases, deduplicates identical text, and generates compressed Ogg/Opus clips using the official Kitten TTS 0.8.1 Python wheel.
+- Added local native clip playback by deterministic SHA-256 asset ID, startup greeting playback, tap-to-hear for the home thought, priority game-event speech, a tested 40% ordinary-game voice cadence, audio focus and lifecycle stop.
+- The Mini model is used only by CI/build-time asset preparation. The APK is intended to contain only compressed rendered clips, not the ~80 MB TTS model. No LLM, generated conversation, microphone, STT, remote speech call or runtime TTS inference is added.
+- Detailed implementation and boundaries: [Mochi Kiki voice-bank specification](architecture/MOCHI-KIKI-VOICE.md).
+
+### Verification boundary / next checks
+
+- [ ] Commit the Kiki voice-bank/player changes to this side branch and run combined CI.
+- [ ] Verify every current source line has a generated, non-empty clip and inspect the manifest/asset counts and total compressed payload size.
+- [ ] Verify the final combined debug APK contains the RN host, all six existing games, all Settings and Nerds Only code, invasion changes and voice clips; check that the TTS model is not bundled.
+- [ ] Install and test startup, home tap-to-hear, spoken cadence, major game events, volume/mute, music ducking and Activity pause on Samsung Galaxy M06 5G and original Redmi Pad.
+- [ ] Measure combined APK size, cold start, memory, and voice playback stability on the physical devices.
+
+**Acceptance boundary:** The three Hugging Face demo smoke tests and the integration source edits are complete. The combined branch has not yet passed CI; generated clip bank, APK, runtime playback and physical-device acceptance are not yet confirmed.
+
+---
+
 ## Status legend
 
 - `QUEUED` — not started.

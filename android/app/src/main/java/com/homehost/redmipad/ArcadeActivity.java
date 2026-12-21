@@ -126,6 +126,7 @@ public final class ArcadeActivity extends android.app.Activity {
         if (sudokuGameScreen != null) sudokuGameScreen.pauseForLifecycle();
         if (minesweeperGameScreen != null) minesweeperGameScreen.pauseForLifecycle();
         MochiAudioController.pauseForLifecycle(this);
+        MochiVoiceController.stop();
         super.onPause();
     }
 
@@ -564,6 +565,7 @@ public final class ArcadeActivity extends android.app.Activity {
         // character-by-character. The full 4.8-second reading window starts after the last glyph.
         MochiTypewriter typewriter = new MochiTypewriter();
         typewriter.reveal(speech, phrase, shouldAnimateWelcome(), () -> {
+            MochiVoiceController.playWelcomeLine(this, phrase);
             if (overlay.getParent() == contentHost) {
                 overlay.postDelayed(() -> beginMochiLookPause(
                         overlay, speech, speechTail, mascotDisc, mascot, sparkle, tagline),
@@ -711,12 +713,13 @@ public final class ArcadeActivity extends android.app.Activity {
         copyParams.rightMargin = dp(8);
         card.addView(copy, copyParams);
 
-        TextView eyebrow = text("MOCHI'S THOUGHT", 9, true,
+        TextView eyebrow = text("MOCHI'S THOUGHT  ·  TAP TO HEAR", 9, true,
                 R.color.arcade_accent_secondary);
         eyebrow.setLetterSpacing(0.11f);
         copy.addView(eyebrow, matchWrap());
 
-        TextView thought = text(MochiHomeContent.nextComment(this),
+        String homeThought = MochiHomeContent.nextComment(this);
+        TextView thought = text(homeThought,
                 Math.round(14 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
         thought.setMaxLines(2);
         thought.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -725,6 +728,10 @@ public final class ArcadeActivity extends android.app.Activity {
         LinearLayout.LayoutParams thoughtParams = matchWrap();
         thoughtParams.topMargin = dp(5);
         copy.addView(thought, thoughtParams);
+        copy.setClickable(true);
+        copy.setFocusable(true);
+        copy.setContentDescription("Mochi's home thought. Tap to hear: " + homeThought);
+        copy.setOnClickListener(view -> MochiVoiceController.play(this, homeThought));
 
         FrameLayout bell = buildMochiInviteBell();
         card.addView(bell, new LinearLayout.LayoutParams(dp(48), dp(48)));
