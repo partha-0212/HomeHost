@@ -172,6 +172,8 @@ public final class RemoteControlActivity extends Activity {
                     } else if ("denied".equalsIgnoreCase(value) ||
                             "expired".equalsIgnoreCase(value)) {
                         setStatus("Access was not approved on the other phone.", false);
+                    } else if ("host_unavailable".equalsIgnoreCase(value)) {
+                        setStatus("The other phone is no longer available. Ask its owner to enable Host Mode.", false);
                     } else if ("busy".equalsIgnoreCase(value)) {
                         setStatus("The other phone is already controlling another session.", false);
                     } else if ("closed".equalsIgnoreCase(value)) {
