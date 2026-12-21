@@ -7,6 +7,7 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.view.View;
 import android.view.animation.*;
+import android.animation.TimeInterpolator;
 
 /** Eighteen light, board-safe entrance motions: nine invited and nine mock-offended. */
 final class MochiEntranceMotion {

@@ -71,3 +71,15 @@ For the existing 40–70-character phrase range, typing takes 1.0–1.75 seconds
 6. Reduced Motion, font scaling, TalkBack and Activity/game exit cancel or simplify animation without stale callbacks.
 7. The phrase selector is offline and game-aware; it does not mention or expose Nerds Only or private device-control features.
 8. Game state, save schema, score, randomness and win/loss rules are unchanged by companion presentation.
+
+
+## Game-invasion sessions (Goal 26)
+
+A new native game route creates one `MochiGameSessionController` and consumes the existing one-use home invitation.
+
+- **Invited:** `onGameOpened()` returns `ENTER_INVITED`; Mochi enters immediately with `INVITED_ENTRANCE` dialogue and one of nine excited profiles.
+- **Uninvited:** `onGameOpened()` returns `WAIT_FOR_FIRST_MOVE`; Mochi remains invisible and excluded from accessibility. Only an accepted, board-changing input calls `onAcceptedMove()`, which can trigger exactly one `UNINVITED_ENTRANCE` and one of nine mock-offended variants. Rejected/no-op input never triggers it.
+- All six games use the same session controller and companion view. The existing `LOWER_DOCK` placement remains mandatory so Mochi never overlays active board input.
+- Session tone remains fixed for the round and chooses invited/uninvited win/loss copy. Tone and entrance progress are saved with the active game route so Activity recreation does not consume the bell again or replay a completed entrance.
+- A new board/reset within the open screen is not a new game session. Leaving the route ends the session; the next route consumes the next invitation.
+- Every animation obeys the existing Reduced Motion and per-game animation setting. With motion disabled, Mochi appears at her final dock position without animated transforms.
