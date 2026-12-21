@@ -373,6 +373,47 @@ test("Cloudflare TURN issuer rejects invalid requests, budgets and provider fail
     assert.equal((await responseBody(response)).error, "relay_unavailable");
   });
 
+  await t.test("provider ICE response item counts and fields are bounded", async () => {
+    resetMocks();
+    state.turnResponse = { iceServers: Array.from({ length: 17 }, () => validIceServers[1]) };
+    const tooManyServers = await call({ token: await makeToken() });
+    assert.equal(tooManyServers.status, 503);
+    assert.equal((await responseBody(tooManyServers)).error, "relay_unavailable");
+
+    resetMocks();
+    state.turnResponse = {
+      iceServers: [
+        { urls: Array.from({ length: 17 }, () => "stun:stun.cloudflare.com:3478") },
+        validIceServers[1]
+      ]
+    };
+    const tooManyUrls = await call({ token: await makeToken() });
+    assert.equal(tooManyUrls.status, 503);
+
+    resetMocks();
+    state.turnResponse = {
+      iceServers: [
+        { urls: ["turn:turn.cloudflare.com:3478"], username: "u", credential: "p".repeat(2049) }
+      ]
+    };
+    const oversizedCredential = await call({ token: await makeToken() });
+    assert.equal(oversizedCredential.status, 503);
+
+    resetMocks();
+    const longStunUrl = "stun:" + "a".repeat(508);
+    const longTurnUrl = "turn:" + "b".repeat(507);
+    state.turnResponse = {
+      iceServers: Array.from({ length: 16 }, (_, index) => ({
+        urls: Array.from({ length: 16 }, (_, urlIndex) =>
+          index === 0 && urlIndex === 0 ? longTurnUrl : longStunUrl),
+        ...(index === 0 ? { username: "u", credential: "p" } : {})
+      }))
+    };
+    const oversizedDocument = await call({ token: await makeToken() });
+    assert.equal(oversizedDocument.status, 503);
+    assert.equal((await responseBody(oversizedDocument)).error, "relay_unavailable");
+  });
+
   await t.test("invalid account ID and TURN key ID are rejected by configuration validation", async () => {
     resetMocks();
     assert.equal((await call({}, { ...env, CF_ACCOUNT_ID: "not-an-account-id" })).status, 503);
