@@ -245,6 +245,11 @@ check("bundle sends JSON request envelopes",
       and "apiVersion" in js and "requestId" in js and "payload" in js)
 check("bundle correlates replies to pending request IDs",
       "pending.get" in js and "pending.delete" in js and "response.requestId" in js)
+check("bundle client declares exactly the SDK v1 allow-list",
+      re.search(r"METHOD_ALLOWLIST\s*=\s*Object\.freeze\(\s*\[(.*?)\]\s*\)", js, re.DOTALL) is not None
+      and set(re.findall(r"[\"']([A-Za-z][A-Za-z0-9.]*)[\"']",
+                         re.search(r"METHOD_ALLOWLIST\s*=\s*Object\.freeze\(\s*\[(.*?)\]\s*\)",
+                                   js, re.DOTALL).group(1))) == set(METHODS))
 handler_match = re.search(
     r"HomeHostPlugin\.onmessage\s*=\s*function\s*\(\s*event\s*\)\s*\{(.*?)\n\s*\};",
     js, re.DOTALL
@@ -261,23 +266,29 @@ check("bundle rejects malformed response JSON safely",
 
 # Verify the bundle consumes each method according to the SDK body shape.
 request_shape = re.search(
-    r"apiVersion\s*:\s*1\s*,\s*requestId\s*:\s*id\s*,\s*method\s*:\s*method\s*,\s*payload\s*:\s*payload\s*\|\|\s*\{\s*\}",
+    r"apiVersion\s*:\s*1\s*,\s*requestId\s*:\s*id\s*,\s*method\s*:\s*method\s*,\s*payload\s*:\s*payload\s*[,}]",
     js,
     re.DOTALL,
 )
 check("bundle sends the exact v1 request envelope", request_shape is not None)
-check("bundle rejects non-string bridge replies before parsing",
-      re.search(r"typeof\s+response\s*!==\s*[\"']string[\"']\s*\)\s*return", handler) is not None,
-      "AndroidX JavaScriptReplyProxy.postMessage(String) is delivered as a JSON string.")
+check("bundle rejects non-string and oversized bridge replies before parsing",
+      re.search(r"typeof\s+serialized\s*!==\s*[\"']string[\"']", handler) is not None
+      and "serialized.length > MAX_RESPONSE_CHARS" in handler
+      and "JSON.parse(serialized)" in handler,
+      "AndroidX JavaScriptReplyProxy.postMessage(String) is delivered as a bounded JSON string.")
 check("bundle handles explicit success and error booleans",
       "response.ok === true" in handler and "response.ok === false" in handler)
 check("bundle ignores unknown or late request IDs",
       "pending.get(response.requestId)" in handler
       and re.search(r"if\s*\(\s*!item\s*\)\s*return", handler) is not None)
-check("bundle removes a completed pending request",
-      "pending.delete(response.requestId)" in handler)
-check("bundle has a bounded request timeout and deletes timed-out requests",
-      "setTimeout" in js and "pending.has(id)" in js and "pending.delete(id)" in js)
+check("bundle removes completed pending requests through one settlement helper",
+      "settlePending(response.requestId" in handler
+      and "function settlePending(id, callback)" in js
+      and "pending.delete(id)" in js)
+check("bundle bounds request sizes, response sizes, pending count and wait time",
+      "MAX_REQUEST_CHARS" in js and "MAX_RESPONSE_CHARS" in js
+      and "MAX_PENDING_REQUESTS" in js and "REQUEST_TIMEOUT_MS" in js
+      and "settlePending(id" in js)
 
 check("bundle unlock accepts only unlocked=true",
       re.search(r"result\.unlocked\s*!==\s*true", js) is not None)
