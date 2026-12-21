@@ -15,7 +15,7 @@
     SYSTEMS: ["Systems & privacy", "Host capability status, diagnostics and privacy controls."]
   };
 
-  const state = { unlocked: false, theme: "jarvis", page: "CORE", snapshot: null, notes: null };
+  const state = { unlocked: false, theme: "jarvis", page: "CORE", snapshot: null, notes: null, capabilities: null };
   const pending = new Map();
   let requestSequence = 0;
 
@@ -101,6 +101,7 @@
     state.unlocked = false;
     state.snapshot = null;
     state.notes = null;
+    state.capabilities = null;
     $("workspace").classList.add("hidden");
     $("lock-screen").classList.remove("hidden");
     $("safety-key").value = "";
@@ -117,6 +118,11 @@
       state.notes = await request("notes.list", {});
     } catch (error) {
       state.notes = { availability: "UNAVAILABLE", detail: error.message, notes: [] };
+    }
+    try {
+      state.capabilities = await request("capabilities.get", {});
+    } catch (error) {
+      state.capabilities = { availability: "UNAVAILABLE", detail: error.message, capabilities: [] };
     }
     const available = state.snapshot && state.snapshot.availability === "CURRENT";
     $("host-state").textContent = available ? "HOST REPORTS CURRENT" : "HOST DATA UNAVAILABLE";
@@ -222,7 +228,12 @@
     let content = "";
     if (notesReport && notesReport.availability === "CURRENT" && Array.isArray(notesReport.value)) {
       content = notesReport.value.length
-        ? notesReport.value.map(n => row(n.title || "Untitled note", "READ ONLY", n.source_label || n.mime_type || "Host-approved note")).join("")
+        ? notesReport.value.map(n =>
+            '<div class="list-row"><div><b>' + escapeHtml(n.title || "Untitled note") +
+            '</b><small>' + escapeHtml(n.source_label || n.mime_type || "Host-approved note") +
+            '</small></div><button type="button" class="action-button" data-note-read="' +
+            escapeHtml(n.id) + '">READ</button></div>'
+          ).join("")
         : empty("No note entries have been reported from the folders selected in HomeHost.");
     } else {
       content = empty(reportDetail(notesReport) + " Select and grant folders in HomeHost first.");
@@ -231,6 +242,22 @@
       '<div class="card-grid"><article class="panel full"><p class="panel-label">SHARED NOTES</p>' +
       content + '</article><article class="panel full"><p class="panel-label">PRIVACY</p>' +
       '<p class="panel-note">The plugin does not browse other apps’ private databases, decrypt protected stores or change notes. The host exposes only folders and note IDs the owner has authorised.</p></article></div>';
+  }
+
+  async function openNote(noteId) {
+    if (!noteId) return;
+    const dialog = $("note-dialog");
+    $("note-dialog-title").textContent = "Loading note…";
+    $("note-dialog-body").textContent = "HomeHost is checking the selected note permission.";
+    if (!dialog.open) dialog.showModal();
+    try {
+      const result = await request("notes.read", { noteId: noteId });
+      $("note-dialog-title").textContent = result.title || "Shared note";
+      $("note-dialog-body").textContent = result.text || "";
+    } catch (error) {
+      $("note-dialog-title").textContent = "Note unavailable";
+      $("note-dialog-body").textContent = error.message || "HomeHost could not read this note.";
+    }
   }
 
   function renderComms() {
@@ -247,11 +274,21 @@
   function renderSystems() {
     const available = state.snapshot && state.snapshot.availability || "UNKNOWN";
     const notes = state.notes && state.notes.availability || "UNKNOWN";
+    const capabilityItems = state.capabilities && Array.isArray(state.capabilities.capabilities)
+      ? state.capabilities.capabilities : [];
+    const capabilityRows = capabilityItems.length
+      ? capabilityItems.map(item => row(item.label || item.id || "Host capability",
+          item.availability || item.state || "UNKNOWN",
+          item.detail || "Reported by HomeHost")).join("")
+      : empty(state.capabilities && state.capabilities.detail
+          ? state.capabilities.detail : "No capability matrix has been supplied by HomeHost.");
     return pageHeader("SYSTEMS", "PRIVACY & DIAGNOSTICS") +
       '<div class="card-grid">' +
       panel("DEVICE STATUS FEED", available, "Read-only response from the HomeHost host API.") +
       panel("NOTES FEED", notes, "Read-only response from host-approved document grants.") +
       panel("SAFETY KEY", "SESSION LOCK", "Locking this workspace clears the in-memory unlock state.") +
+      '<article class="panel full"><p class="panel-label">HOST CAPABILITY MATRIX</p>' +
+      capabilityRows + '</article>' +
       '<article class="panel full"><p class="panel-label">PLATFORM GUARANTEES</p>' +
       row("Android permissions", "HOST-OWNED", "The plugin cannot grant itself camera, microphone, storage or notification access.") +
       row("Data freshness", "EXPLICIT", "Current, stale, unavailable, not-authorised, unknown and error remain distinct.") +
@@ -274,6 +311,9 @@
       NOTES: renderNotes, COMMS: renderComms, SYSTEMS: renderSystems
     };
     $("page-content").innerHTML = renderers[state.page]();
+    document.querySelectorAll("[data-note-read]").forEach(button => {
+      button.addEventListener("click", () => openNote(button.dataset.noteRead));
+    });
     $("welcome-kicker").textContent = state.theme === "jarvis"
       ? "SYSTEMS / LIVE HOST REPORTS / READ ONLY"
       : "MOCHI MODE / YOUR DEVICES / READ ONLY";
@@ -295,6 +335,10 @@
       $("toggle-key").setAttribute("aria-label", visible ? "Show safety key" : "Hide safety key");
     });
     $("lock-now").addEventListener("click", lock);
+    $("note-dialog-close").addEventListener("click", () => $("note-dialog").close());
+    $("note-dialog").addEventListener("click", event => {
+      if (event.target === $("note-dialog")) $("note-dialog").close();
+    });
     document.querySelectorAll("[data-theme-choice]").forEach(button => {
       button.addEventListener("click", () => {
         state.theme = button.dataset.themeChoice;
