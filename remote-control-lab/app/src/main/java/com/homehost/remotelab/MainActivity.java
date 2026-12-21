@@ -142,21 +142,29 @@ public final class MainActivity extends Activity {
             encoderReport.setEnabled(false);
             setGeneralStatus("Reading this device's local media codec capabilities…", false);
             Thread worker = new Thread(() -> {
-                String report = EncoderDiagnostics.collect(getApplicationContext());
-                runOnUiThread(() -> {
-                    encoderReport.setEnabled(true);
-                    setGeneralStatus("Encoder report ready. Share it so both device reports can be compared.", true);
-                    Intent share = new Intent(Intent.ACTION_SEND);
-                    share.setType("text/plain");
-                    share.putExtra(Intent.EXTRA_SUBJECT,
-                            "Remote Control Lab encoder report — " + Build.MODEL);
-                    share.putExtra(Intent.EXTRA_TEXT, report);
-                    try {
-                        startActivity(Intent.createChooser(share, "Share encoder report"));
-                    } catch (Exception error) {
-                        setGeneralStatus("Could not open the share sheet: " + error.getMessage(), false);
-                    }
-                });
+                try {
+                    String report = EncoderDiagnostics.collect(getApplicationContext());
+                    runOnUiThread(() -> {
+                        encoderReport.setEnabled(true);
+                        setGeneralStatus("Encoder report ready. Share it so both device reports can be compared.", true);
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT,
+                                "Remote Control Lab encoder report — " + Build.MODEL);
+                        share.putExtra(Intent.EXTRA_TEXT, report);
+                        try {
+                            startActivity(Intent.createChooser(share, "Share encoder report"));
+                        } catch (Exception error) {
+                            setGeneralStatus("Could not open the share sheet: " + error.getMessage(), false);
+                        }
+                    });
+                } catch (Throwable error) {
+                    runOnUiThread(() -> {
+                        encoderReport.setEnabled(true);
+                        setGeneralStatus("Encoder inventory failed: " + error.getClass().getSimpleName()
+                                + " — " + (error.getMessage() == null ? "no detail" : error.getMessage()), false);
+                    });
+                }
             }, "RemoteLab-Encoder-Diagnostics");
             worker.start();
         });
