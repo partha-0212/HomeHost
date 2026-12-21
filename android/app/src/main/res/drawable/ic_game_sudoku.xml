@@ -4,11 +4,25 @@
     android:height="120dp"
     android:viewportWidth="160"
     android:viewportHeight="160">
-    <path android:fillColor="#F7F0E1" android:pathData="M30,18 H130 A12,12 0,0 1,142 30 V130 A12,12 0,0 1,130 142 H30 A12,12 0,0 1,18 130 V30 A12,12 0,0 1,30 18 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M35,35 H125 V125 H35 Z"/>
-    <path android:fillColor="#E9DFF4" android:pathData="M95,65 H125 V95 H95 Z"/>
-    <path android:fillColor="#BEACBD" android:strokeColor="#BEACBD" android:strokeWidth="2" android:pathData="M65,35 V125 M95,35 V125 M35,65 H125 M35,95 H125"/>
-    <path android:fillColor="#60451E" android:strokeColor="#60451E" android:strokeWidth="4" android:pathData="M35,35 H125 V125 H35 Z"/>
-    <path android:fillColor="#684A91" android:pathData="M106,74 m-4,0 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0 M115,84 m-4,0 a4,4 0,1 0,8 0 a4,4 0,1 0,-8 0"/>
-    <path android:fillColor="#B84770" android:pathData="M47,48 m-3,0 a3,3 0,1 0,6 0 a3,3 0,1 0,-6 0 M77,48 m-3,0 a3,3 0,1 0,6 0 a3,3 0,1 0,-6 0 M47,78 m-3,0 a3,3 0,1 0,6 0 a3,3 0,1 0,-6 0 M77,108 m-3,0 a3,3 0,1 0,6 0 a3,3 0,1 0,-6 0"/>
+    <path android:fillColor="#F9F3E4" android:pathData="M34,18 H126 C135,18 142,25 142,34 V126 C142,135 135,142 126,142 H34 C25,142 18,135 18,126 V34 C18,25 25,18 34,18 Z"/>
+    <path android:fillColor="#315B79" android:pathData="M31,28 H129 C132,28 134,30 134,33 V127 C134,130 132,132 129,132 H31 C28,132 26,130 26,127 V33 C26,30 28,28 31,28 Z"/>
+    <path android:fillColor="#75AFCB" android:pathData="M65,65 H96 V96 H65 Z"/>
+    <path android:fillColor="#00000000"
+        android:strokeColor="#F7FBFF"
+        android:strokeWidth="2.5"
+        android:pathData="M32,32 H128 V128 H32 Z M64,32 V128 M96,32 V128 M32,64 H128 M32,96 H128"/>
+    <path android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M48,43 V56 M44,56 H52
+            M75,44 C80,39 87,42 87,47 C87,50 82,53 75,56 H87
+            M106,44 C113,40 119,44 117,49 C116,51 112,52 108,52 C114,52 119,55 116,59 C113,62 107,60 105,58
+            M44,74 V82 H56 M56,73 V88
+            M87,73 H76 V81 H84 C89,81 89,86 86,88 C83,90 77,89 75,87
+            M117,73 H107 L105,84 C107,90 114,90 117,86 C119,82 115,79 107,81
+            M42,105 H57 L49,120
+            M80,104 C73,104 73,112 80,112 C87,112 87,104 80,104 M80,112 C72,112 73,120 80,120 C87,120 88,112 80,112
+            M107,109 C107,102 118,102 118,109 C118,115 107,116 107,110 M117,113 V120"/>
 </vector>
