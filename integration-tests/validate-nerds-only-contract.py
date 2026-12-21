@@ -389,6 +389,49 @@ check("core manifest does not request microphone permission",
 check("core manifest does not request broad storage management",
       "MANAGE_EXTERNAL_STORAGE" not in manifest_text)
 
+
+# Inspect Android main and flavour source sets together. A clean main manifest
+# is insufficient if a flavour overlay restores a provider or privileged grant.
+check("all Android source-set manifests are discoverable",
+      manifest_paths and APP_MANIFEST in manifest_paths,
+      "Inspected: " + ", ".join(str(p.relative_to(ROOT)) for p in manifest_paths))
+check("no source-set manifest queries the obsolete plugin package",
+      re.search(r"<package\b[^>]*android:name\s*=\s*[\"']com\.homehost\.nerdsonly\.plugin[\"']",
+                manifest_text) is None)
+check("no source-set manifest declares an external Nerds Only provider",
+      re.search(r"<provider\b[^>]*(?:NerdsOnly|nerdsonly)", manifest_text, re.IGNORECASE) is None)
+check("no source-set manifest declares a sidecar signature permission",
+      "READ_NERDS_ONLY_STATUS" not in manifest_text
+      and "android.permission.QUERY_ALL_PACKAGES" not in manifest_text)
+
+# Require a reviewable, explicit native API allow-list rather than six strings
+# scattered through comments, tests or unrelated code.
+allowlist_match = re.search(
+    r"(?:SUPPORTED_METHODS|ALLOWED_METHODS)\s*=\s*(?:Set\.of|setOf|listOf)\s*\((.*?)\)",
+    core_text,
+    re.DOTALL,
+)
+allowlist_methods = tuple(
+    re.findall(r"[\"']([A-Za-z][A-Za-z0-9.]*)[\"']", allowlist_match.group(1))
+) if allowlist_match else ()
+check("host declares exactly the six approved methods in one allow-list",
+      allowlist_match is not None
+      and set(allowlist_methods) == set(METHODS)
+      and len(allowlist_methods) == len(METHODS),
+      "Expected SUPPORTED_METHODS/ALLOWED_METHODS to equal the SDK v1 method set.")
+check("host rejects every unrecognized bridge method",
+      re.search(r"(?:default\s*->|else\s*->|default\s*:|else\s*:)[\s\S]{0,260}(?:unsupported|unknown|not allowed|reject|error|throw)",
+                core_text, re.IGNORECASE) is not None)
+
+active_core_config = manifest_text + "\n" + app_gradle + "\n" + settings_gradle + "\n" + core_text
+check("core no longer contains the superseded Nerds Only provider class",
+      "NerdsOnlyBridgeProvider" not in active_core_config)
+check("core has no ContentProvider authority for Nerds Only",
+      "nerdsonly.bridge" not in active_core_config)
+check("core does not reference the superseded cross-app package",
+      "com.homehost.nerdsonly.plugin" not in active_core_config)
+
+
 # Report actionable results. A failure is intentional on pre-integration main.
 for label, passed, detail in checks:
     print(("PASS" if passed else "FAIL") + "  " + label
