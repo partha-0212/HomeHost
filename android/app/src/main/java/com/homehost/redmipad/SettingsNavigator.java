@@ -8,7 +8,7 @@ import java.util.Objects;
 
 /** A small, deterministic back stack for the nested Settings application. */
 public final class SettingsNavigator {
-    public enum Page { HOME, CATEGORY, DETAIL, GAME }
+    public enum Page { HOME, CATEGORY, DETAIL, GAME, NERDS }
 
     public static final class Route {
         private final Page page;
@@ -31,6 +31,7 @@ public final class SettingsNavigator {
         public static Route game(String gameId) {
             return new Route(Page.GAME, require(gameId), null);
         }
+        public static Route nerds() { return new Route(Page.NERDS, null, null); }
 
         public Page page() { return page; }
         public String categoryId() { return categoryId; }
@@ -49,6 +50,7 @@ public final class SettingsNavigator {
                 Page page = Page.valueOf(parts[0]);
                 if (page == Page.CATEGORY && parts.length == 2) return category(parts[1]);
                 if (page == Page.GAME && parts.length == 2) return game(parts[1]);
+                if (page == Page.NERDS && parts.length == 1) return nerds();
                 if (page == Page.DETAIL && parts.length == 3) return detail(parts[1], parts[2]);
                 return home();
             } catch (IllegalArgumentException ignored) {
