@@ -103,7 +103,7 @@ class PluginBundleTests(unittest.TestCase):
         cursor = 0
         central_found = False
         while True:
-            central_offset = raw.find(b"PK\\x01\\x02", cursor)
+            central_offset = raw.find(b"PK\x01\x02", cursor)
             if central_offset < 0:
                 break
             filename_length = struct.unpack_from("<H", raw, central_offset + 28)[0]
