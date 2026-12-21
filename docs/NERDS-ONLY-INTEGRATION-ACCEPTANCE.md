@@ -1,6 +1,6 @@
 # Nerds Only in-app plugin — integration and acceptance plan
 
-**Status:** architecture/acceptance plan for the 2026-12-21 pivot. This document is owned by the Agent 3 integration/QA workstream. It records test gates; it does not claim that the plugin importer, privileged capabilities, or physical-device acceptance are complete.
+**Status:** Agent 4 integration-QA acceptance plan for the 2026-12-21 in-app-plugin pivot. This document owns test gates and evidence only; it does not claim that the plugin importer, privileged capabilities, cryptographic runtime, WebView isolation, or physical-device acceptance are complete.
 
 ## Product boundary
 
@@ -17,13 +17,31 @@ The packaging pivot does not reduce project scope. The six games, Mochi characte
 
 ## Workstream ownership
 
-| Workstream | Owned surface | Expected deliverable |
+| Agent / workstream | Owned surface or responsibility | Expected deliverable |
 |---|---|---|
-| Agent 1 — PR #46, host/core | `android/**`, `scripts/validate-source.py`, `.github/workflows/homehost-build.yml` | Games-only core; Settings destination; download/import; bundle verification and atomic activation; WebView runtime; versioned host bridge |
-| Agent 2 — PR #45, bundle/plugin | `workbench/nerds-only/**`, `.github/workflows/nerds-only-workbench-ci.yml` | Bundle manifest/content; J.A.R.V.I.S. and Mochi UIs; safety-key UI contract; bundle builder/validator; plugin SDK and documentation |
-| Agent 3 — this branch | `docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md` and `integration-tests/validate-nerds-only-contract.py` | Cross-PR contract audit, static contract validator, acceptance matrix and security-risk review |
-| Agent 4 | `README.md`, `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md` | Whole-project product direction and status reconciliation |
-| Agent 5 | `docs/PROJECT-PRESERVATION-INVENTORY.md` | Repository-wide inventory of integrated, prototype, staged, queued and physical-acceptance work; no scope is discarded |
+| Agent 1 — merger lead / PR #49 | `README.md` and central merger coordination record | Authoritative project README, ten-agent routing, evidence handoffs and preservation-first integration control |
+| Agent 2 — Android host/core / PR #46 | `android/**`, `scripts/validate-source.py`, `.github/workflows/homehost-build.yml` | Games-only core; Settings destination; download/import; bundle verification and atomic activation; restricted WebView; versioned host bridge |
+| Agent 3 — plugin bundle / PR #45 | `workbench/nerds-only/**`, `.github/workflows/nerds-only-workbench-ci.yml` | Versioned `.hhplugin` format, manifest/UI/assets, builder/validator, plugin SDK and bundle CI |
+| Agent 4 — integration QA / PR #47 (this branch) | `docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md` and `integration-tests/validate-nerds-only-contract.py` | Cross-PR contract audit, static integration validator, acceptance matrix and evidence-based security-risk review |
+| Agent 5 — product records and preservation / PR #48 | `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md`, `docs/PROJECT-PRESERVATION-INVENTORY.md` | Reconciled product/status records and a verified inventory of unique branch-only work before cleanup |
+| Agent 6 — arcade assets and game/resource QA | Arcade assets, game specifications, audio provenance and QA | Preserve and validate game resources/specifications and licensed audio provenance |
+| Agent 7 — Mochi / Little World / Kiki voice | Mochi companion, character cast, Little World and voice work | Preserve and validate companion, React Native preview and offline Kiki voice work |
+| Agent 8 — Remote Control Lab | Isolated two-phone Remote Control Lab | Keep the proof-of-concept isolated and report its actual device/control acceptance state |
+| Agent 9 — Remote Access Foundation | Secure remote-access foundation | Maintain protocol, security, transfer and Worker foundation with deployment/secret boundaries |
+| Agent 10 — browser portal and web hosting | Browser portal, Firebase, Pages, `web/**`, `config/**` and top-level React Native build/hosting configuration | Maintain third-device web access and its hosting/build integration |
+
+### Assignment and supersession record
+
+This is the current ten-agent assignment, not the earlier five-agent draft mapping. The former labels that placed Android host work under Agent 1, bundle work under Agent 2, QA under Agent 3, or product records under Agent 4 are historical and superseded by the PR #49 coordination map. The PR #47 branch name may retain its earlier `agent3/` prefix; that branch name does not override the current identity: this workstream is Agent 4.
+
+The earlier standalone-APK / external ContentProvider proposal is also superseded. The accepted target is one HomeHost app importing a signed `.hhplugin` bundle and rendering it in a restricted in-app WebView. This QA plan rejects the old package/provider/signature-permission architecture.
+
+**Reviewed source snapshot (2026-12-21):**
+- PR #47 QA branch: `agent3/nerds-only-integration-qa` at `376a44924b9e81aaf67e8ca64ad48e6660a32058` (base `main` at `b540d092ff689cc877a6120f72238e9239523a39`).
+- PR #45 plugin bundle: `feat/nerds-only-standalone-plugin` at `3e1dfae90458f108f1943d6ab82daf4f24209350`.
+- PR #46 Android host/core: `feat/games-only-core` at `932ddb1561b3a2b0532afdf4ef192304509911af`.
+
+These are the exact revisions reviewed for this bounded pass, not a claim that they are still the latest branch tips. Re-run checks and refresh SHAs after either implementation branch advances.
 
 Keep PR #45 and #46 draft until their changed-file boundaries remain disjoint and all integrated gates pass. If ownership changes, record the exact paths and acceptance criteria in the PR conversation before editing.
 
