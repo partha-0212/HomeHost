@@ -53,7 +53,13 @@ function boot() {
   ];
   const elements = Object.fromEntries(ids.map(id => [id, makeElement()]));
   const requests = [];
+  const requestHistory = [];
   const timers = new Map();
+  const pageButtons = [makeElement(), makeElement()];
+  pageButtons[0].dataset.page = "NOTES";
+  pageButtons[1].dataset.page = "CORE";
+  const noteButtons = [makeElement()];
+  noteButtons[0].dataset.noteRead = "note-1";
   let nextTimerId = 1;
 
   const bridge = {
@@ -61,7 +67,9 @@ function boot() {
     postMessage(serialized) {
       assert.equal(typeof serialized, "string", "bridge requests must be JSON strings");
       assert.ok(serialized.length <= 16384, "request must be bounded");
-      requests.push(JSON.parse(serialized));
+      const request = JSON.parse(serialized);
+      requests.push(request);
+      requestHistory.push(request);
     }
   };
   const window = {
@@ -79,7 +87,11 @@ function boot() {
       assert.ok(elements[id], "unexpected element lookup: " + id);
       return elements[id];
     },
-    querySelectorAll() { return []; }
+    querySelectorAll(selector) {
+      if (selector === "[data-page]") return pageButtons;
+      if (selector === "[data-note-read]") return noteButtons;
+      return [];
+    }
   };
   const context = vm.createContext({ window, document });
   vm.runInContext(appSource, context, { filename: "app.js" });
@@ -87,6 +99,11 @@ function boot() {
   function fire(elementId, eventName, event) {
     const callbacks = elements[elementId].listeners.get(eventName) || [];
     assert.ok(callbacks.length, "no handler registered for " + elementId + ":" + eventName);
+    return callbacks[0](event || {});
+  }
+  function fireButton(button, eventName, event) {
+    const callbacks = button.listeners.get(eventName) || [];
+    assert.ok(callbacks.length, "no handler registered for test button " + eventName);
     return callbacks[0](event || {});
   }
   function reply(request, data) {
@@ -115,7 +132,10 @@ function boot() {
     timers.delete(id);
     timer.callback();
   }
-  return { elements, requests, timers, bridge, fire, reply, errorReply, takeRequest, runTimeout };
+  return {
+    elements, requests, requestHistory, timers, pageButtons, noteButtons,
+    bridge, fire, fireButton, reply, errorReply, takeRequest, runTimeout
+  };
 }
 
 function currentDeviceSnapshot() {
@@ -136,7 +156,14 @@ function currentNotesList() {
       availability: "CURRENT",
       source: "notes-test",
       observed_at_ms: 1797854400000,
-      value: []
+      value: [{
+        id: "note-1",
+        title: "Approved note",
+        mime_type: "text/plain",
+        size_bytes: 12,
+        modified_at_ms: 1797854300000,
+        source_label: "Approved folder"
+      }]
     },
     selected_source_count: {
       availability: "CURRENT",
@@ -184,10 +211,29 @@ async function testStringResponseAndRequestCorrelation() {
 
   assert.equal(app.elements.workspace.classList.contains("hidden"), false);
   assert.deepEqual(
-    ["security.unlock", "deviceStatus.getSnapshot", "notes.list", "capabilities.get"],
+    app.requestHistory.map(item => item.method),
     ["security.unlock", "deviceStatus.getSnapshot", "notes.list", "capabilities.get"]
   );
   assert.equal(typeof app.bridge.onmessage, "function");
+
+  // A pending note read is cancelled when navigating away from NOTES. A late
+  // reply for that request is ignored and cannot reopen or update the dialog.
+  app.fireButton(app.pageButtons[0], "click");
+  app.fireButton(app.noteButtons[0], "click");
+  const noteRequest = app.takeRequest("notes.read");
+  assert.equal(noteRequest.payload.noteId, "note-1");
+  assert.equal(app.elements["note-dialog"].open, true);
+  app.fireButton(app.pageButtons[1], "click");
+  assert.equal(app.elements["note-dialog"].open, false);
+  app.reply(noteRequest, {
+    noteId: "note-1",
+    title: "Approved note",
+    availability: "CURRENT",
+    text: "late result must not be shown"
+  });
+  await flushMicrotasks();
+  assert.equal(app.elements["note-dialog"].open, false);
+  assert.match(app.elements["page-content"].innerHTML, /Command overview/);
 }
 
 async function testLockCancelsPendingRequestsAndIgnoresLateReply() {
