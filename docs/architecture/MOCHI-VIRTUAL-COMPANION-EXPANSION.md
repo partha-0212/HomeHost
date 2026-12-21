@@ -16,6 +16,14 @@ Mochi is not a general-purpose chatbot. It is a character with a narrow, consist
 
 The target feeling is affectionate, mischievous, witty and occasionally dramatic—never clingy, guilt-inducing, excessively babyish or cringe.
 
+### Runtime boundary: React Native Little World only
+
+- The existing application shell, home screen, game screens and all six game engines remain native Android/Java. **Only Mochi's Little World is a complete React Native feature.** Mount it from the native app as a self-contained React Native surface/module; do not migrate the rest of HomeHost.
+- Little World's room, pet interactions, needs/mood UI, microphone capture, local STT, response generation, local conversation memory, Kiki TTS, settings and pet animations belong to the React Native feature. Native Android may expose narrow, documented bridges for platform permissions, model/runtime access, audio focus and lifecycle only where required.
+- Keep one well-defined bridge contract for opening/closing Little World, reading/writing the small pet state, audio settings and lifecycle cancellation. No game or home component may call Little World's conversational brain.
+- The React Native integration must be a production-bundled offline feature, not a WebView and not a remote hosted page. Pin compatible React Native/Android dependencies and test the native Activity hand-off, back navigation, process recreation and memory on both target devices.
+- This is a deliberate exception to the native-only rule for the rest of the app. It does not authorise migrating the home screen, arcade or Nerds Only themes to React Native.
+
 ### Character identity
 
 - Evolve the existing Mochi silhouette into a round, plush, soft-looking character with expressive eyes, tiny paws, blush and a readable tail.
@@ -114,11 +122,11 @@ The session mood follows the game. If Mochi was invited, its tone starts positiv
 
 Use confirmed events such as first valid move, merge/line clear/food/level milestone, near-completion, victory and defeat. Never infer game state from appearance or emit a reaction for an event the game engine has not confirmed.
 
-Default game reactions remain short text bubbles. Optional spoken game commentary may be added only behind an independent setting, off by default, and must not compete with game audio or cover important sounds. Mochi Talkback voice in Little World is separately controlled.
+Game reactions use only the authored, curated dialogue bank; there is no model inference or conversational generation in home or games. Every selected line appears as a text bubble. A subset is also spoken using the prewritten line's matching Kiki TTS audio. Silent thoughts are the normal mode, while spoken comments occur regularly but less often. Start with a 60% silent / 40% spoken target, then tune from device testing. Enforce no more than two consecutive silent comments during active play and normally never speak two ordinary comments consecutively; important game events may override the latter rule. Use a cooldown and recent-line history so speech feels deliberate, not spammy. Home comments are always text-only. Little World's Talkback voice is separately controlled.
 
 ## 5. Mochi Talkback — voice conversation
 
-Talkback lives in Little World. The user speaks; Mochi listens, creates a short character-appropriate reply and speaks it in its own voice.
+Talkback lives exclusively in the React Native Little World feature. The user speaks; Mochi listens, creates a short character-appropriate reply and speaks it in its own voice. This is the only environment with conversational intelligence or user speech input.
 
 ### Pipeline
 
@@ -134,7 +142,7 @@ Example: user says “You're such an idiot.” Mochi can reply “Of course. I'm
 
 ### Speech input and privacy
 
-- The Android project is native Java 17 with minSdk 26. On API 31+ use Android's explicitly on-device SpeechRecognizer path only when the device reports that on-device recognition is available and the requested language is supported.
+- The Android host remains Java 17 with minSdk 26; Little World itself is a complete React Native feature. Its native module may call Android's explicitly on-device SpeechRecognizer path on API 31+ only when the device reports that on-device recognition is available and the requested language is supported.
 - Do not silently fall back to the ordinary recognizer if it may stream audio to a server.
 - When Android on-device recognition is unavailable (including API 26–30), use a bundled local Whisper.cpp Tiny English Q5_1 model as the offline fallback. Its published weight file is approximately 32.2 MB. Benchmark latency and transcription quality on both target devices.
 - Initial Talkback language is English, matching the selected Kiki voice and Tiny English fallback. Keep the STT/voice interface replaceable so additional languages can be evaluated later; do not claim multilingual input until separately tested.
@@ -159,7 +167,7 @@ These are the chosen starting models. Pin exact model revisions, file hashes and
 ### Response model
 
 - Use SmolLM2-360M-Instruct from the [GGUF model repository](https://huggingface.co/unsloth/SmolLM2-360M-Instruct-GGUF), with the Q4_K_M quantisation. The model repository declares Apache-2.0. The expected quantised file is about 270 MB; verify the exact file size and SHA-256 when pinning the revision.
-- Run through a pinned [llama.cpp](https://github.com/ggml-org/llama.cpp) Android/NDK JNI build. Keep the current Java Android application; do not migrate the app to React Native or Flutter to obtain an inference runtime.
+- Run through a pinned [llama.cpp](https://github.com/ggml-org/llama.cpp) Android/NDK JNI build, exposed only to the React Native Little World feature through a narrow native module. Do not expose the conversational model to home or game screens.
 - The model is not a general assistant. Use a concise persona/system prompt, a small context window (start around 512–1,024 tokens), one short reply (normally 5–18 words), bounded generation time and a strict output format such as emotion tag plus line.
 - Feed only relevant context: input transcript, broad intent, current pet mood, invited/uninvited game state if applicable, a few recent exchanges and a compact local running-joke memory.
 - Keep deterministic intent routing and a curated fallback bank alongside the model. Reject empty, malformed, excessively long, out-of-character or repeated output.
@@ -172,7 +180,7 @@ These are the chosen starting models. Pin exact model revisions, file hashes and
 - Kiki is described in the Kitten voice documentation as lively and energetic. The owner selected this voice after auditioning the demo; general community comments describe the voice set as cute, but there is no objective public “cutest voice” leaderboard.
 - Preserve Kiki's identity. Use restrained speed/pitch processing, expressive punctuation and coordinated character animations/sound layers; do not push pitch so high that speech becomes shrill or unintelligible.
 - Kitten TTS 0.8 does not provide the newer Kitten TTS 2 emotion-tag feature. Do not pretend emotion tags are supported by Kiki 0.8. Emotion is primarily expressed through Mochi's animation, phrasing, speed and separate non-verbal effects.
-- The official Kitten on-device SDKs currently document React Native and Flutter routes as developer previews. Because this repository is a native Java app, first evaluate the [Rust kittentts port](https://docs.rs/kittentts/0.4.1/kittentts/) and its [C FFI](https://docs.rs/kittentts/0.4.1/kittentts/ffi/) as a small Android bridge. It documents an ONNX + pure-Rust eSpeak-NG path for Android callers. Treat it as a community port: pin and audit the source, check its Apache-2.0 licence and transitive dependencies, compare its output against the official Python reference, and test memory/latency. Do not add a React Native/Flutter runtime or a large cloud dependency just for TTS.
+- Since Little World is now explicitly React Native, evaluate the official Kitten React Native SDK path first, while respecting its documented developer-preview status. Verify its exact supported RN/Android versions, offline behaviour, licence, model packaging and device performance. If it is not production-ready, evaluate the [Rust kittentts port](https://docs.rs/kittentts/0.4.1/kittentts/) and its [C FFI](https://docs.rs/kittentts/0.4.1/kittentts/ffi/) behind a small Android native module. Treat community ports as unaudited until pinned and tested; compare output with the official reference and benchmark both target devices.
 - If the Rust bridge fails its proof-of-concept gate, stop and reassess a minimal native ONNX/phonemiser bridge before substituting another voice. Do not silently change Kiki or the selected model.
 
 ### Speech recognition fallback
@@ -199,13 +207,24 @@ STT, response generation and TTS must not all compete for memory unnecessarily. 
 - The pet never guilt-trips, punishes, insults the user harshly or pressures them to return. Mochi's “anger” is clearly playful and brief.
 - All model/code/asset licenses and attributions are recorded before bundling. Audit the Rust port, llama.cpp, Whisper.cpp, model weights, phonemiser and every sound source separately.
 
-## 8. Implementation sequence
+## 8. Spoken-versus-silent comment scheduler
+
+The home/game phrase system must not behave like continuous narration. Each eligible event first selects a curated line and its expression/pose. A separate deterministic scheduler decides whether the line is thought-only or spoken.
+
+- Initial target during active gameplay: approximately 60% silent thoughts and 40% spoken comments. This is a tuning target, not a per-line coin toss.
+- Track consecutive silent comments and spoken comments separately. Ordinarily allow at most two silent comments in a row and avoid consecutive ordinary spoken comments. An important event can override the spoken cooldown.
+- Apply a minimum interval between spoken comments, suppress speech during menus, pause, backgrounding, focus loss or when the player disables voice, and never queue stale speech after the event has passed.
+- Keep the text visible for both modes. Silent mode is visually labelled/styled as a thought; spoken mode uses a speech bubble and synchronised Kiki playback.
+- Choose lines with a voice-ready asset or generate/cache the TTS audio from the fixed authored line set ahead of time/on demand. Do not invoke SmolLM2 to create game/home dialogue. Avoid audible repetition by tracking recent line IDs.
+- Home screen is always silent text. Game voice can be disabled independently. Little World conversation has its own voice-output control and is not governed by the game scheduler.
+
+## 9. Implementation sequence
 
 Only one numbered goal is active at a time.
 
 | Goal | Scope | Acceptance gate |
 |---:|---|---|
-| 23 | **Offline model/runtime feasibility spike.** Build throwaway native Android proofs for SmolLM2 via llama.cpp JNI, Kitten Kiki via the Rust C-FFI path, and Whisper Tiny fallback. Verify licences, pinned hashes, arm64 builds, cold/warm latency, peak RSS, offline operation and actual audio quality on both target devices. Do not alter game/home UI. | All three selected components run locally on both devices, or a documented blocker and owner-approved replacement is recorded. No network inference. |
+| 23 | **Offline model/runtime feasibility spike.** Build throwaway React Native Little World proofs for SmolLM2 via llama.cpp native module, Kitten Kiki via the official RN SDK (or audited fallback bridge), and Whisper Tiny fallback. Verify licences, pinned hashes, arm64 builds, cold/warm latency, peak RSS, offline operation and actual audio quality on both target devices. Do not alter game/home UI. | All three selected components run locally on both devices, or a documented blocker and owner-approved replacement is recorded. No network inference. |
 | 24 | **Mochi character and home presence.** Finalise plush character sheet/rig, expressions, idle motions, 40–60 home comments, matching pose selection, tap-to-open Little World entry point and discreet invitation bell. Remove the old play-break card. | Character consistency, responsive home composition, no clutter, no home speech, no repeated recent greetings, bell accessibility and Reduced Motion verified. |
 | 25 | **Mochi's Little World.** Build the pet room, direct interactions, food/toy items, needs/mood state, purring/chewing/laughter and reset controls. | Every interaction has a distinct touch/animation/sound response; state persists safely; no punishment or guilt mechanic; app lifecycle and accessibility checks pass. |
 | 26 | **Shared game invitation and 18 entrances.** Add the one-game bell token, invited immediate entrance, uninvited first-valid-move entrance, shared animation selection and game-session controller across all six games. | Invitation is consumed exactly once; first valid action is correctly defined per game; 18 variations exist and do not obstruct or alter any board. |
@@ -215,7 +234,7 @@ Only one numbered goal is active at a time.
 | 30 | **Kiki voice and Talkback speech output.** Integrate Kitten TTS Kiki through the verified native bridge, audio playback, mouth movement, restrained voice treatment and independent volume controls. | Kiki runs offline; response audio is clear and recognisable; animation timing matches; speech never blocks UI/game; audio focus, mute and lifecycle tests pass. |
 | 31 | **End-to-end polish and device acceptance.** Join pet, voice, memory and game companion; tune performance, storage download/removal, accessibility, sound, thermal behaviour and regression suite. | Full end-to-end tests pass on Galaxy M06 5G and original Redmi Pad; model storage/RSS/latency are recorded; all existing six games and app features regress cleanly. |
 
-## 9. References and pinned implementation sources
+## 10. References and pinned implementation sources
 
 - [Kitten TTS Mini 0.8 model card and licence](https://huggingface.co/KittenML/kitten-tts-mini-0.8)
 - [Kitten voice catalogue](https://docs.kittenml.com/sdks/python/models-voices)
