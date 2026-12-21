@@ -28,6 +28,7 @@ const tampered = new Uint8Array(signed.transcript);
 tampered[tampered.length - 1] ^= 1;
 assert.equal(await verifyControllerSession(identity.publicJwk, tampered, signed.signature), false);
 const previousFetch = globalThis.fetch;
+let mockTurnStatus = 200;
 let mockTurnResponse = {
   iceServers: [
     { urls: ["stun:stun.cloudflare.com:3478"] },
@@ -49,7 +50,8 @@ globalThis.fetch = async (_url, init = {}) => {
   assert.equal(init.cache, "no-store", "TURN credential request disables caching");
   assert.equal(init.credentials, "omit", "Firebase bearer token is sent without ambient cookies");
   assert.equal(init.redirect, "error", "TURN credential redirects are rejected");
-  return { ok: true, text: async () => JSON.stringify(mockTurnResponse) };
+  return { status: mockTurnStatus, ok: mockTurnStatus >= 200 && mockTurnStatus < 300,
+    text: async () => JSON.stringify(mockTurnResponse) };
 };
 const candidateStats = new Map([
   ["pair", { id: "pair", type: "candidate-pair", state: "succeeded", nominated: true, localCandidateId: "local", remoteCandidateId: "remote" }],
@@ -116,6 +118,23 @@ await assert.rejects(() => fetchTurnCredentials(
   "https://example.workers.dev/turn-credentials", firebaseUser), /response exceeded/);
 await assert.rejects(() => fetchTurnCredentials(
   "http://example.workers.dev/turn-credentials", firebaseUser), /exact HTTPS/);
+
+// Only documented Worker code/status pairs are surfaced to the caller.
+mockTurnResponse = { error: "unauthorized" };
+mockTurnStatus = 401;
+await assert.rejects(
+  () => fetchTurnCredentials("https://example.workers.dev/turn-credentials", firebaseUser),
+  (error) => error.code === "unauthorized");
+mockTurnResponse = { error: "unauthorized" };
+mockTurnStatus = 403;
+await assert.rejects(
+  () => fetchTurnCredentials("https://example.workers.dev/turn-credentials", firebaseUser),
+  (error) => error.code === "relay_unavailable");
+mockTurnResponse = { ...mockTurnResponse, error: undefined };
+mockTurnStatus = 201;
+await assert.rejects(
+  () => fetchTurnCredentials("https://example.workers.dev/turn-credentials", firebaseUser),
+  /relay_unavailable/);
 
 globalThis.fetch = previousFetch;
 console.log("controller-session-crypto: controller and TURN contract checks passed");
