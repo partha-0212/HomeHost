@@ -12,13 +12,22 @@ import static org.junit.Assert.assertTrue;
 
 public class MochiHomeContentTest {
     @Test
-    public void homeCommentBankContainsFortyToSixtyUniqueLines() {
+    public void homeCommentBankContainsAroundOneHundredUniqueLines() {
         String[] comments = MochiHomeContent.commentsForTest();
-        assertTrue(comments.length >= 40);
-        assertTrue(comments.length <= 60);
+        assertTrue(comments.length >= 90);
+        assertTrue(comments.length <= 110);
         Set<String> unique = new HashSet<>();
         for (String comment : comments) unique.add(comment);
         assertEquals(comments.length, unique.size());
+    }
+
+    @Test
+    public void selectedHomeLineHasStableIdSpeakerAndMoodMetadata() {
+        MochiHomeContent.HomeLine line = MochiHomeContent.lineForTest(0);
+        assertTrue(line.id.startsWith("home.mochi."));
+        assertEquals("mochi", line.speakerId);
+        assertTrue(line.text.length() > 0);
+        assertTrue(line.emotion != null);
     }
 
     @Test
