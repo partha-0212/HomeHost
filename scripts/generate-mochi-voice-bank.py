@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "android/app/build/generated/mochi-voice/voice-lines.json"
-OUTPUT = ROOT / "android/app/src/main/assets/mochi_voice/kiki"
+OUTPUT = ROOT / "android/app/src/mochiLab/assets/mochi_voice/kiki"
 MANIFEST = OUTPUT / "manifest.json"
 MODEL = "KittenML/kitten-tts-mini-0.8"
 VOICE = "Kiki"
