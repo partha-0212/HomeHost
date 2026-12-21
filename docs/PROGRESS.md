@@ -4,16 +4,49 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** First-run account/device setup and launch-path integration, built on top of the merged arcade and Nerds Only foundations.
-- **Current product state:** All six arcade games, both six-workspace Nerds Only themes, the protected local gate, shared live device status, read-only selected-folder Notes and the separate J.A.R.V.I.S./Cute theme sound packs are integrated on `main`. The owner has confirmed the theme sounds play correctly.
+- **Current milestone:** Consolidate the games-only Android core with the optional signed Nerds Only bundle/importer architecture.
+- **Current product state:** The current `main` snapshot still contains the older embedded Nerds Only modules and Settings gate. Draft PR #45 owns the signed `.hhplugin` bundle workbench; draft PR #46 owns the games-only core, Settings access page, safe download/import, private install, WebView runtime and host bridge. Neither PR is yet accepted as a complete end-to-end plugin installation. The six games remain the core product; the full Nerds Only themes/workspaces, Mochi/Kiki work, Remote Control Lab and Remote Access Foundation remain in scope.
+- **Merged audio integration:** [PR #32](https://github.com/partha-0212/HomeHost/pull/32) was merged as [commit 38816e2](https://github.com/partha-0212/HomeHost/commit/38816e2544a5f5ad7c29e900499961d633cb829f). Its Android and Nerds Only module CI runs passed before merge.
 - **Merged audio integration:** [PR #32](https://github.com/partha-0212/HomeHost/pull/32) was merged as [commit 38816e2](https://github.com/partha-0212/HomeHost/commit/38816e2544a5f5ad7c29e900499961d633cb829f). Its Android and Nerds Only module CI runs passed before merge.
 - **Existing connected backend:** Firebase Email/Password authentication and Realtime Database, unique per-install device IDs, the Android foreground host, WebRTC file browse/upload/download, browser notification-history retrieval, browser-to-host calls when local call standby is enabled, and read-only notes from folders explicitly granted on the host.
 - **First-run integration:** [PR #34](https://github.com/partha-0212/HomeHost/pull/34) exposes the existing account/device setup screen from the protected Systems page in both themes. After sign-in, it starts hosting when required shared-storage access is already granted; otherwise it resumes the host-start flow after the owner grants that Android permission. Notification permission and other sensitive capabilities remain explicit.
 - **Not a complete release yet:** mutual device approval/revocation, durable messaging, resumable interrupted transfers, transparent home monitoring, screen sharing, remote input, a fully device-neutral/mobile-first J.A.R.V.I.S. web portal, and several two-phone synchronisation requirements remain unfinished. The exact current boundary is recorded in [docs/LAUNCH-SETUP.md](LAUNCH-SETUP.md).
-- **Release signing:** The current CI APK is debug-signed with runner-generated keys. The previously tested APK and new `main` APK have different certificate fingerprints, so they cannot update one another in place. A stable keystore stored only in protected GitHub Actions secrets is required before distributing upgradeable releases; do not uninstall an existing app without an explicit data-migration decision.
+- **Release signing:** The current CI APK is debug-signed with runner-generated keys. The previously tested APK and new `main` APK have different certificate fingerprints, so they cannot update one another in place. A stable keystore stored only in protected GitHub Actions secrets is required before distributing upgradeable releases; do not uninstall an existing app without an explicit data-migration decision. The `.hhplugin` release has a separate trust requirement: HomeHost must pin the production signing public key/fingerprint, and CI-only preview signatures must never be accepted as production releases.
 - **Physical acceptance:** Permission return behaviour, foreground-service persistence, Xiaomi Auto-start/battery restrictions, overnight screen-off reliability, phone-to-phone transfer/call paths, accessibility and real-device performance must be tested on the target hardware. CI does not claim these tests have passed.
 - **Execution rule:** Keep each implementation and validation slice bounded. Do not mark a product capability complete merely because its UI or APK compiles.
 - **No background work:** work is performed during active sessions only; no later delivery is implied.
+
+## 2026-12-21 architecture decision — Nerds Only as an imported in-app plugin
+
+The owner has replaced the previously discussed separate-app delivery approach. This is a packaging/runtime decision, **not a reduction of HomeHost's feature scope**.
+
+### Required product architecture
+
+- HomeHost remains one complete, game-first Android application with all six games and ordinary Settings.
+- Nerds Only remains the last Settings destination, below ordinary game settings. Before import it displays a polished **Developer & Beta Tester Access** page, with a truthful plugin status and download/import actions.
+- Nerds Only is delivered as one signed `.hhplugin` archive (ZIP container with manifest, hashes, HTML/CSS/JavaScript and local assets). The user downloads that file and imports it into the existing HomeHost app.
+- The host verifies the production signing identity, canonical manifest, per-file hashes, compatibility, archive paths and size limits. It stages the content in app-private storage and activates it atomically.
+- Verified local content runs inside a restricted WebView. The host exposes only a narrow, versioned, origin-scoped in-process bridge. Android permissions and privileged operations remain native/host-owned.
+- The plugin owns the safety-key entry UI; native code validates and rate-limits the key. The key is not embedded in public bundle code. No old six-digit Settings passcode is placed in front of the plugin.
+- Compatible plugin updates do not require a HomeHost APK update. The direct download URL remains unpublished/unavailable until the production-signed release and pinned trust key exist.
+
+### Explicitly excluded
+
+There is no second Android app/package, standalone plugin APK, launcher Intent, external ContentProvider, cross-app signature permission, arbitrary DEX/JAR/native code loading, or untrusted remote-code execution from the bundle.
+
+### Workstream ownership
+
+- **PR #45 — plugin bundle:** bundle contents and manifest, J.A.R.V.I.S./Mochi UI, safety-key experience contract, signature/hash tooling, bundle validator and dedicated bundle CI. It owns `workbench/nerds-only/**` and its dedicated workflow.
+- **PR #46 — HomeHost core:** bottom-of-Settings destination, download/import UX, bundle verification and atomic install, restricted WebView runtime, in-process native bridge, core validators and Android CI. It owns `android/**` and the core validator/workflow.
+- **Agent 3 — integration acceptance:** separate root-level contract matrix and static cross-PR validation; it must not edit either implementation surface or either CI workflow.
+- **Agent 4 — project documentation:** `README.md`, `docs/PRODUCT-CHARTER.md` and this progress log.
+
+### Status and acceptance boundary
+
+The current `main` snapshot still represents the pre-pivot embedded implementation. PR #45 and PR #46 are draft workstreams and must remain unmerged until their obsolete standalone/provider assumptions are removed, both CI paths pass, the bundle and host agree on the exact bridge contract, and integrated download/import/WebView/safety-key tests pass. CI alone does not establish production release signing or Redmi Pad/Galaxy M06 physical-device acceptance.
+
+The delivery pivot does **not** abandon or mark complete any existing project work: the six games, Mochi companion and Little World, Kiki voice experiment, both Nerds Only themes and all six planned workspaces/capabilities, Remote Control Lab, and the secure remote-access foundation remain active project scope.
+
 
 ## Status legend
 
