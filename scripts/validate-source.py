@@ -60,9 +60,6 @@ check("pet storage is limited to two opaque records with a 256 KiB bound and ato
       all(token in pet_storage for token in (
           '"pet-state"', '"pet-state-recovery"',
           "MAX_VALUE_BYTES = 256 * 1024", "ATOMIC_MOVE", "getCanonicalFile()"))
-      all(token in pet_storage for token in (
-          '"pet-state"', '"pet-state-recovery"',
-          "MAX_VALUE_BYTES = 256 * 1024", "ATOMIC_MOVE", "getCanonicalFile()"))
       and "getNoBackupFilesDir()" in pet_module)
 check("React Native exposes only getItem/setItem/removeItem for Little World pet storage",
       all(token in pet_module for token in (
@@ -80,7 +77,7 @@ check("pet storage tests cover bounded writes, isolation, removal and process-re
           "readsWritesAndRemovesOnlyPetStateRecords",
           "rejectsAnyKeyOutsideTheTwoPetStateRecords",
           "oversizedWriteDoesNotReplaceLastKnownGoodPetState",
-          "stateSurvivesStoreRecreation"))
+          "stateSurvivesStoreRecreation")))
 webrtc_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/WebRtcHost.java").read_text()
 check("WebRtcHost imports java.util.List", "import java.util.List;" in webrtc_source)
 file_access_source = (ROOT / "android/app/src/main/java/com/homehost/redmipad/FileTreeAccess.java").read_text()
