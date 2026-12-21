@@ -190,9 +190,9 @@ class PluginBundleTests(unittest.TestCase):
 
     def test_theme_contrast_focus_touch_targets_and_motion_preferences(self) -> None:
         css = (ROOT / "bundle" / "styles" / "app.css").read_text(encoding="utf-8")
-        root_match = re.search(r":root\\s*\\{(.*?)\\}", css, flags=re.DOTALL)
+        root_match = re.search(r":root\s*\{(.*?)\}", css, flags=re.DOTALL)
         mochi_match = re.search(
-            r'body\\[data-theme="mochi"\\]\\s*\\{(.*?)\\}',
+            r'body\[data-theme="mochi"\]\s*\{(.*?)\}',
             css,
             flags=re.DOTALL,
         )
@@ -200,7 +200,7 @@ class PluginBundleTests(unittest.TestCase):
         self.assertIsNotNone(mochi_match)
 
         def variables(block: str) -> dict[str, str]:
-            return dict(re.findall(r"(--[a-z0-9-]+):\\s*(#[0-9a-fA-F]{6})", block))
+            return dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})", block))
 
         colors = variables(root_match.group(1))
         colors.update(variables(mochi_match.group(1)))
