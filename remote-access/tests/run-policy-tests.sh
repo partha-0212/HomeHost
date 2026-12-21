@@ -24,6 +24,7 @@ javac -d "$TMP" \
   "$ROOT/remote-access/android/RemoteCommandAuthorizer.java" \
   "$ROOT/remote-access/android/RemoteCommandEnvelopeTest.java" \
   "$ROOT/remote-access/android/RemoteAccessContractTest.java" \
+  "$ROOT/remote-access/android/TurnWorkerContract.java" \
   "$ROOT/remote-access/android/TurnWorkerHttpRequest.java" \
   "$ROOT/remote-access/android/TurnWorkerHttpRequestTest.java" \
   "$ROOT/remote-access/android/RemoteCommandAuthorizerTest.java" \
