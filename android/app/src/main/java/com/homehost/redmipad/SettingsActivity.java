@@ -28,10 +28,6 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Toast;
 
-import com.homehost.nerdsonly.NerdsOnlyAccess;
-import com.homehost.nerdsonly.NerdsOnlyTheme;
-import com.homehost.nerdsonly.jarvis.JarvisDashboardActivity;
-import com.homehost.nerdsonly.mochi.MochiDashboardActivity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -129,9 +125,6 @@ public final class SettingsActivity extends Activity {
                 break;
             case GAME:
                 screen = buildGame(route.categoryId());
-                break;
-            case NERDS:
-                screen = BuildConfig.MOCHI_CUTENESS_LAB ? buildLanding() : buildNerdsEntry();
                 break;
             default:
                 screen = buildLanding();
@@ -270,7 +263,7 @@ public final class SettingsActivity extends Activity {
             for (SettingsCatalog.Category category : SettingsCatalog.categories()) {
                 target.addView(buildCategoryRow(category), rowSpacing());
             }
-            if (!BuildConfig.MOCHI_CUTENESS_LAB) target.addView(buildNerdsRow(), rowSpacing());
+            if (!BuildConfig.MOCHI_CUTENESS_LAB) target.addView(buildPluginRow(), rowSpacing());
             return;
         }
 
@@ -290,8 +283,8 @@ public final class SettingsActivity extends Activity {
             }
         }
         if (!BuildConfig.MOCHI_CUTENESS_LAB
-                && ("nerds".contains(needle) || "protected".contains(needle) || "internal".contains(needle))) {
-            target.addView(buildNerdsRow(), rowSpacing());
+                && ("nerds".contains(needle) || "plugin".contains(needle) || "optional add-on".contains(needle))) {
+            target.addView(buildPluginRow(), rowSpacing());
             matches++;
         }
         if (matches == 0) {
@@ -605,63 +598,8 @@ public final class SettingsActivity extends Activity {
     }
 
     /** Restores older saved Settings routes without exposing a placeholder destination. */
-    private View buildNerdsEntry() {
-        LinearLayout[] holder = new LinearLayout[1];
-        ScrollView scroll = newPage(holder);
-        LinearLayout page = holder[0];
-        page.addView(buildTopBar("Nerds Only", "Your protected device workspace.", false), matchWrap());
 
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(20), dp(22), dp(20), dp(22));
-        panel.setBackground(ArcadeComponents.roundedSurface(this,
-                color(R.color.arcade_surface_selected), color(R.color.arcade_outline), 22, 1));
-        LinearLayout.LayoutParams panelParams = matchWrap();
-        panelParams.topMargin = dp(24);
-        page.addView(panel, panelParams);
 
-        ImageView lock = new ImageView(this);
-        lock.setImageResource(R.drawable.ic_settings_lock);
-        lock.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        panel.addView(lock, new LinearLayout.LayoutParams(dp(48), dp(48)));
-
-        TextView heading = text("A separate space for your devices.", 21, true, R.color.arcade_ink);
-        heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
-        LinearLayout.LayoutParams headingParams = matchWrap();
-        headingParams.topMargin = dp(16);
-        panel.addView(heading, headingParams);
-
-        TextView body = text("Unlock with your local passcode, then choose J.A.R.V.I.S. or Mochi Mode. Device permissions and your HomeHost account still protect the actual features.",
-                14, false, R.color.arcade_ink_muted);
-        body.setLineSpacing(dp(5), 1f);
-        LinearLayout.LayoutParams bodyParams = matchWrap();
-        bodyParams.topMargin = dp(9);
-        panel.addView(body, bodyParams);
-
-        Button open = button("Open Nerds Only");
-        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        openParams.topMargin = dp(20);
-        panel.addView(open, openParams);
-        bindNerdsAccess(open);
-        return scroll;
-    }
-
-    private void bindNerdsAccess(View entry) {
-        NerdsOnlyAccess.bindToSettingsRow(
-                this,
-                entry,
-                SettingsStore.reducedMotion(this),
-                this::launchNerdsTheme,
-                () -> SettingsStore.performTapHaptic(entry));
-    }
-
-    private void launchNerdsTheme(NerdsOnlyTheme theme) {
-        if (theme == null || isFinishing() || isDestroyed()) return;
-        Class<?> destination = theme == NerdsOnlyTheme.JARVIS
-                ? JarvisDashboardActivity.class : MochiDashboardActivity.class;
-        startActivity(new Intent(this, destination));
-    }
 
     private View buildTopBar(String title, String subtitle, boolean home) {
         LinearLayout column = new LinearLayout(this);
@@ -699,6 +637,62 @@ public final class SettingsActivity extends Activity {
         titles.addView(supporting, supportingParams);
         column.addView(bar, matchWrap());
         return column;
+    }
+
+
+    private void openNerdsOnlyPlugin() {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(
+                NerdsOnlyBridgeContract.PLUGIN_PACKAGE);
+        if (launch == null) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Nerds Only plugin isn't installed")
+                    .setMessage("Nerds Only is a separate optional app. Install the companion plugin from the project's trusted release channel, then return here. Your games work normally without it.")
+                    .setPositiveButton("GOT IT", null)
+                    .show();
+            return;
+        }
+        try {
+            startActivity(launch);
+        } catch (RuntimeException unavailable) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Couldn't open the plugin")
+                    .setMessage("Android could not launch the optional companion. You can still play all six games without it.")
+                    .setPositiveButton("CLOSE", null)
+                    .show();
+        }
+    }
+
+    private View buildPluginRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(12), dp(12), dp(12));
+        row.setMinimumHeight(dp(72));
+        row.setBackground(ArcadeComponents.roundedSurface(this,
+                color(R.color.arcade_surface_selected), color(R.color.arcade_outline_strong), 18, 1));
+        row.setForeground(ArcadeComponents.ripple(this,
+                android.content.res.ColorStateList.valueOf(0x22684A91), 18));
+        row.setClickable(true);
+        row.setFocusable(true);
+
+        FrameLayout icon = iconHolder(R.drawable.ic_settings_lock, R.color.arcade_surface);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        params.leftMargin = dp(12);
+        row.addView(copy, params);
+        TextView title = text("Nerds Only plugin", 15, true, R.color.arcade_ink);
+        copy.addView(title, matchWrap());
+        TextView summary = text("Optional companion app, installed separately. The arcade works without it.",
+                12, false, R.color.arcade_ink_muted);
+        summary.setMaxLines(2);
+        copy.addView(summary, matchWrap());
+        addChevron(row);
+        row.setContentDescription("Nerds Only optional plugin. Open if installed.");
+        row.setOnClickListener(view -> openNerdsOnlyPlugin());
+        return row;
     }
 
     private View buildCategoryRow(SettingsCatalog.Category category) {
@@ -824,37 +818,6 @@ public final class SettingsActivity extends Activity {
         return row;
     }
 
-    private View buildNerdsRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(12), dp(12), dp(12), dp(12));
-        row.setMinimumHeight(dp(72));
-        row.setBackground(ArcadeComponents.roundedSurface(this,
-                color(R.color.arcade_surface_selected), color(R.color.arcade_outline_strong), 18, 1));
-        row.setForeground(ArcadeComponents.ripple(this,
-                android.content.res.ColorStateList.valueOf(0x22684A91), 18));
-        row.setClickable(true);
-        row.setFocusable(true);
-
-        FrameLayout icon = iconHolder(R.drawable.ic_settings_lock, R.color.arcade_surface);
-        row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        LinearLayout copy = new LinearLayout(this);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        params.leftMargin = dp(12);
-        row.addView(copy, params);
-        TextView title = text("Nerds Only", 15, true, R.color.arcade_ink);
-        copy.addView(title, matchWrap());
-        TextView summary = text("A separate workspace for your devices and advanced controls",
-                12, false, R.color.arcade_ink_muted);
-        summary.setMaxLines(2);
-        copy.addView(summary, matchWrap());
-        addChevron(row);
-        bindNerdsAccess(row);
-        return row;
-    }
 
     private FrameLayout iconHolder(int iconResource, int backgroundResource) {
         FrameLayout holder = new FrameLayout(this);
