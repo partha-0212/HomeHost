@@ -1,7 +1,5 @@
 package com.homehost.redmipad;
 
-import android.graphics.Color;
-
 import java.util.Random;
 
 /**
@@ -324,6 +322,9 @@ final class MochiCharacterCast {
     }
 
     private static int color(String value) {
-        return Color.parseColor(value);
+        if (value == null || !value.matches("#[0-9A-Fa-f]{6}")) {
+            throw new IllegalArgumentException("Expected an opaque RGB colour: " + value);
+        }
+        return 0xFF000000 | Integer.parseInt(value.substring(1), 16);
     }
 }
