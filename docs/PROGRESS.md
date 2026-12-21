@@ -1182,3 +1182,37 @@ CI source/resource checks and the production APK build are required for this pas
 - [x] Existing game-engine, six-game, save-format and board-placement invariants retained in the new specification.
 - [ ] SmolLM2, Kitten Kiki and Whisper fallback not yet integrated or benchmarked.
 - [ ] No physical-device acceptance, APK build or runtime test is claimed for this documentation-only update.
+
+
+---
+
+## Mochi implementation-boundary refinement — React Native Little World and mixed comment speech
+
+**Date:** 2026-12-21  
+**Status:** Requirements refinement recorded; documentation only. No React Native runtime, model, TTS assets, speech capture or app code has been added.
+
+### Owner's clarified interaction boundary
+
+- **Little World is a complete React Native feature**, mounted inside the existing native Java Android app using the brownfield/single-screen integration model. All Little World UI, character interactions, needs/moods, microphone capture, STT, response generation, running-joke memory, live Kiki TTS, settings and animations belong to that React Native feature.
+- The arcade home, all six games, Settings and Nerds Only remain native Android. Do not convert the whole application to React Native.
+- The user can speak to Mochi **only inside Little World**. No microphone, speech recognition, LLM or generated conversation runs on home/game screens.
+- Home and game comments are all prewritten. Some appear as silent thought bubbles (“Mochi is thinking but not saying it”); some are spoken using a pre-generated Kiki voice clip. Kiki's live TTS model remains inside Little World only.
+- Home/game voice clips are generated from the same selected Kitten TTS Mini 0.8 Kiki voice during content preparation, then compressed and shipped as a fixed audio bank. Native screens only choose and play the matching clip; they do not load Kitten TTS at runtime.
+- Cadence target: approximately 35–40% spoken, 60–65% thought-only over eligible home/game comments; ordinarily no more than two thoughts in a row and never two ordinary spoken lines consecutively. Home is limited to at most one spoken comment per fresh visit; active gameplay has an initial 12–18-second ordinary speech gap. Important events may override when voice is enabled. These are tuning targets to validate by listening on both devices.
+- The Little World TTS path now prefers the official Kitten React Native SDK (local ONNX, Android support, Kiki voice, developer-preview status) instead of requiring a Rust bridge as the first choice.
+
+### Documentation updated
+
+- Refined [Mochi virtual companion expansion](architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md) with the React Native-only Little World boundary, home/game pre-generated voice bank, thought/spoken scheduling, model split and updated implementation gates.
+- Updated the README so the feature split, voice cadence, model sizes and Goals 23–31 agree.
+- Updated the Goal 03 mascot/home handoff to supersede its earlier “home never speaks” direction.
+- Added official references for [React Native brownfield integration](https://reactnative.dev/docs/integration-with-existing-apps/) and the [Kitten React Native SDK](https://docs.kittenml.com/sdks/react-native).
+
+### Verification boundary
+
+- [x] Architecture and roadmap text updated on main.
+- [x] Native/React Native responsibility boundaries recorded.
+- [x] Existing six game engines and board-safe companion requirements remain unchanged.
+- [ ] React Native host integration, Kiki SDK, model inference and STT are not implemented or benchmarked.
+- [ ] Pre-generated Kiki line audio bank does not exist yet; size must be measured after asset generation.
+- [ ] No APK build or physical-device acceptance is claimed.
