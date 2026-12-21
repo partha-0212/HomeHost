@@ -372,7 +372,7 @@ class PluginBundleTests(unittest.TestCase):
     def test_signed_release_rejects_oversized_payload_file(self) -> None:
         self.build_release()
         target = self.archive_with_extra(
-            "oversized.bin", os.urandom(5 * 1024 * 1024 + 1),
+            "oversized.txt", os.urandom(5 * 1024 * 1024 + 1),
             "oversized-payload.hhplugin"
         )
         result = self.validate_release(target, self.public_key_path)
@@ -423,7 +423,7 @@ class PluginBundleTests(unittest.TestCase):
         )
         result = self.validate_release(target, self.public_key_path)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("archive entries do not match manifest payload", result.stdout.lower())
+        self.assertIn("archive payload inventory does not match manifest", result.stdout.lower())
 
     def test_signed_release_rejects_non_object_manifest(self) -> None:
         self.build_release()
