@@ -21,6 +21,26 @@ import {
   getPetMood,
 } from './petState';
 
+function NeedMeter({label, value, color, caption}) {
+  return (
+    <View style={styles.needMeter}>
+      <View style={styles.needMeterTop}>
+        <Text style={styles.needLabel}>{label}</Text>
+        <Text style={styles.needValue}>{Math.round(value)}%</Text>
+      </View>
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel={label}
+        accessibilityValue={{min: 0, max: 100, now: Math.round(value)}}
+        style={styles.needTrack}
+      >
+        <View style={[styles.needFill, {width: Math.round(value) + '%', backgroundColor: color}]} />
+      </View>
+      <Text style={styles.needCaption}>{caption}</Text>
+    </View>
+  );
+}
+
 export default function App() {
   const [selectedId, setSelectedId] = useState('mochi');
   const [lineIds, setLineIds] = useState(() =>
@@ -91,7 +111,7 @@ export default function App() {
             </View>
             <View style={styles.previewPill}>
               <View style={styles.previewDot} />
-              <Text style={styles.previewText}>CAST PREVIEW</Text>
+              <Text style={styles.previewText}>PET ROOM PREVIEW</Text>
             </View>
           </View>
 
@@ -169,6 +189,45 @@ export default function App() {
             </View>
           </View>
 
+          <View style={styles.careCard}>
+            <View style={styles.careHeader}>
+              <View style={styles.careHeaderCopy}>
+                <Text style={styles.sectionEyebrow}>A LITTLE CARE GOES A LONG WAY</Text>
+                <Text style={styles.careTitle}>Mochi's cosy corner</Text>
+                <Text style={styles.careSubtitle}>Look after the little things, one tap at a time.</Text>
+              </View>
+              <View style={styles.careSpark}>
+                <Text style={styles.careSparkText}>✦</Text>
+              </View>
+            </View>
+
+            <View style={styles.needGrid}>
+              <NeedMeter label="Tummy" value={petState.hunger} color="#D99B64" caption={petState.hunger >= 70 ? 'Ready for a snack' : 'Snack level'} />
+              <NeedMeter label="Energy" value={petState.energy} color="#9A91C7" caption={petState.energy <= 30 ? 'A little sleepy' : 'Feeling rested'} />
+              <NeedMeter label="Comfort" value={petState.comfort} color="#D58EA4" caption="Cosy feeling" />
+              <NeedMeter label="Play" value={petState.playfulness} color="#83AE9A" caption="Ready for fun" />
+            </View>
+
+            <Text style={styles.actionsEyebrow}>SPEND A LITTLE TIME TOGETHER</Text>
+            <View style={styles.careActions}>
+              {ACTIONS.map(action => (
+                <Pressable
+                  key={action.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={action.label + ' with ' + selectedCharacter.name}
+                  accessibilityHint={action.caption}
+                  onPress={() => performPetAction(action.id)}
+                  style={({pressed}) => [styles.careAction, pressed && styles.pressed]}
+                >
+                  <Text style={styles.careActionEmoji}>{action.emoji}</Text>
+                  <Text style={styles.careActionTitle}>{action.label}</Text>
+                  <Text style={styles.careActionCaption}>{action.caption}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.careFootnote}>This first room slice keeps needs in memory for this visit. Saving, gentle time-based changes, sound and full-body animations are still to come.</Text>
+          </View>
+
           <View style={styles.castHeader}>
             <View>
               <Text style={styles.sectionEyebrow}>THE LITTLE CREW</Text>
@@ -224,15 +283,16 @@ export default function App() {
           <View style={styles.voiceNote}>
             <Text style={styles.voiceTitle}>The voice work stays separate</Text>
             <Text style={styles.voiceBody}>
-              These are written thoughts with matching colours and expressions.
-              This preview does not start TTS or alter the parallel voice pipeline.
+              Care actions now change local needs and expressions. This preview still
+              keeps the established Kiki voice pipeline separate and does not start speech.
             </Text>
             <Text style={styles.voiceFoot}>
-              Pet-state simulation, room interactions and live voice remain separate steps.
+              State resets when this screen session ends; persistence and gentle time-based
+              changes have not been wired yet.
             </Text>
             <Text style={styles.voiceFoot}>
-              This is the Little World integration shell, not the finished pet room.
-              The arcade, Settings and all six games remain native Android screens.
+              Gesture-driven food and toys, the full animation rig and Talkback remain later
+              work. Home and all six games stay native Android screens.
             </Text>
           </View>
         </View>
