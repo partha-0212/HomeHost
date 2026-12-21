@@ -15,10 +15,9 @@ export async function fetchTurnCredentials(workerUrl, firebaseUser, signal) {
   const response = await fetch(workerUrl, {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + idToken,
-      "Content-Type": "application/json"
+      Authorization: "Bearer " + idToken
     },
-    body: "{}",
+    // Worker endpoint is deliberately bodyless: only the Firebase ID token is sent.
     cache: "no-store",
     credentials: "omit",
     redirect: "error",
