@@ -21,7 +21,7 @@ All intended Nerds Only capabilities remain in the project. Pairing/trust, durab
 - feature/ — original native local passcode/access-gate reference.
 - jarvis-theme/ and cute-theme/ — original native theme/dashboard references and visual source material.
 - device-status/ — shared read-only status and Notes model reference.
-- preview/ — native visual harness for the original access-flow/theme references.
+- preview/ — developer-only native visual harness for the original access-flow/theme references; its APK is never the Nerds Only product or download.
 - scripts/build-plugin-bundle.py — produces a .hhplugin archive.
 - scripts/validate-plugin-bundle.py — validates source and built archive.
 - PLUGIN-SDK.md — authoritative host/plugin integration contract.
@@ -39,6 +39,8 @@ python3 workbench/nerds-only/scripts/build-plugin-bundle.py \
   --output workbench/nerds-only/build/nerds-only-development-preview.hhplugin
 python3 workbench/nerds-only/scripts/validate-plugin-bundle.py \
   --archive workbench/nerds-only/build/nerds-only-development-preview.hhplugin
+python3 -m unittest discover -s workbench/nerds-only/tests -v
+node workbench/nerds-only/tests/test-plugin-client.js
 
 gradle -p workbench/nerds-only --no-daemon \
   :device-status:test \
@@ -50,6 +52,16 @@ gradle -p workbench/nerds-only --no-daemon \
 ~~~
 
 The .hhplugin produced by --dev-unsigned is explicitly non-installable in production. The CI upload is a development preview, not a public download. A release bundle requires the Ed25519 private signing key held outside the repository and the corresponding public key pinned in the host app. Do not commit either private key or an actual safety key.
+
+## Bundle client and accessibility guarantees
+
+The browser client talks to HomeHost through the origin-scoped SDK v1 WebMessageListener only. It allow-lists the six documented methods, sends bounded JSON-string requests, correlates replies by request ID, validates method-specific response envelopes and times out requests that do not receive a reply. Locking or leaving Notes cancels pending work; note text is cleared from the dialog on lock/navigation. A note is displayed only for the same host-issued opaque ID and a CURRENT response.
+
+The bundle never verifies or persists the safety key. The key is sent only for the host's unlock request and the input is cleared before awaiting the reply. The host remains the only authority for session unlock, permissions and capabilities.
+
+Both J.A.R.V.I.S. and Mochi Mode retain keyboard-visible focus, screen-reader workspace state, minimum 44 px controls, stronger contrast, reduced-motion support and high-/forced-contrast styling. Tests cover theme palette contrast, touch target sizing, accessibility states, bridge serialization/correlation, lock lifecycle, hostile host text, archive structure and Ed25519 signature/tamper cases.
+
+The test fixture `tests/fixtures/sdk-v1-method-responses.json` captures the six exact SDK v1 response bodies and the non-current availability shapes for cross-agent host/integration tests.
 
 ## Install experience and security
 
