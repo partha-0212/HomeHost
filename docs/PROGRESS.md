@@ -1504,3 +1504,35 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Stable release signing, upgrades and full device/network/security acceptance remain outstanding.
 
 **Status:** sources and test projects are consolidated on the integration branch. No prototype or source-level primitive is described as production-complete merely because it is present in the tree.
+
+---
+
+## 2026-12-21 — Agent 5: initial project preservation inventory
+
+**Branch:** `docs/nerds-only-bundle-direction`  
+**Base:** `main` at `b540d092ff689cc877a6120f72238e9239523a39`  
+**Status:** Initial branch/PR metadata inventory recorded. File-level content equivalence and cleanup review remain open.
+
+### Recorded work
+
+- Added `docs/PROJECT-PRESERVATION-INVENTORY.md` with the current merger ownership, high-risk workstreams, closed-unmerged PR dispositions, preservation rules and audit limitations.
+- Added `docs/PROJECT-PRESERVATION-BRANCH-REGISTER.md` with the exact head SHA and GitHub `main...branch` ahead/behind/path result for every one of the **59** branch refs.
+- Refreshed the PR register: **49** PRs returned; PRs **#45–#49** remain open drafts and must be retained.
+- The live compare returned **43 branches ahead**, **15 branches with no commits ahead**, and **main identical** to the comparison base. Ahead/path counts are ancestry metadata, not proof that code is missing from main. Squash merges and later consolidation require content-level comparison.
+- Reviewed the earlier `docs/WORKSTREAM-PRESERVATION-MAP.md` from `docs/agent-5-in-app-plugin-readme` and superseded its stale branch counts and agent ownership labels in the new inventory.
+- Corrected the workstream ownership section above: Agent 1 owns README/coordination; Agent 2 owns Android core; Agent 3 owns the plugin bundle; Agent 4 owns integration QA; Agent 5 owns charter, progress and preservation inventory.
+
+### Verification and remaining gates
+
+- GitHub confirms PR #48 remains open as a draft against `main` at `b540d092ff689cc877a6120f72238e9239523a39`.
+- PR #48 now includes the two new preservation documents plus the existing charter and progress-log changes.
+- No branch was merged, deleted, force-pushed or rewritten in this pass.
+- No push-triggered workflow run was returned for the latest documentation commit at the time checked.
+- **Not yet complete:** inspect actual patches and binary hashes for ahead branches; determine which branch-only items are already retained, ported, superseded or unresolved; verify post-merge commits on merged PR branches; rerun the branch snapshot before any cleanup. CI and physical-device acceptance remain separate.
+
+### Relevant commits on the Agent 5 branch
+
+- Inventory index: `2c37b3cb6c699a9b6ac36a45de1639fb7965160b`
+- Full branch register: `6979321ad6c7cd277359b23e32d8f3fea17adb16`
+- Ownership correction: `97113ecdc333bc867e98e587646eacad5a1b1b9c`
+
