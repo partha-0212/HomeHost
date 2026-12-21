@@ -99,7 +99,8 @@ export function normaliseFileItems(value) {
     const name = boundedText(item.name, MAX_FILE_NAME);
     const path = boundedText(item.path, MAX_FILE_PATH);
     if (!name || !path || typeof item.directory !== "boolean") return [];
-    const size = finiteNonNegative(item.size);
+    const reportedSize = finiteNonNegative(item.size);
+    const size = reportedSize !== null && Number.isSafeInteger(reportedSize) ? reportedSize : null;
     return [{
       name,
       path,
