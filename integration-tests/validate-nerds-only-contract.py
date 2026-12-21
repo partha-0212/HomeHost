@@ -392,7 +392,7 @@ host_archive_tests = read(HOST_ARCHIVE_TESTS)
 check("core archive verifier regression tests exist", HOST_ARCHIVE_TESTS.is_file())
 check("host archive tests cover fail-closed signing and key rejection",
       "productionImportFailsClosedUntilReleaseKeyIsPinned" in host_archive_tests
-      and "UNSIGNED_PREVIEW" in host_archive_tests)
+      and "RELEASE_KEY_NOT_CONFIGURED" in host_archive_tests)
 check("host archive tests cover tamper, bad signature, unsafe path and rollback",
       all(name in host_archive_tests for name in (
           "tamperedPayloadFailsItsManifestSha256Check",
