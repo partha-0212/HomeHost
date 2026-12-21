@@ -441,6 +441,8 @@ check("core has a plugin bundle store for staging and atomic activation",
       "PluginArchiveVerifier verifies bytes only; installation/rollback belongs to PluginBundleStore.")
 key_id_match = re.search(r'RELEASE_KEY_ID\s*=\s*"([^"]*)"', verifier_text)
 public_key_match = re.search(r'RELEASE_PUBLIC_KEY_X509_BASE64\s*=\s*"([^"]*)"', verifier_text)
+host_archive_tests = read(HOST_ARCHIVE_TESTS)
+check("core archive verifier regression tests exist", HOST_ARCHIVE_TESTS.is_file())
 check("production signing configuration is either pinned or deliberately fail-closed",
       key_id_match is not None and public_key_match is not None
       and "RELEASE_KEY_NOT_CONFIGURED" in verifier_text
@@ -449,8 +451,6 @@ check("an absent production release key fails closed before signature acceptance
       re.search(r"if\s*\(\s*RELEASE_KEY_ID\.isEmpty\(\)\s*\|\|\s*RELEASE_PUBLIC_KEY_X509_BASE64\.isEmpty\(\)\s*\)\s*\{\s*return\s+null\s*;", verifier_text, re.DOTALL) is not None
       and "assertNull(PluginArchiveVerifier.productionTrustAnchor())" in host_archive_tests
       and "PluginArchiveVerifier.Rejection.RELEASE_KEY_NOT_CONFIGURED" in host_archive_tests)
-host_archive_tests = read(HOST_ARCHIVE_TESTS)
-check("core archive verifier regression tests exist", HOST_ARCHIVE_TESTS.is_file())
 check("host archive tests cover fail-closed signing and key rejection",
       "productionImportFailsClosedUntilReleaseKeyIsPinned" in host_archive_tests
       and "RELEASE_KEY_NOT_CONFIGURED" in host_archive_tests)
