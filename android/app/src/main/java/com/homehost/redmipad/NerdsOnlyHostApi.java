@@ -134,7 +134,7 @@ public final class NerdsOnlyHostApi {
     }
 
     private JSONObject deviceStatusSnapshot() throws JSONException {
-        JSONObject devices = report("devices");
+        JSONObject devices = report();
         JSONObject snapshot = new JSONObject();
         snapshot.put("availability", "UNAVAILABLE");
         snapshot.put("devices", devices);
