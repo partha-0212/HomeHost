@@ -26,6 +26,11 @@ const firebaseKeys = createRemoteJWKSet(
 
 const STOP_ISSUING_AT_BYTES = 200_000_000_000;
 const CREDENTIAL_TTL_SECONDS = 600;
+const MAX_RESPONSE_BYTES = 65_536;
+const MAX_ICE_SERVERS = 16;
+const MAX_URLS_PER_SERVER = 16;
+const MAX_ICE_URL_CHARS = 512;
+const MAX_CREDENTIAL_FIELD_CHARS = 2_048;
 const TURN_API_ROOT = "https://rtc.live.cloudflare.com/v1/turn/keys";
 const ANALYTICS_API = "https://api.cloudflare.com/client/v4/graphql";
 let turnLookupCookie: string | undefined;
@@ -147,6 +152,29 @@ function hasAuthenticatedTurn(servers: IceServer[]): boolean {
   });
 }
 
+function isBoundedIceServerList(servers: IceServer[]): boolean {
+  if (!Array.isArray(servers) || servers.length < 1 || servers.length > MAX_ICE_SERVERS) return false;
+  for (const server of servers) {
+    if (!server || typeof server !== "object") return false;
+    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+    if (urls.length < 1 || urls.length > MAX_URLS_PER_SERVER) return false;
+    for (const url of urls) {
+      if (typeof url !== "string" || url.length < 1 || url.length > MAX_ICE_URL_CHARS
+          || !/^(stun|stuns|turn|turns):/i.test(url)) return false;
+      if (/^turns?:/i.test(url)
+          && (typeof server.username !== "string" || server.username.length < 1
+            || server.username.length > MAX_CREDENTIAL_FIELD_CHARS
+            || typeof server.credential !== "string" || server.credential.length < 1
+            || server.credential.length > MAX_CREDENTIAL_FIELD_CHARS)) return false;
+    }
+    if (server.username !== undefined
+        && (typeof server.username !== "string" || server.username.length > MAX_CREDENTIAL_FIELD_CHARS)) return false;
+    if (server.credential !== undefined
+        && (typeof server.credential !== "string" || server.credential.length > MAX_CREDENTIAL_FIELD_CHARS)) return false;
+  }
+  return hasAuthenticatedTurn(servers);
+}
+
 function isValidWebOrigin(value: string): boolean {
   try {
     const parsed = new URL(value);
@@ -203,8 +231,8 @@ async function generateIceServers(env: Env, ownerUid: string): Promise<IceServer
 
   if (!response.ok) throw new Error("Cloudflare TURN credential generation failed.");
   const result = await response.json() as CloudflareTurnResponse;
-  if (!Array.isArray(result.iceServers) || !hasAuthenticatedTurn(result.iceServers)) {
-    throw new Error("Cloudflare returned no authenticated TURN server.");
+  if (!Array.isArray(result.iceServers) || !isBoundedIceServerList(result.iceServers)) {
+    throw new Error("Cloudflare returned an invalid or unauthenticated ICE server list.");
   }
   return result.iceServers;
 }
@@ -268,7 +296,7 @@ export default {
       }
 
       const iceServers = await generateIceServers(env, uid);
-      return responseJson({
+      const payload = {
         iceServers: iceServers,
         ttlSeconds: CREDENTIAL_TTL_SECONDS,
         expiresAt: Date.now() + CREDENTIAL_TTL_SECONDS * 1000,
@@ -277,7 +305,11 @@ export default {
           monthEgressBytes: usedBytes,
           issuanceStopBytes: STOP_ISSUING_AT_BYTES
         }
-      }, 200, headers);
+      };
+      if (new TextEncoder().encode(JSON.stringify(payload)).length > MAX_RESPONSE_BYTES) {
+        throw new Error("TURN response exceeds the protocol size limit.");
+      }
+      return responseJson(payload, 200, headers);
     } catch {
       // Do not leak secrets, analytics query text or provider errors to clients.
       return responseJson({
