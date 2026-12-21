@@ -60,6 +60,7 @@ public final class PluginBundleStore {
         ensureDirectory(stagingRoot);
         ensureDirectory(versionsRoot);
         cleanupAbandonedStaging();
+        cleanupInactiveVersions();
     }
 
     public static final class InstallResult {
