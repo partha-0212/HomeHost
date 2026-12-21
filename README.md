@@ -514,6 +514,8 @@ These are execution instructions, not merely role descriptions. Follow the order
 **Current PR #45 correction required:** the bundle's current SYSTEMS renderer reads the Notes availability from the outer state.notes object, but the SDK wraps the report under state.notes.notes. Fix this together with a regression fixture. The existing plugin CI success proves the bundle/reference workflow ran; it does not prove HomeHost can import, verify, activate or execute the bundle.
 
 
+### Phase 2 execution playbooks: Agents 4–6
+
 #### Agent 4 — cross-PR integration QA (PR #47)
 
 **Owned scope:** docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md and integration-tests/validate-nerds-only-contract.py. Agent 4 owns the acceptance specification and static integration gate only. Agent 4 does not edit Android implementation, bundle implementation, Agent 2/3 validators or either implementation workflow.
