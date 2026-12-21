@@ -51,10 +51,10 @@ def main() -> int:
         if token not in app:
             errors.append(f"Little World pet-room UI is missing {token!r}.")
     for token in (
-        "createAsyncStorage", "PET_STATE_SCHEMA_VERSION = 1",
+        "createPetStateStore", "createMemoryPetStateAdapter", "PET_STATE_SCHEMA_VERSION = 1",
         "loadPetStateSnapshot", "savePetStateSnapshot", "resetPetStateSnapshot",
         "legacyPetStates", "future-version", "protectCorruptSave",
-        "PET_STATE_KEY", "RECOVERY_KEY", "schemaVersion",
+        "PET_STATE_KEY", "PET_STATE_RECOVERY_KEY", "schemaVersion", "isPersistent", "durable",
     ):
         if token not in pet_store:
             errors.append(f"Little World pet-state storage is missing {token!r}.")
