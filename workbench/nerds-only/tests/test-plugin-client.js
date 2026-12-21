@@ -220,10 +220,14 @@ async function testStringResponseAndRequestCorrelation() {
     ["security.unlock", "deviceStatus.getSnapshot", "notes.list", "capabilities.get"]
   );
   assert.equal(typeof app.bridge.onmessage, "function");
+  assert.equal(app.pageButtons[1].getAttribute("aria-current"), "page");
+  assert.equal(app.pageButtons[0].getAttribute("aria-current"), "false");
 
   // A pending note read is cancelled when navigating away from NOTES. A late
   // reply for that request is ignored and cannot reopen or update the dialog.
   app.fireButton(app.pageButtons[0], "click");
+  assert.equal(app.pageButtons[0].getAttribute("aria-current"), "page");
+  assert.equal(app.pageButtons[1].getAttribute("aria-current"), "false");
   app.fireButton(app.noteButtons[0], "click");
   const noteRequest = app.takeRequest("notes.read");
   assert.equal(noteRequest.payload.noteId, "note-1");
