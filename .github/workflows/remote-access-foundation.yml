@@ -85,6 +85,9 @@ jobs:
       - name: Test browser signed remote commands
         run: node remote-access/web/signed-command.test.js
 
+      - name: Verify shared JavaScript, Java, catalogue and Worker protocol contract
+        run: node remote-access/web/protocol-contract.test.js
+
       - name: Install Worker dependencies
         working-directory: remote-access/cloudflare/worker
         run: npm install
