@@ -470,11 +470,11 @@ class ValidateGameAssetsTests(unittest.TestCase):
         self.save_json(validator.GAME_RESOURCE_MANIFEST_PATH, manifest)
         self.assert_validation_fails("unsafe repository-relative path")
 
-    def test_runtime_manifest_must_reference_all_runtime_effects_exactly_once(self) -> None:
+    def test_runtime_manifest_shared_ui_inventory_must_match_curated_manifest(self) -> None:
         manifest = self.load_json(validator.RUNTIME_MANIFEST_PATH)
         manifest["sharedUi"][0]["file"] = manifest["sharedUi"][1]["file"]
         self.save_json(validator.RUNTIME_MANIFEST_PATH, manifest)
-        self.assert_validation_fails("runtime audio manifest shared UI inventory")
+        self.assert_validation_fails("runtime shared UI path disagrees with curated SFX manifest")
 
     def test_invalid_music_signature_is_rejected(self) -> None:
         manifest = self.load_json(validator.MUSIC_MANIFEST_PATH)
