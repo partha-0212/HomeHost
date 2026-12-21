@@ -248,8 +248,8 @@ public final class MainActivity extends Activity {
             found = true;
             String name = device.child("name").getValue(String.class);
             String targetId = device.getKey();
-            int targetWidth = valueOrDefault(device.child("screenWidth").getValue(Integer.class), 720);
-            int targetHeight = valueOrDefault(device.child("screenHeight").getValue(Integer.class), 1280);
+            int targetWidth = valueOrDefault(device.child("screenWidth").getValue(Long.class), 720);
+            int targetHeight = valueOrDefault(device.child("screenHeight").getValue(Long.class), 1280);
             Button connect = button("CONTROL  ·  " + (name == null ? "Android device" : name));
             connect.setOnClickListener(v -> askForCode(targetId, name, targetWidth, targetHeight));
             deviceList.addView(connect, margins(0, 3, 0, 3));
@@ -377,7 +377,7 @@ public final class MainActivity extends Activity {
         return false;
     }
 
-    private int valueOrDefault(Integer value, int fallback) { return value == null || value <= 0 ? fallback : value; }
+    private int valueOrDefault(Long value, int fallback) { return value == null || value <= 0 ? fallback : value.intValue(); }
 
     private void section(String value) {
         root.addView(label(value, 18, 0xff9ccaff, true), margins(0, 16, 0, 7));

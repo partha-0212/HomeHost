@@ -342,9 +342,9 @@ public final class ScreenShareService extends Service {
                 @Override public void onChildAdded(DataSnapshot snapshot, String previousChildName) {
                     String mid = snapshot.child("sdpMid").getValue(String.class);
                     String sdp = snapshot.child("candidate").getValue(String.class);
-                    Integer line = snapshot.child("sdpMLineIndex").getValue(Integer.class);
+                    Long line = snapshot.child("sdpMLineIndex").getValue(Long.class);
                     if (mid == null || sdp == null || line == null) return;
-                    IceCandidate candidate = new IceCandidate(mid, line, sdp);
+                    IceCandidate candidate = new IceCandidate(mid, line.intValue(), sdp);
                     if (remoteDescriptionSet) peer.addIceCandidate(candidate);
                     else pendingCandidates.add(candidate);
                 }
@@ -416,9 +416,7 @@ public final class ScreenShareService extends Service {
         peers.clear();
 
         if (capturer != null) {
-            try { capturer.stopCapture(); } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-            } catch (Exception ignored) { }
+            try { capturer.stopCapture(); } catch (Exception ignored) { }
             try { capturer.dispose(); } catch (Exception ignored) { }
             capturer = null;
         }
