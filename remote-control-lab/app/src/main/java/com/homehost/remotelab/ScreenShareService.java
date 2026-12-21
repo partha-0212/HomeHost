@@ -202,6 +202,7 @@ public final class ScreenShareService extends Service {
     private Map<String, Object> disconnectedPresence() {
         Map<String, Object> values = new HashMap<>();
         values.put("online", false);
+        values.put("hostAvailable", false);
         values.put("sharing", false);
         return values;
     }
