@@ -182,7 +182,7 @@ final class MochiCompanionView extends FrameLayout {
 
         typewriter.reveal(speech, line, animationsEnabled, () -> {
             typing = false;
-            if (MochiCompanionBrain.isHighPriority(event) && animationsEnabled) {
+            if (MochiCompanionBrain.shouldWink(event) && animationsEnabled) {
                 MochiCharacterCast.State restingState = selection.characterState;
                 mascot.setState(restingState.withEmotion(MochiCharacterCast.Emotion.WINK));
                 restoreEyes = () -> mascot.setState(restingState);
