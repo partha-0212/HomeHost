@@ -71,6 +71,18 @@ jobs:
       - name: Validate staged game resources
         run: python3 scripts/validate-game-assets.py
 
+      - name: Install local Kiki voice-bank prerequisites
+        if: github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --disable-pip-version-check --no-warn-script-location \
+            "https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl" soundfile
+
+      - name: Generate complete offline Kiki clip bank
+        if: github.ref == 'refs/heads/feature/mochi-cuteness-test-lab'
+        run: python3 scripts/generate-mochi-voice-bank.py
+
       - name: Test and build Standard plus Mochi Cuteness Lab
         run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testStandardDebugUnitTest :app:testMochiLabDebugUnitTest :app:assembleStandardDebug :app:assembleMochiLabDebug
 
