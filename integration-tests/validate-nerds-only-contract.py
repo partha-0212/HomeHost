@@ -152,6 +152,70 @@ check("manifest preserves all six workspaces",
 check("manifest preserves all planned Nerds Only capabilities",
       PLANNED_CAPABILITIES.issubset(set(manifest.get("plannedCapabilities", []))))
 
+
+def markdown_section(source: str, heading: str) -> str:
+    match = re.search(
+        rf"^### {re.escape(heading)}\s*$([\s\S]*?)(?=^### |\Z)",
+        source,
+        re.MULTILINE,
+    )
+    return match.group(1) if match else ""
+
+
+def json_example(source: str, index: int) -> dict:
+    blocks = re.findall(r"~~~json\s*(\{.*?\})\s*~~~", source, re.DOTALL)
+    if index >= len(blocks):
+        return {}
+    try:
+        item = json.loads(blocks[index])
+        return item if isinstance(item, dict) else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+# Freeze the actual SDK method table and request/response envelopes.
+method_section = markdown_section(sdk, "v1 methods")
+sdk_method_rows = tuple(
+    item for item in re.findall(
+        r"^\|\s*\x60?([A-Za-z][A-Za-z0-9.]*)\x60?\s*\|",
+        method_section,
+        re.MULTILINE,
+    )
+    if item.lower() != "method"
+)
+check("SDK v1 method table is exactly the six approved methods",
+      sdk_method_rows == METHODS,
+      "Observed: " + ", ".join(sdk_method_rows))
+
+request_example = json_example(sdk, 0)
+success_example = json_example(sdk, 1)
+check("SDK request example has exactly apiVersion/requestId/method/payload",
+      set(request_example) == {"apiVersion", "requestId", "method", "payload"}
+      and request_example.get("apiVersion") == 1)
+check("SDK success example has exactly requestId/ok/data",
+      set(success_example) == {"requestId", "ok", "data"}
+      and success_example.get("ok") is True)
+check("SDK documents the complete error envelope including code",
+      re.search(r"\{\s*requestId,\s*ok:\s*false,\s*code,\s*message\s*\}", sdk) is not None)
+
+method_shape_checks = (
+    ("security.unlock returns unlocked=true only",
+     re.search(r"security\.unlock.*?data\s*=\s*\{\s*\"unlocked\"\s*:\s*true\s*\}", sdk, re.DOTALL)),
+    ("security.lock returns locked=true",
+     re.search(r"security\.lock.*?data\s*=\s*\{\s*\"locked\"\s*:\s*true\s*\}", sdk, re.DOTALL)),
+    ("deviceStatus.getSnapshot returns snapshot availability and devices",
+     re.search(r"deviceStatus\.getSnapshot.*?top-level\s+\x60availability\x60.*?\x60devices\x60", sdk, re.DOTALL)),
+    ("notes.list nests notes and selected_source_count reports",
+     re.search(r"notes\.list.*?data\s*=\s*\{\s*\"notes\"\s*:\s*<Report<NoteMetadata\[\]>>,\s*\"selected_source_count\"\s*:\s*<Report<number>>\s*\}", sdk, re.DOTALL)),
+    ("notes.read binds noteId and omits text for non-CURRENT results",
+     re.search(r"notes\.read.*?payload\s+is.*?noteId.*?Non-CURRENT.*?omit.*?text", sdk, re.DOTALL)),
+    ("capabilities.get returns an explicit capabilities array",
+     re.search(r"capabilities\.get.*?data\s*=\s*\{\s*\"capabilities\"\s*:\s*\[\s*\.\.\.\s*\]\s*\}", sdk, re.DOTALL)),
+)
+for label, match in method_shape_checks:
+    check("SDK shape: " + label, match is not None)
+
+
 # Bundle code: use only the allow-listed bridge, correlate requests, and parse
 # the string response required by AndroidX JavaScriptReplyProxy.postMessage.
 used_methods = set(re.findall(
