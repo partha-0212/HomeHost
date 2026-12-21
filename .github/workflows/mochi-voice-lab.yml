@@ -1,0 +1,79 @@
+name: Mochi Cuteness Lab / Kiki voice bank
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Optional small audition batch (0 generates the complete catalog)"
+        required: false
+        default: "0"
+      speed:
+        description: "Kiki speed multiplier (audition 0.95–1.05)"
+        required: false
+        default: "1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 9.4.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.4.1'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+
+      - name: Install React Native dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android SDK and NDK
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+
+      - name: Set up Python 3.12 for Kitten TTS 0.8.1
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install FFmpeg and pinned Kitten TTS wheel
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --disable-pip-version-check --no-warn-script-location \
+            "https://github.com/KittenML/KittenTTS/releases/download/0.8.1/kittentts-0.8.1-py3-none-any.whl" soundfile
+
+      - name: Validate Kiki voice boundaries
+        run: python3 scripts/validate-mochi-voice.py
+
+      - name: Generate stable-ID Kiki OGG bank
+        run: python3 scripts/generate-mochi-voice-bank.py --limit ${{ inputs.limit }} --speed ${{ inputs.speed }}
+
+      - name: Test and build Mochi Cuteness Lab APK
+        run: gradle -p android --no-daemon :app:testMochiLabDebugUnitTest :app:assembleMochiLabDebug
+
+      - name: Upload offline Kiki Cuteness Lab APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mochi-Cuteness-Lab-Kiki-APK
+          path: android/app/build/outputs/apk/mochiLab/debug/app-mochiLab-debug.apk
+          if-no-files-found: error
+          retention-days: 14
