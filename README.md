@@ -120,7 +120,7 @@ Home/game speech clips are pre-generated from the same Kiki voice during asset p
 
 The optional Little World model pack is expected to be about **390–395 MB** (SmolLM2 ~270 MB, Kitten Mini ~83 MB, Whisper Tiny ~32.2 MB, pet SFX ~5–10 MB), plus small native runtime/phonemiser files and cache. Budget approximately **400–450 MB** for optional intelligence storage. Pre-generated home/game voice clips are a separate compressed content asset bank; measure its exact size after rendering the final line set. Keep model weights out of the normal APK and download on demand with progress, checksum verification and removal controls. Model stages must be benchmarked for peak memory and latency on the Samsung Galaxy M06 5G and original Redmi Pad.
 
-The full design, integration boundaries, speech pipeline, selected model rationale, privacy rules, storage budget and acceptance checks are in [Mochi — Virtual Companion and Talkback Expansion](docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md). **This is a documentation/specification update only; the expansion is not implemented.** Goal 23 is a brownfield React Native/model feasibility spike and must be started only after the owner's explicit **Go**.
+The home-presence implementation has started on `feature/goal-24-mochi-home-presence`: the old promotional card is replaced by a 50-line rotating thought panel and a persistent one-game invitation bell. The avatar-to-Little-World route remains pending React Native host integration; spoken/thought cadence and pre-generated Kiki clips remain pending the content/audio step. The branch is not marked complete until those boundaries are resolved. The full design, integration boundaries, speech pipeline, selected model rationale, privacy rules, storage budget and acceptance checks are in [Mochi — Virtual Companion and Talkback Expansion](docs/architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md). **This is a documentation/specification update only; the expansion is not implemented.** Goal 23 is a brownfield React Native/model feasibility spike and must be started only after the owner's explicit **Go**.
 
 ## Implementation roadmap
 
@@ -152,7 +152,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
 | 23 | Brownfield React Native Little World/model feasibility — SmolLM2, official Kitten Kiki RN SDK, Whisper fallback and native host integration | Queued — first companion-expansion goal; requires explicit Go |
-| 24 | Redesign Mochi's character and home presence; remove the play-break card and add comments/one-use bell | Queued |
+| 24 | Redesign Mochi's character and home presence; remove the play-break card and add comments/one-use bell | **In progress — home thought panel, 50-line bank and persistent invite toggle on feature branch; RN entry and voice clips pending** |
 | 25 | Build all of Mochi's Little World as a complete React Native feature: virtual pet, interactions, needs, moods, sounds and Talkback shell | Queued |
 | 26 | Add shared invitation/session controller and 18 safe game entrance animations across all six games | Queued |
 | 27 | Add prewritten home/game dialogue, thought/spoken scheduler and pre-generated Kiki voice-clip bank | Queued |

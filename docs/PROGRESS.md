@@ -1255,3 +1255,37 @@ The Actions workflow currently uses the runner's default debug signing key. The 
 **Owner acceptance still required**
 
 Firebase Email/Password must be enabled and the RTDB rules from `database.rules.json` must be published in the correct Firebase project. The Android App ID must be entered for each installation. The owner must grant Android's shared-storage and notification permissions. Real two-device browser/file/call tests, process-restart and overnight reliability tests remain unverified by CI.
+
+
+---
+
+## Goal 24 — Mochi home presence foundation (in progress)
+
+**Date:** 2026-12-21  
+**Branch:** `feature/goal-24-mochi-home-presence`  
+**Status:** Initial home UI slice implemented in branch; validation/build and owner device review pending. This goal is not complete.
+
+### Implemented in this slice
+
+- Replaced the promotional “A little play break?” home card with a compact Mochi companion panel showing a locally selected thought line, mascot art and a discreet bell.
+- Added 50 distinct authored home comments and recent-line avoidance covering the previous three selections.
+- Added a persistent one-game invitation toggle with active/inactive artwork, haptic feedback, focus treatment and accessibility descriptions.
+- Added JVM tests for comment-bank size/uniqueness, no-repeat selection and fallback behaviour.
+- Updated source validation to check the new home panel, comment bank and bell resources.
+
+### Still required before Goal 24 can be accepted
+
+- Mount the eventual React Native Little World route and make the home Mochi character a real, accessible entry point. Until then the mascot artwork is display-only; no fake destination has been added.
+- Add the thought-versus-spoken scheduler and matching pre-generated Kiki line clips once the fixed home/game audio bank is built. At this stage the home comment panel is thought-only; no spoken Kiki behaviour is claimed.
+- Connect the one-game invitation flag to the shared cross-game session controller in its own companion integration goal so the invitation is consumed exactly once at game launch.
+- Run source validation, JVM tests, Android debug build and CI; then inspect on Samsung Galaxy M06 5G and original Redmi Pad.
+
+### Verification boundary
+
+- [x] 50-line no-repeat home comment selector and persistent invitation toggle added.
+- [x] Promotional card replaced in the home Activity source.
+- [x] New unit tests and static validator checks added.
+- [ ] Source validator/JVM/Android build not yet run; local container could not reach GitHub to obtain the checkout. CI is the verification route for this branch.
+- [ ] React Native entry route, Kiki clip bank and thought/spoken scheduling not yet implemented.
+- [ ] Physical-device visual/touch/accessibility review pending.
+

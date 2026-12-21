@@ -367,7 +367,7 @@ public final class ArcadeActivity extends android.app.Activity {
 
         LinearLayout.LayoutParams heroParams = matchWrap();
         heroParams.topMargin = dp(14);
-        page.addView(buildMochiWelcomeCard(), heroParams);
+        page.addView(buildMochiHomePresence(), heroParams);
 
         TextView heading = text("Choose a game", 24, true, R.color.arcade_ink);
         heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
@@ -639,59 +639,115 @@ public final class ArcadeActivity extends android.app.Activity {
         }
     }
 
-    private View buildMochiWelcomeCard() {
+    /**
+     * Compact home companion presence. This replaces the old promotional
+     * promotional home tile with a real, rotating Mochi thought and invite bell.
+     */
+    private View buildMochiHomePresence() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(12), dp(12));
+        card.setPadding(dp(10), dp(9), dp(9), dp(9));
         card.setBackground(ArcadeComponents.roundedSurface(this,
-                color(R.color.arcade_surface_selected), color(R.color.arcade_outline), 22, 1));
-
-        LinearLayout copy = new LinearLayout(this);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        copy.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        copyParams.rightMargin = dp(8);
-        card.addView(copy, copyParams);
-
-        TextView eyebrow = text("MOCHI'S ARCADE", 10, true, R.color.arcade_accent_secondary);
-        eyebrow.setLetterSpacing(0.13f);
-        copy.addView(eyebrow, matchWrap());
-
-        TextView heading = text("A little play break?", 19, true, R.color.arcade_ink);
-        heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
-        LinearLayout.LayoutParams headingParams = matchWrap();
-        headingParams.topMargin = dp(5);
-        copy.addView(heading, headingParams);
-
-        TextView subtitle = text("Mochi has a few favourites.", 13, false, R.color.arcade_ink_muted);
-        LinearLayout.LayoutParams subtitleParams = matchWrap();
-        subtitleParams.topMargin = dp(3);
-        copy.addView(subtitle, subtitleParams);
+                color(R.color.arcade_surface), color(R.color.arcade_outline), 20, 1));
 
         FrameLayout mascotDisc = new FrameLayout(this);
         mascotDisc.setBackground(ArcadeComponents.roundedSurface(this,
                 color(R.color.arcade_tile_4096_background),
-                color(R.color.arcade_surface), 38, 1));
+                color(R.color.arcade_surface), 30, 1));
+        mascotDisc.setContentDescription("Mochi, your arcade companion");
+        mascotDisc.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         ImageView mascot = new ImageView(this);
         mascot.setImageResource(R.drawable.ic_mochi_mascot);
         mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        mascot.setContentDescription(null);
         mascot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        mascotDisc.addView(mascot, new FrameLayout.LayoutParams(dp(62), dp(62), Gravity.CENTER));
+        mascotDisc.addView(mascot, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER));
 
         ImageView sparkle = new ImageView(this);
         sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
         sparkle.setScaleType(ImageView.ScaleType.FIT_CENTER);
         sparkle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         FrameLayout.LayoutParams sparkleParams = new FrameLayout.LayoutParams(
-                dp(20), dp(20), Gravity.TOP | Gravity.END);
-        sparkleParams.rightMargin = dp(-2);
-        sparkleParams.topMargin = dp(-3);
+                dp(16), dp(16), Gravity.TOP | Gravity.END);
+        sparkleParams.rightMargin = dp(-1);
+        sparkleParams.topMargin = dp(-2);
         mascotDisc.addView(sparkle, sparkleParams);
-        card.addView(mascotDisc, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        card.addView(mascotDisc, new LinearLayout.LayoutParams(dp(58), dp(58)));
+
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        copyParams.leftMargin = dp(10);
+        copyParams.rightMargin = dp(8);
+        card.addView(copy, copyParams);
+
+        TextView eyebrow = text("MOCHI'S THOUGHT", 9, true,
+                R.color.arcade_accent_secondary);
+        eyebrow.setLetterSpacing(0.11f);
+        copy.addView(eyebrow, matchWrap());
+
+        TextView thought = text(MochiHomeContent.nextComment(this),
+                Math.round(14 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
+        thought.setMaxLines(2);
+        thought.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        thought.setIncludeFontPadding(false);
+        thought.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams thoughtParams = matchWrap();
+        thoughtParams.topMargin = dp(5);
+        copy.addView(thought, thoughtParams);
+
+        FrameLayout bell = buildMochiInviteBell();
+        card.addView(bell, new LinearLayout.LayoutParams(dp(48), dp(48)));
         return card;
+    }
+
+    private FrameLayout buildMochiInviteBell() {
+        final FrameLayout bell = new FrameLayout(this);
+        final ImageView icon = new ImageView(this);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bell.addView(icon, new FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER));
+
+        Runnable refresh = () -> {
+            boolean invited = MochiHomeContent.isInvitedToNextGame(this);
+            icon.setImageResource(invited
+                    ? R.drawable.ic_mochi_invite_bell_active
+                    : R.drawable.ic_mochi_invite_bell);
+            bell.setContentDescription(invited
+                    ? "Mochi is invited to the next game. Tap to cancel."
+                    : "Invite Mochi to the next game.");
+            int fill = invited ? color(R.color.arcade_surface_selected)
+                    : color(R.color.arcade_surface);
+            int stroke = invited ? color(R.color.arcade_accent_primary)
+                    : color(R.color.arcade_outline);
+            bell.setBackground(ArcadeComponents.roundedSurface(this, fill, stroke,
+                    15, invited ? 2 : 1));
+        };
+        bell.setForeground(ArcadeComponents.ripple(this,
+                ColorStateList.valueOf(0x22684A91), 15));
+        bell.setClickable(true);
+        bell.setFocusable(true);
+        bell.setDefaultFocusHighlightEnabled(false);
+        bell.setOnFocusChangeListener((view, focused) -> {
+            boolean invited = MochiHomeContent.isInvitedToNextGame(this);
+            int fill = invited ? color(R.color.arcade_surface_selected)
+                    : color(R.color.arcade_surface);
+            int stroke = focused ? color(R.color.arcade_focus_ring)
+                    : invited ? color(R.color.arcade_accent_primary)
+                    : color(R.color.arcade_outline);
+            view.setBackground(ArcadeComponents.roundedSurface(this, fill, stroke,
+                    15, focused || invited ? 2 : 1));
+        });
+        ArcadeComponents.installPressMotion(bell, this);
+        bell.setOnClickListener(view -> {
+            SettingsStore.performTapHaptic(view);
+            MochiHomeContent.toggleNextGameInvitation(this);
+            refresh.run();
+        });
+        refresh.run();
+        return bell;
     }
 
     private View buildHomeHeader() {
