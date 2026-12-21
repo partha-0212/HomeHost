@@ -195,7 +195,7 @@ public final class RemoteCommandEnvelopeTest {
 
     private static void testMalformedUtf16Rejected() throws Exception {
         RemoteCommandEnvelope envelope = RemoteCommandEnvelope.create(
-                "\uD800", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                String.valueOf((char) 0xD800), CONTROLLER, TARGET, SESSION, OPERATION_ID,
                 RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
                 1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
         boolean rejected = false;
