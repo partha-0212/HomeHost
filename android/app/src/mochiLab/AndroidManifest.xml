@@ -19,15 +19,7 @@
     <uses-feature android:name="android.hardware.camera.any" tools:node="remove" />
     <uses-feature android:name="android.hardware.microphone" tools:node="remove" />
 
-    <!-- Standard owns the cross-app bridge authority; the parallel Lab flavour must not claim it. -->
-    <permission
-        android:name="com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS"
-        tools:node="remove" />
-
     <application android:label="Mochi Cuteness Lab" tools:replace="android:label">
-        <provider
-            android:name=".NerdsOnlyBridgeProvider"
-            tools:node="remove" />
         <service android:name=".HostService" tools:node="remove" />
         <service android:name=".NotificationHistoryService" tools:node="remove" />
         <receiver android:name=".BootReceiver" tools:node="remove" />
