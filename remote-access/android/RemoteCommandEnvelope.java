@@ -168,11 +168,27 @@ public final class RemoteCommandEnvelope {
         return isEcmaWhitespace(first) || isEcmaWhitespace(last);
     }
 
-    /** Match JavaScript String.trim() edge whitespace, including NBSP and BOM. */
+    /** Exact ECMAScript WhiteSpace + LineTerminator set used by String.trim(). */
     private static boolean isEcmaWhitespace(int codePoint) {
-        return Character.isWhitespace(codePoint)
-                || Character.isSpaceChar(codePoint)
-                || codePoint == 0xFEFF;
+        switch (codePoint) {
+            case 0x0009: // TAB
+            case 0x000A: // LF
+            case 0x000B: // VT
+            case 0x000C: // FF
+            case 0x000D: // CR
+            case 0x0020: // SPACE
+            case 0x00A0: // NO-BREAK SPACE
+            case 0x1680:
+            case 0x2028: // LINE SEPARATOR
+            case 0x2029: // PARAGRAPH SEPARATOR
+            case 0x202F:
+            case 0x205F:
+            case 0x3000:
+            case 0xFEFF: // ZERO WIDTH NO-BREAK SPACE / BOM
+                return true;
+            default:
+                return codePoint >= 0x2000 && codePoint <= 0x200A;
+        }
     }
 
     private static String deviceId(String value) {
