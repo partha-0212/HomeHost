@@ -69,6 +69,7 @@ public final class MainActivity extends Activity {
     private ValueEventListener devicesListener;
     private ChildEventListener incomingRequestsListener;
     private final Set<String> promptedRequestIds = new HashSet<>();
+    private final Set<String> removedRequestIds = new HashSet<>();
     private final Map<String, DataSnapshot> pendingRequests = new LinkedHashMap<>();
     private FirebaseAuth.AuthStateListener authStateListener;
 
@@ -478,6 +479,7 @@ public final class MainActivity extends Activity {
             accountStatus.setTextColor(0xffffcb74);
         }
         if (deviceList != null) deviceList.removeAllViews();
+        removedRequestIds.clear();
         refreshHostModeUi();
     }
 
@@ -672,6 +674,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void onChildRemoved(DataSnapshot snapshot) {
                 String id = snapshot.getKey();
+                if (id != null) removedRequestIds.add(id);
                 pendingRequests.remove(id);
                 promptedRequestIds.remove(id);
                 if (id != null && id.equals(approvalRequestId)) {
@@ -698,6 +701,7 @@ public final class MainActivity extends Activity {
 
     private void collectIncomingRequest(DataSnapshot snapshot) {
         String id = snapshot.getKey();
+        if (id != null) removedRequestIds.remove(id);
         String state = snapshot.child("state").getValue(String.class);
         String requester = snapshot.child("requesterDeviceId").getValue(String.class);
         if (id == null || !"requested".equalsIgnoreCase(state) ||
@@ -757,8 +761,10 @@ public final class MainActivity extends Activity {
             return;
         }
         requestRef.get().addOnSuccessListener(snapshot -> {
+            String requestId = requestRef.getKey();
             String state = snapshot.child("state").getValue(String.class);
             if (!hostModeEnabled || hostModeTransition || ownDeviceRef == null ||
+                    requestId == null || removedRequestIds.contains(requestId) ||
                     !snapshot.exists() || !"requested".equalsIgnoreCase(state)) {
                 setGeneralStatus("The requesting device is no longer waiting. No capture session was started.", false);
                 return;
