@@ -78,8 +78,7 @@ class PluginBundleTests(unittest.TestCase):
         info = zipfile.ZipInfo(name)
         info.compress_type = compression
         info.create_system = 3
-        if mode is not None:
-            info.external_attr = mode << 16
+        info.external_attr = (mode if mode is not None else (stat.S_IFREG | 0o644)) << 16
         return info
 
     def archive_with_extra(self, name: str, data: bytes,
@@ -115,7 +114,7 @@ class PluginBundleTests(unittest.TestCase):
         self.assertIn("noteListResult && noteListResult.notes", app_js)
         self.assertIn("return notesReport && notesReport.availability || \"UNKNOWN\";", app_js)
         self.assertIn("const notes = notesAvailability(state.notes);", app_js)
-        self.assertIn('notes: { availability: "UNAVAILABLE", detail: error.message }', app_js)
+        self.assertIn('notes: { availability: "UNAVAILABLE", source: "host", detail: error.message }', app_js)
         self.assertNotIn("state.notes && state.notes.availability", app_js)
 
         cases = json.loads(NOTES_FIXTURE.read_text(encoding="utf-8"))
