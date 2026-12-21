@@ -66,7 +66,7 @@ jobs:
           node-version: '24.12.0'
 
       - name: Install pinned Firebase rules-test dependencies
-        run: npm install --prefix config/firebase-rules-tests --ignore-scripts --no-package-lock
+        run: npm install --prefix config/firebase-rules-tests --ignore-scripts
 
       - name: Run Realtime Database Security Rules Emulator tests
         run: |
@@ -98,8 +98,13 @@ jobs:
             console.warn((audit.stderr || "").slice(0, 1200));
             process.exit(0);
           }
-          const vulnerabilities = report.metadata?.vulnerabilities || {};
-          console.log("Test-only npm dependency audit:", JSON.stringify(vulnerabilities));
+          const vulnerabilities = report.metadata?.vulnerabilities;
+          if (!vulnerabilities || typeof vulnerabilities !== "object") {
+            console.warn("npm audit result was incomplete (exit=" + audit.status + "): " + JSON.stringify(report.error || report).slice(0, 2000));
+            if (audit.stderr) console.warn(audit.stderr.slice(0, 1200));
+            process.exit(0);
+          }
+          console.log("Test-only npm dependency audit (exit=" + audit.status + "):", JSON.stringify(vulnerabilities));
           for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
             const via = (item.via || []).map(entry =>
               typeof entry === "string" ? entry : entry.title || entry.name || "advisory"
