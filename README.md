@@ -20,7 +20,7 @@ This is a live GitHub coordination snapshot refreshed after the first bounded im
 - There have been no merges, branch deletions, branch renames or force-pushes as part of this status refresh.
 - New work branches now include `agent-6-game-resource-qa`, `agent-7/goal-25-pet-interactions`, `agent8/remote-control-lab-session-lifecycle`, `agent-9/remote-access-foundation` and `feat/agent-10-nexus-browser-portal`. Agent 4's branch still has the historical `agent3/` prefix; the assigned identity remains Agent 4.
 - PR #49 remains the single-file control-plane PR. Its branch `merger/agent-1-control-plane` is at `07336a474815679f67ed3b0d919e94b681f1a606`, eight commits ahead and zero behind the recorded main base; its only changed path is `README.md`.
-- Agent 6 has a branch and a completed first-phase handoff but no numbered PR yet. Its comparison against the recorded main base reports 12 commits ahead, zero behind and 11 changed paths. The full branch-head SHA still needs to be supplied in the coordination handoff.
+- Agent 6 has branch `agent-6-game-resource-qa` at `570777ecf2a4e637d5422a4f5a12d8ab74864540` and no numbered PR yet. A refreshed comparison against the recorded main base reports 15 commits ahead, zero behind and 13 changed paths. The branch has advanced beyond the earlier 12-commit / 11-path handoff; Agent 6 must post an updated scope, test and authorization checkpoint before more work or review.
 
 ### Active PR ledger
 
@@ -38,7 +38,7 @@ This is a live GitHub coordination snapshot refreshed after the first bounded im
 
 ### Agent 6 first-phase handoff
 
-Agent 6 reports 12 commits ahead of the recorded main base and 11 changed paths, with no Android edits. Its first phase reconciled source-versus-runtime game audio records and added `docs/architecture/GAME-ACCEPTANCE-MATRIX.md`. The handoff states: 70 procedural WAVs are source/staging-only; 15 first-pass game WAV extracts are reference-only; 33 curated PlinkFX OGG effects and six CC0 game soundtracks are runtime-integrated. No fresh local build, CI run or physical playback acceptance was claimed. The next proposed bounded phase is game-asset validator hardening/tests and workflow alignment, but it has **not** been started. Required before that phase: post the full branch head SHA, open a numbered draft PR and confirm exact owned paths.
+Agent 6's first reported phase reconciled source-versus-runtime game audio records and added `docs/architecture/GAME-ACCEPTANCE-MATRIX.md`. Its handoff states: 70 procedural WAVs are source/staging-only; 15 first-pass game WAV extracts are reference-only; 33 curated PlinkFX OGG effects and six CC0 game soundtracks are runtime-integrated. The first handoff did not claim a fresh local build, CI run or physical playback acceptance. A newer branch fetch now resolves to `570777ecf2a4e637d5422a4f5a12d8ab74864540` (15 commits ahead / 13 changed paths) and shows additional validator/resource-manifest work, including `scripts/validate-game-assets.py`; no push-triggered workflow run or numbered PR is visible. This is beyond the earlier handoff, so Agent 6 must post the exact new scope, commands/results and confirm this next phase was owner-authorised before extending it further. No acceptance is inferred from source presence.
 
 ### Immediate cross-agent handoffs
 
@@ -46,7 +46,7 @@ Agent 6 reports 12 commits ahead of the recorded main base and 11 changed paths,
 2. **Agent 3:** harden the bridge reply parser against non-string `event.data`, malformed JSON and non-boolean `ok`; add regression tests while preserving SDK blob `e9f1a03f5bcc38ca24a2b860b5defb107d7af0c2`.
 3. **Agent 4:** update the stale static assumptions and review the current exact Agent 2 and Agent 3 heads. Run the 95-check validator on a combined checkout and explicitly separate static results from instrumentation/runtime/device acceptance.
 4. **Agent 5:** refresh the preservation inventory and branch register to 64 refs / 53 PRs and include all current active PRs and new agent branches. File-level deduplication is still pending; this remains a blocker to any cleanup proposal.
-5. **Agents 6–10:** continue only the already assigned bounded slice; each new goal requires its own handoff and acceptance. Agent 6 must publish the full SHA/PR before starting its next phase.
+5. **Agent 6:** pause further implementation after the newly observed validator/resource changes until an updated handoff is posted and the owner confirms the next bounded goal. Open a numbered draft PR at the exact branch head and include commands, CI evidence (or NOT RUN), paths and remaining gaps. **Agents 7–10:** continue only their already assigned bounded slice; each additional goal requires its own handoff and explicit owner approval.
 
 ### Merge, acceptance and preservation controls
 
