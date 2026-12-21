@@ -122,6 +122,6 @@ public final class HostBridgeStatus {
 
         return new Result(State.AVAILABLE,
                 "HomeHost bridge detected",
-                "The host advertises the matching read-only bridge protocol. Status feeds remain unavailable until the plugin data adapter is connected.");
+                "The host advertises the matching read-only protocol. The plugin will display only reports returned by the provider; missing account feeds remain unavailable or not authorised.");
     }
 }
