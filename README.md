@@ -1,10 +1,10 @@
 # HomeHost
 
-**HomeHost is becoming a simple, game-first Android app.** The core product is the arcade: six self-contained games, a clean launcher and ordinary game settings. Device-control, messaging, storage, monitoring and the former **Nerds Only** workspace are not part of the intended core app. Nerds Only is reserved for a separately installable plugin in a later phase.
+**HomeHost is a simple, game-first Android app with an optional protected Nerds Only extension.** The core product is the arcade: six self-contained games, a clean launcher and ordinary game settings. Device-control, messaging, storage, monitoring and advanced device utilities stay outside the core game runtime. Nerds Only is delivered as a signed `.hhplugin` bundle that the user downloads and imports into HomeHost; it runs inside the existing app and is **not** a second Android app or APK.
 
 This repository is a consolidation of the active HomeHost drafts. It includes integrated app code, optional test applications, and unfinished security/remote-access foundations. A source file, passing unit test or successful APK build does not by itself mean a feature is production-ready.
 
-> **Important migration note:** the merged source snapshot still contains legacy Nerds Only modules and related settings/theme code. They have not yet been extracted into an installable plugin. The new product boundary is games-only; do not treat the legacy modules as permission to expand the core app. Plugin extraction is a separate follow-up task.
+> **Migration status:** the current `main` snapshot still contains legacy embedded Nerds Only modules and settings/theme code. Draft PR [#45](https://github.com/partha-0212/HomeHost/pull/45) builds the signed-bundle workbench; draft PR [#46](https://github.com/partha-0212/HomeHost/pull/46) is responsible for the core Settings destination, download/import flow, verification, private installation, WebView runtime and in-process host API. Neither draft alone proves that the end-to-end importer works. Until both are updated, integrated and accepted, treat the imported-plugin experience as **in progress**, not shipped. Do not reintroduce a standalone plugin package, launcher, APK, external ContentProvider or cross-app signature permission.
 
 ## Product direction
 
@@ -16,9 +16,13 @@ This repository is a consolidation of the active HomeHost drafts. It includes in
 - Do not put remote-device controls, camera/microphone access, messaging, file management or monitoring in the core app.
 - Keep the game engines and their resources independent of experimental companion and remote-access code.
 
-### Later, separate plugin
+### Optional in-app Nerds Only extension
 
-The former Nerds Only workspace is intended to become a separately installable add-on. It must not be a dependency of the base games app. Its capabilities, permissions, services, browser portal and themes must be isolated behind an explicit install/enable boundary. The extraction has not yet been completed in this source snapshot.
+Nerds Only remains the final, clearly gated destination in Settings, below ordinary game settings. Before import, it opens a polished **Developer & Beta Tester Access** page explaining that both a verified plugin and a safety key are required. The page provides a configurable trusted direct-download action and an import action; until a production-signed release is published and its trust key is pinned by the host, the download action must show a truthful unavailable/not-published state.
+
+The user imports one signed `.hhplugin` ZIP bundle into HomeHost. The host validates its signature, manifest, hashes, compatibility, archive paths and size limits; stages it in app-private storage; and activates it atomically. The verified local UI then runs inside a restricted in-app WebView using a narrow, versioned, origin-scoped host bridge. Updates to a compatible bundle must not require a HomeHost APK update.
+
+There is no second Android package, launcher icon, separately installed APK, external ContentProvider or inter-app signature permission. The host retains control of Android permissions and privileged operations. The plugin owns the safety-key screen, but native host code performs verification and rate limiting; no usable key is embedded in the public bundle. The two complete Nerds Only themes and the six-workspace capability plan remain in scope. The packaging change does not remove or declassify any planned feature.
 
 ### Optional Mochi experiments
 
@@ -36,7 +40,7 @@ Mochi's character, dialogue and voice work is retained as an experimental compan
 | Kiki voice playback | Integrated in separate Cuteness Lab flavour | Pre-generated offline clips only |
 | Remote Control Lab | Separate Android test app | Prototype; not production remote control |
 | Remote Access Foundation | Staged source and isolated tests | Not wired into production runtime |
-| Legacy Nerds Only/J.A.R.V.I.S./Cute Mode workspace | Still present in merged source | Scheduled for extraction; not part of the new core product boundary |
+| Legacy Nerds Only/J.A.R.V.I.S./Cute Mode source | Still present in the current `main` snapshot; bundle work is active in PR #45 | Being ported into an optional signed `.hhplugin`; host import/runtime is owned by PR #46; not a second app |
 
 ## Arcade
 
@@ -181,7 +185,7 @@ APK outputs:
 - Standard: 'android/app/build/outputs/apk/standard/debug/app-standard-debug.apk'
 - Mochi Cuteness Lab: 'android/app/build/outputs/apk/mochiLab/debug/app-mochiLab-debug.apk'
 
-The legacy Nerds Only module is still part of this build snapshot pending the separately scoped extraction. The command above is the current repository build, not proof that the future games-only packaging boundary is complete.
+This command describes the **current `main` snapshot**, which still builds the legacy embedded Nerds Only module. The games-only core and imported-bundle architecture are being implemented in draft PRs #45 and #46. The command above is therefore a transitional repository build, not proof that plugin download, verification, import, WebView execution or update acceptance is complete. After the PRs merge, update these commands and artifact paths to match the verified core build; the `.hhplugin` preview/release artifact is separate from the HomeHost APK.
 
 ### Source validators
 
@@ -233,7 +237,9 @@ CI passing means the configured automated checks passed for that commit. It does
 - Keep remote input limited to explicitly authorised target-side actions.
 - Do not treat a local six-digit UI gate as a network authentication credential.
 - Do not claim that a prototype security primitive protects production traffic until it is integrated and tested end-to-end.
-- The future games-only core must not inherit remote-access permissions, services or dependencies from the optional Nerds Only plugin.
+- The games-only core must not inherit the Nerds Only plugin's services or broad permissions. The optional bundle runs in a restricted local WebView and receives only explicit, versioned host capabilities; Android permissions remain controlled by HomeHost.
+- Never execute DEX/JAR/APK/native code from a downloaded bundle. Verify the pinned signing identity, manifest, hashes, compatibility, archive paths and size limits before atomic activation in app-private storage.
+- Keep the Nerds Only safety key out of public bundle code and validate/rate-limit it in trusted native host code.
 
 ## Acceptance still required
 
@@ -246,7 +252,7 @@ The consolidated source has automated CI coverage, but these real-device checks 
 5. Launch Little World, navigate back, background/foreground the app and check Activity lifecycle.
 6. Test the Remote Control Lab independently on two physical phones, including consent, disconnect/reconnect and target-side stop.
 7. Complete a security review and production-runtime migration before describing the remote-access foundation as a working product capability.
-8. Extract Nerds Only into a separately installable plugin and verify that the base games app builds and runs without that module or its permissions.
+8. Complete the signed `.hhplugin` bundle and host importer together: direct trusted download configuration, signature/manifest/hash/compatibility/path/size checks, safe app-private staging and atomic activation, restricted local WebView, origin-scoped in-process bridge, native safety-key verification and regression tests. Verify the six-game app remains usable without an imported bundle. No second APK or standalone plugin app is part of acceptance.
 
 No physical-device acceptance is claimed by this README.
 
@@ -255,8 +261,9 @@ No physical-device acceptance is claimed by this README.
 ~~~text
 HomeHost/
 ├── android/                 Main Android project and current app flavours
-├── device-status/           Shared device-status contract
-├── nerds-only-access/       Legacy module; future plugin extraction target
+├── device-status/           Legacy shared contract in the current main snapshot
+├── nerds-only-access/       Legacy embedded module retained in the current main snapshot
+├── workbench/nerds-only/    Signed .hhplugin bundle workbench (introduced by PR #45)
 ├── remote-control-lab/      Standalone two-phone test application
 ├── remote-access/           Staged security/protocol foundation
 ├── scripts/                 Source validators and Kiki voice-bank generator
