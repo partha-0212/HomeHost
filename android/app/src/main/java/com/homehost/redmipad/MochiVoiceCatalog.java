@@ -27,10 +27,7 @@ final class MochiVoiceCatalog {
             for (MochiCompanionBrain.Event event : MochiCompanionBrain.Event.values()) {
                 for (boolean invited : new boolean[]{true, false}) {
                     String[] lines = MochiCompanionBrain.linesForTest(game, event, invited);
-                    String tone = (event == MochiCompanionBrain.Event.INVITED_ENTRANCE
-                            || event == MochiCompanionBrain.Event.UNINVITED_ENTRANCE
-                            || MochiCompanionBrain.isOutcomeForVoiceExport(event))
-                            ? (invited ? "invited" : "uninvited") : "shared";
+                    String tone = MochiCompanionBrain.toneForVoiceExport(game, event, invited);
                     String gameId = game.name().toLowerCase(java.util.Locale.ROOT);
                     String eventId = event.name().toLowerCase(java.util.Locale.ROOT);
                     for (int i = 0; i < lines.length; i++) {
