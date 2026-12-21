@@ -37,7 +37,7 @@
 
 ## CI and manual-test boundary
 
-The repository has two separate automated gates for the arcade:
+The arcade's automated evidence is split across these source, resource and Android-CI checks:
 
 1. `scripts/validate-source.py` checks game source/spec integration, route/store/settings boundaries and runtime audio APIs.
 2. `scripts/validate-game-assets.py` checks the 70-file source archive, the 15 first-pass WAV extracts, the 33 curated PlinkFX OGG files, their provenance hashes and format signatures, and the six soundtrack source/runtime copies.
