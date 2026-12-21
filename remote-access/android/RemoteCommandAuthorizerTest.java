@@ -177,7 +177,8 @@ public final class RemoteCommandAuthorizerTest {
 
     private static void testMissingCameraPermissionDenied() throws Exception {
         RemoteCommandEnvelope envelope = sensorCommand(RemoteCapabilityPolicy.Operation.OPEN, 1, nonce());
-        assertDenied(envelope, envelope.sign(p256().getPrivate()), new byte[0], p256().getPublic(),
+        KeyPair pair = p256();
+        assertDenied(envelope, envelope.sign(pair.getPrivate()), new byte[0], pair.getPublic(),
                 "local_permission_missing",
                 context(true, true, true, false, NOW + 120_000L, true, true,
                         false, true, true, true, true, true, allCapabilities()));
@@ -205,7 +206,8 @@ public final class RemoteCommandAuthorizerTest {
         RemoteCommandEnvelope envelope = command(UID, CONTROLLER, DEVICE, SESSION, operationId(1),
                 RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.DELETE,
                 1, NOW, NOW + 30_000L, nonce(), new byte[0]);
-        assertDenied(envelope, envelope.sign(p256().getPrivate()), new byte[0], p256().getPublic(),
+        KeyPair pair = p256();
+        assertDenied(envelope, envelope.sign(pair.getPrivate()), new byte[0], pair.getPublic(),
                 "operation_not_allowed", context());
     }
 
@@ -291,7 +293,8 @@ public final class RemoteCommandAuthorizerTest {
 
     private static void assertDenied(RemoteCommandEnvelope envelope, String code,
                                      RemoteCapabilityPolicy.Context localContext) throws Exception {
-        assertDenied(envelope, envelope.sign(p256().getPrivate()), new byte[0], p256().getPublic(),
+        KeyPair pair = p256();
+        assertDenied(envelope, envelope.sign(pair.getPrivate()), new byte[0], pair.getPublic(),
                 code, localContext);
     }
 
