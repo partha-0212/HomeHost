@@ -29,27 +29,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // Legacy remote-device implementation remains in-tree as reference material,
-    // but it is not compiled into the games-only core application.
-    sourceSets.getByName("main") {
-        java.exclude(
-            "**/BootReceiver.java",
-            "**/CloudflareTurnManager.java",
-            "**/DeviceStatusRuntime.java",
-            "**/FirebaseDeviceStatusSource.java",
-            "**/FirebaseRuntime.java",
-            "**/FileTreeAccess.java",
-            "**/HostService.java",
-            "**/MainActivity.java",
-            "**/NotesAccessRuntime.java",
-            "**/NotificationHistoryService.java",
-            "**/NotificationHistoryStore.java",
-            "**/SafNotesSource.java",
-            "**/SecretStore.java",
-            "**/WebRtcHost.java"
-        )
-    }
-
     // Keep the normal product build voice-free. The isolated Moсhi Cuteness Lab
     // flavour carries optional pre-generated Kiki clips and local voice controls.
     flavorDimensions += "edition"
@@ -73,6 +52,27 @@ android {
     buildFeatures {
         buildConfig = true
     }
+}
+
+// Keep legacy remote-device Java files in-tree for reference without compiling them
+// into either the Standard arcade or the isolated Mochi Cuteness Lab flavour.
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    exclude(
+        "**/BootReceiver.java",
+        "**/CloudflareTurnManager.java",
+        "**/DeviceStatusRuntime.java",
+        "**/FirebaseDeviceStatusSource.java",
+        "**/FirebaseRuntime.java",
+        "**/FileTreeAccess.java",
+        "**/HostService.java",
+        "**/MainActivity.java",
+        "**/NotesAccessRuntime.java",
+        "**/NotificationHistoryService.java",
+        "**/NotificationHistoryStore.java",
+        "**/SafNotesSource.java",
+        "**/SecretStore.java",
+        "**/WebRtcHost.java"
+    )
 }
 
 dependencies {
