@@ -91,6 +91,8 @@ public final class RemoteAccessContractTest {
                 "TURN expiry clock-skew allowance matches");
         check(number(contract, "turn.issuanceStopBytes") == TurnWorkerContract.ISSUANCE_STOP_BYTES,
                 "TURN issuance cutoff matches");
+        check(number(contract, "command.maxSafeInteger") == TurnWorkerContract.MAX_SAFE_INTEGER,
+                "native TURN JSON integer bound matches JavaScript safe integers");
         check(number(contract, "turn.maxResponseBytes") == TurnWorkerContract.MAX_RESPONSE_BYTES,
                 "TURN response byte cap matches");
         check(number(contract, "turn.maxIceServers") == TurnWorkerContract.MAX_ICE_SERVERS,
