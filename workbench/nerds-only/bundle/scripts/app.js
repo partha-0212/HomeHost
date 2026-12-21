@@ -82,14 +82,17 @@
   async function unlock(event) {
     event.preventDefault();
     const input = $("safety-key");
-    const key = input.value;
+    let key = input.value;
     if (!key.trim()) {
       setMessage("Enter the safety key to continue.", "error");
       return;
     }
+    input.value = "";
     setMessage("Verifying safety key with HomeHost…");
     try {
-      const result = await request("security.unlock", { safetyKey: key });
+      const verification = request("security.unlock", { safetyKey: key });
+      key = "";
+      const result = await verification;
       if (result.unlocked !== true) throw new Error("The safety key was not accepted.");
       state.unlocked = true;
       input.value = "";
@@ -259,8 +262,22 @@
     if (!dialog.open) dialog.showModal();
     try {
       const result = await request("notes.read", { noteId: noteId });
+      if (!state.unlocked) return;
+      if (result.noteId !== noteId) {
+        throw new Error("HomeHost returned a different note identifier.");
+      }
       $("note-dialog-title").textContent = result.title || "Shared note";
-      $("note-dialog-body").textContent = result.text || "";
+      if (result.availability && result.availability !== "CURRENT") {
+        $("note-dialog-body").textContent = result.detail ||
+          ("Note state: " + result.availability.replaceAll("_", " "));
+        return;
+      }
+      if (typeof result.text !== "string") {
+        $("note-dialog-title").textContent = "Note unavailable";
+        $("note-dialog-body").textContent = "HomeHost returned no readable note content.";
+        return;
+      }
+      $("note-dialog-body").textContent = result.text;
     } catch (error) {
       $("note-dialog-title").textContent = "Note unavailable";
       $("note-dialog-body").textContent = error.message || "HomeHost could not read this note.";
