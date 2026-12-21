@@ -234,16 +234,19 @@ public final class ScreenShareService extends Service {
                 "denied".equalsIgnoreCase(sessionState) ||
                 "expired".equalsIgnoreCase(sessionState) ||
                 "busy".equalsIgnoreCase(sessionState)) return;
+
+        Boolean approved = session.child("approved").getValue(Boolean.class);
+        String requesterDeviceId = session.child("requesterDeviceId").getValue(String.class);
+        String offerSdp = session.child("offer").child("sdp").getValue(String.class);
+        // Do not reject or mark a request busy until the owner has approved it.
+        // The controller creates the request before the target receives the prompt.
+        if (!Boolean.TRUE.equals(approved) || requesterDeviceId == null) return;
         if (peers.size() >= 1) {
             session.getRef().child("state").setValue("busy");
             return;
         }
-        Boolean approved = session.child("approved").getValue(Boolean.class);
-        String requesterDeviceId = session.child("requesterDeviceId").getValue(String.class);
-        String offerSdp = session.child("offer").child("sdp").getValue(String.class);
-        // The owner must explicitly approve this request in MainActivity before a peer
-        // connection can be created. Wait for the offer after approval.
-        if (!Boolean.TRUE.equals(approved) || requesterDeviceId == null || offerSdp == null) return;
+        // The offer is written only after owner approval; wait for the next child change.
+        if (offerSdp == null) return;
         HostPeer hostPeer = new HostPeer(sessionId, session.getRef());
         peers.put(sessionId, hostPeer);
         hostPeer.start(offerSdp);
