@@ -302,10 +302,13 @@ public final class NerdsOnlyPluginActivity extends Activity {
         if (failing) return;
         failing = true;
         if (hostApi != null) hostApi.lock();
-        boolean rolledBack = false;
-        try {
-            if (store != null) rolledBack = store.rollback();
-        } catch (IOException ignored) { }
+        // Only roll back before the plugin has passed its first-page/bridge handshake.
+        // A later renderer crash must not silently uninstall an already accepted bundle.
+        if (!pageLoaded) {
+            try {
+                if (store != null) store.rollback();
+            } catch (IOException ignored) { }
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.loadUrl("about:blank");
