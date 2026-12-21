@@ -272,8 +272,10 @@ test("Cloudflare TURN issuer rejects invalid requests, budgets and provider fail
     assert.equal(body.relay.provider, "cloudflare-realtime-turn");
     assert.equal(body.relay.monthEgressBytes, 12345);
     assert.equal(body.relay.issuanceStopBytes, 200_000_000_000);
-    assert.ok(body.iceServers.some((server) => String(server.urls).startsWith("turn:")));
-    assert.ok(body.iceServers.some((server) => String(server.urls).startsWith("turns:")));
+    const returnedUrls = body.iceServers.flatMap((server) =>
+      Array.isArray(server.urls) ? server.urls : [server.urls]);
+    assert.ok(returnedUrls.some((url) => String(url).startsWith("turn:")));
+    assert.ok(returnedUrls.some((url) => String(url).startsWith("turns:")));
     assert.equal(state.analyticsCalls, 1);
     assert.equal(state.turnCalls, 1);
     assert.equal(state.lastTurnHeaders.get("Authorization"), "Bearer test-turn-key-secret");
