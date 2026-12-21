@@ -103,6 +103,7 @@ public final class PluginBundleStore {
 
         activeBundleDirectory(); // validate the current pointer and target before replacing it.
         String currentId = readPointer(activePointer);
+        String lastKnownGoodId = readPointer(healthyPointer);
         File candidateDirectory = new File(versionsRoot, versionId);
 
         if (versionId.equals(currentId) && candidateDirectory.isDirectory()) {
@@ -152,9 +153,11 @@ public final class PluginBundleStore {
                 }
             }
 
-            if (currentId != null && isVersionId(currentId)
-                    && new File(versionsRoot, currentId).isDirectory()) {
-                writePointer(rollbackPointer, currentId);
+            // Preserve the last version that passed the host page/bridge handshake.
+            // A previously imported but never accepted candidate must never replace it.
+            if (lastKnownGoodId != null && isVersionId(lastKnownGoodId)
+                    && new File(versionsRoot, lastKnownGoodId).isDirectory()) {
+                writePointer(rollbackPointer, lastKnownGoodId);
             } else {
                 rollbackPointer.delete();
             }
