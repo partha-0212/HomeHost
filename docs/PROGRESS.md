@@ -1298,7 +1298,7 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 **Date:** 2026-12-21  
 **Branch:** `feature/goal-23-rn-little-world-host`  
 **Base:** `feature/goal-24-mochi-home-presence` (stacked on the home-presence foundation)  
-**Status:** Single-screen React Native host and home-entry integration implemented in source; CI and device acceptance pending.
+**Status:** Single-screen React Native host and home-entry integration implemented; full CI/debug APK passed. Physical-device and model-feasibility acceptance pending.
 
 ### Delivered in this slice
 
@@ -1322,7 +1322,7 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 
 ### Verification gates
 
-- [ ] RN static validator, original source validator, game-resource validator, JVM tests and debug APK assembly pass in CI on this branch.
+- [x] CI run [50711849104](https://github.com/partha-0212/HomeHost/actions/runs/50711849104) on final head `3700f7ed54e6eb3d7499b11df6cfad4e1c2976ed` succeeded: original source validator 195/195 checks, game-resource validator, RN boundary validator 22/22 checks, `:device-status:test`, `:nerds-only-access:testDebugUnitTest`, `:app:testDebugUnitTest`, `:app:assembleDebug` and APK artifact upload all passed. [HomeHost-debug-APK artifact #17400059270](https://github.com/partha-0212/HomeHost/actions/runs/50711849104/artifacts/17400059270) (uploaded ZIP: 72,940,282 bytes; SHA-256 `6786e2b5cc44ef775b7ee4e46ff88e78f86d88f319ce691e3f8da3709262f31d`).
 - [ ] Install and open the RN preview from the home mascot on both target devices.
 - [ ] Verify system Back returns to the existing arcade without resetting the home comment unnecessarily; verify Android Activity recreation and process/lifecycle handling.
 - [ ] Measure the standalone APK size, RN cold start, Java heap/native RSS and idle/background behaviour on both target devices.

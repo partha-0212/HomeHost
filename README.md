@@ -151,7 +151,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 20 | Build the third-phone J.A.R.V.I.S. web control portal on the existing Firebase/WebRTC core, with access to both Android phones | Queued |
 | 21 | Security, accessibility, performance, battery, network and regression hardening | Queued |
 | 22 | Final multi-device acceptance, release build, installation checks and repository privacy review | Queued |
-| 23 | Brownfield React Native Little World/model feasibility — RN host, SmolLM2, official Kitten Kiki SDK, Whisper fallback and device acceptance | **In progress — isolated RN 0.89.1 Activity/preview scaffold; models and device feasibility still pending** |
+| 23 | Brownfield React Native Little World/model feasibility — RN host, SmolLM2, official Kitten Kiki SDK, Whisper fallback and device acceptance | **In progress — isolated RN 0.89.1 Activity/preview scaffold; CI and debug APK passed; models and device feasibility still pending** |
 | 24 | Redesign Mochi's character and home presence; remove the play-break card and add comments/one-use bell | **In progress — compact home panel, 50-line bank, persistent invite toggle and RN preview entry on stacked feature branches; character/voice acceptance pending** |
 | 25 | Build all of Mochi's Little World as a complete React Native feature: virtual pet, interactions, needs, moods, sounds and Talkback shell | Queued |
 | 26 | Add shared invitation/session controller and 18 safe game entrance animations across all six games | Queued |
