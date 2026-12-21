@@ -16,12 +16,16 @@ public final class PluginContract {
     public static final String HOST_PROVIDER_AUTHORITY =
             "com.homehost.redmipad.nerdsonly.bridge";
 
+    public static final String CAPABILITIES_PATH = "/v1/capabilities";
+    public static final String STATUS_PATH = "/v1/status";
+    public static final String NOTES_PATH = "/v1/notes";
+
     public static final Uri CAPABILITIES_URI =
-            Uri.parse("content://" + HOST_PROVIDER_AUTHORITY + "/v1/capabilities");
+            Uri.parse("content://" + HOST_PROVIDER_AUTHORITY + CAPABILITIES_PATH);
     public static final Uri STATUS_URI =
-            Uri.parse("content://" + HOST_PROVIDER_AUTHORITY + "/v1/status");
+            Uri.parse("content://" + HOST_PROVIDER_AUTHORITY + STATUS_PATH);
     public static final Uri NOTES_URI =
-            Uri.parse("content://" + HOST_PROVIDER_AUTHORITY + "/v1/notes");
+            Uri.parse("content://" + HOST_PROVIDER_AUTHORITY + NOTES_PATH);
 
     public static final String COLUMN_PROTOCOL_VERSION = "protocol_version";
     public static final String COLUMN_ACCOUNT_STATE = "account_state";
