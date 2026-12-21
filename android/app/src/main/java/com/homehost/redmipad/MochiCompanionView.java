@@ -200,17 +200,17 @@ final class MochiCompanionView extends FrameLayout {
     private void applyPalette(MochiCharacterCast.Palette palette) {
         if (palette == null) return;
         speech.setTextColor(palette.ink);
-        speech.setBackground(surfaceColor(palette.bubble, palette.outline, 18, 1));
-        mascotDisc.setBackground(surfaceColor(palette.halo, palette.outline,
+        speech.setBackground(surfaceColor(getContext(), palette.bubble, palette.outline, 18, 1));
+        mascotDisc.setBackground(surfaceColor(getContext(), palette.halo, palette.outline,
                 Math.max(24, avatarSizeDp / 2), 1));
     }
 
-    private static GradientDrawable surfaceColor(int fillColor, int strokeColor,
+    private static GradientDrawable surfaceColor(Context context, int fillColor, int strokeColor,
                                                  int radiusDp, int strokeWidthDp) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(fillColor);
-        drawable.setCornerRadius(fillColor == 0 ? 0 : strokeWidthDp * 0 + radiusDp * 1f);
-        drawable.setStroke(strokeWidthDp, strokeColor);
+        drawable.setCornerRadius(dp(context, radiusDp));
+        drawable.setStroke(dp(context, strokeWidthDp), strokeColor);
         return drawable;
     }
 
