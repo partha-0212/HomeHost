@@ -6,6 +6,12 @@
  * memory-only. Agent 2 can provide the same three-method interface through a
  * narrow app-private Android bridge; no native or root dependency is added
  * from the Little World workstream.
+ *
+ * Adapter contract:
+ *   getItem(key: string): Promise<string|null>
+ *   setItem(key: string, value: string): Promise<void>
+ *   removeItem(key: string): Promise<void>
+ *   isPersistent?: boolean
  */
 import {createPetState, normalisePetState} from './petState';
 
@@ -230,8 +236,8 @@ export function createPetStateStore(adapter) {
     }
 
     // Schema 0 (or the pre-versioned prototype) is migrated in memory. The
-    // next save writes schema 1 after hydration and user consent to reset
-    // have succeeded.
+    // normal post-hydration save writes schema 1 through the configured
+    // adapter. The original raw record is not deleted during migration.
     return {
       petStates: legacyPetStates(record, characterIds),
       lastUpdatedAt: isTimestamp(record.lastUpdatedAt)
