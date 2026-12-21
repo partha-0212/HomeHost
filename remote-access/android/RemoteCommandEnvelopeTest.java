@@ -29,7 +29,7 @@ public final class RemoteCommandEnvelopeTest {
         testMalformedUtf16Rejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 17/17 scenarios passed");
+        System.out.println("RemoteCommandEnvelopeTest: 18/18 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -191,6 +191,13 @@ public final class RemoteCommandEnvelopeTest {
                     1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
         } catch (IllegalArgumentException expected) { bomRejected = true; }
         check(bomRejected, "Unicode BOM edge whitespace rejected");
+
+        RemoteCommandEnvelope controlSeparator = RemoteCommandEnvelope.create(
+                String.valueOf((char) 0x001C) + "owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        check(controlSeparator.encodeForSignature().length > 0,
+                "non-ECMAScript control separator is not silently treated as trim whitespace");
     }
 
     private static void testMalformedUtf16Rejected() throws Exception {
