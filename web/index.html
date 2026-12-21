@@ -3,84 +3,127 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#111827">
-  <title>HomeHost · Private device access</title>
+  <meta name="theme-color" content="#07111f">
+  <meta name="description" content="NEXUS is the private HomeHost browser console for your enrolled Android devices.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>NEXUS · HomeHost private control</title>
   <link rel="stylesheet" href="styles.css">
   <script src="firebase-config.js"></script>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brandmark">H</div>
-      <div><div class="brand">HomeHost</div><div class="tagline">Your private devices, from anywhere</div></div>
-      <span id="secureBadge" class="secure">HTTPS</span>
+      <div class="brandmark" aria-hidden="true"><span>N</span></div>
+      <div class="brand-copy">
+        <div class="brand">HOMEHOST <span class="brand-divider">/</span> NEXUS</div>
+        <div class="tagline">Private device control · Browser console</div>
+      </div>
+      <span id="secureBadge" class="secure">SECURE LINK</span>
     </header>
 
     <section id="authPanel" class="panel auth-panel">
-      <div class="eyebrow">PRIVATE ACCESS</div>
-      <h1>Sign in to HomeHost</h1>
-      <p class="muted">Use the same HomeHost account on each of your personal devices.</p>
-      <label>Email<input id="email" type="email" autocomplete="off" placeholder="you@example.com"></label>
-      <label>Password<input id="password" type="password" autocomplete="off" placeholder="Your account password"></label>
-      <div class="button-row"><button id="signIn" class="primary">Sign in</button><button id="createAccount" class="secondary">Create account</button></div>
-      <p id="authError" class="error" role="alert"></p>
-      <p class="tiny muted">Do not save your password on a borrowed phone. Sign out before returning it.</p>
-    </section>
-
-    <section id="devicePanel" class="panel hidden">
-      <div class="panel-heading"><div><div class="eyebrow">YOUR DEVICES</div><h1>Choose a device</h1></div><button id="signOut" class="quiet">Sign out</button></div>
-      <div id="devices" class="device-list"></div>
-      <p id="deviceInfo" class="muted"></p>
-    </section>
-
-    <section id="remotePanel" class="panel hidden">
-      <div class="panel-heading"><div><div class="eyebrow">REMOTE FILES</div><h1 id="deviceTitle">Selected device</h1></div><button id="disconnect" class="quiet" aria-label="Return to all devices">All devices</button></div>
-      <div class="connection-line"><span id="connectionDot" class="dot"></span><span id="connectionText">Connecting…</span><span id="transport" class="transport">Checking route</span></div>
-      <p id="relayBudget" class="tiny muted">TURN relay budget: waiting for device usage check…</p>
-      <div class="toolbar">
-        <button id="upFolder" class="secondary small">↑ Up</button>
-        <button id="refresh" class="secondary small">Refresh</button>
-        <label class="upload-button secondary small" for="uploadInput">Upload file</label>
-        <input id="uploadInput" type="file" class="hidden-input">
-      </div>
-      <div class="breadcrumb" id="breadcrumb">/</div>
-      <div id="fileList" class="file-list"><p class="muted">Waiting for the device…</p></div>
-      <div id="transferPanel" class="transfer hidden">
-        <div class="transfer-title"><span id="transferName">Transfer</span><span id="transferPercent">0%</span></div>
-        <div class="progress"><div id="progressFill"></div></div>
-        <div id="transferDetail" class="tiny muted"></div>
-        <button id="cancelTransfer" class="quiet small">Cancel transfer</button>
-      </div>
-
-      <section class="feature-panel">
-        <div class="feature-heading"><div><div class="eyebrow">NOTIFICATION HISTORY</div><h2>Recent notifications</h2></div><button id="loadNotifications" class="secondary small">Refresh</button></div>
-        <p id="notificationInfo" class="tiny muted">History begins after Notification Access is enabled on the device.</p>
-        <div id="notificationList" class="notification-list"><p class="muted">Not loaded yet.</p></div>
-      </section>
-
-      <section class="feature-panel">
-        <div class="feature-heading"><div><div class="eyebrow">NOTES / READ ONLY</div><h2>Accessible notes</h2></div><button id="loadNotes" class="secondary small">Refresh</button></div>
-        <p id="notesInfo" class="tiny muted">Note folders are selected on the host in J.A.R.V.I.S. → Notes. Only readable text files in selected folders are listed.</p>
-        <div id="notesList" class="notification-list"><p class="muted">Connect to the host to check its selected note sources.</p></div>
-        <div id="noteReader" class="note-reader hidden">
-          <div class="feature-heading"><div><div class="eyebrow">READ ONLY NOTE</div><h3 id="noteReaderTitle">Note</h3></div><button id="closeNoteReader" class="quiet small">Close</button></div>
-          <p id="noteReaderMeta" class="tiny muted"></p>
-          <pre id="noteContent" class="note-content"></pre>
+      <div class="panel-kicker"><span class="kicker-line"></span> NEXUS ACCESS / 01</div>
+      <div class="eyebrow">OWNER AUTHENTICATION</div>
+      <h1>One account.<br><span class="accent-text">Both devices.</span></h1>
+      <p class="muted lead">Open your HomeHost console from a third phone. Sign in with the same account used on your Android devices.</p>
+      <div class="auth-form">
+        <label for="email">Account email
+          <input id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com">
+        </label>
+        <label for="password">Password
+          <input id="password" type="password" autocomplete="current-password" placeholder="Your account password">
+        </label>
+        <div class="button-row">
+          <button id="signIn" class="primary">Sign in <span aria-hidden="true">↗</span></button>
+          <button id="createAccount" class="secondary">Create account</button>
         </div>
-        <p class="tiny muted">This view cannot edit or delete notes. It cannot bypass Android app sandboxing or decrypt private note databases. Providers that expose readable documents can be selected on the host.</p>
-      </section>
-
-      <section class="feature-panel">
-        <div class="feature-heading"><div><div class="eyebrow">COMMUNICATION</div><h2>Call your device</h2></div><span id="callIndicator" class="device-status offline">STANDBY UNKNOWN</span></div>
-        <p class="tiny muted">A call uses the device's front camera and microphone, plus this browser's microphone. Enable remote call standby on the device while HomeHost is open, before leaving home. The device must remain online and the 8-hour standby window must still be active.</p>
-        <div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled>End call</button></div>
-        <p id="callStatus" class="tiny muted">No active call.</p>
-        <video id="remoteVideo" class="remote-video hidden" autoplay playsinline></video>
-      </section>
-      <p class="tiny muted">Files and calls use end-to-end encrypted WebRTC. Firebase carries authentication and signalling only, not file contents or media.</p>
+      </div>
+      <p id="authError" class="error" role="alert" aria-live="polite"></p>
+      <div class="security-note"><span class="security-mark" aria-hidden="true">◈</span><p class="tiny muted">This browser is a controller, not another enrolled device. Use a trusted phone and sign out when finished.</p></div>
     </section>
 
-    <footer>HomeHost · Personal single-owner access · <span id="browserSupport"></span></footer>
+    <section id="devicePanel" class="panel device-panel hidden">
+      <div class="panel-heading">
+        <div>
+          <div class="panel-kicker"><span class="kicker-line"></span> NEXUS / DEVICE MATRIX</div>
+          <div class="eyebrow">YOUR ENROLLED DEVICES</div>
+          <h1>Select a target</h1>
+          <p class="section-lead muted">Choose either Android phone. A live host heartbeat is required before a connection can start.</p>
+        </div>
+        <button id="signOut" class="quiet sign-out">Sign out <span aria-hidden="true">↗</span></button>
+      </div>
+      <div id="devices" class="device-list" aria-live="polite"></div>
+      <p id="deviceInfo" class="muted device-info" aria-live="polite"></p>
+    </section>
+
+    <section id="remotePanel" class="panel remote-panel hidden">
+      <div class="panel-heading remote-heading">
+        <div class="selected-heading">
+          <div class="panel-kicker"><span class="kicker-line"></span> NEXUS / ACTIVE TARGET</div>
+          <div class="eyebrow">REMOTE FILE CONSOLE</div>
+          <h1 id="deviceTitle">Selected device</h1>
+        </div>
+        <button id="disconnect" class="quiet back-button" aria-label="Return to all devices"><span aria-hidden="true">←</span> All devices</button>
+      </div>
+      <div class="connection-line" role="status" aria-live="polite">
+        <span id="connectionDot" class="dot"></span>
+        <span id="connectionText">Connecting…</span>
+        <span id="transport" class="transport">Checking route</span>
+      </div>
+      <p id="relayBudget" class="tiny muted relay-budget">TURN relay budget: waiting for device usage check…</p>
+
+      <section class="file-console">
+        <div class="feature-heading file-heading">
+          <div><div class="eyebrow">STORAGE / 01</div><h2>Remote files</h2></div>
+          <span class="section-index">LIVE DEVICE CHANNEL</span>
+        </div>
+        <div class="toolbar">
+          <button id="upFolder" class="secondary small">↑ Up</button>
+          <button id="refresh" class="secondary small">Refresh</button>
+          <label class="upload-button secondary small" for="uploadInput">＋ Upload file</label>
+          <input id="uploadInput" type="file" class="hidden-input">
+        </div>
+        <div class="breadcrumb" id="breadcrumb">/</div>
+        <div id="fileList" class="file-list"><p class="muted">Waiting for the device…</p></div>
+        <div id="transferPanel" class="transfer hidden">
+          <div class="transfer-title"><span id="transferName">Transfer</span><span id="transferPercent">0%</span></div>
+          <div class="progress"><div id="progressFill"></div></div>
+          <div id="transferDetail" class="tiny muted"></div>
+          <button id="cancelTransfer" class="quiet small">Cancel transfer</button>
+        </div>
+      </section>
+
+      <div class="feature-grid">
+        <section class="feature-panel">
+          <div class="feature-heading"><div><div class="eyebrow">ACTIVITY / 02</div><h2>Notifications</h2></div><button id="loadNotifications" class="secondary small">Refresh</button></div>
+          <p id="notificationInfo" class="tiny muted">History begins after Notification Access is enabled on the device.</p>
+          <div id="notificationList" class="notification-list"><p class="muted">Not loaded yet.</p></div>
+        </section>
+
+        <section class="feature-panel">
+          <div class="feature-heading"><div><div class="eyebrow">KNOWLEDGE / 03</div><h2>Accessible notes</h2></div><button id="loadNotes" class="secondary small">Refresh</button></div>
+          <p id="notesInfo" class="tiny muted">Note folders are selected on the host in J.A.R.V.I.S. → Notes. Only readable text files in selected folders are listed.</p>
+          <div id="notesList" class="notification-list"><p class="muted">Connect to the host to check its selected note sources.</p></div>
+          <div id="noteReader" class="note-reader hidden">
+            <div class="feature-heading"><div><div class="eyebrow">READ ONLY NOTE</div><h3 id="noteReaderTitle">Note</h3></div><button id="closeNoteReader" class="quiet small">Close</button></div>
+            <p id="noteReaderMeta" class="tiny muted"></p>
+            <pre id="noteContent" class="note-content"></pre>
+          </div>
+          <p class="tiny muted boundary-note">Read-only. No private app databases, unselected folders or Android sandbox bypass.</p>
+        </section>
+
+        <section class="feature-panel communication-panel">
+          <div class="feature-heading"><div><div class="eyebrow">COMMUNICATION / 04</div><h2>Call your device</h2></div><span id="callIndicator" class="device-status unknown">STANDBY UNKNOWN</span></div>
+          <p class="tiny muted">Calls require the device's call standby and camera/microphone permissions. The browser asks for microphone access only when you start a call.</p>
+          <div class="call-controls"><button id="startCall" class="primary">Start video / audio call</button><button id="endCall" class="secondary" disabled>End call</button></div>
+          <p id="callStatus" class="tiny muted">No active call.</p>
+          <video id="remoteVideo" class="remote-video hidden" autoplay playsinline></video>
+        </section>
+      </div>
+      <p class="tiny muted transport-note">Firebase handles account identity and signalling. File data and call media use the WebRTC peer connection. Device permissions remain controlled by Android.</p>
+    </section>
+
+    <footer><span class="footer-brand">HOMEHOST / NEXUS</span><span id="browserSupport"></span></footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>
