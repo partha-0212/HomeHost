@@ -203,7 +203,9 @@ public final class ScreenShareService extends Service {
             @Override public void onChildAdded(DataSnapshot snapshot, String previousChildName) {
                 acceptController(snapshot);
             }
-            @Override public void onChildChanged(DataSnapshot snapshot, String previousChildName) { }
+            @Override public void onChildChanged(DataSnapshot snapshot, String previousChildName) {
+                acceptController(snapshot);
+            }
             @Override public void onChildRemoved(DataSnapshot snapshot) {
                 HostPeer peer = peers.remove(snapshot.getKey());
                 if (peer != null) peer.close();
@@ -226,7 +228,10 @@ public final class ScreenShareService extends Service {
         }
         String suppliedCode = session.child("accessCode").getValue(String.class);
         String offerSdp = session.child("offer").child("sdp").getValue(String.class);
-        if (!constantTimeEquals(accessCode, suppliedCode) || offerSdp == null) {
+        // A candidate or metadata write can create the session node before its offer.
+        // Wait for a later child change rather than rejecting an incomplete handshake.
+        if (suppliedCode == null || offerSdp == null) return;
+        if (!constantTimeEquals(accessCode, suppliedCode)) {
             session.getRef().child("state").setValue("rejected");
             return;
         }
