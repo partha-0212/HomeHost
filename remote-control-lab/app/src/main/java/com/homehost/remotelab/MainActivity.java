@@ -76,6 +76,7 @@ public final class MainActivity extends Activity {
     private boolean projectionConsentPending;
     private boolean notificationRequestPending;
     private boolean activityVisible;
+    private boolean waitingForAccessibilitySetup;
     private DatabaseReference approvalRequestRef;
     private String approvalRequestId;
 
@@ -107,7 +108,16 @@ public final class MainActivity extends Activity {
         if (auth != null && auth.getCurrentUser() != null && uid == null) {
             onAuthenticated(auth.getCurrentUser());
         }
-        showNextPendingRequest();
+        if (waitingForAccessibilitySetup) {
+            if (isAccessibilityServiceEnabled()) {
+                waitingForAccessibilitySetup = false;
+                requestNotificationThenContinueApproval();
+            } else {
+                setGeneralStatus("Enable Remote Control Lab in Accessibility settings to approve the pending request.", false);
+            }
+        } else {
+            showNextPendingRequest();
+        }
     }
 
     @Override protected void onPause() {
@@ -485,19 +495,25 @@ public final class MainActivity extends Activity {
     }
 
     private void prepareApproval(DatabaseReference requestRef) {
+        approvalRequestRef = requestRef;
+        approvalRequestId = requestRef.getKey();
         if (!isAccessibilityServiceEnabled()) {
+            waitingForAccessibilitySetup = true;
             new AlertDialog.Builder(this)
                     .setTitle("One-time setup required")
-                    .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. Return here after enabling it, then ask for access again.")
+                    .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. After you enable it and return, this access request will continue automatically.")
                     .setPositiveButton("Open Accessibility settings", (d, w) ->
                             startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                    .setNegativeButton("Not now", null)
+                    .setNegativeButton("Cancel request", (d, w) -> cancelApprovalRequest())
+                    .setCancelable(false)
                     .show();
             return;
         }
-        approvalRequestRef = requestRef;
-        approvalRequestId = requestRef.getKey();
-        promptedRequestIds.remove(approvalRequestId);
+        requestNotificationThenContinueApproval();
+    }
+
+    private void requestNotificationThenContinueApproval() {
+        if (approvalRequestRef == null) return;
         if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationRequestPending = true;
@@ -505,6 +521,15 @@ public final class MainActivity extends Activity {
             return;
         }
         continueApproval();
+    }
+
+    private void cancelApprovalRequest() {
+        if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("denied");
+        if (approvalRequestId != null) pendingRequests.remove(approvalRequestId);
+        approvalRequestRef = null;
+        approvalRequestId = null;
+        waitingForAccessibilitySetup = false;
+        showNextPendingRequest();
     }
 
     private void continueApproval() {
@@ -655,6 +680,7 @@ public final class MainActivity extends Activity {
     }
 
     private void signOut() {
+        stopService(new Intent(this, ScreenShareService.class));
         if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
         if (auth != null) auth.signOut();
         onLoggedOut();
