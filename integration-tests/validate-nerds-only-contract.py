@@ -321,6 +321,27 @@ for csp_directive in ("connect-src 'none'", "frame-src 'none'", "object-src 'non
                       "base-uri 'none'", "form-action 'none'"):
     check(f"bundle HTML CSP includes {csp_directive}", csp_directive in html)
 
+
+# Reject browser escapes that are not covered by the narrow host bridge.
+for label, pattern in (
+    ("remote URL literal", r"https?://"),
+    ("iframe element", r"<\s*iframe\b"),
+    ("dynamic import", r"\bimport\s*\("),
+    ("eval execution", r"\beval\s*\("),
+    ("Function constructor", r"\bnew\s+Function\s*\("),
+    ("inline HTML event handler", r"\bon[a-z]+\s*="),
+    ("EventSource network API", r"\bEventSource\b"),
+):
+    check("bundle has no " + label, re.search(pattern, bundle_text, re.IGNORECASE) is None,
+          "Only verified local bundle assets may execute; use the host bridge for data.")
+check("bundle HTML pins local-only script and style sources",
+      "default-src 'self'" in html and "script-src 'self'" in html
+      and "style-src 'self'" in html)
+check("bundle app JS does not attempt local safety-key comparison",
+      not any(token in js for token in ("=== storedKey", "=== safetyKeyHash",
+                                        "PBKDF2", "SHA-256", "subtle.digest")))
+
+
 # Core host: require WebViewAssetLoader + origin-scoped message bridge.
 check("core uses WebViewAssetLoader", "WebViewAssetLoader" in core_text)
 check("core registers HomeHostPlugin with WebMessageListener",
