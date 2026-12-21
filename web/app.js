@@ -964,8 +964,12 @@ async function startVideoCall() {
         $("callStatus").textContent = "Call connection: " + state;
       }
       if (state === "failed") {
-        endVideoCall().then(() => {
-          if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+        const closing = endVideoCall();
+        const closedGeneration = callSessionEpoch.current();
+        closing.then(() => {
+          if (callSessionEpoch.isCurrent(closedGeneration)
+              && remoteSessionEpoch.isCurrent(remoteGeneration)
+              && currentUser?.uid === uid && activeDevice === deviceId) {
             $("callStatus").textContent = "Call failed. Check relay status and device standby, then try again.";
           }
         });
@@ -1009,8 +1013,12 @@ async function startVideoCall() {
     callSessionUnsubscribers.push(onValue(errorRef, async errorSnap => {
       if (!isCurrent() || !errorSnap.exists()) return;
       const message = boundedText(errorSnap.val(), 300, "The device rejected the call.");
-      await endVideoCall();
-      if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+      const closing = endVideoCall();
+      const closedGeneration = callSessionEpoch.current();
+      await closing;
+      if (callSessionEpoch.isCurrent(closedGeneration)
+          && remoteSessionEpoch.isCurrent(remoteGeneration)
+          && currentUser?.uid === uid && activeDevice === deviceId) {
         $("callStatus").textContent = message;
       }
     }));
@@ -1054,15 +1062,21 @@ async function startVideoCall() {
       try { await remove(createdCallRef); } catch { }
     }
     if (isCurrent()) {
-      await endVideoCall();
-      if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+      const closing = endVideoCall();
+      const closedGeneration = callSessionEpoch.current();
+      await closing;
+      if (callSessionEpoch.isCurrent(closedGeneration)
+          && remoteSessionEpoch.isCurrent(remoteGeneration)
+          && currentUser?.uid === uid && activeDevice === deviceId) {
         $("callStatus").textContent = "Could not start call: " + boundedText(error?.message, 220, "call failed");
       }
     } else if (stream) {
       for (const track of stream.getTracks()) track.stop();
     }
   } finally {
-    if (remoteSessionEpoch.isCurrent(remoteGeneration) && currentUser?.uid === uid && activeDevice === deviceId) {
+    if (callSessionEpoch.isCurrent(generation)
+        && remoteSessionEpoch.isCurrent(remoteGeneration)
+        && currentUser?.uid === uid && activeDevice === deviceId) {
       $("startCall").disabled = false;
     }
   }
