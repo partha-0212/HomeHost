@@ -334,12 +334,27 @@ check("bundle does not persist or locally verify the safety key",
 BUNDLE_BUILDER = ROOT / "workbench/nerds-only/scripts/build-plugin-bundle.py"
 BUNDLE_VALIDATOR = ROOT / "workbench/nerds-only/scripts/validate-plugin-bundle.py"
 BUNDLE_TESTS = ROOT / "workbench/nerds-only/tests/test_plugin_bundle.py"
+CLIENT_TESTS = ROOT / "workbench/nerds-only/tests/test-plugin-client.js"
 for label, path in (
     ("bundle builder exists", BUNDLE_BUILDER),
     ("bundle source/archive validator exists", BUNDLE_VALIDATOR),
     ("bundle archive/signature tests exist", BUNDLE_TESTS),
+    ("JavaScript host-bridge regression tests exist", CLIENT_TESTS),
 ):
     check(label, path.is_file(), str(path.relative_to(ROOT)))
+
+bundle_test_text = read(BUNDLE_TESTS)
+client_test_text = read(CLIENT_TESTS)
+check("Python bundle test suite actually runs the JavaScript client regression tests",
+      "JS_CLIENT_TEST" in bundle_test_text and "test-plugin-client.js" in bundle_test_text
+      and "subprocess.run(" in bundle_test_text)
+for test_name in (
+    "testStringResponseAndRequestCorrelation",
+    "testLockCancelsPendingRequestsAndIgnoresLateReply",
+    "testInvalidSuccessEnvelopeFailsClosed",
+    "testTimeoutAndHostErrorAreHandled",
+):
+    check("JavaScript client test exists: " + test_name, test_name in client_test_text)
 
 
 # Local-only content: the plugin must not reach around the host bridge.
