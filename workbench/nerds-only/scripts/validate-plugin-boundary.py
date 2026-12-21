@@ -17,6 +17,8 @@ app_id_source = (ROOT / "plugin/build.gradle.kts").read_text(encoding="utf-8")
 plugin_contract = (ROOT / "plugin/src/main/java/com/homehost/nerdsonly/plugin/PluginContract.java").read_text(encoding="utf-8")
 bridge_source = (ROOT / "plugin/src/main/java/com/homehost/nerdsonly/plugin/HostBridgeStatus.java").read_text(encoding="utf-8")
 entry_source = (ROOT / "plugin/src/main/java/com/homehost/nerdsonly/plugin/NerdsOnlyPluginActivity.java").read_text(encoding="utf-8")
+application_source = (ROOT / "plugin/src/main/java/com/homehost/nerdsonly/plugin/NerdsOnlyPluginApplication.java").read_text(encoding="utf-8")
+provider_sources = (ROOT / "plugin/src/main/java/com/homehost/nerdsonly/plugin/ProviderSnapshotSources.java").read_text(encoding="utf-8")
 contract_doc = (ROOT / "PLUGIN-CONTRACT.md").read_text(encoding="utf-8")
 dashboard_paths = [
     ROOT / "jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java",
@@ -25,6 +27,17 @@ dashboard_paths = [
 
 if 'applicationId = "com.homehost.nerdsonly.plugin"' not in app_id_source:
     fail("Standalone plugin applicationId is missing or changed.")
+if 'android:name=".NerdsOnlyPluginApplication"' not in manifest_path.read_text(encoding="utf-8"):
+    fail("Plugin Application must install the provider adapters.")
+if "DeviceStatusRegistry.install(ProviderSnapshotSources.createDeviceStatus(this))" not in application_source:
+    fail("Plugin Application does not install the read-only device-status adapter.")
+if "NotesAccessRegistry.install(ProviderSnapshotSources.createNotes(this))" not in application_source:
+    fail("Plugin Application does not install the read-only Notes adapter.")
+for required in ("DeviceStatusSource", "NotesSource", "ContentObserver",
+                 "DeviceStatusSnapshot.notAuthorized", "NotesSnapshot.unavailable",
+                 "getLaunchIntentForPackage", "UnsupportedOperationException"):
+    if required not in provider_sources:
+        fail(f"Provider adapter is missing required boundary behaviour: {required}")
 
 application = manifest.find("application")
 if application is None:
@@ -102,7 +115,7 @@ for path in dashboard_paths:
         fail(f"{path.name} must not invoke the host's private MainActivity.")
     if "getLaunchIntentForPackage(\"com.homehost.redmipad\")" not in source:
         fail(f"{path.name} must return to HomeHost through its public launcher.")
-    if "private void chooseNotesFolder()" in source and "Notes access comes from HomeHost" not in source:
+    if "private void chooseNotesFolder()" in source and "Manage Notes in HomeHost" not in source:
         fail(f"{path.name} must direct standalone Notes setup through the host app.")
 
 if errors:
