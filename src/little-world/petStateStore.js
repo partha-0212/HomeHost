@@ -124,9 +124,17 @@ export async function loadPetStateSnapshot(characterIds, now = Date.now()) {
     );
   }
 
-  const version = Number.isInteger(record.schemaVersion)
-    ? record.schemaVersion
-    : 0;
+  const hasVersion = Object.prototype.hasOwnProperty.call(record, 'schemaVersion');
+  if (hasVersion && !Number.isInteger(record.schemaVersion)) {
+    return freshSnapshot(
+      characterIds,
+      now,
+      'invalid-version',
+      false,
+      'The Little World save has an invalid version marker. It has been preserved and will not be overwritten.',
+    );
+  }
+  const version = hasVersion ? record.schemaVersion : 0;
 
   if (version > PET_STATE_SCHEMA_VERSION) {
     return freshSnapshot(
