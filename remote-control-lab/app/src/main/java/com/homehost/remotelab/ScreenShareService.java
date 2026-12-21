@@ -318,6 +318,7 @@ public final class ScreenShareService extends Service {
             });
             if (peer == null) {
                 sessionRef.child("state").setValue("error_peer_creation");
+                close();
                 return;
             }
             peer.addTrack(screenTrack, Collections.singletonList("screen-stream"));
@@ -340,11 +341,13 @@ public final class ScreenShareService extends Service {
                                 }
                                 @Override public void onSetFailure(String error) {
                                     sessionRef.child("state").setValue("answer_set_failed");
+                                    close();
                                 }
                             }, answer);
                         }
                         @Override public void onCreateFailure(String error) {
                             sessionRef.child("state").setValue("answer_failed");
+                            close();
                         }
                     }, new MediaConstraints());
                 }
@@ -430,6 +433,19 @@ public final class ScreenShareService extends Service {
             // Closed state is checked by acceptController(), so late ICE child updates cannot
             // revive this session. Removing it from the active map permits a fresh reconnect.
             peers.remove(sessionId, this);
+
+            // A projection must not keep running after the last controller leaves. Ending
+            // the foreground service releases MediaProjection and encoder resources; a later
+            // session will go through the owner's fresh Android screen-capture consent flow.
+            if (!destroyed && peers.isEmpty()) {
+                android.util.Log.i(TAG, "Last controller disconnected; stopping screen capture.");
+                if (deviceRef != null) {
+                    deviceRef.child("sharing").setValue(false);
+                    deviceRef.child("updatedAt").setValue(
+                            com.google.firebase.database.ServerValue.TIMESTAMP);
+                }
+                stopSelf();
+            }
         }
     }
 
