@@ -72,8 +72,7 @@ final class MochiCompanionView extends FrameLayout {
         mascotDisc.setElevation(dp(context, 2));
 
         mascot = new MochiCompanionMascotView(context);
-        mascot.setState(MochiCharacterCast.choose(game, MochiCompanionBrain.Event.GAME_START,
-                true, random, null));
+        mascot.setState(MochiCharacterCast.choose(null, null, true, random, null));
 
         ImageView sparkle = new ImageView(context);
         sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
@@ -91,7 +90,7 @@ final class MochiCompanionView extends FrameLayout {
         } else {
             buildLowerDock(context);
         }
-        setContentDescription("Mochi game companion");
+        setContentDescription("Mochi's game companion cast");
     }
 
     int avatarSizeDp() {
