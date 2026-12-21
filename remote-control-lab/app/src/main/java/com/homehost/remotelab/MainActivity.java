@@ -45,6 +45,9 @@ public final class MainActivity extends Activity {
     private LinearLayout root;
     private LinearLayout authPanel;
     private LinearLayout remotePanel;
+    private LinearLayout roleChooser;
+    private LinearLayout sharePanel;
+    private LinearLayout controlPanel;
     private LinearLayout deviceList;
     private TextView accountStatus;
     private TextView inputStatus;
@@ -138,57 +141,148 @@ public final class MainActivity extends Activity {
         root.addView(remotePanel);
         remotePanel.setVisibility(View.GONE);
 
-        remotePanel.addView(label("THIS PHONE'S PERMISSIONS", 15, 0xfff2f6fb, true),
-                margins(0, 10, 0, 4));
-        remotePanel.addView(label("To control this phone remotely, enable the gesture-only Accessibility service. To share its screen, approve Android's full-screen capture prompt. No camera, microphone, files, overlay or notification-reading access is used.",
-                13, 0xffb2bdc9, false), margins(0, 0, 0, 7));
+        roleChooser = new LinearLayout(this);
+        roleChooser.setOrientation(LinearLayout.VERTICAL);
+        remotePanel.addView(roleChooser);
+        roleChooser.addView(label("WHAT DO YOU WANT TO DO?", 17, 0xfff2f6fb, true),
+                margins(0, 10, 0, 8));
+        roleChooser.addView(label("Pick the job for THIS phone. The two phones can choose different jobs.",
+                13, 0xffb2bdc9, false), margins(0, 0, 0, 10));
 
-        Button accessibility = button("Enable / check remote touch access");
-        accessibility.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        remotePanel.addView(accessibility);
-        inputStatus = label("Remote touch: checking…", 13, 0xffffcb74, false);
-        remotePanel.addView(inputStatus, margins(0, 4, 0, 10));
+        Button shareChoice = button("SHARE THIS PHONE");
+        shareChoice.setTextSize(16);
+        roleChooser.addView(shareChoice, margins(0, 2, 0, 3));
+        roleChooser.addView(label("This phone's screen will be visible on the other phone. The owner approves screen capture and enables touch access here.",
+                12, 0xffb2bdc9, false), margins(4, 0, 4, 14));
+        shareChoice.setOnClickListener(v -> showSharePanel());
 
-        remotePanel.addView(label("SHARE THIS PHONE", 15, 0xfff2f6fb, true),
-                margins(0, 2, 0, 4));
-        shareStatus = label("Not sharing.", 13, 0xffb2bdc9, false);
-        remotePanel.addView(shareStatus);
-        shareCodeView = label("Share code: —", 22, 0xffffcb74, true);
-        remotePanel.addView(shareCodeView, margins(0, 5, 0, 5));
+        Button controlChoice = button("VIEW & CONTROL ANOTHER PHONE");
+        controlChoice.setTextSize(16);
+        roleChooser.addView(controlChoice, margins(0, 2, 0, 3));
+        roleChooser.addView(label("The other phone's live screen appears full-screen here. Touch that picture to tap, swipe or long-press its real screen.",
+                12, 0xffb2bdc9, false), margins(4, 0, 4, 14));
+        controlChoice.setOnClickListener(v -> showControlPanel());
 
-        Button startShare = button("Start full-screen sharing");
-        startShare.setOnClickListener(v -> beginScreenShare());
-        remotePanel.addView(startShare);
-        Button stopShare = button("Stop sharing");
-        stopShare.setOnClickListener(v -> stopScreenShare());
-        remotePanel.addView(stopShare, margins(0, 4, 0, 8));
-
-        remotePanel.addView(label("CONTROL THE OTHER PHONE", 15, 0xfff2f6fb, true),
-                margins(0, 10, 0, 4));
-        remotePanel.addView(label("The other phone appears here when its owner has started sharing. Select it and enter the code shown on that phone.",
-                13, 0xffb2bdc9, false), margins(0, 0, 0, 6));
-        deviceList = new LinearLayout(this);
-        deviceList.setOrientation(LinearLayout.VERTICAL);
-        remotePanel.addView(deviceList);
-
-        remotePanel.addView(label("CROSS-CITY NETWORK RELAY", 15, 0xfff2f6fb, true),
-                margins(0, 14, 0, 4));
-        remotePanel.addView(label("For different cities or mobile networks, configure a Metered TURN credentials URL on BOTH phones. The app fetches short-lived relay credentials over HTTPS; the key is stored only on this phone.", 13, 0xffb2bdc9, false),
-                margins(0, 0, 0, 6));
-        turnStatus = label("TURN relay: not configured", 12, 0xffffcb74, false);
-        remotePanel.addView(turnStatus, margins(0, 0, 0, 4));
-        Button configureTurn = button("Configure TURN relay");
-        configureTurn.setOnClickListener(v -> configureTurnRelay());
-        remotePanel.addView(configureTurn, margins(0, 0, 0, 8));
-
+        roleChooser.addView(label("Both phones must be signed into the same temporary test account. The phone being controlled must start sharing first.",
+                12, 0xffffcb74, false), margins(0, 4, 0, 12));
         Button signOut = button("Sign out of test account");
         signOut.setOnClickListener(v -> signOut());
-        remotePanel.addView(signOut, margins(0, 14, 0, 0));
+        roleChooser.addView(signOut, margins(0, 8, 0, 0));
 
-        root.addView(label("Network note: direct WebRTC is attempted first; the configured TURN relay is available as a fallback when carrier NAT or firewall rules block a direct path.", 
-                11, 0xff95a4b5, false), margins(0, 18, 0, 0));
+        sharePanel = new LinearLayout(this);
+        sharePanel.setOrientation(LinearLayout.VERTICAL);
+        remotePanel.addView(sharePanel);
+        sharePanel.setVisibility(View.GONE);
+        Button shareHome = button("← Back to actions");
+        shareHome.setOnClickListener(v -> showRoleChooser());
+        sharePanel.addView(shareHome, margins(0, 4, 0, 14));
+        sharePanel.addView(label("SHARE THIS PHONE", 22, 0xfff2f6fb, true));
+        sharePanel.addView(label("Do these steps on the phone whose screen you want to see remotely.",
+                13, 0xffb2bdc9, false), margins(0, 4, 0, 12));
+
+        sharePanel.addView(label("1  Enable touch control on this phone", 15, 0xfff2f6fb, true),
+                margins(0, 4, 0, 4));
+        sharePanel.addView(label("This is required only on the phone being controlled. Android's Accessibility service sends gestures; it does not read screen text or keystrokes.",
+                12, 0xffb2bdc9, false), margins(0, 0, 0, 6));
+        Button accessibility = button("Open Accessibility settings");
+        accessibility.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        sharePanel.addView(accessibility);
+        inputStatus = label("Remote touch: checking…", 13, 0xffffcb74, false);
+        sharePanel.addView(inputStatus, margins(0, 4, 0, 14));
+
+        sharePanel.addView(label("2  Start screen sharing", 15, 0xfff2f6fb, true),
+                margins(0, 2, 0, 4));
+        sharePanel.addView(label("Press the button, then approve Android's full-screen capture prompt. Keep the sharing notification active.",
+                12, 0xffb2bdc9, false), margins(0, 0, 0, 6));
+        shareStatus = label("Not sharing yet.", 13, 0xffb2bdc9, false);
+        sharePanel.addView(shareStatus, margins(0, 0, 0, 4));
+        Button startShare = button("START SCREEN SHARING");
+        startShare.setTextSize(16);
+        startShare.setOnClickListener(v -> beginScreenShare());
+        sharePanel.addView(startShare, margins(0, 2, 0, 4));
+        Button stopShare = button("Stop sharing");
+        stopShare.setOnClickListener(v -> stopScreenShare());
+        sharePanel.addView(stopShare, margins(0, 2, 0, 10));
+
+        sharePanel.addView(label("3  Give this code to the controller", 15, 0xfff2f6fb, true),
+                margins(0, 8, 0, 4));
+        sharePanel.addView(label("They enter it after selecting this phone in their VIEW & CONTROL screen.",
+                12, 0xffb2bdc9, false), margins(0, 0, 0, 4));
+        shareCodeView = label("------", 30, 0xffffcb74, true);
+        shareCodeView.setGravity(android.view.Gravity.CENTER);
+        shareCodeView.setLetterSpacing(0.16f);
+        sharePanel.addView(shareCodeView, margins(0, 4, 0, 4));
+        Button copyCode = button("Copy share code");
+        copyCode.setOnClickListener(v -> {
+            String code = shareCodeView.getText().toString().replace(" ", "").trim();
+            if (code.length() != 6 || !code.matches("\\d{6}")) {
+                toast("Start sharing first; the six-digit code will appear here.");
+                return;
+            }
+            android.content.ClipboardManager clipboard =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Remote share code", code));
+            toast("Share code copied.");
+        });
+        sharePanel.addView(copyCode, margins(0, 2, 0, 8));
+
+        controlPanel = new LinearLayout(this);
+        controlPanel.setOrientation(LinearLayout.VERTICAL);
+        remotePanel.addView(controlPanel);
+        controlPanel.setVisibility(View.GONE);
+        Button controlHome = button("← Back to actions");
+        controlHome.setOnClickListener(v -> showRoleChooser());
+        controlPanel.addView(controlHome, margins(0, 4, 0, 14));
+        controlPanel.addView(label("VIEW & CONTROL ANOTHER PHONE", 22, 0xfff2f6fb, true));
+        controlPanel.addView(label("This is where you see the other phone. Choose the phone that is currently sharing, enter its six-digit code, and the live screen opens full-screen.",
+                13, 0xffb2bdc9, false), margins(0, 4, 0, 12));
+        controlPanel.addView(label("BEFORE YOU CONNECT", 14, 0xfff2f6fb, true),
+                margins(0, 2, 0, 4));
+        controlPanel.addView(label("On the other phone: Share this phone → Start screen sharing → approve Android's prompt → read out the code.",
+                12, 0xffffcb74, false), margins(0, 0, 0, 10));
+        controlPanel.addView(label("PHONES SHARING NOW", 15, 0xfff2f6fb, true),
+                margins(0, 2, 0, 4));
+        deviceList = new LinearLayout(this);
+        deviceList.setOrientation(LinearLayout.VERTICAL);
+        controlPanel.addView(deviceList);
+        controlPanel.addView(label("When connected, the screen appears right here on this phone. Tap the picture to tap the other phone; swipe and press-and-hold for gestures. Use Back or Disconnect at the bottom.",
+                12, 0xffb2bdc9, false), margins(0, 10, 0, 12));
+
+        controlPanel.addView(label("NETWORK OPTIONS (ONLY IF CONNECTION FAILS)", 14, 0xfff2f6fb, true),
+                margins(0, 12, 0, 4));
+        controlPanel.addView(label("Try the direct connection first. TURN is an optional relay fallback; if you configure it, use the same HTTPS credentials URL on both phones.",
+                12, 0xff95a4b5, false), margins(0, 0, 0, 4));
+        turnStatus = label("TURN relay: not configured · direct connection will be tried", 12, 0xffffcb74, false);
+        controlPanel.addView(turnStatus, margins(0, 0, 0, 4));
+        Button configureTurn = button("Configure optional TURN relay");
+        configureTurn.setOnClickListener(v -> configureTurnRelay());
+        controlPanel.addView(configureTurn, margins(0, 0, 0, 8));
 
         onLoggedOut();
+    }
+
+
+    private void showRoleChooser() {
+        if (roleChooser != null) roleChooser.setVisibility(View.VISIBLE);
+        if (sharePanel != null) sharePanel.setVisibility(View.GONE);
+        if (controlPanel != null) controlPanel.setVisibility(View.GONE);
+    }
+
+    private void showSharePanel() {
+        if (roleChooser != null) roleChooser.setVisibility(View.GONE);
+        if (sharePanel != null) sharePanel.setVisibility(View.VISIBLE);
+        if (controlPanel != null) controlPanel.setVisibility(View.GONE);
+        refreshInputStatus();
+        refreshTurnStatus();
+    }
+
+    private void showControlPanel() {
+        if (roleChooser != null) roleChooser.setVisibility(View.GONE);
+        if (sharePanel != null) sharePanel.setVisibility(View.GONE);
+        if (controlPanel != null) controlPanel.setVisibility(View.VISIBLE);
+        refreshTurnStatus();
+        if (devicesRef != null) devicesRef.get().addOnSuccessListener(this::renderDevices)
+                .addOnFailureListener(error -> setGeneralStatus("Could not refresh phones: " + error.getMessage(), false));
     }
 
     private void configureTurnRelay() {
@@ -293,7 +387,8 @@ public final class MainActivity extends Activity {
         remotePanel.setVisibility(View.VISIBLE);
         attachDeviceListener();
         refreshInputStatus();
-        setGeneralStatus("Ready. Choose Share This Phone or Control The Other Phone.", true);
+        showRoleChooser();
+        setGeneralStatus("Signed in. Choose what this phone should do.", true);
     }
 
     private void onLoggedOut() {
@@ -308,6 +403,9 @@ public final class MainActivity extends Activity {
             accountStatus.setTextColor(0xffffcb74);
         }
         if (deviceList != null) deviceList.removeAllViews();
+        if (roleChooser != null) roleChooser.setVisibility(View.GONE);
+        if (sharePanel != null) sharePanel.setVisibility(View.GONE);
+        if (controlPanel != null) controlPanel.setVisibility(View.GONE);
     }
 
     private void attachDeviceListener() {
@@ -345,12 +443,13 @@ public final class MainActivity extends Activity {
             String targetId = device.getKey();
             int width = valueOrDefault(device.child("screenWidth").getValue(Long.class), 720);
             int height = valueOrDefault(device.child("screenHeight").getValue(Long.class), 1600);
-            Button connect = button("CONTROL  ·  " + (name == null ? "Android device" : name));
+            Button connect = button("VIEW SCREEN & CONTROL  ·  " + (name == null ? "Android phone" : name));
             connect.setOnClickListener(v -> askForCode(targetId, name, width, height));
             deviceList.addView(connect, margins(0, 3, 0, 3));
         }
         if (!found) {
-            deviceList.addView(label("No other phone is sharing right now.", 13, 0xff95a4b5, false));
+            deviceList.addView(label("No phone is sharing yet. On the other phone, open Share this phone and press START SCREEN SHARING. The phone will appear here automatically.",
+                    13, 0xffffcb74, false));
         }
     }
 
