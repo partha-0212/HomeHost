@@ -179,7 +179,7 @@ The first test target should be interaction responsiveness and correctness. Visu
 - Host Mode is an explicit, device-local preference. When enabled, the device publishes `hostAvailable=true` and starts listening for same-account requests; it does not start screen capture by itself. Disabling it clears availability, cancels pending requests and stops the host capture service.
 - Controller Mode lists registered devices with distinct OFFLINE, ONLINE · HOST MODE OFF and AVAILABLE · HOST MODE ON states. A CONTROL action is shown only for the available state, and availability is re-read before creating a request.
 - Firebase on-disconnect presence clears both `online` and `hostAvailable`. If the app process is killed, the target must be reopened before it is advertised again; no push wake-up service is included.
-- Five unit tests cover device-availability classification. CI and physical two-phone validation for this goal remain pending until the dedicated PR workflow and actual devices have been checked.
+- Five unit tests cover device-availability classification. Dedicated CI run [#50764598317](https://github.com/partha-0212/HomeHost/actions/runs/50764598317) passed the Gradle tests, debug APK assembly and artifact upload at the recorded head; the latest documentation-only checkpoint is rerun separately. **Physical two-phone validation remains NOT RUN.**
 
 ## Next goals
 
@@ -197,7 +197,7 @@ The prototype is intentionally split into bounded implementation goals. Complete
    - Presence and device discovery use the isolated lab namespace under the authenticated UID.
    - Explicit Host Mode controls whether this device is advertised as available; Controller Mode shows offline, online-but-host-disabled and available states.
    - The controller rechecks target availability before writing a request; the host rejects pending requests while Host Mode is disabled or changing.
-   - **Exit status:** the implementation and availability-state unit tests are in the current draft. CI and real two-phone tests are required before acceptance.
+   - **Exit status:** implementation and availability-state unit tests are present; dedicated CI run #50764598317 passed at source head `68866cbae1906e6fa216b51db91c6a7a0c3b1b97`. Real two-phone tests are still required before acceptance.
 
 3. **RC-LAB-02 — WebRTC signalling and session lifecycle**
    - Add offer/answer/ICE exchange in the lab namespace.
