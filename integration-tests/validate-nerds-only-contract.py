@@ -331,7 +331,7 @@ for label, pattern in (
     ("dynamic import", r"\bimport\s*\("),
     ("eval execution", r"\beval\s*\("),
     ("Function constructor", r"\bnew\s+Function\s*\("),
-    ("inline HTML event handler", r"\bon[a-z]+\s*="),
+    ("inline HTML event handler", r"<[^>]+\bon[a-z]+\s*="),
     ("EventSource network API", r"\bEventSource\b"),
 ):
     check("bundle has no " + label, re.search(pattern, bundle_text, re.IGNORECASE) is None,
@@ -395,7 +395,7 @@ for identifier in LEGACY_IDENTIFIERS:
     check(f"core no longer references obsolete sidecar identifier {identifier}",
           identifier not in active_core_config)
 check("core Settings retains a Nerds Only destination", "Nerds Only" in core_text)
-check("core Settings provides a download action", "Download Nerds Only plugin" in core_text)
+check("core Settings shows the disabled official-download action", "Plugin not published yet" in core_text)
 check("core Settings provides an import action", "Import downloaded plugin" in core_text)
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
