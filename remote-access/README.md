@@ -52,10 +52,12 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - docs/IMPLEMENTATION-PLAN.md — ordered implementation and acceptance gates.
 - docs/THEME-INTEGRATION-CONTRACT.md — maps the existing Nerds Only, Mochi, J.A.R.V.I.S. and device-status workbenches onto the shared remote service layer.
 - shared/capabilities.json — canonical capability catalogue.
-- android/RemoteCapabilityPolicy.java — UI-independent receiving-side authorization primitive.
-- android/RemoteCapabilityPolicyTest.java — executable plain-Java tests.
+- android/RemoteCapabilityPolicy.java — UI-independent receiving-side authorization primitive; sensor start requires OS permission, eligible foreground service and hardware, while signed stop remains available after readiness loss.
+- android/RemoteCapabilityPolicyTest.java — executable plain-Java policy tests.
+- android/RemoteCommandAuthorizer.java and RemoteCommandReplayGuard.java — fail-closed receiver pipeline with account/target/controller/session binding, session-expiry clamp, signature and payload checks, capability policy, bounded sequence/nonce/operation-ID replay state.
 - android/RemoteDeviceKeyStore.java — Android Keystore P-256 signing identity.
-- android/P256SignatureCodec.java — DER/P1363 cross-platform ECDSA encoding adapter.
+- android/P256SignatureCodec.java and P256SignatureCodecTest.java — strict DER/P1363 adapter and malformed/non-canonical encoding tests.
+- android/P256InteroperabilityTest.java plus web/p256-interoperability.test.js — shared protocol-v1 browser/Java signature vector; test-only fixture is under tests/fixtures/.
 - PairingTranscript.java and PairingQrPayload.java — isolated experimental QR/pairing primitives retained in the foundation folder only; they are not used by the product flow.
 - PairingTranscriptTest.java and PairingQrPayloadTest.java — tests for those isolated experimental primitives, not product-flow acceptance tests.
 - web/controller-session-crypto.js — ephemeral browser controller signing identity and P1363 proof.
@@ -75,7 +77,9 @@ Run from repository root:
 
     sh remote-access/tests/run-policy-tests.sh
 
-These isolated tests do not yet prove end-to-end Android/WebRTC behaviour. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
+The optional two-way P-256 CI step also runs the browser/Java protocol vector. CI prepares a WebCrypto P1363 signature, Java verifies it and signs the same exact transcript, and WebCrypto verifies Java's signature. The fixed private key in that vector is test-only public fixture material.
+
+The command-authorizer suite exercises binding, signature, payload, clock, active-session expiry, capability/permission/service/hardware denials, sequence rollback, duplicate nonce/operation ID and stop-after-readiness-loss behavior. These isolated tests do not prove production Android/WebRTC integration. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
 
 
 ## Consolidated repository status
