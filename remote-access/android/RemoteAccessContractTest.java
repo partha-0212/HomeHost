@@ -2,6 +2,7 @@ package com.mochihub.remote;
 
 import java.io.FileInputStream;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Properties;
 
 /** Verifies that Java's compiled v1 enums and limits match the shared machine-readable contract. */
@@ -41,6 +42,14 @@ public final class RemoteAccessContractTest {
                 "Java operation enum order/set matches the shared contract");
 
         int mappings = 0;
+        long policyNow = 1_800_000_000_000L;
+        EnumSet<RemoteCapabilityPolicy.Capability> allCapabilities =
+                EnumSet.allOf(RemoteCapabilityPolicy.Capability.class);
+        RemoteCapabilityPolicy.Context readyContext = new RemoteCapabilityPolicy.Context(
+                "contract-owner", "contract-device", true, true, true, false,
+                policyNow + 120_000L, 0L, true, true, true, true,
+                true, true, true, true, true, allCapabilities);
+
         for (String capability : expectedCapabilities) {
             String id = required(contract, "capability." + capability + ".id");
             check(id.matches("[a-z]+([.][a-z]+)+"), capability + " has a canonical catalogue ID");
@@ -49,6 +58,19 @@ public final class RemoteAccessContractTest {
             for (String operation : operations) {
                 check(Arrays.asList(expectedOperations).contains(operation),
                         capability + " references a known Java operation");
+            }
+
+            RemoteCapabilityPolicy.Capability javaCapability =
+                    RemoteCapabilityPolicy.Capability.valueOf(capability);
+            for (RemoteCapabilityPolicy.Operation javaOperation : RemoteCapabilityPolicy.Operation.values()) {
+                boolean expectedAllowed = Arrays.asList(operations).contains(javaOperation.name());
+                RemoteCapabilityPolicy.Request request = new RemoteCapabilityPolicy.Request(
+                        "contract-owner", "contract-device", javaCapability, javaOperation,
+                        1L, policyNow, true, true);
+                RemoteCapabilityPolicy.Decision decision =
+                        RemoteCapabilityPolicy.evaluate(request, readyContext, policyNow);
+                check(decision.allowed == expectedAllowed,
+                        id + " / " + javaOperation + " must match the shared allow-list");
             }
             mappings++;
         }
