@@ -131,3 +131,17 @@ body[data-theme="mochi"] .primary-button { color: white; }
   .panel, .lock-card { animation: rise-in .35s ease-out both; }
   @keyframes rise-in { from { opacity: .6; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+.note-dialog { width: min(92vw, 720px); max-height: 82vh; padding: 22px; border: 1px solid var(--line); border-radius: 22px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
+.note-dialog::backdrop { background: rgba(3, 9, 16, .72); backdrop-filter: blur(5px); }
+.note-dialog-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.note-dialog-top h3 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.note-dialog-body { max-height: 60vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 16px 0 0; color: var(--ink); font: 13px/1.65 ui-monospace, "SFMono-Regular", Consolas, monospace; }
+.action-button { cursor: pointer; }
+body[data-theme="mochi"] .lock-card { border-radius: 34px; }
+body[data-theme="mochi"] .brand-mark { border-radius: 19px; }
+body[data-theme="mochi"] .panel { border-radius: 26px; }
+body[data-theme="mochi"] .workspace-nav { border-radius: 22px; }
+body[data-theme="mochi"] .nav-item.active { border-radius: 17px; }
+body[data-theme="mochi"] .badge-orbit { border-radius: 42% 58% 55% 45%; }
+body[data-theme="mochi"] .welcome-row h2 { letter-spacing: -.025em; }
