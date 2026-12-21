@@ -176,15 +176,16 @@ def markdown_section(source: str, heading: str) -> str:
     return match.group(1) if match else ""
 
 
-def json_example(source: str, index: int) -> dict:
-    blocks = re.findall(r"~~~json\s*(\{.*?\})\s*~~~", source, re.DOTALL)
-    if index >= len(blocks):
-        return {}
-    try:
-        item = json.loads(blocks[index])
-        return item if isinstance(item, dict) else {}
-    except json.JSONDecodeError:
-        return {}
+def json_examples(source: str) -> list[dict]:
+    examples = []
+    for block in re.findall(r"~~~json\s*(\{.*?\})\s*~~~", source, re.DOTALL):
+        try:
+            item = json.loads(block)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict):
+            examples.append(item)
+    return examples
 
 
 # Freeze the actual SDK method table and request/response envelopes.
@@ -201,8 +202,15 @@ check("SDK v1 method table is exactly the six approved methods",
       sdk_method_rows == METHODS,
       "Observed: " + ", ".join(sdk_method_rows))
 
-request_example = json_example(sdk, 0)
-success_example = json_example(sdk, 1)
+examples = json_examples(sdk)
+request_example = next(
+    (item for item in examples
+     if set(item) == {"apiVersion", "requestId", "method", "payload"}), {}
+)
+success_example = next(
+    (item for item in examples
+     if set(item) == {"requestId", "ok", "data"} and item.get("ok") is True), {}
+)
 check("SDK request example has exactly apiVersion/requestId/method/payload",
       set(request_example) == {"apiVersion", "requestId", "method", "payload"}
       and request_example.get("apiVersion") == 1)
@@ -297,10 +305,12 @@ check("bundle lock clears local unlocked state and host-derived view data",
       and "state.snapshot = null" in js and "state.notes = null" in js
       and "state.capabilities = null" in js)
 check("bundle consumes deviceStatus.getSnapshot as the snapshot body",
-      'state.snapshot = await request("deviceStatus.getSnapshot"' in js
+      'const snapshot = await request("deviceStatus.getSnapshot"' in js
+      and "state.snapshot = snapshot" in js
       and "state.snapshot.availability" in js and "state.snapshot.devices" in js)
 check("bundle consumes notes.list through data.notes nesting",
-      'state.notes = await request("notes.list"' in js
+      'const notes = await request("notes.list"' in js
+      and "state.notes = notes" in js
       and "state.notes && state.notes.notes" in js
       and "notesReport.availability" in js)
 check("bundle unavailable notes.list fallback preserves the report wrapper",
@@ -314,7 +324,8 @@ check("bundle notes.read only displays text for CURRENT",
       and 'typeof result.text !== "string"' in js
       and '$("note-dialog-body").textContent = result.text' in js)
 check("bundle capabilities.get consumes an explicit capabilities array",
-      'state.capabilities = await request("capabilities.get"' in js
+      'const capabilities = await request("capabilities.get"' in js
+      and "state.capabilities = capabilities" in js
       and "state.capabilities.capabilities" in js)
 check("bundle does not persist or locally verify the safety key",
       not any(token in js for token in ("localStorage", "sessionStorage", "crypto.subtle")))
@@ -500,12 +511,36 @@ check("official plugin download remains disabled until signed release publicatio
 check("plugin selection remains available while download is unpublished",
       "importBundle.setOnClickListener" in core_text
       and "importBundle.setEnabled(false)" not in core_text)
-check("core manifest does not request camera permission",
-      "android.permission.CAMERA" not in android_manifest_text)
-check("core manifest does not request microphone permission",
-      "android.permission.RECORD_AUDIO" not in android_manifest_text)
-check("core manifest does not request broad storage management",
-      "MANAGE_EXTERNAL_STORAGE" not in android_manifest_text)
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+TOOLS_NS = "{http://schemas.android.com/tools}"
+FORBIDDEN_CORE_PERMISSIONS = {
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+}
+active_declared_permissions: set[str] = set()
+manifest_parse_errors: list[str] = []
+for manifest_path in manifest_paths:
+    try:
+        root = ET.parse(manifest_path).getroot()
+        for permission in root.findall("uses-permission"):
+            # A flavour overlay's tools:node="remove" removes an inherited request;
+            # it is not itself an active permission declaration.
+            if permission.get(TOOLS_NS + "node") == "remove":
+                continue
+            name = permission.get(ANDROID_NS + "name")
+            if name:
+                active_declared_permissions.add(name)
+    except (OSError, ET.ParseError) as exc:
+        manifest_parse_errors.append(f"{manifest_path}: {exc}")
+check("all Android source-set manifests parse for permission analysis",
+      not manifest_parse_errors, "; ".join(manifest_parse_errors))
+check("core and flavour overlays do not actively request camera permission",
+      "android.permission.CAMERA" not in active_declared_permissions)
+check("core and flavour overlays do not actively request microphone permission",
+      "android.permission.RECORD_AUDIO" not in active_declared_permissions)
+check("core and flavour overlays do not actively request broad storage management",
+      "android.permission.MANAGE_EXTERNAL_STORAGE" not in active_declared_permissions)
 
 
 # Inspect Android main and flavour source sets together. A clean main manifest
