@@ -76,3 +76,14 @@ Run from repository root:
     sh remote-access/tests/run-policy-tests.sh
 
 These isolated tests do not yet prove end-to-end Android/WebRTC behaviour. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
+
+
+## Consolidated repository status
+
+This foundation is stored beside the main HomeHost application but remains **separate from the production runtime**. The standalone two-phone UI experiment lives under remote-control-lab/; it is not a production dashboard and does not share the production app's package/data store.
+
+The optional remote-access/prototypes/DurableCommunicationStore.java file is retained for design/implementation evaluation only. It is not wired into the app, is not included in the Android app module build and is not evidence that durable messages or note synchronisation are shipped.
+
+The production app's existing Firebase/WebRTC/file/notification/call paths remain the compatibility baseline. The staged primitives in this folder are intended to be integrated behind a single receiving-side authorization gateway after their policy, protocol, Worker deployment and real-device acceptance gates pass.
+
+**Do not infer from source presence:** the Worker is not deployed, production secrets are not configured, and the production app has not migrated to Worker-issued TURN credentials. Remote file resume, mutual device approval, durable messages/notes, transparent monitoring and robust third-phone NEXUS control remain incomplete workstreams.

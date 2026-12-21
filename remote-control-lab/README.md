@@ -63,3 +63,12 @@ gradle -p remote-control-lab --no-daemon :app:testDebugUnitTest :app:assembleDeb
 Output: `remote-control-lab/app/build/outputs/apk/debug/app-debug.apk`
 
 Do not treat a successful CI build as physical acceptance. Confirm screen video, tap, swipe, long-press, Back, reconnect, stop-sharing notification and both-role reversal on the actual phones.
+
+
+## Repository consolidation boundary
+
+This Android project is stored under remote-control-lab/ as an isolated test application. It is not merged into the production HomeHost APK or its Firebase device records. It exists to test a narrow interaction loop: authenticated discovery, target-owner approval, Android screen-capture consent, full-screen viewing and explicit gesture dispatch.
+
+The target must keep the application process alive for the current request listener. This prototype does not include a push service capable of waking a force-stopped process. No silent capture, hidden screen reader, keystroke collection, camera/microphone recording or storage scraping is part of this test app.
+
+Physical acceptance is still required on both intended Android devices. Do not treat the project build/CI as proof that real carrier NAT, TURN fallback, screen-capture lifecycle or input mapping works on hardware.
