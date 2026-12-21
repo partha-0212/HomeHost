@@ -321,10 +321,14 @@ final class MochiCharacterCast {
         return new Palette(color(bubble), color(outline), color(accent), color(ink), color(halo));
     }
 
+    // Pure Java parsing keeps this data class usable in local JVM unit tests.
     private static int color(String value) {
-        if (value == null || !value.matches("#[0-9A-Fa-f]{6}")) {
-            throw new IllegalArgumentException("Expected an opaque RGB colour: " + value);
+        String hex = value.startsWith("#") ? value.substring(1) : value;
+        long parsed = Long.parseLong(hex, 16);
+        if (hex.length() == 6) parsed |= 0xFF000000L;
+        if (hex.length() != 6 && hex.length() != 8) {
+            throw new IllegalArgumentException("Expected #RRGGBB or #AARRGGBB");
         }
-        return 0xFF000000 | Integer.parseInt(value.substring(1), 16);
+        return (int) parsed;
     }
 }
