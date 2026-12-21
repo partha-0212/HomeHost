@@ -27,7 +27,7 @@
 
   function hostAvailable() {
     return !!(window.HomeHostPlugin &&
-      typeof window.HomeHostPlugin.request === "function");
+      typeof window.HomeHostPlugin.postMessage === "function");
   }
 
   function request(method, payload) {
@@ -39,7 +39,9 @@
       const id = "nerds-" + (++requestSequence);
       pending.set(id, { resolve, reject });
       try {
-        window.HomeHostPlugin.request(id, method, JSON.stringify(payload || {}));
+        window.HomeHostPlugin.postMessage(JSON.stringify({
+          apiVersion: 1, requestId: id, method: method, payload: payload || {}
+        }));
       } catch (error) {
         pending.delete(id);
         reject(error);
@@ -53,22 +55,17 @@
     });
   }
 
-  window.NerdsOnlyPlugin = Object.freeze({
-    onHostResponse(requestId, responseJson) {
-      const item = pending.get(requestId);
+  if (window.HomeHostPlugin) {
+    window.HomeHostPlugin.onmessage = function (event) {
+      const response = event && event.data;
+      if (!response || !response.requestId) return;
+      const item = pending.get(response.requestId);
       if (!item) return;
-      pending.delete(requestId);
-      try {
-        const response = typeof responseJson === "string"
-          ? JSON.parse(responseJson) : responseJson;
-        if (response && response.ok) item.resolve(response.data || {});
-        else item.reject(new Error(response && response.message
-          ? response.message : "HomeHost rejected the request."));
-      } catch (error) {
-        item.reject(new Error("HomeHost returned an invalid response."));
-      }
-    }
-  });
+      pending.delete(response.requestId);
+      if (response.ok) item.resolve(response.data || {});
+      else item.reject(new Error(response.message || "HomeHost rejected the request."));
+    };
+  }
 
   function setMessage(message, kind) {
     const node = $("lock-message");
