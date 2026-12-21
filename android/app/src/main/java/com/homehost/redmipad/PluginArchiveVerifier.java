@@ -553,7 +553,7 @@ public final class PluginArchiveVerifier {
     }
 
     private static String canonicalJson(Object value) throws VerificationException {
-        return serializeJson(value) + "\\n";
+        return serializeJson(value) + "\n";
     }
 
     private static String serializeJson(Object value) throws VerificationException {
@@ -627,7 +627,7 @@ public final class PluginArchiveVerifier {
 
     private static boolean isSafePath(String path) {
         if (path == null || path.isEmpty() || path.startsWith("/")
-                || path.indexOf('\\') >= 0 || path.indexOf('\u0000') >= 0
+                || path.indexOf('\\') >= 0 || path.indexOf((char) 0) >= 0
                 || path.indexOf(':') >= 0 || path.endsWith("/")) {
             return false;
         }
