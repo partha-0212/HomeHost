@@ -1,0 +1,145 @@
+/**
+ * Small, local-only Little World pet state.
+ *
+ * Values are playful cues, not punishments. This first slice is held in
+ * React state only; persistence and gentle elapsed-time updates are a later
+ * part of Goal 25.
+ */
+export const ACTIONS = [
+  {id: 'feed', label: 'Feed', emoji: '🍓', caption: 'A little snack'},
+  {id: 'rub', label: 'Rub', emoji: '♡', caption: 'A cosy head rub'},
+  {id: 'tickle', label: 'Tickle', emoji: '✧', caption: 'A giggly wiggle'},
+  {id: 'boop', label: 'Boop', emoji: '☝', caption: 'A tiny nose boop'},
+  {id: 'play', label: 'Play', emoji: '🎾', caption: 'Chase a toy'},
+  {id: 'rest', label: 'Rest', emoji: '☁', caption: 'Curl up and nap'},
+];
+
+const LIMIT = 100;
+
+function clamp(value) {
+  return Math.max(0, Math.min(LIMIT, value));
+}
+
+function numberOr(value, fallback) {
+  return Number.isFinite(value) ? clamp(value) : fallback;
+}
+
+export function createPetState() {
+  return {
+    hunger: 38,
+    energy: 76,
+    comfort: 68,
+    playfulness: 54,
+    interactions: 0,
+    lastAction: 'welcome',
+  };
+}
+
+export function normalisePetState(value) {
+  const initial = createPetState();
+  const source = value && typeof value === 'object' ? value : {};
+  return {
+    hunger: numberOr(source.hunger, initial.hunger),
+    energy: numberOr(source.energy, initial.energy),
+    comfort: numberOr(source.comfort, initial.comfort),
+    playfulness: numberOr(source.playfulness, initial.playfulness),
+    interactions: Number.isInteger(source.interactions)
+      ? Math.max(0, source.interactions)
+      : 0,
+    lastAction: typeof source.lastAction === 'string' ? source.lastAction : 'welcome',
+  };
+}
+
+export function getPetMood(value) {
+  const state = normalisePetState(value);
+  if (state.hunger >= 76) return 'hungry';
+  if (state.energy <= 25) return 'sleepy';
+  if (state.comfort <= 28) return 'bashful';
+  if (state.playfulness >= 78) return 'playful';
+  if (state.comfort >= 82 && state.energy >= 55) return 'delighted';
+  if (state.energy >= 72 && state.playfulness <= 35) return 'calm';
+  return 'curious';
+}
+
+const EFFECTS = {
+  feed: {
+    hunger: -34, energy: 4, comfort: 3, playfulness: 1,
+    message: 'Mmm! A tiny snack makes everything better.',
+    reaction: 'delighted',
+  },
+  rub: {
+    hunger: 0, energy: 2, comfort: 20, playfulness: 2,
+    message: 'Mochi leans into your hand and gives a happy little purr.',
+    reaction: 'bashful',
+  },
+  tickle: {
+    hunger: 2, energy: -6, comfort: 4, playfulness: 19,
+    message: 'Eep! Mochi wiggles away, then comes back for another giggle.',
+    reaction: 'delighted',
+  },
+  boop: {
+    hunger: 0, energy: -1, comfort: 2, playfulness: 7,
+    message: 'Boop! Mochi goes cross-eyed for one very serious second.',
+    reaction: 'curious',
+  },
+  play: {
+    hunger: 10, energy: -18, comfort: 3, playfulness: 24,
+    message: 'The toy zooms away. Mochi pounces… and misses by a whisker.',
+    reaction: 'playful',
+  },
+  rest: {
+    hunger: 5, energy: 30, comfort: 5, playfulness: -4,
+    message: 'Mochi curls into a soft little loaf for a peaceful nap.',
+    reaction: 'sleepy',
+  },
+};
+
+export function applyPetAction(value, actionId) {
+  const state = normalisePetState(value);
+  const effect = EFFECTS[actionId];
+  if (!effect) {
+    return {
+      accepted: false,
+      state,
+      message: 'Mochi tilts her head. That action is not available yet.',
+      reaction: getPetMood(state),
+      animation: 'curious',
+    };
+  }
+
+  if (actionId === 'feed' && state.hunger <= 7) {
+    return {
+      accepted: false,
+      state,
+      message: 'My tummy is happy and full. A cuddle sounds lovely, though.',
+      reaction: 'delighted',
+      animation: 'full-belly',
+    };
+  }
+  if (actionId === 'rest' && state.energy >= 96) {
+    return {
+      accepted: false,
+      state,
+      message: 'I am all rested up. Shall we play a little?',
+      reaction: 'playful',
+      animation: 'stretch',
+    };
+  }
+
+  const next = {
+    hunger: clamp(state.hunger + effect.hunger),
+    energy: clamp(state.energy + effect.energy),
+    comfort: clamp(state.comfort + effect.comfort),
+    playfulness: clamp(state.playfulness + effect.playfulness),
+    interactions: state.interactions + 1,
+    lastAction: actionId,
+  };
+
+  return {
+    accepted: true,
+    state: next,
+    message: effect.message,
+    reaction: effect.reaction,
+    animation: actionId,
+  };
+}
