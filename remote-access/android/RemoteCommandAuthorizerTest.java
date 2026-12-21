@@ -124,7 +124,7 @@ public final class RemoteCommandAuthorizerTest {
         RemoteCommandEnvelope envelope = command(UID, CONTROLLER, DEVICE, SESSION, operationId(1),
                 RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
                 1, NOW + 60_000L, NOW + 90_000L, nonce(), new byte[0]);
-        assertDenied(envelope, "command_expired_or_not_yet_valid", context(), CONTROLLER, SESSION, NOW);
+        assertDenied(envelope, "command_expired_or_not_yet_valid", context(), CONTROLLER, SESSION);
     }
 
     private static void testInvalidSignatureDenied() throws Exception {
