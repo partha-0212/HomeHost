@@ -278,6 +278,20 @@ public final class ResumableFileReceiver implements AutoCloseable {
     /** Explicit cancel deletes the partial and checkpoint; ordinary disconnect must use close(). */
     public synchronized void cancel() throws Exception {
         if (finished) throw new IllegalStateException("A committed transfer cannot be cancelled; acknowledge its receipt instead.");
+        if ("finalizing".equals(checkpointState)) {
+            if (!partFile.exists()) {
+                throw new IllegalStateException("The final rename may already have committed; resume to recover its receipt instead of cancelling.");
+            }
+            File reservedDestination = checkedChild(finalDestinationName);
+            if (reservedDestination.exists()) {
+                if (reservedDestination.length() != 0L) {
+                    throw new SecurityException("Cannot cancel because the checkpointed final path contains non-reservation data.");
+                }
+                if (!reservedDestination.delete()) {
+                    throw new IOException("Could not remove the reserved final destination during cancel.");
+                }
+            }
+        }
         Exception failure = null;
         if (output != null) {
             try { output.close(); } catch (Exception error) { failure = error; }
