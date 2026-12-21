@@ -253,7 +253,7 @@
   async function unlock(event) {
     event.preventDefault();
     const input = $("safety-key");
-    const key = input.value;
+    let key = input.value;
     if (!key.trim()) {
       setMessage("Enter the safety key to continue.", "error");
       return;
@@ -262,7 +262,9 @@
     setMessage("Verifying safety key with HomeHost…");
     const generation = sessionGeneration;
     try {
-      const result = await request("security.unlock", { safetyKey: key });
+      const verification = request("security.unlock", { safetyKey: key });
+      key = "";
+      const result = await verification;
       if (generation !== sessionGeneration) return;
       if (result.unlocked !== true) throw new Error("The safety key was not accepted.");
       state.unlocked = true;
