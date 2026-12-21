@@ -3,33 +3,33 @@
 **Snapshot:** 2026-12-21 live GitHub refresh  
 **Repository:** `partha-0212/HomeHost`  
 **Comparison base:** `main` = `b540d092ff689cc877a6120f72238e9239523a39`  
-**Branch refs:** 68
+**Branch refs:** 69
 
-`A/B` = commits ahead / behind returned by GitHub's `main...branch` comparison. Exact SHAs below were read from the latest branch-list snapshot. These are ancestry metrics, not counts of unique or unmerged files. A branch may be ahead because of squash-merge history, or may contain stacked work already included elsewhere. Use the content-level disposition in `PROJECT-PRESERVATION-INVENTORY.md` before considering cleanup.
+`A/B` = commits ahead / behind from GitHub's `main...branch` comparison. The SHAs below are the exact branch-list snapshot used for this register. These numbers are ancestry metadata, not unique changed-file counts or merge recommendations.
 
 ## Complete branch-head register
 
-| # | Branch | Exact head SHA | A/B | PR / current disposition |
+| # | Branch | Exact head SHA | A/B | PR / disposition |
 |---:|---|---|---:|---|
-| 1 | `agent3/nerds-only-integration-qa` | `c61054b9b6f7d46360c7ccd05a81e1529b1822ce` | 41/0 | #47 open / ready |
+| 1 | `agent3/nerds-only-integration-qa` | `826159c0f14d0075a62296d80573f7a99331c154` | 42/0 | #47 open / ready |
 | 2 | `agent8/rc-lab-00-encoder-feasibility` | `b94bcfd8446b58852661195369aaa9fef3f04c9a` | 11/0 | #55 open / draft; base #50 |
 | 3 | `agent8/rc-lab-01-host-controller-discovery` | `f93d16ed2cb973b809470fb84759b45dbe76b2ee` | 27/0 | #56 open / draft; base #55 |
-| 4 | `agent8/rc-lab-02-data-only-webrtc` | `6de00d53e906a7ea32cc52ecb5a3563cd3fa4ff4` | 37/0 | No PR / no CI; unapproved extension, preserve and pause |
+| 4 | `agent8/rc-lab-02-data-only-webrtc` | `abfb0c888c311928f171fe5ab7f38a96686ae834` | 44/0 | #59 open / draft; base #56; no owner GO recorded |
 | 5 | `agent8/remote-control-lab-session-lifecycle` | `ea1392a94b670404ff1a3a562965ff21aeb06cbe` | 4/0 | #50 open / draft |
 | 6 | `agent-6-game-resource-qa` | `9da805fb510f9a341b2ceed421a195de4f7f126d` | 25/0 | #57 open / ready |
 | 7 | `agent-7/goal-25-pet-interactions` | `cdf959bde29d5edeeecbfeb0aff5f556e5a37cef` | 32/0 | #51 open / draft |
-| 8 | `agent-9/remote-access-foundation` | `f49bda9cf91aa9e344ca5711cb8d7e510b36fb1d` | 75/0 | #52 open / ready; latest branch head beyond recorded CI head |
+| 8 | `agent-9/remote-access-foundation` | `73cb4fa2f19b82a282ec84408619e3e8e59ee704` | 94/0 | #52 open / draft; latest CI queued |
 | 9 | `audio-integration-through-goal07` | `ff101b7b4623ddd5f481db0f23b3aaf96df16ad6` | 0/320 | #20 merged |
 | 10 | `chore/community-audio-refresh` | `1c1b43e019df95208c52061c53bfee2e9383d9d6` | 4/212 | #28 closed / unmerged; alternate audio pending review |
 | 11 | `chore/consolidate-all-workstreams` | `ead0c41076ddc5f77f8da2779e816b9f41a03e3a` | 0/2 | #44 merged |
 | 12 | `chore/fix-existing-code-audit` | `8c0f435da9977d1c2a0c57dc74237f79f3dfaa82` | 6/328 | #18 merged |
 | 13 | `chore/stage-remaining-game-resources` | `a4ae9b2bf7cff39a27af882aadbb61517d4479c2` | 4/329 | #17 merged |
 | 14 | `docs/agent-5-in-app-plugin-readme` | `18e1ee54d66af52d8e9226472449ddd91b994de3` | 3/0 | No PR; superseded preservation-map draft |
-| 15 | `docs/nerds-only-bundle-direction` | `19148a78c762b5ee22ea122028247322ee331ca1` | 9/0 | #48 open / draft; Agent 5 |
+| 15 | `docs/nerds-only-bundle-direction` | `f4ccd29ccede8ccad405260075ad548791fa9331` | 9/0 | #48 open / draft; Agent 5 |
 | 16 | `experiment/remote-control-lab` | `9e171d1842f61cd7653f6f867d9f96b50d6d1519` | 40/122 | No PR; isolated lab prototype |
-| 17 | `feat/agent-10-nexus-browser-portal` | `8dcce79b47137c5c7f51319000a7de3431f94056` | 37/0 | #53 open / ready; latest Android CI still running |
-| 18 | `feat/games-only-core` | `d9fdbc4950b9d3873ecd105ffcffaf29042ec885` | 97/0 | #46 open / draft; latest Android CI still running |
-| 19 | `feat/nerds-only-standalone-plugin` | `4fc2265ddbd0a585e878d542822ad93161190eac` | 120/0 | #45 open / draft; latest branch head has no confirmed CI |
+| 17 | `feat/agent-10-nexus-browser-portal` | `58add73257c3c38cea7835ac2377e5988a067fc6` | 39/0 | #53 open / draft; Pages and Android CI in progress |
+| 18 | `feat/games-only-core` | `d9fdbc4950b9d3873ecd105ffcffaf29042ec885` | 97/0 | #46 open / draft; Android CI in progress |
+| 19 | `feat/nerds-only-standalone-plugin` | `3ec245250989d062e75e0af2ccc0c1d7ade7b379` | 121/0 | #45 open / draft; Android CI fails 194/195 |
 | 20 | `feature/audio-asset-library` | `bb0f16cc26f5d37c07b0e3f621feb310ba8b8d3f` | 3/330 | #16 merged |
 | 21 | `feature/complete-arcade-layer` | `b075b70b6493879fbe58362fe8fbe7d65f66cc3a` | 32/314 | No direct PR; old Sudoku/Minesweeper draft layer |
 | 22 | `feature/complete-arcade-layer-current-main` | `3d97405ad585bb6e9a41e3a1fa1cc9831bf90ee6` | 0/254 | No PR; behind-only |
@@ -74,46 +74,48 @@
 | 61 | `goal-08-tetris-progressive-audio` | `1119be2f007d66298b7c9faa4ed36c3e05ef6ed9` | 1/319 | No PR; validator change |
 | 62 | `goal-10-11-sudoku-minesweeper-drafts` | `b075b70b6493879fbe58362fe8fbe7d65f66cc3a` | 32/314 | No direct PR; same historical head as arcade draft |
 | 63 | `main` | `b540d092ff689cc877a6120f72238e9239523a39` | 0/0 | Current base |
-| 64 | `merger/agent-1-control-plane` | `603a60e276d7e82a42e6604ce14e13a8e3278ae9` | 21/0 | #49 open / draft |
+| 64 | `merger/agent-1-control-plane` | `2a1fdfc7476edbfc0860f976ee442332b17459df` | 22/0 | #49 open / draft |
 | 65 | `mochi-hub-foundation` | `dcba06f6566d9b65bddeab0ce2714f32fc423f2c` | 10/368 | #1 merged |
 | 66 | `prototype/remote-control-lab` | `59130f949e246264d0003250bbd4559b2ff1775a` | 1/122 | No PR; historical lab README |
-| 67 | `qa/nerds-only-combined-validation` | `a6a3c055eb216956bfa1fe45c8dd2f7ad7010d74` | 1/0 | #58 open / draft; temporary QA snapshot |
-| 68 | `research/nerds-only-theme-resource-reserve` | `479fe7e8ca69a761bc6484ca83663e5cbeb67143` | 0/311 | #24 merged |
+| 67 | `qa/nerds-only-combined-validation` | `a6a3c055eb216956bfa1fe45c8dd2f7ad7010d74` | 1/0 | #58 closed / unmerged; temporary QA snapshot |
+| 68 | `qa/nerds-only-current-heads` | `bf6bd956fb03bacfef657bd8ebb9576583aea722` | 2/0 | #60 open / draft; temporary current-head QA |
+| 69 | `research/nerds-only-theme-resource-reserve` | `479fe7e8ca69a761bc6484ca83663e5cbeb67143` | 0/311 | #24 merged |
 
 ## Compare roll-up
 
-- **52 branches with commits ahead** of `main`: 15 ahead-only and 37 diverged.
-- **15 branches are behind-only** (no commits ahead).
-- **1 identical branch ref:** `main`.
-- Total ahead commit counts across refs: 1054; total behind counts across refs: 12975. These values are not unique commit counts because histories overlap.
-- The roll-up is not a unique-file count, a merge recommendation or branch-cleanup approval.
+- **53 branches ahead** of `main`: 16 ahead-only, 37 diverged.
+- **15 behind-only** branches (no commits ahead).
+- **1 identical ref:** `main`.
+- Aggregate ahead counts across branch refs: 1087; aggregate behind counts: 12975. These values overlap across refs and are not counts of unique commits.
+- The current main base remains `b540d092ff689cc877a6120f72238e9239523a39`.
 
-## Current pull-request census
+## Current PR census
 
-GitHub returned **58 PRs**: **13 open**, **37 merged**, and **8 closed-unmerged**. The open PRs are:
+GitHub returned **60 PRs**: **14 open**, **37 merged**, and **9 closed-unmerged**.
 
 | PR | Workstream | State | Base / dependency |
 |---:|---|---|---|
-| #45 | Agent 3 — importable signed in-app Nerds Only bundle | Open / Draft | `main` |
+| #45 | Agent 3 — signed in-app Nerds Only bundle | Open / Draft | `main` |
 | #46 | Agent 2 — games-only core and plugin host | Open / Draft | `main` |
-| #47 | Agent 4 — cross-PR integration QA | Open / ready for review | `main` |
-| #48 | Agent 5 — product records and preservation inventory | Open / Draft | `main` |
-| #49 | Agent 1 — root README / merger control plane | Open / Draft | `main` |
+| #47 | Agent 4 — Nerds Only integration QA | Open / ready for review | `main` |
+| #48 | Agent 5 — product records and preservation | Open / Draft | `main` |
+| #49 | Agent 1 — README / merger control plane | Open / Draft | `main` |
 | #50 | Agent 8 — RC-LAB session teardown | Open / Draft | `main` |
 | #51 | Agent 7 — Goal 25 pet-state/actions | Open / Draft | `main` |
-| #52 | Agent 9 — remote-access security/transfer/Worker tests | Open / ready for review | `main` |
-| #53 | Agent 10 — NEXUS browser portal hardening | Open / ready for review | `main` |
+| #52 | Agent 9 — remote-access foundation | Open / Draft | `main` |
+| #53 | Agent 10 — NEXUS portal | Open / Draft | `main` |
 | #55 | Agent 8 — RC-LAB-00 encoder feasibility | Open / Draft | #50 |
 | #56 | Agent 8 — RC-LAB-01 host/controller discovery | Open / Draft | #55 |
-| #57 | Agent 6 — six-game resource/audio/QA validation | Open / ready for review | `main` |
-| #58 | Temporary Agent 4 — latest combined host/bundle QA | Open / Draft; temporary, not intended to merge | `main` |
+| #57 | Agent 6 — six-game resource/audio QA | Open / ready for review | `main` |
+| #59 | Agent 8 — RC-LAB-02 data-only WebRTC probe | Open / Draft | #56 |
+| #60 | Temporary Agent 4 — exact-head combined contract and negative controls | Open / Draft; temporary | `main` |
 
-PR #54 remains **closed, not merged**. Its older combined QA snapshot stays in the historical register. PR #58 is a separate newer temporary QA run based on newer PR #45/#46/#47 source SHAs.
+PR #54 and #58 are both closed-unmerged temporary QA snapshots. #54 is the older 183/183 contract run; #58 is the intermediate combined QA run. PR #60 is the latest current-head harness and has passed its static contract/negative-control job; its bundle and Android CI are still queued.
 
-## Interpretation / update rules
+## Interpretation rules
 
-1. Use the exact SHA above when referring to a branch snapshot. Re-fetch immediately before merge/cleanup because agents are actively pushing.
-2. Merged PR status does not prove a current branch has no post-merge commits; check the exact current head and files.
-3. Closed-unmerged does not mean discarded. Verify follow-up integration, blob hashes, tests and licensing/provenance before pruning.
-4. Agent 8's `agent8/rc-lab-02-data-only-webrtc` has no PR and no CI. It is an unapproved post-#56 extension; preserve the branch snapshot unchanged and pause pending owner authorization.
-5. No branches were deleted, merged, force-pushed or rewritten during this register refresh.
+1. Re-fetch all branch refs before any merge/cleanup; active agents are still pushing.
+2. A merged PR can have post-merge commits on its branch. Check exact head and content.
+3. Closed-unmerged does not mean discarded. Check blob hashes, follow-up integrations and licensing.
+4. Agent 8's #59 remains Draft and staged on #56. PR creation/CI is not owner authorization or physical acceptance; do not merge or proceed to another RC-LAB goal without explicit owner GO.
+5. No branch was deleted, merged, force-pushed or rewritten during this register update.
