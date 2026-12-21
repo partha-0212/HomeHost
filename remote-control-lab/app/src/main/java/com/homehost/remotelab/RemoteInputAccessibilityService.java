@@ -36,7 +36,10 @@ public final class RemoteInputAccessibilityService extends AccessibilityService 
     }
 
     public static boolean tap(float x, float y, int width, int height) {
-        return dispatch(x, y, x, y, width, height, 85L);
+        float dx = 1f / Math.max(1, width);
+        float dy = 1f / Math.max(1, height);
+        return dispatch(x, y, Math.min(1f, x + dx), Math.min(1f, y + dy),
+                width, height, 85L);
     }
 
     public static boolean swipe(float x1, float y1, float x2, float y2,
