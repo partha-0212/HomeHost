@@ -77,6 +77,7 @@ public final class RemoteLabDataProbeActivity extends Activity {
     private boolean channelOpen;
     private boolean connected;
     private boolean closing;
+    private boolean timedOut;
     private boolean preserveSessionState;
     private boolean gotRemoteTerminalState;
     private boolean userRequestedDisconnect;
@@ -85,10 +86,11 @@ public final class RemoteLabDataProbeActivity extends Activity {
 
     private final Runnable timeoutRunnable = () -> {
         if (closing || connected) return;
+        timedOut = true;
         preserveSessionState = true;
         setSessionState("timeout");
         setStatus("CONNECTION TIMED OUT", false);
-        detail.setText("No usable ICE + data-channel connection was established within "
+        detail.setText("The host slot, ICE path or data channel did not become ready within "
                 + (RemoteLabProbeProtocol.CONNECTION_TIMEOUT_MS / 1000) + " seconds. "
                 + "Check both network paths and the TURN configuration, then start a fresh test.");
         closePeer();
@@ -260,6 +262,8 @@ public final class RemoteLabDataProbeActivity extends Activity {
     private void claimHostLease() {
         activeLeaseRef = RemoteLabFirebase.deviceRef(this, uid, targetDeviceId)
                 .child("activeDataProbeSession");
+        // Bound Firebase's transaction/lease acquisition too, not only ICE after it.
+        startConnectTimeout();
         activeLeaseRef.runTransaction(new Transaction.Handler() {
             @Override public Transaction.Result doTransaction(MutableData currentData) {
                 Object current = currentData.getValue();
@@ -271,13 +275,28 @@ public final class RemoteLabDataProbeActivity extends Activity {
             }
 
             @Override public void onComplete(DatabaseError error, boolean committed, DataSnapshot currentData) {
-                if (closing) return;
+                if (closing || timedOut) {
+                    // A Firebase transaction can finish after the UI deadline. Never
+                    // resurrect a timed-out session; release a late successful lease.
+                    if (committed) {
+                        hostLeaseClaimed = true;
+                        releaseHostLease();
+                    }
+                    return;
+                }
                 if (error != null || !committed) {
+                    handler.removeCallbacks(timeoutRunnable);
                     preserveSessionState = true;
-                    setSessionState("busy");
-                    setStatus("HOST IS BUSY", false);
-                    detail.setText("Another data-only probe already owns the host session slot. "
-                            + "Disconnect and retry after it ends.");
+                    if (error != null) {
+                        setSessionState("failed");
+                        setStatus("HOST SLOT UNAVAILABLE", false);
+                        detail.setText("The host slot could not be claimed: " + safeMessage(error.toException()));
+                    } else {
+                        setSessionState("busy");
+                        setStatus("HOST IS BUSY", false);
+                        detail.setText("Another data-only probe already owns the host session slot. "
+                                + "Disconnect and retry after it ends.");
+                    }
                     return;
                 }
                 hostLeaseClaimed = true;
