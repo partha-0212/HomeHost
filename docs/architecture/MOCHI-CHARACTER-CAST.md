@@ -83,3 +83,22 @@ This change deliberately does **not** implement or alter TTS, voice generation, 
 - All six games expose expanded event pools; the original string API remains available.
 - Dialogue line IDs remain available separately from spoken audio.
 - No changes to the audio controller, voice model, speech recogniser or audio asset manifest.
+
+
+## React Native Little World cast preview
+
+The same seven characters are exposed in the React Native Little World entry. The flower placeholder is replaced by a selectable roster and a featured-character panel.
+
+- Select any character to feature their identity, role and description.
+- Cycle authored written thoughts; each character has four initial sample thoughts with stable \`littleworld.<speaker>.<NNN>\` IDs and mood tags.
+- The mood tag drives the thought bubble/halo colours and expression treatment.
+- Accessories are randomly selected from the character's own accessory pool. The shuffle action avoids an immediate repeat where alternatives exist.
+- The avatar system uses React Native core Views and Text only; no separate image pack, native module or third-party animation engine was introduced.
+
+This RN surface remains a cast preview/integration shell. It does not implement pet needs/state, the full pet-room interaction loop, conversation memory, microphone capture or live speech.
+
+## Voice readiness
+
+Stable identifiers are deliberately consistent in purpose, not identical between content domains: native home lines use \`home.mochi.NNN\`, native game lines use \`game.<game>.<event>.<context>.<NN>\`, and the Little World preview uses \`littleworld.<speaker>.<NNN>\`. This allows the voice work to bind audio by explicit content identity without guessing from transcript text.
+
+Mochi keeps the existing Kiki voice identity. Supporting speakers remain \`voice-pending\`. This integration does not contain the voice catalog/player/scheduler, TTS runtime, generated audio clips, speech recogniser, microphone capture or audio manifests. The separate voice implementation remains a follow-on change.
