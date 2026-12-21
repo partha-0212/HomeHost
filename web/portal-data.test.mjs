@@ -58,10 +58,12 @@ test("file records require bounded display-safe name/path and typed directory st
     { name: "notes.txt", path: "Documents/notes.txt", directory: false, size: 12, mimeType: "text/plain" },
     { name: { html: "<img>" }, path: "bad", directory: false, size: 1 },
     { name: "missing-path", directory: true },
-    { name: "Folder", path: "Folder", directory: true, size: -1 }
+    { name: "Folder", path: "Folder", directory: true, size: -1 },
+    { name: "Too large", path: "Too large", directory: false, size: 9e20 }
   ]), [
     { name: "notes.txt", path: "Documents/notes.txt", directory: false, size: 12, mimeType: "text/plain" },
-    { name: "Folder", path: "Folder", directory: true, size: null, mimeType: "application/octet-stream" }
+    { name: "Folder", path: "Folder", directory: true, size: null, mimeType: "application/octet-stream" },
+    { name: "Too large", path: "Too large", directory: false, size: null, mimeType: "application/octet-stream" }
   ]);
   assert.equal(normaliseFileItems(new Array(501).fill({ name: "x", path: "x", directory: true })).length, 500);
 });
