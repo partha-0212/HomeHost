@@ -350,13 +350,100 @@ check("Python bundle test suite actually runs the JavaScript client regression t
       and "subprocess.run(" in bundle_test_text)
 for test_name in (
     "testStringResponseAndRequestCorrelation",
+    "testNoteIdBindingHostileTextAndThemeSwitching",
     "testLockCancelsPendingRequestsAndIgnoresLateReply",
     "testInvalidSuccessEnvelopeFailsClosed",
     "testTimeoutAndHostErrorAreHandled",
 ):
     check("JavaScript client test exists: " + test_name, test_name in client_test_text)
+for test_name in (
+    "test_signed_release_verifies_with_pinned_key",
+    "test_signed_release_fails_closed_without_trust_anchor",
+    "test_signed_release_rejects_wrong_pinned_public_key",
+    "test_signed_release_rejects_tampered_signature",
+    "test_signed_release_rejects_payload_tampering",
+    "test_signed_release_rejects_duplicate_zip_entry",
+    "test_signed_release_rejects_unsafe_paths",
+    "test_signed_release_rejects_case_and_file_directory_path_collisions",
+    "test_signed_release_rejects_too_many_entries",
+    "test_signed_release_rejects_oversized_payload_file",
+    "test_signed_release_rejects_extreme_compression_ratio",
+    "test_signed_release_rejects_encrypted_zip_entries",
+    "test_signed_release_rejects_total_uncompressed_payload_over_limit",
+    "test_signed_release_rejects_symlink_entries",
+    "test_signed_release_rejects_native_and_executable_payloads",
+    "test_signed_release_rejects_unlisted_extra_file",
+):
+    check("bundle archive regression exists: " + test_name,
+          test_name in bundle_test_text)
 
-
+SDK_RESPONSE_FIXTURE = (
+    ROOT / "workbench/nerds-only/tests/fixtures/sdk-v1-method-responses.json"
+)
+check("SDK v1 method-response fixture exists", SDK_RESPONSE_FIXTURE.is_file())
+try:
+    sdk_fixture = json.loads(read(SDK_RESPONSE_FIXTURE))
+except (OSError, json.JSONDecodeError):
+    sdk_fixture = {}
+check("SDK method-response fixture pins the frozen SDK source blob",
+      sdk_fixture.get("sdkPath") == "workbench/nerds-only/PLUGIN-SDK.md"
+      and sdk_fixture.get("sdkBlobSha") == "e9f1a03f5bcc38ca24a2b860b5defb107d7af0c2")
+method_vectors = sdk_fixture.get("methodVectors", [])
+vector_methods = {
+    item.get("method") for item in method_vectors if isinstance(item, dict)
+}
+check("method-response fixture contains exactly the six SDK v1 methods",
+      vector_methods == set(METHODS) and len(method_vectors) == len(METHODS))
+check("method-response vectors use exact successful response envelopes",
+      all(isinstance(item, dict)
+          and isinstance(item.get("response"), dict)
+          and set(item["response"]) == {"requestId", "ok", "data"}
+          and item["response"].get("ok") is True
+          and isinstance(item["response"].get("requestId"), str)
+          and isinstance(item["response"].get("data"), dict)
+          for item in method_vectors))
+vectors_by_method = {
+    item.get("method"): item.get("response", {}).get("data", {})
+    for item in method_vectors if isinstance(item, dict)
+}
+check("method-response fixture locks the security unlock and lock result bodies",
+      vectors_by_method.get("security.unlock") == {"unlocked": True}
+      and vectors_by_method.get("security.lock") == {"locked": True})
+snapshot_vector = vectors_by_method.get("deviceStatus.getSnapshot", {})
+notes_vector = vectors_by_method.get("notes.list", {})
+note_read_vector = vectors_by_method.get("notes.read", {})
+capability_vector = vectors_by_method.get("capabilities.get", {})
+check("method-response fixture preserves the top-level device snapshot body",
+      set(snapshot_vector) == {"availability", "devices"}
+      and isinstance(snapshot_vector.get("availability"), str)
+      and isinstance(snapshot_vector.get("devices"), dict))
+check("method-response fixture preserves notes and source-count as separate reports",
+      set(notes_vector) == {"notes", "selected_source_count"}
+      and isinstance(notes_vector.get("notes"), dict)
+      and isinstance(notes_vector.get("selected_source_count"), dict))
+check("method-response fixture binds note reads to opaque IDs and CURRENT text",
+      note_read_vector.get("noteId") == sdk_fixture.get("note", {}).get("id")
+      and note_read_vector.get("availability") == "CURRENT"
+      and isinstance(note_read_vector.get("text"), str))
+check("method-response fixture represents unavailable capabilities explicitly",
+      isinstance(capability_vector.get("capabilities"), list)
+      and any(isinstance(item, dict)
+              and item.get("availability") == "UNAVAILABLE"
+              for item in capability_vector.get("capabilities", [])))
+non_current_reports = sdk_fixture.get("nonCurrentReports", [])
+non_current_states = {
+    item.get("availability") for item in non_current_reports
+    if isinstance(item, dict)
+}
+check("method-response fixture covers every non-current report state",
+      non_current_states == {"STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"})
+check("non-current report fixture values appear only where the SDK permits them",
+      all(isinstance(item, dict)
+          and ("value" in item) == item.get("expectedHasValue")
+          for item in non_current_reports))
+check("bundle Python tests compare method vectors against the frozen SDK",
+      "test_sdk_v1_method_response_vectors_match_frozen_contract" in bundle_test_text
+      and "methodVectors" in bundle_test_text)
 # Local-only content: the plugin must not reach around the host bridge.
 bundle_sources = source_files(BUNDLE, (".html", ".js", ".css"))
 bundle_text = "\n".join(read(path) for path in bundle_sources)
@@ -453,6 +540,32 @@ check("host API returns the SDK v1 method-specific data bodies",
       and 'data.put("selected_source_count", report())' in host_api
       and '.put("noteId", noteId)' in host_api
       and 'new JSONObject().put("capabilities", list)' in host_api)
+
+SAFETY_VERIFIER = CORE / "java/com/homehost/redmipad/PluginSafetyKeyVerifier.java"
+safety_text = read(SAFETY_VERIFIER)
+check("native safety-key verifier exists and is not callable through the v1 bridge",
+      SAFETY_VERIFIER.is_file()
+      and "provisionForOwnerSetup" in safety_text
+      and "provisionForOwnerSetup" not in host_api
+      and "SUPPORTED_METHODS" in host_api)
+check("safety-key verifier fails closed when its owner verifier is absent",
+      "PREF_CIPHERTEXT" in safety_text
+      and "decryptVerifier()" in safety_text
+      and "if (verifierRecord == null" in safety_text
+      and "recordFailure()" in safety_text)
+check("safety-key verifier uses Android Keystore encryption and a salted PBKDF2 verifier",
+      "AndroidKeyStore" in safety_text
+      and 'AES/GCM/NoPadding' in safety_text
+      and "PBKDF2WithHmacSHA256" in safety_text
+      and "PBKDF2_ITERATIONS" in safety_text)
+check("safety-key verifier compares secrets in constant time and rate-limits attempts",
+      "MessageDigest.isEqual(expected, actual)" in safety_text
+      and "MAX_FAILURES" in safety_text and "LOCKOUT_MS" in safety_text
+      and "isRateLimited()" in safety_text)
+check("safety-key verifier clears candidate and derived secret buffers",
+      "Arrays.fill(candidate" in safety_text
+      and "Arrays.fill(expected" in safety_text
+      and "Arrays.fill(actual" in safety_text)
 for state in ("CURRENT", "STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"):
     check(f"core host emits capability/report state {state}", state in core_text)
 for field in ("apiVersion", "requestId", "ok", "data", "message"):
