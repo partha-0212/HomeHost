@@ -24,9 +24,10 @@ public final class RemoteCommandEnvelopeTest {
         testDifferentSessionHasIndependentSequence();
         testOversizedPayloadRejected();
         testUnsafeIntegerFieldsRejected();
+        testUtf8StringByteLimit();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 13/13 scenarios passed");
+        System.out.println("RemoteCommandEnvelopeTest: 14/14 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -142,6 +143,18 @@ public final class RemoteCommandEnvelopeTest {
                     1L, NOW, unsafe, randomNonce(), new byte[0]);
         } catch (IllegalArgumentException expected) { expiryRejected = true; }
         check(expiryRejected, "expiry above safe integer range rejected");
+    }
+
+    private static void testUtf8StringByteLimit() throws Exception {
+        RemoteCommandEnvelope envelope = RemoteCommandEnvelope.create(
+                "€".repeat(86), CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        boolean rejected = false;
+        try {
+            envelope.encodeForSignature();
+        } catch (IllegalArgumentException expected) { rejected = true; }
+        check(rejected, "UTF-8 string exceeding the shared byte limit rejected");
     }
 
     private static void testSessionCapacityFailsClosed() throws Exception {
