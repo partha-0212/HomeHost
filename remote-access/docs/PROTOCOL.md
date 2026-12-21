@@ -18,7 +18,7 @@ Every message includes:
 
 Only secp256r1/P-256 keys are accepted. Curve parameters are checked rather than trusting a caller-supplied algorithm label. Wire signatures are 64-byte P1363 `r || s`. Java DER signatures must be converted at the Android boundary; browser WebCrypto already produces P1363. Product device keys are generated automatically and bound to the authenticated account/device record; no QR-pairing transcript is used. Do not sign a parsed and re-serialized object with unspecified property order.
 
-For JSON control envelopes use RFC 8785 JSON Canonicalization Scheme or one fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
+The remote command envelope v1 below uses its fixed binary transcript; it must not be re-serialized as JSON. Other signed JSON control structures must use RFC 8785 JSON Canonicalization Scheme or another fixed, documented canonical serializer. Do not sign arbitrary JSON after unspecified parse/re-serialization. The target rejects unknown versions/types, oversized messages, wrong UID/target/session, invalid signature, expired/revoked session, stale timestamp, duplicate ID, sequence rollback and ungranted capability.
 
 ## 2. Automatic account/device enrollment
 
@@ -95,14 +95,17 @@ The P-256 ECDSA signature is 64-byte P1363 `r || s`. Java/JCA DER signatures are
 Bounds: payload <=64 KiB, command lifetime <=120 seconds, clock skew <=30 seconds, nonces exactly 32 bytes. IDs, capability and operation are allow-listed/bounded. The receiver requires the expected account, local target, active controller ID and session ID from trusted runtime state.
 
 The receiving pipeline order is:
-1. bind account, target, controller and session;
-2. verify P-256 signature;
-3. verify expiry/skew and payload SHA-256;
-4. build a capability request and run the local default-deny policy;
-5. atomically accept a strictly increasing sequence and unused nonce in the active-session replay guard;
-6. pass the verified payload to the narrow operation-specific adapter.
+1. require a currently authenticated owner account and an active, verified, non-revoked session;
+2. bind the signed owner UID, exact local target, expected controller ID and expected session ID to trusted receiver-side state;
+3. require the command expiry to be no later than the active session expiry;
+4. verify the 64-byte P1363 P-256 signature, command time window and SHA-256 of the exact bounded payload bytes;
+5. build a capability request from receiver-owned permission/service/hardware facts and run the local default-deny policy;
+6. atomically accept a strictly increasing sequence, unused 256-bit nonce and unique operation ID in the active-session replay guard;
+7. pass the verified payload to the narrow operation-specific adapter.
 
-Do not advance replay state for a command that failed signature, payload or capability policy. The replay guard is bounded at 32 active sessions and 4,096 accepted commands per session. It does not evict active session history; when full, a new session is denied until an old one closes. Active sessions are invalidated on process/service restart.
+Every failure is a stable denial, including malformed P1363 input; malformed signature encodings must not escape as an execution exception. Do not advance replay state for a command that failed account/session binding, signature, payload, time or capability policy. The replay guard is bounded at 32 active sessions and 4,096 accepted commands per session. Each replay window is pinned to its owner UID, controller ID and target device ID; it rejects sequence rollback, duplicate nonces and reused operation IDs. It does not evict active session history; when full, a new session is denied until an old one closes. Active sessions are invalidated on process/service restart.
+
+The DER/P1363 adapter accepts only canonical short-form DER for P-256, rejects negative, zero, non-canonical, truncated or out-of-range scalars, and emits/accepts exactly 64-byte P1363 values. The Java and browser tests share the fixed test-only protocol vector in `tests/fixtures/p256-interoperability-v1.properties`. It pins the exact transcript bytes; CI has WebCrypto sign and Java verify them, then Java sign and WebCrypto verify the same transcript. The private key in that fixture is public test data and must never be reused outside automated tests.
 
 Unknown capability and operation names are rejected. The protocol has no shell/root/arbitrary activity/permission-grant operations.
 
