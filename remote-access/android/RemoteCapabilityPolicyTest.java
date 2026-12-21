@@ -80,7 +80,7 @@ public final class RemoteCapabilityPolicyTest {
     }
 
     private static void testCameraRequiresAvailableHardware() {
-        RemoteCapabilityPolicy.Context context = context(true, true, true, false, true, true,
+        RemoteCapabilityPolicy.Context context = context(true, true, true, true, false, true,
                 true, true, true, true, true, 0);
         equal(RemoteCapabilityPolicy.Denial.HARDWARE_UNAVAILABLE,
                 evaluate(RemoteCapabilityPolicy.Capability.CAMERA_VIEW,
@@ -110,7 +110,7 @@ public final class RemoteCapabilityPolicyTest {
     }
 
     private static void testCallsRequireBothSensorServices() {
-        RemoteCapabilityPolicy.Context context = context(true, true, true, true, false, true,
+        RemoteCapabilityPolicy.Context context = context(true, true, true, false, true, true,
                 true, true, true, true, true, 0);
         equal(RemoteCapabilityPolicy.Denial.FOREGROUND_SERVICE_INACTIVE,
                 evaluate(RemoteCapabilityPolicy.Capability.CALLS_MANAGE,
@@ -120,7 +120,7 @@ public final class RemoteCapabilityPolicyTest {
 
     private static void testDeleteNeedsConfirmation() {
         RemoteCapabilityPolicy.Context context = context(true, true, true, true, true, true,
-                false, true, true, true, true, 0);
+                true, false, true, true, true, 0);
         equal(RemoteCapabilityPolicy.Denial.EXPLICIT_CONFIRMATION_REQUIRED,
                 evaluate(RemoteCapabilityPolicy.Capability.FILES_DELETE,
                         RemoteCapabilityPolicy.Operation.DELETE, context, 1).reason, "delete confirmation");
@@ -128,7 +128,7 @@ public final class RemoteCapabilityPolicyTest {
 
     private static void testMissingStorageScopeDenied() {
         RemoteCapabilityPolicy.Context context = context(true, true, true, true, true, true,
-                true, false, true, true, true, 0);
+                false, true, true, true, true, 0);
         equal(RemoteCapabilityPolicy.Denial.STORAGE_SCOPE_MISSING,
                 evaluate(RemoteCapabilityPolicy.Capability.FILES_READ,
                         RemoteCapabilityPolicy.Operation.DOWNLOAD, context, 1).reason, "storage scope");
