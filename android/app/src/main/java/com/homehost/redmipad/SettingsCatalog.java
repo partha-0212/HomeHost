@@ -89,7 +89,7 @@ public final class SettingsCatalog {
                                 SettingsStore.TEXT_SIZE, new String[]{"standard", "large"}, "standard"),
                         info("arcade_appearance", "Soft Arcade appearance",
                                 "The public arcade and ordinary Settings share one warm visual system.",
-                                "Mochi Hub uses a warm ivory canvas, plum text and six coordinated game colours. The mascot and launcher identity remain the same whichever future Nerds Only theme is selected.")
+                                "Mochi Hub uses a warm ivory canvas, plum text and six coordinated game colours. The mascot and launcher identity remain consistent across the six games.")
                 );
             case "accessibility":
                 return Arrays.asList(
@@ -110,13 +110,10 @@ public final class SettingsCatalog {
                                 SettingsStore.GAME_MUSIC, 75),
                         slider("game_effects", "Game effects", "Live effect level for all six arcade games.",
                                 SettingsStore.GAME_EFFECTS, 75),
-                        slider("nerds_feedback", "Nerds Only feedback", "Live volume for J.A.R.V.I.S. and Cute Mode touch and entry sounds.",
-                                SettingsStore.NERDS_FEEDBACK, 40),
                         info("sound_status", "Audio asset status", "Six game soundtracks and the shared CC0 effect set are installed.",
-                                "The public arcade cues, six game tracks and curated game events are bundled as app resources. J.A.R.V.I.S. and Cute Mode also ship their own separate touch and entry cues in the protected theme modules. The Nerds Only feedback slider controls those theme sounds; global mute still overrides them.")
+                                "The public arcade cues, six game tracks and curated game events are bundled as local app resources. Global mute overrides all game and interface audio.")
                 ));
                 if (BuildConfig.MOCHI_CUTENESS_LAB) {
-                    sound.removeIf(entry -> "nerds_feedback".equals(entry.id));
                 }
                 return sound;
             case "companion":
@@ -156,14 +153,14 @@ public final class SettingsCatalog {
             case "assets":
                 return Arrays.asList(
                         info("curated_assets", "Curated audio assets", "Source and creator selections are recorded in the project asset register.",
-                                "Each game has a distinct soundtrack source. J.A.R.V.I.S. and Cute Mode have separately sourced CC0 touch and loading sounds, bundled as individual offline resources. No paid pack archive is bundled."),
+                                "Each game has a distinct soundtrack source and the shared interface uses a curated CC0 sound-effect set. No paid pack archive is bundled."),
                         action("app_storage", "App storage details", "Open Android's app information page to inspect storage and permissions.",
                                 "Android owns the app's storage and permission controls. Game cache and downloadable-asset management will appear when those assets exist.")
                 );
             case "support":
                 return Arrays.asList(
-                        info("about", "About Mochi Hub", "A small game-first arcade with a carefully separated private suite.",
-                                "Mochi Hub is the planned evolution of HomeHost. The public-facing part is a six-game arcade. Device systems belong only inside the protected Nerds Only area."),
+                        info("about", "About Mochi Hub", "A small, standalone game-first arcade.",
+                                "Mochi Hub is a six-game arcade. Optional companion software is installed separately and is not required to play."),
                         info("credits", "Credits", "Original Mochi mascot and icon artwork; selected music and sound creators are documented.",
                                 "Mochi, the mascot and the six arcade icon illustrations are original project artwork. Music and sound creators, source links and license notes are recorded in docs/audio/SOUND-ASSET-REGISTER.md. Third-party credits are shown in-app when a distributable asset is actually included."),
                         info("updates", "Updates", "Installed version information and Android update guidance.",
