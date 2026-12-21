@@ -67,6 +67,7 @@ public final class ScreenShareService extends Service {
     private VideoTrack screenTrack;
     private int screenWidth, screenHeight, inputWidth, inputHeight;
     private final Map<String, HostPeer> peers = new ConcurrentHashMap<>();
+    private volatile List<PeerConnection.IceServer> activeIceServers;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -95,10 +96,21 @@ public final class ScreenShareService extends Service {
                 throw new IllegalStateException("Screen-capture approval or device identity is missing.");
             }
             startForegroundNow();
-            startCapture(resultCode, permissionData);
-            registerPresence();
-            listenForControllers();
-            running = true;
+            TurnConfig.load(this, (servers, relayStatus) -> {
+                if (isDestroyed()) return;
+                try {
+                    activeIceServers = servers;
+                    startCapture(resultCode, permissionData);
+                    registerPresence();
+                    listenForControllers();
+                    running = true;
+                    if (deviceRef != null) deviceRef.child("networkStatus").setValue(relayStatus);
+                    android.util.Log.i(TAG, relayStatus);
+                } catch (Exception error) {
+                    android.util.Log.e(TAG, "Could not initialise screen sharing.", error);
+                    stopSelf();
+                }
+            });
             return START_NOT_STICKY;
         } catch (Exception error) {
             android.util.Log.e(TAG, "Could not start screen sharing.", error);
@@ -172,10 +184,7 @@ public final class ScreenShareService extends Service {
     }
 
     private List<PeerConnection.IceServer> iceServers() {
-        return Arrays.asList(
-                PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer());
+        return activeIceServers == null ? TurnConfig.stunOnlyServers() : activeIceServers;
     }
 
     private void registerPresence() {
