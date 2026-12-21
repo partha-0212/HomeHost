@@ -17,6 +17,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = ROOT / "scripts" / "build-plugin-bundle.py"
 VALIDATOR = ROOT / "scripts" / "validate-plugin-bundle.py"
+BUNDLE_JS = ROOT / "bundle" / "scripts" / "app.js"
+NOTES_FIXTURE = ROOT / "tests" / "fixtures" / "notes-list-availability.json"
 
 
 class PluginBundleTests(unittest.TestCase):
@@ -67,6 +69,28 @@ class PluginBundleTests(unittest.TestCase):
         if key_id is not None:
             args += ["--trusted-key-id", key_id]
         return self.run_command(*args)
+
+    def test_systems_notes_feed_reads_nested_report_availability(self) -> None:
+        app_js = BUNDLE_JS.read_text(encoding="utf-8")
+        self.assertIn("function notesAvailability(noteListResult)", app_js)
+        self.assertIn("noteListResult && noteListResult.notes", app_js)
+        self.assertIn("return notesReport && notesReport.availability || \"UNKNOWN\";", app_js)
+        self.assertIn("const notes = notesAvailability(state.notes);", app_js)
+        self.assertNotIn("state.notes && state.notes.availability", app_js)
+
+        cases = json.loads(NOTES_FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(
+            {case["expected_availability"] for case in cases},
+            {"CURRENT", "STALE", "UNAVAILABLE"},
+        )
+        for case in cases:
+            with self.subTest(case=case["name"]):
+                report = case["response"]["notes"]
+                self.assertEqual(report["availability"], case["expected_availability"])
+                self.assertEqual(
+                    report["availability"],
+                    case["response"]["notes"]["availability"],
+                )
 
     def test_signed_release_verifies_with_pinned_key(self) -> None:
         self.build_release()
