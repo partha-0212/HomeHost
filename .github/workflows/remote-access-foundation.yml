@@ -76,6 +76,13 @@ jobs:
             remote-access/android/ResumableFileReceiver.java \
             remote-access/android/ResumableFileSender.java \
             remote-access/android/FileTransferReceipt.java
+          # Compile the actual native TURN adapter against Android's org.json API and a
+          # compile-only WebRTC surface stub. The production build supplies google-webrtc.
+          javac -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d "$TMP" \
+            remote-access/tests/stubs/org/webrtc/PeerConnection.java \
+            remote-access/android/TurnWorkerContract.java \
+            remote-access/android/TurnWorkerHttpRequest.java \
+            remote-access/android/WorkerTurnClient.java
           # DurableCommunicationStore is retained as an explicitly unintegrated prototype
           # until Android keystore-backed encryption, crash recovery and lifecycle tests exist.
 
