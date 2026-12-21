@@ -29,8 +29,8 @@ public final class RemoteCommandEnvelope {
     public final long sequence;
     public final long issuedAtMillis;
     public final long expiresAtMillis;
-    public final byte[] nonce;
-    public final byte[] payloadDigest;
+    private final byte[] nonce;
+    private final byte[] payloadDigest;
 
     private RemoteCommandEnvelope(String ownerUid, String controllerId, String targetDeviceId,
                                   String sessionId, String operationId,
