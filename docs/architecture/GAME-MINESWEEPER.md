@@ -24,7 +24,7 @@ Save format: `MNS1|difficulty|seed|rows|columns|mines|initialized|gameOver|won|f
 
 `MinesweeperGameScreen` is registered in `ArcadeActivity` and `ArcadeNavigator`. It provides reveal/flag modes, scroll/pan for Expert, custom accessibility actions and lifecycle-aware timer/save/shutdown handling. Its custom board view measures itself from the active grid dimensions and uses a software-rendering fallback scoped to that view; this addresses the reported blank playfield without changing the other games' HWUI path. The shared Mochi companion reacts to gameplay events.
 
-The game uses the CC0 *Dark Woods Loop* by beardalaxy (OpenGameArt) and four original Mochi Hub CC0 effects for reveal, flag, mine hit and board cleared. The shared audio controller controls route playback, volume, focus and lifecycle.
+The game uses the CC0 *Dark Woods Loop* by beardalaxy (OpenGameArt) and four curated PlinkFX OGG runtime effects by Maximilian Feix (CC0-1.0) for reveal, flag, mine hit and board cleared. The earlier procedural WAV extracts remain first-pass source/reference files and are not parallel runtime effects. Exact source/runtime paths, licences and hashes are recorded in `assets/audio/music/manifest.json` and `assets/audio/runtime-sfx/manifest.json`. The shared audio controller controls route playback, volume, focus and lifecycle.
 
 ## Physical-device acceptance
 

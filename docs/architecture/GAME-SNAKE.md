@@ -45,12 +45,12 @@ Snake uses its own offline phrase bank from MochiCompanionBrain.Game.SNAKE. Reac
 
 | Event | Runtime cue |
 |---|---|
-| Each apple | snake_food_pickup.wav |
-| Fifth-apple level-up / meaningful growth milestone | snake_growth.wav |
-| Actual wall collision | snake_wall_bump.wav |
+| Each apple | `snake_food_pickup.ogg` |
+| Fifth-apple level-up / meaningful growth milestone | `snake_growth.ogg` |
+| Actual wall collision | `snake_wall_bump.ogg` |
 | Active gameplay | Harmony in the Mists loop, only while Snake is active |
 
-All three effects are original procedural CC0 1.0 WAVs. The distinct Harmony in the Mists selection is by Tsorthan Grove (OpenGameArt), CC0 1.0. Its 48 kHz stereo FLAC source is retained in the asset library; the 96 kbps stereo MP3 runtime derivative is bundled in assets/audio/music/snake/ and Android res/raw. Source and runtime hashes are recorded in the relevant manifests. No third-party game code or unlicensed art/audio is imported.
+The three runtime effects are individually selected PlinkFX OGG files by Maximilian Feix, CC0-1.0; their exact upstream paths, byte counts, SHA-256 values and Git blob identities are in `assets/audio/runtime-sfx/manifest.json`. The similarly named procedural WAV extracts under `assets/audio/games/snake/` are retained as first-pass source/reference material only. The distinct *Harmony in the Mists* soundtrack is by Tsorthan Grove (OpenGameArt), CC0 1.0; its MP3 source/runtime mapping and hashes are in `assets/audio/music/manifest.json`. The shared audio controller handles global mute, Game Music / Game Effects levels, Snake-specific volume, audio focus, fades, looping and Activity lifecycle. The public home screen never autoplays the track. No third-party game code or unlicensed art/audio is imported.
 
 The shared audio controller retains responsibility for global mute, Game Music / Game Effects category levels, Snake-specific volume levels, audio focus, fades, looping and Activity lifecycle. The public home screen never autoplays the track.
 

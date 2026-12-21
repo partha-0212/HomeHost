@@ -1,61 +1,102 @@
-name: Game Layer Validation
+name: Game Layer Resource and Spec Validation
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'assets/**'
+      - 'docs/architecture/GAME-*.md'
+      - 'docs/architecture/ARCADE-DESIGN-SYSTEM.md'
+      - 'docs/architecture/ARCADE-DEVICE-PERFORMANCE.md'
+      - 'docs/audio/**'
+      - 'scripts/validate-source.py'
+      - 'scripts/validate-game-assets.py'
+      - 'scripts/tests/test_validate_game_assets.py'
+      - 'android/app/src/main/java/com/homehost/redmipad/Game4096*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Maze*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Tetris*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Snake*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Sudoku*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Minesweeper*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/ArcadeNavigator.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/MochiAudioController.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/MergeAudioProfile.java'
+      - 'android/app/src/main/res/**'
+      - 'android/app/src/test/java/com/homehost/redmipad/Game4096EngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MazeEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/TetrisEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/SnakeEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/SudokuEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MinesweeperEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/ArcadeNavigatorTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MochiAudioControllerTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MergeAudioProfileTest.java'
+      - '.github/workflows/game-layer-validation.yml'
   push:
     branches:
-      - feature/complete-arcade-layer-current-main
+      - main
     paths:
-      - 'android/**'
-      - 'scripts/**'
       - 'assets/**'
-      - 'docs/**'
+      - 'docs/architecture/GAME-*.md'
+      - 'docs/architecture/ARCADE-DESIGN-SYSTEM.md'
+      - 'docs/architecture/ARCADE-DEVICE-PERFORMANCE.md'
+      - 'docs/audio/**'
+      - 'scripts/validate-source.py'
+      - 'scripts/validate-game-assets.py'
+      - 'scripts/tests/test_validate_game_assets.py'
+      - 'android/app/src/main/java/com/homehost/redmipad/Game4096*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Maze*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Tetris*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Snake*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Sudoku*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/Minesweeper*.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/ArcadeActivity.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/ArcadeNavigator.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/MochiAudioController.java'
+      - 'android/app/src/main/java/com/homehost/redmipad/MergeAudioProfile.java'
+      - 'android/app/src/main/res/**'
+      - 'android/app/src/test/java/com/homehost/redmipad/Game4096EngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MazeEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/TetrisEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/SnakeEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/SudokuEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MinesweeperEngineTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/ArcadeNavigatorTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MochiAudioControllerTest.java'
+      - 'android/app/src/test/java/com/homehost/redmipad/MergeAudioProfileTest.java'
       - '.github/workflows/game-layer-validation.yml'
-      - 'README.md'
 
 permissions:
   contents: read
 
 jobs:
-  validate-game-layer:
-    name: Source, assets and JVM tests (no APK assembly)
+  validate-game-resources:
+    name: Game resource/spec regression gate (Python only)
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle 8.11.1
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-
-      - name: Set up Python and validator dependency
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.12'
 
-      - name: Install PyYAML for workflow/source validation
+      - name: Install source-validator dependency
         run: python -m pip install --disable-pip-version-check pyyaml
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
-
-      - name: Install Android compile SDK packages
-        run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
-
-      - name: Validate source tree
+      - name: Validate source tree and game wiring
         run: python3 scripts/validate-source.py
 
-      - name: Validate CC0 game resources and source/runtime hashes
+      - name: Validate game resource provenance and runtime manifests
         run: python3 scripts/validate-game-assets.py
 
-      - name: Run JVM unit tests and compile application/test sources
-        run: gradle -p android --no-daemon testDebugUnitTest
+      - name: Test the game asset validator
+        run: python3 -m unittest discover -s scripts/tests -p 'test_validate_game_assets.py'
+
+      # Java/Gradle/Android SDK tests and Standard/Lab APK builds remain owned by
+      # homehost-build.yml. This job is intentionally a separate, fast
+      # resource/spec regression gate and does not duplicate that toolchain.

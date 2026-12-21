@@ -23,7 +23,7 @@ Save format: `SDK1|difficulty|seed|solution81|givens81|values81|notesHex243`. Re
 
 `SudokuGameScreen` is registered in `ArcadeActivity` and `ArcadeNavigator`. It has saved-instance restoration, route-exit pause/save/shutdown, lifecycle-aware timer handling and the shared Mochi companion.
 
-The game uses the CC0 *Slow Stride* loop by isaiah658 (OpenGameArt), plus three original Mochi Hub CC0 effects for cell selection, invalid input and puzzle completion. The shared audio controller handles game-only playback, global/per-game volume, audio focus and lifecycle transitions.
+The game uses the CC0 *Slow Stride* loop by isaiah658 (OpenGameArt), plus three curated PlinkFX OGG runtime effects by Maximilian Feix (CC0-1.0) for cell selection, invalid input and puzzle completion. The earlier procedural WAV extracts remain source/reference files, not runtime effects. Exact soundtrack and effect paths, licences and hashes are recorded in `assets/audio/music/manifest.json` and `assets/audio/runtime-sfx/manifest.json`. The shared audio controller handles game-only playback, global/per-game volume, audio focus and lifecycle transitions.
 
 ## Generation and low-end-device responsiveness
 

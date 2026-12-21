@@ -12,11 +12,21 @@
         "assets/audio/games/maze/maze_goal_reached.wav",
         "assets/audio/games/maze/maze_step.wav"
       ],
-      "gameEffectsStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsStatus": "REFERENCE_ONLY_NOT_RUNTIME",
       "backgroundMusic": "assets/audio/music/maze/moonwell_glade.ogg",
       "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Maze uses a native Canvas arrow grid; no third-party sprite/board pack is required.",
-      "externalRuntimeDependency": "None selected or added."
+      "externalRuntimeDependency": "None selected or added.",
+      "gameEffectsDescription": "First-pass procedural WAV extracts retained for source/provenance review; not loaded by Android as runtime effects.",
+      "runtimeEffectsManifest": "assets/audio/runtime-sfx/manifest.json",
+      "runtimeGameEffects": [
+        "android/app/src/main/res/raw/ui_invalid_soft.ogg",
+        "android/app/src/main/res/raw/maze_step.ogg",
+        "android/app/src/main/res/raw/maze_goal_reached.ogg"
+      ],
+      "runtimeGameEffectsStatus": "INTEGRATED_RUNTIME",
+      "backgroundMusicRuntime": "android/app/src/main/res/raw/music_maze_moonwell_glade.ogg",
+      "backgroundMusicRuntimeStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "tetris",
@@ -27,13 +37,23 @@
         "assets/audio/games/tetris/tetris_level_up.wav",
         "assets/audio/games/tetris/tetris_line_clear.wav"
       ],
-      "gameEffectsStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsStatus": "REFERENCE_ONLY_NOT_RUNTIME",
       "backgroundMusic": "assets/audio/music/tetris/peak_performance_loopable.mp3",
       "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added.",
       "implementationStatus": "GOAL_08_NATIVE_MODULE_IMPLEMENTED",
-      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsDescription": "First-pass procedural WAV extracts retained for source/provenance review; not loaded by Android as runtime effects.",
+      "runtimeEffectsManifest": "assets/audio/runtime-sfx/manifest.json",
+      "runtimeGameEffects": [
+        "android/app/src/main/res/raw/tetris_block_land.ogg",
+        "android/app/src/main/res/raw/tetris_line_clear.ogg",
+        "android/app/src/main/res/raw/tetris_level_up.ogg"
+      ],
+      "runtimeGameEffectsStatus": "INTEGRATED_RUNTIME",
+      "backgroundMusicRuntime": "android/app/src/main/res/raw/music_tetris_peak_performance.mp3",
+      "backgroundMusicRuntimeStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "snake",
@@ -44,13 +64,23 @@
         "assets/audio/games/snake/snake_growth.wav",
         "assets/audio/games/snake/snake_wall_bump.wav"
       ],
-      "gameEffectsStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsStatus": "REFERENCE_ONLY_NOT_RUNTIME",
       "backgroundMusic": "assets/audio/music/snake/harmony_in_the_mists_loop.mp3",
       "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added.",
       "implementationStatus": "GOAL_09_NATIVE_MODULE_IMPLEMENTED",
-      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsDescription": "First-pass procedural WAV extracts retained for source/provenance review; not loaded by Android as runtime effects.",
+      "runtimeEffectsManifest": "assets/audio/runtime-sfx/manifest.json",
+      "runtimeGameEffects": [
+        "android/app/src/main/res/raw/snake_food_pickup.ogg",
+        "android/app/src/main/res/raw/snake_growth.ogg",
+        "android/app/src/main/res/raw/snake_wall_bump.ogg"
+      ],
+      "runtimeGameEffectsStatus": "INTEGRATED_RUNTIME",
+      "backgroundMusicRuntime": "android/app/src/main/res/raw/music_snake_harmony_in_the_mists.mp3",
+      "backgroundMusicRuntimeStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "sudoku",
@@ -61,13 +91,23 @@
         "assets/audio/games/sudoku/sudoku_entry_invalid.wav",
         "assets/audio/games/sudoku/sudoku_puzzle_solved.wav"
       ],
-      "gameEffectsStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsStatus": "REFERENCE_ONLY_NOT_RUNTIME",
       "backgroundMusic": "assets/audio/music/sudoku/slow_stride_loop.ogg",
       "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added.",
       "implementationStatus": "GOAL_10_NATIVE_MODULE_IMPLEMENTED",
-      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsDescription": "First-pass procedural WAV extracts retained for source/provenance review; not loaded by Android as runtime effects.",
+      "runtimeEffectsManifest": "assets/audio/runtime-sfx/manifest.json",
+      "runtimeGameEffects": [
+        "android/app/src/main/res/raw/sudoku_cell_select.ogg",
+        "android/app/src/main/res/raw/sudoku_entry_invalid.ogg",
+        "android/app/src/main/res/raw/sudoku_puzzle_solved.ogg"
+      ],
+      "runtimeGameEffectsStatus": "INTEGRATED_RUNTIME",
+      "backgroundMusicRuntime": "android/app/src/main/res/raw/music_sudoku_slow_stride.ogg",
+      "backgroundMusicRuntimeStatus": "INTEGRATED_RUNTIME"
     },
     {
       "game": "minesweeper",
@@ -79,13 +119,24 @@
         "assets/audio/games/minesweeper/minesweeper_mine_hit.wav",
         "assets/audio/games/minesweeper/minesweeper_reveal.wav"
       ],
-      "gameEffectsStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsStatus": "REFERENCE_ONLY_NOT_RUNTIME",
       "backgroundMusic": "assets/audio/music/minesweeper/dark_woods_in_game.ogg",
       "backgroundMusicStatus": "INTEGRATED_RUNTIME",
       "visualAssets": "Native board/grid/vector drawing is preferred; no third-party sprite/board pack is required for these classic rule systems.",
       "externalRuntimeDependency": "None selected or added.",
       "implementationStatus": "GOAL_11_NATIVE_MODULE_IMPLEMENTED",
-      "audioPlaybackStatus": "INTEGRATED_RUNTIME"
+      "audioPlaybackStatus": "INTEGRATED_RUNTIME",
+      "gameEffectsDescription": "First-pass procedural WAV extracts retained for source/provenance review; not loaded by Android as runtime effects.",
+      "runtimeEffectsManifest": "assets/audio/runtime-sfx/manifest.json",
+      "runtimeGameEffects": [
+        "android/app/src/main/res/raw/minesweeper_reveal.ogg",
+        "android/app/src/main/res/raw/minesweeper_flag_place.ogg",
+        "android/app/src/main/res/raw/minesweeper_mine_hit.ogg",
+        "android/app/src/main/res/raw/minesweeper_board_cleared.ogg"
+      ],
+      "runtimeGameEffectsStatus": "INTEGRATED_RUNTIME",
+      "backgroundMusicRuntime": "android/app/src/main/res/raw/music_minesweeper_dark_woods.ogg",
+      "backgroundMusicRuntimeStatus": "INTEGRATED_RUNTIME"
     }
   ],
   "sharedAudio": "Existing assets/audio/SFX-Library-CC0.zip and its global Soft Arcade/Cute Mode/J.A.R.V.I.S. groups remain available.",
@@ -94,6 +145,12 @@
     "All six games use native Android Canvas/View rendering; no external game-engine dependency is added.",
     "All six games have local, device-scoped saves or records where applicable, difficulty-specific preferences, accessible controls and dedicated gameplay feedback.",
     "Each game has a distinct licensed CC0 soundtrack and its own per-event sound effects.",
-    "Third-party runtime audio assets are tracked with source URLs, authors, exact licenses and SHA-256 hashes."
-  ]
+    "Third-party runtime audio assets are tracked with source URLs, authors, exact licenses and SHA-256 hashes.",
+    "The 15 first-pass procedural per-game WAV extracts listed in gameEffects are SOURCE_REFERENCE_ONLY and are not runtime playback resources.",
+    "Runtime game effects are mapped separately through runtimeGameEffects and the 33-file assets/audio/runtime-sfx/manifest.json; Maze also reuses shared ui_invalid_soft.ogg for blocked-arrow feedback.",
+    "All six game soundtracks are INTEGRATED_RUNTIME; this five-entry manifest intentionally omits 4096, while the audio/music manifest covers all six."
+  ],
+  "sharedRuntimeSfxManifest": "assets/audio/runtime-sfx/manifest.json",
+  "sharedRuntimeAudioManifest": "assets/audio/runtime-manifest.json",
+  "sourceSfxArchiveStatus": "SOURCE_STAGING_ONLY_NOT_RUNTIME"
 }
