@@ -60,6 +60,12 @@ def main() -> int:
         if token not in pet_store:
             errors.append(f"Little World pet-state storage is missing {token!r}.")
     for token in (
+        "NativeModules", "HomeHostPetStorage", "createNativePetStateAdapter",
+        "nativePetStateAdapter", "isPersistent: true",
+    ):
+        if token not in pet_store:
+            errors.append(f"Little World native persistence integration is missing {token!r}.")
+    for token in (
         "PET_PROGRESSION", "maxElapsedMs: 8 * HOUR_MS",
         "hungerPerHour: 1.5", "energyLossPerHour: 1",
         "playfulnessLossPerHour: 1.25", "comfort: state.comfort",
