@@ -701,7 +701,8 @@ public final class ArcadeActivity extends android.app.Activity {
         card.addView(copy, copyParams);
 
         MochiHomeContent.HomeLine homeLine = MochiHomeContent.nextLine(this);
-        boolean homeCanSpeak = MochiVoicePlayer.hasClip(this, homeLine.id);
+        boolean homeCanSpeak = BuildConfig.MOCHI_CUTENESS_LAB
+                && MochiVoicePlayer.hasClip(this, homeLine.id);
         boolean speakHome = MochiVoiceScheduler.shouldSpeakHome(this, homeLine.id, homeCanSpeak);
         TextView eyebrow = text(speakHome ? "MOCHI SAYS" : "MOCHI'S THOUGHT", 9, true,
                 R.color.arcade_accent_secondary);
