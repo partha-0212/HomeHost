@@ -6,33 +6,174 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'config/firebase-web.template.js'
+      - 'firebase.json'
+      - 'database.rules.json'
+      - '.github/workflows/homehost-pages.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'config/firebase-web.template.js'
+      - 'firebase.json'
+      - 'database.rules.json'
       - '.github/workflows/homehost-pages.yml'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: homehost-pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate:
+    name: Validate browser portal and Firebase configuration
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Verify dashboard and Firebase config
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+
+      - name: Validate browser JavaScript syntax
         run: |
-          test -f web/index.html
-          test -f web/app.js
-          test -f web/firebase-config.js
-          ! grep -q REPLACE_WITH web/firebase-config.js
+          set -euo pipefail
+          node --input-type=module --check < web/app.js
+          node --check web/device-status.mjs
+
+      - name: Run browser portal unit tests
+        run: node --test web/*.test.mjs
+
+      - name: Validate HTML, local assets, Firebase config and database rules
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urlparse
+
+          root = Path(".")
+          page = root / "web/index.html"
+          app = root / "web/app.js"
+          css = root / "web/styles.css"
+          runtime_config = root / "web/firebase-config.js"
+          template = root / "config/firebase-web.template.js"
+          firebase_json = root / "firebase.json"
+          rules_file = root / "database.rules.json"
+
+          required = [page, app, css, runtime_config, template, firebase_json, rules_file]
+          missing = [str(path) for path in required if not path.is_file()]
+          if missing:
+              raise SystemExit("Missing required portal files: " + ", ".join(missing))
+
+          class PortalParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.ids = []
+                  self.local_assets = []
+                  self.csp = ""
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if "id" in attrs:
+                      self.ids.append(attrs["id"])
+                  if tag == "link" and attrs.get("href"):
+                      self.local_assets.append(attrs["href"])
+                  if tag == "script" and attrs.get("src"):
+                      self.local_assets.append(attrs["src"])
+                  if tag == "meta" and attrs.get("http-equiv", "").lower() == "content-security-policy":
+                      self.csp = attrs.get("content", "")
+
+          parser = PortalParser()
+          html = page.read_text(encoding="utf-8")
+          parser.feed(html)
+          if parser.get_starttag_text() is not None:
+              pass
+
+          duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+
+          js = app.read_text(encoding="utf-8")
+          referenced_ids = set(re.findall(r'\$\(["\']([^"\']+)["\']\)', js))
+          missing_ids = sorted(referenced_ids - set(parser.ids))
+          if missing_ids:
+              raise SystemExit("JavaScript references missing HTML IDs: " + ", ".join(missing_ids))
+
+          for asset in parser.local_assets:
+              parsed = urlparse(asset)
+              if parsed.scheme or parsed.netloc or asset.startswith("#"):
+                  continue
+              target = (page.parent / parsed.path).resolve()
+              if not target.is_file():
+                  raise SystemExit(f"Missing local page asset: {asset}")
+
+          local_imports = re.findall(r'\bfrom\s+["\'](\./[^"\']+)["\']', js)
+          for asset in local_imports:
+              if not (page.parent / asset[2:]).is_file():
+                  raise SystemExit(f"Missing local JavaScript module: {asset}")
+
+          if not parser.csp:
+              raise SystemExit("A Content-Security-Policy meta tag is required.")
+          for directive in ("default-src 'self'", "object-src 'none'", "base-uri 'self'", "script-src 'self' https://www.gstatic.com"):
+              if directive not in parser.csp:
+                  raise SystemExit(f"Missing required CSP directive: {directive}")
+          if "'unsafe-eval'" in parser.csp or "script-src 'unsafe-inline'" in parser.csp:
+              raise SystemExit("Unsafe script execution directive found in CSP.")
+          for origin in ("https://*.googleapis.com", "https://*.firebasedatabase.app", "wss://*.firebasedatabase.app"):
+              if origin not in parser.csp:
+                  raise SystemExit(f"Firebase CSP connection origin missing: {origin}")
+
+          config_text = runtime_config.read_text(encoding="utf-8")
+          if "REPLACE_WITH" in config_text:
+              raise SystemExit("Runtime web/firebase-config.js still contains placeholder values.")
+          for key in ("apiKey", "authDomain", "databaseURL", "projectId", "appId"):
+              if not re.search(r"\b" + key + r"\s*:", config_text):
+                  raise SystemExit(f"Firebase web config is missing {key}.")
+          if re.search(r"BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|service[_ -]?account|TURN_KEY_API_TOKEN|TURN_ANALYTICS_TOKEN", config_text, re.I):
+              raise SystemExit("A private credential pattern was found in the public Firebase web config.")
+
+          hosting = json.loads(firebase_json.read_text(encoding="utf-8"))
+          if hosting.get("hosting", {}).get("public") != "web":
+              raise SystemExit("Firebase Hosting public directory must remain web/.")
+
+          rules = json.loads(rules_file.read_text(encoding="utf-8")).get("rules", {})
+          users = rules.get("users", {}).get("$uid", {})
+          if rules.get(".read") is not False or rules.get(".write") is not False:
+              raise SystemExit("Firebase database root access must remain denied.")
+          if "auth != null" not in users.get(".read", "") or "auth.uid" not in users.get(".read", ""):
+              raise SystemExit("Per-user Firebase read isolation is missing.")
+          if "auth != null" not in users.get(".write", "") or "auth.uid" not in users.get(".write", ""):
+              raise SystemExit("Per-user Firebase write isolation is missing.")
+
+          print(f"Validated {len(parser.ids)} unique HTML IDs, {len(parser.local_assets)} local HTML assets, {len(local_imports)} local JS imports, Firebase public config, Hosting target and UID-scoped database rules.")
+          PY
+
+      - name: Validate Pages artifact scope
+        run: |
+          test -d web
+          ! find web -type f \( -name '*.jks' -o -name '*.keystore' -o -name '*.pem' -o -name '*.p12' -o -name 'service-account*.json' \) | grep .
+
+  deploy:
+    name: Deploy production Pages site
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
