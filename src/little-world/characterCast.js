@@ -5,7 +5,7 @@ export const MOOD_PALETTES = {
     border: '#DFAE47',
     accent: '#F2C45A',
     ink: '#4D3B35',
-    halo: '#FFFFE1A3',
+    halo: '#FFF4D5',
   },
   curious: {
     label: 'Curious',
@@ -13,7 +13,7 @@ export const MOOD_PALETTES = {
     border: '#79AFA0',
     accent: '#69A998',
     ink: '#344943',
-    halo: '#FFD1EEE4',
+    halo: '#DDF1EA',
   },
   playful: {
     label: 'Playful',
@@ -21,7 +21,7 @@ export const MOOD_PALETTES = {
     border: '#D8879C',
     accent: '#E78AA5',
     ink: '#523A45',
-    halo: '#FFFFD5E0',
+    halo: '#FBE1E9',
   },
   mockOffended: {
     label: 'Mock offended',
@@ -29,7 +29,7 @@ export const MOOD_PALETTES = {
     border: '#D47C70',
     accent: '#DF9383',
     ink: '#573D39',
-    halo: '#FFFFC6B5',
+    halo: '#FCE2DA',
   },
   supportive: {
     label: 'Supportive',
@@ -37,7 +37,7 @@ export const MOOD_PALETTES = {
     border: '#8B9ABC',
     accent: '#9DACCE',
     ink: '#3E465C',
-    halo: '#FFD8E0F4',
+    halo: '#E6ECF7',
   },
   concerned: {
     label: 'Concerned',
@@ -45,7 +45,7 @@ export const MOOD_PALETTES = {
     border: '#7DABC7',
     accent: '#86B4CF',
     ink: '#364A5B',
-    halo: '#FFD2E8F6',
+    halo: '#E1EDF6',
   },
   focused: {
     label: 'Focused',
@@ -53,7 +53,7 @@ export const MOOD_PALETTES = {
     border: '#8CA56D',
     accent: '#9DBA7C',
     ink: '#424A35',
-    halo: '#FFDDE9CC',
+    halo: '#E6EDD9',
   },
   calm: {
     label: 'Calm',
@@ -61,7 +61,7 @@ export const MOOD_PALETTES = {
     border: '#A08CC6',
     accent: '#B3A2D5',
     ink: '#4D435E',
-    halo: '#FFE5DAF5',
+    halo: '#EEE8F6',
   },
   sleepy: {
     label: 'Sleepy',
@@ -69,7 +69,7 @@ export const MOOD_PALETTES = {
     border: '#9DA3CA',
     accent: '#B0B6DD',
     ink: '#42445D',
-    halo: '#FFDFE3F6',
+    halo: '#E6E7F4',
   },
   hungry: {
     label: 'Hungry',
@@ -77,7 +77,7 @@ export const MOOD_PALETTES = {
     border: '#D39B6D',
     accent: '#E3AD78',
     ink: '#594538',
-    halo: '#FFFFE0C5',
+    halo: '#FCE8D7',
   },
   bashful: {
     label: 'Bashful',
@@ -85,7 +85,7 @@ export const MOOD_PALETTES = {
     border: '#D695AA',
     accent: '#E8A4B6',
     ink: '#59404B',
-    halo: '#FFFFD9E5',
+    halo: '#F8E5EC',
   },
 };
 
