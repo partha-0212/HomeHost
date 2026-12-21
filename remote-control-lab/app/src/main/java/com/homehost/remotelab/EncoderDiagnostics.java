@@ -30,7 +30,7 @@ public final class EncoderDiagnostics {
         StringBuilder out = new StringBuilder(8192);
         appendHeader(out, context);
         appendWebRtcFactories(out);
-        appendAndroidMediaCodecs(out, context);
+        appendAndroidMediaCodecs(out);
         appendInterpretation(out);
         return out.toString();
     }
@@ -62,7 +62,7 @@ public final class EncoderDiagnostics {
         out.append("Supported ABIs: ").append(Arrays.toString(Build.SUPPORTED_ABIS)).append("\n");
         out.append("Display: ").append(metrics.widthPixels).append('x').append(metrics.heightPixels)
                 .append(" px\n");
-        out.append("Current lab capture cap: long edge <= 1280 px; current requested capture rate: 18 fps\n");
+        out.append("Current lab capture cap: long edge <= 1280 px; ScreenCapturerAndroid rate argument is ignored.\n");
         out.append("Note: ScreenCapturerAndroid.startCapture() ignores its framerate argument in this SDK.\n\n");
     }
 
@@ -115,7 +115,7 @@ public final class EncoderDiagnostics {
         out.append("\n");
     }
 
-    private static void appendAndroidMediaCodecs(StringBuilder out, Context context) {
+    private static void appendAndroidMediaCodecs(StringBuilder out) {
         out.append("ANDROID MEDIA CODEC ENCODERS\n");
         try {
             MediaCodecInfo[] codecs = new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos();
