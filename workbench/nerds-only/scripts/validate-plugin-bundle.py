@@ -186,7 +186,7 @@ def validate_source(errors: list[str]) -> None:
     ):
         if token in js:
             fail(errors, f"Plugin must not store/verify secrets locally or load network/dynamic code: {token}")
-    if re.search(r"(?<!payload\\.)\\bsafetyKey\\s*===\\s*['\\\"]", js):
+    if re.search(r"(?<!payload\.)\bsafetyKey\s*===\s*['\"]", js):
         fail(errors, "Plugin must not compare a safety key against a hard-coded literal.")
     if "function escapeHtml" not in js or "escapeHtml(" not in js:
         fail(errors, "Dynamic host-provided text must be escaped before HTML rendering.")
