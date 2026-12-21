@@ -29,6 +29,8 @@ tampered[tampered.length - 1] ^= 1;
 assert.equal(await verifyControllerSession(identity.publicJwk, tampered, signed.signature), false);
 const previousFetch = globalThis.fetch;
 let mockTurnStatus = 200;
+let mockTurnStreamChunks = null;
+let mockStreamCancelled = false;
 let mockTurnResponse = {
   iceServers: [
     { urls: ["stun:stun.cloudflare.com:3478"] },
@@ -50,8 +52,23 @@ globalThis.fetch = async (_url, init = {}) => {
   assert.equal(init.cache, "no-store", "TURN credential request disables caching");
   assert.equal(init.credentials, "omit", "Firebase bearer token is sent without ambient cookies");
   assert.equal(init.redirect, "error", "TURN credential redirects are rejected");
+  const chunks = mockTurnStreamChunks;
+  const body = Array.isArray(chunks) ? {
+    getReader() {
+      let index = 0;
+      return {
+        async read() {
+          return index < chunks.length
+            ? { done: false, value: chunks[index++] }
+            : { done: true, value: undefined };
+        },
+        async cancel() { mockStreamCancelled = true; },
+        releaseLock() {}
+      };
+    }
+  } : null;
   return { status: mockTurnStatus, ok: mockTurnStatus >= 200 && mockTurnStatus < 300,
-    text: async () => JSON.stringify(mockTurnResponse) };
+    body, text: async () => JSON.stringify(mockTurnResponse) };
 };
 const candidateStats = new Map([
   ["pair", { id: "pair", type: "candidate-pair", state: "succeeded", nominated: true, localCandidateId: "local", remoteCandidateId: "remote" }],
@@ -92,6 +109,13 @@ const directResult = await refreshRelayCredentialsForActivePeer(
 assert.equal(directResult.refreshed, false, "direct P2P sessions must not be restarted for TURN renewal");
 assert.equal(directPeer.restarted, false, "direct route stays unchanged");
 
+// Exercise the ReadableStream path used by real browser fetch responses.
+mockTurnStreamChunks = [new TextEncoder().encode(JSON.stringify(mockTurnResponse))];
+const streamedTurnResponse = await fetchTurnCredentials(
+  "https://example.workers.dev/turn-credentials", firebaseUser);
+assert.equal(streamedTurnResponse.ttlSeconds, 600, "streamed Worker success response is parsed");
+mockTurnStreamChunks = null;
+
 // Both adapters must reject responses that disagree with the Worker contract.
 mockTurnResponse = { ...mockTurnResponse, ttlSeconds: 300 };
 await assert.rejects(() => fetchTurnCredentials(
@@ -114,8 +138,12 @@ await assert.rejects(() => fetchTurnCredentials(
 mockTurnResponse = { ...mockTurnResponse, relay: {
   provider: "cloudflare-realtime-turn", monthEgressBytes: 12_345, issuanceStopBytes: 200_000_000_000
 }, padding: "x".repeat(65_537) };
+mockTurnStreamChunks = [new TextEncoder().encode(JSON.stringify(mockTurnResponse))];
+mockStreamCancelled = false;
 await assert.rejects(() => fetchTurnCredentials(
   "https://example.workers.dev/turn-credentials", firebaseUser), /response exceeded/);
+assert.equal(mockStreamCancelled, true, "oversized streamed response reader is cancelled");
+mockTurnStreamChunks = null;
 await assert.rejects(() => fetchTurnCredentials(
   "http://example.workers.dev/turn-credentials", firebaseUser), /exact HTTPS/);
 
