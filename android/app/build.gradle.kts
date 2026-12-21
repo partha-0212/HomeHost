@@ -77,6 +77,7 @@ tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
 
 dependencies {
     implementation("androidx.core:core:1.15.0")
+    implementation("androidx.webkit:webkit:1.18.0")
     implementation("org.apache.commons:commons-compress:1.28.0")
     // Patched pure-Java Ed25519 verifier keeps signed plugin import compatible with API 26+.
     implementation("com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1")
