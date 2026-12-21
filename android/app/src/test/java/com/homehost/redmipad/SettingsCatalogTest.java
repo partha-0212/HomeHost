@@ -11,11 +11,11 @@ public class SettingsCatalogTest {
     public void ordinarySettingsHaveTheRequiredTopLevelCategories() {
         Set<String> ids = new HashSet<>();
         for (SettingsCatalog.Category category : SettingsCatalog.categories()) ids.add(category.id);
-        assertEquals(9, ids.size());
+        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB ? 9 : 8, ids.size());
         assertTrue(ids.contains("display"));
         assertTrue(ids.contains("accessibility"));
         assertTrue(ids.contains("sound"));
-        assertTrue(ids.contains("companion"));
+        assertEquals(BuildConfig.MOCHI_CUTENESS_LAB, ids.contains("companion"));
         assertTrue(ids.contains("games"));
         assertTrue(ids.contains("saves"));
         assertTrue(ids.contains("notifications"));
@@ -48,11 +48,16 @@ public class SettingsCatalogTest {
         for (SettingsCatalog.Entry entry : SettingsCatalog.entries("companion")) {
             if (entry.storageKey != null) keys.add(entry.storageKey);
         }
-        assertTrue(keys.contains(SettingsStore.MOCHI_VOICE_ENABLED));
-        assertTrue(keys.contains(SettingsStore.MOCHI_VOICE_VOLUME));
-        assertNotEquals(SettingsStore.GAME_EFFECTS, SettingsStore.MOCHI_VOICE_VOLUME);
-        assertNotNull(SettingsCatalog.findEntry("companion", "voice_audition"));
-        assertNotNull(SettingsCatalog.findEntry("companion", "voice_bank"));
+        if (BuildConfig.MOCHI_CUTENESS_LAB) {
+            assertTrue(keys.contains(SettingsStore.MOCHI_VOICE_ENABLED));
+            assertTrue(keys.contains(SettingsStore.MOCHI_VOICE_VOLUME));
+            assertNotEquals(SettingsStore.GAME_EFFECTS, SettingsStore.MOCHI_VOICE_VOLUME);
+            assertNotNull(SettingsCatalog.findEntry("companion", "voice_audition"));
+            assertNotNull(SettingsCatalog.findEntry("companion", "voice_bank"));
+        } else {
+            assertTrue(keys.isEmpty());
+            assertNull(SettingsCatalog.category("companion"));
+        }
     }
 
     @Test
