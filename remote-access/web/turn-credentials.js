@@ -2,10 +2,83 @@
 // Pass the current Firebase User object; the ID token is never persisted or placed in a URL.
 
 const DIRECT_STUN = [{ urls: "stun:stun.cloudflare.com:3478" }];
+const WORKER_PATH = "/turn-credentials";
+const TTL_SECONDS = 600;
+const MAX_CLOCK_SKEW_MS = 60_000;
+const MAX_RESPONSE_BYTES = 65_536;
+const MAX_ICE_SERVERS = 16;
+const MAX_URLS_PER_SERVER = 16;
+const MAX_ICE_URL_CHARS = 512;
+const MAX_CREDENTIAL_CHARS = 2_048;
+const ISSUANCE_STOP_BYTES = 200_000_000_000;
+
+async function readBoundedJson(response) {
+  const body = await response.text();
+  if (new TextEncoder().encode(body).length > MAX_RESPONSE_BYTES) {
+    throw new Error("TURN Worker response exceeded the protocol size limit.");
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new Error("TURN Worker returned malformed JSON.");
+  }
+}
+
+function validateWorkerResult(result, nowMillis = Date.now()) {
+  if (!result || typeof result !== "object" || !Array.isArray(result.iceServers)
+      || result.iceServers.length < 1 || result.iceServers.length > MAX_ICE_SERVERS) {
+    throw new Error("TURN Worker returned an invalid ICE server list.");
+  }
+  if (result.ttlSeconds !== TTL_SECONDS || !Number.isSafeInteger(result.expiresAt)
+      || result.expiresAt <= nowMillis
+      || result.expiresAt > nowMillis + TTL_SECONDS * 1000 + MAX_CLOCK_SKEW_MS) {
+    throw new Error("TURN Worker returned missing, expired or overlong credentials.");
+  }
+  const relay = result.relay;
+  if (!relay || relay.provider !== "cloudflare-realtime-turn"
+      || !Number.isSafeInteger(relay.monthEgressBytes) || relay.monthEgressBytes < 0
+      || relay.monthEgressBytes >= ISSUANCE_STOP_BYTES
+      || relay.issuanceStopBytes !== ISSUANCE_STOP_BYTES) {
+    throw new Error("TURN Worker returned invalid relay budget metadata.");
+  }
+
+  let hasAuthenticatedTurn = false;
+  for (const server of result.iceServers) {
+    if (!server || typeof server !== "object") throw new Error("TURN Worker returned an invalid ICE server.");
+    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+    if (urls.length < 1 || urls.length > MAX_URLS_PER_SERVER) {
+      throw new Error("TURN Worker returned an invalid ICE URL list.");
+    }
+    for (const value of urls) {
+      if (typeof value !== "string" || value.length < 1 || value.length > MAX_ICE_URL_CHARS
+          || !/^(stun|stuns|turn|turns):/i.test(value)) {
+        throw new Error("TURN Worker returned an invalid ICE URL.");
+      }
+      if (/^turns?:/i.test(value)) {
+        if (typeof server.username !== "string" || server.username.length < 1
+            || server.username.length > MAX_CREDENTIAL_CHARS
+            || typeof server.credential !== "string" || server.credential.length < 1
+            || server.credential.length > MAX_CREDENTIAL_CHARS) {
+          throw new Error("TURN Worker returned unauthenticated TURN credentials.");
+        }
+        hasAuthenticatedTurn = true;
+      }
+    }
+  }
+  if (!hasAuthenticatedTurn) throw new Error("TURN Worker returned no authenticated TURN server.");
+  return result;
+}
 
 export async function fetchTurnCredentials(workerUrl, firebaseUser, signal) {
-  if (!String(workerUrl || "").startsWith("https://")) {
-    throw new Error("TURN Worker URL must use HTTPS.");
+  let endpoint;
+  try {
+    endpoint = new URL(String(workerUrl || ""));
+  } catch {
+    throw new Error("TURN Worker URL is invalid.");
+  }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password
+      || endpoint.search || endpoint.hash || endpoint.pathname !== WORKER_PATH) {
+    throw new Error("TURN Worker URL must be the exact HTTPS credential endpoint.");
   }
   if (!firebaseUser || typeof firebaseUser.getIdToken !== "function") {
     throw new Error("A signed-in Firebase user is required.");
@@ -24,31 +97,15 @@ export async function fetchTurnCredentials(workerUrl, firebaseUser, signal) {
     signal
   });
 
+  const result = await readBoundedJson(response);
   if (!response.ok) {
-    let code = "relay_unavailable";
-    try {
-      const error = await response.json();
-      code = String(error.error || code);
-    } catch { /* Do not surface raw response bodies. */ }
+    const code = typeof result?.error === "string" && result.error.length <= 64
+      ? result.error : "relay_unavailable";
     const failure = new Error(code);
     failure.code = code;
     throw failure;
   }
-
-  const result = await response.json();
-  if (!Array.isArray(result.iceServers) || !Number.isFinite(Number(result.expiresAt))) {
-    throw new Error("TURN Worker returned an invalid ICE configuration.");
-  }
-  const hasTurn = result.iceServers.some((server) => {
-    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
-    return urls.some((url) => /^turns?:/i.test(String(url)))
-      && typeof server.username === "string"
-      && typeof server.credential === "string";
-  });
-  if (!hasTurn || Number(result.expiresAt) <= Date.now()) {
-    throw new Error("TURN credentials are missing or expired.");
-  }
-  return result;
+  return validateWorkerResult(result);
 }
 
 /** Start with TURN and STUN candidates available; ICE can choose the best route. */
