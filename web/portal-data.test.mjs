@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   boundedText,
+  normaliseIceServers,
   normaliseDeviceEntries,
   normaliseTurnStatus,
   normaliseFileItems,
@@ -96,4 +97,19 @@ test("display text and note content remove control characters and enforce length
   assert.equal(boundedText("  safe\u0000 text  ", 20), "safe text");
   assert.equal(boundedText({ value: "no" }, 20, "fallback"), "fallback");
   assert.equal(normaliseNoteText("x".repeat(1_000_005)).length, 1_000_000);
+});
+
+test("ICE server parsing drops malformed entries and never enables TURN without credentials", () => {
+  assert.deepEqual(normaliseIceServers([
+    null,
+    { urls: "turn:relay.example:3478" },
+    { urls: ["stun:stun.example:3478", "turns:relay.example:5349"] },
+    { urls: "turns:secure.example:5349", username: "u", credential: "p" }
+  ]), [
+    { urls: "stun:stun.example:3478" },
+    { urls: "turns:secure.example:5349", username: "u", credential: "p" }
+  ]);
+  assert.deepEqual(normaliseIceServers([{ urls: "turn:relay.example:3478" }]), [
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ]);
 });
