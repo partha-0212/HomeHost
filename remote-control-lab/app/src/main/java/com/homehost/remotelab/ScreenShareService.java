@@ -410,6 +410,12 @@ public final class ScreenShareService extends Service {
                 }
             }
         }
+        eglBase = EglBase.create();
+        factory = PeerConnectionFactory.builder()
+                .setOptions(new PeerConnectionFactory.Options())
+                .setVideoEncoderFactory(new org.webrtc.DefaultVideoEncoderFactory(
+                        eglBase.getEglBaseContext(), true, true))
+                .createPeerConnectionFactory();
     }
 
     private boolean constantTimeEquals(String a, String b) {
