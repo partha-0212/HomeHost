@@ -69,10 +69,15 @@ public final class SettingsCatalog {
 
     private SettingsCatalog() { }
 
-    public static List<Category> categories() { return CATEGORIES; }
+    public static List<Category> categories() {
+        if (BuildConfig.MOCHI_CUTENESS_LAB) return CATEGORIES;
+        List<Category> visible = new ArrayList<>(CATEGORIES);
+        visible.removeIf(category -> "companion".equals(category.id));
+        return Collections.unmodifiableList(visible);
+    }
 
     public static Category category(String id) {
-        for (Category category : CATEGORIES) if (category.id.equals(id)) return category;
+        for (Category category : categories()) if (category.id.equals(id)) return category;
         return null;
     }
 
@@ -115,6 +120,7 @@ public final class SettingsCatalog {
                 }
                 return sound;
             case "companion":
+                if (!BuildConfig.MOCHI_CUTENESS_LAB) return Collections.emptyList();
                 return Arrays.asList(
                         toggle("voice_enabled", "Mochi's spoken comments",
                                 "Let Mochi occasionally speak her existing prewritten lines.", 
