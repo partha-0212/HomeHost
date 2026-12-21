@@ -35,6 +35,8 @@ APP_SRC = ROOT / "android/app/src"
 APP_MANIFEST = CORE / "AndroidManifest.xml"
 APP_GRADLE = ROOT / "android/app/build.gradle.kts"
 SETTINGS_GRADLE = ROOT / "android/settings.gradle.kts"
+ARCHIVE_VERIFIER = CORE / "java/com/homehost/redmipad/PluginArchiveVerifier.java"
+PLUGIN_STORE = CORE / "java/com/homehost/redmipad/PluginBundleStore.java"
 
 METHODS = (
     "security.unlock",
@@ -359,6 +361,21 @@ for state in ("CURRENT", "STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "E
     check(f"core host emits capability/report state {state}", state in core_text)
 for field in ("apiVersion", "requestId", "ok", "data", "message"):
     check(f"core host uses response/request field {field}", field in core_text)
+
+# The archive verifier alone is not an importer. Require a separate store
+# responsible for staging, activation and rollback, and verify release trust
+# is actually pinned rather than merely mentioning Ed25519 in source.
+verifier_text = read(ARCHIVE_VERIFIER)
+check("core archive verifier source exists", ARCHIVE_VERIFIER.is_file())
+check("core has a plugin bundle store for staging and atomic activation",
+      PLUGIN_STORE.is_file(),
+      "PluginArchiveVerifier verifies bytes only; installation/rollback belongs to PluginBundleStore.")
+key_id_match = re.search(r'RELEASE_KEY_ID\s*=\s*"([^"]*)"', verifier_text)
+public_key_match = re.search(r'RELEASE_PUBLIC_KEY_X509_BASE64\s*=\s*"([^"]*)"', verifier_text)
+check("core has a non-empty pinned production release key ID",
+      key_id_match is not None and bool(key_id_match.group(1).strip()))
+check("core has a non-empty pinned production Ed25519 public key",
+      public_key_match is not None and bool(public_key_match.group(1).strip()))
 
 # Security-sensitive importer requirements. These are deliberately broad
 # token-level guards; the Android unit/instrumentation tests must prove semantics.
