@@ -35,10 +35,11 @@ There is no second Android app/package, standalone plugin APK, launcher Intent, 
 
 ### Workstream ownership
 
-- **PR #45 — plugin bundle:** bundle contents and manifest, J.A.R.V.I.S./Mochi UI, safety-key experience contract, signature/hash tooling, bundle validator and dedicated bundle CI. It owns `workbench/nerds-only/**` and its dedicated workflow.
-- **PR #46 — HomeHost core:** bottom-of-Settings destination, download/import UX, bundle verification and atomic install, restricted WebView runtime, in-process native bridge, core validators and Android CI. It owns `android/**` and the core validator/workflow.
-- **Agent 3 — integration acceptance:** separate root-level contract matrix and static cross-PR validation; it must not edit either implementation surface or either CI workflow.
-- **Agent 4 — project documentation:** `README.md`, `docs/PRODUCT-CHARTER.md` and this progress log.
+- **Agent 1 — merger control plane (PR #49):** owns the root `README.md` and central merger coordination. Other agents must not edit the README.
+- **Agent 2 — HomeHost core (PR #46):** owns `android/**`, `scripts/validate-source.py` and the HomeHost Android workflow; implements the games-only host, in-app plugin import/verification, restricted WebView runtime and native bridge.
+- **Agent 3 — plugin bundle (PR #45):** owns `workbench/nerds-only/**` and the dedicated bundle workflow; builds the signed `.hhplugin`, manifest, UI, SDK, builder and validator. This is an in-app plugin, not a standalone APK.
+- **Agent 4 — integration acceptance (PR #47):** owns the cross-PR acceptance document and static contract validator; it must not edit either implementation surface or either implementation workflow.
+- **Agent 5 — product records and preservation (PR #48):** owns `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md` and `docs/PROJECT-PRESERVATION-INVENTORY.md`. Agent 5 does not own `README.md`. Branch cleanup is blocked until the preservation inventory and subsequent content-level review are complete.
 
 ### Status and acceptance boundary
 
