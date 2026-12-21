@@ -285,6 +285,50 @@ async function testNoteIdBindingHostileTextAndThemeSwitching() {
   assert.equal(app.document.body.dataset.theme, "jarvis");
 }
 
+async function testSuccessfulNoteContentIsClearedOnLock() {
+  const app = boot();
+  app.elements["safety-key"].value = "note-clear-fixture-key";
+  const unlockPromise = app.fire("safety-form", "submit", { preventDefault() {} });
+  const unlockRequest = app.takeRequest("security.unlock");
+  app.reply(unlockRequest, { unlocked: true });
+  await flushMicrotasks();
+
+  const deviceRequest = app.takeRequest("deviceStatus.getSnapshot");
+  app.reply(deviceRequest, currentDeviceSnapshot());
+  await flushMicrotasks();
+
+  const notesRequest = app.takeRequest("notes.list");
+  app.reply(notesRequest, currentNotesList());
+  await flushMicrotasks();
+
+  const capabilitiesRequest = app.takeRequest("capabilities.get");
+  app.reply(capabilitiesRequest, { capabilities: [] });
+  await unlockPromise;
+
+  app.fireButton(app.pageButtons[0], "click");
+  app.fireButton(app.noteButtons[0], "click");
+  const noteRequest = app.takeRequest("notes.read");
+  app.reply(noteRequest, {
+    noteId: "note-1",
+    title: "Private fixture note",
+    availability: "CURRENT",
+    text: "sensitive note content must be cleared"
+  });
+  await flushMicrotasks();
+  assert.equal(
+    app.elements["note-dialog-body"].textContent,
+    "sensitive note content must be cleared"
+  );
+  assert.equal(app.elements["note-dialog"].open, true);
+
+  app.fire("lock-now", "click");
+  assert.equal(app.elements["note-dialog"].open, false);
+  assert.equal(app.elements["note-dialog-title"].textContent, "");
+  assert.equal(app.elements["note-dialog-body"].textContent, "");
+  const lockRequest = app.takeRequest("security.lock");
+  app.reply(lockRequest, { locked: true });
+}
+
 async function testLockCancelsPendingRequestsAndIgnoresLateReply() {
   const app = boot();
   app.elements["safety-key"].value = "key-for-lock-race";
@@ -374,6 +418,7 @@ async function testTimeoutAndHostErrorAreHandled() {
 async function main() {
   await testStringResponseAndRequestCorrelation();
   await testNoteIdBindingHostileTextAndThemeSwitching();
+  await testSuccessfulNoteContentIsClearedOnLock();
   await testLockCancelsPendingRequestsAndIgnoresLateReply();
   await testInvalidSuccessEnvelopeFailsClosed();
   await testInvalidOkValuesFailClosedAndClearPending();
