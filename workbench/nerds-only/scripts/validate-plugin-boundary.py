@@ -35,7 +35,7 @@ if "NotesAccessRegistry.install(ProviderSnapshotSources.createNotes(this))" not 
     fail("Plugin Application does not install the read-only Notes adapter.")
 for required in ("DeviceStatusSource", "NotesSource", "ContentObserver",
                  "DeviceStatusSnapshot.notAuthorized", "NotesSnapshot.unavailable",
-                 "getLaunchIntentForPackage", "UnsupportedOperationException"):
+                 "ContentResolver", "UnsupportedOperationException"):
     if required not in provider_sources:
         fail(f"Provider adapter is missing required boundary behaviour: {required}")
 
@@ -91,7 +91,8 @@ for required in (
     "UNTRUSTED_PERMISSION",
     "PROTOCOL_MISMATCH",
     "PROVIDER_UNREACHABLE",
-    "protocol_version",
+    "UNTRUSTED_PERMISSION",
+    "COLUMN_PROTOCOL_VERSION",
 ):
     if required not in bridge_source:
         fail(f"Host bridge detector is missing explicit failure handling: {required}")
