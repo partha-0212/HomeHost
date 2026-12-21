@@ -77,6 +77,7 @@ public final class MainActivity extends Activity {
     private boolean waitingForAccessibilitySetup;
     private boolean hostModeEnabled;
     private boolean hostModeTransition;
+    private long hostModeChangeGeneration;
     private DatabaseReference approvalRequestRef;
     private String approvalRequestId;
 
@@ -317,6 +318,8 @@ public final class MainActivity extends Activity {
     private void setHostModeEnabled(boolean enabled) {
         if (ownDeviceRef == null || hostModeTransition || enabled == hostModeEnabled) return;
         hostModeTransition = true;
+        final long generation = ++hostModeChangeGeneration;
+        final DatabaseReference targetDeviceRef = ownDeviceRef;
         refreshHostModeUi();
 
         Map<String, Object> update = new HashMap<>();
@@ -325,8 +328,10 @@ public final class MainActivity extends Activity {
         update.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
         if (!enabled) update.put("sharing", false);
 
-        ownDeviceRef.updateChildren(update)
+        targetDeviceRef.updateChildren(update)
                 .addOnSuccessListener(unused -> {
+                    if (generation != hostModeChangeGeneration ||
+                            targetDeviceRef != ownDeviceRef || uid == null) return;
                     hostModeEnabled = enabled;
                     hostModeTransition = false;
                     RemoteLabFirebase.setHostModeEnabled(this, enabled);
@@ -346,6 +351,7 @@ public final class MainActivity extends Activity {
                             : "Host Mode disabled. This phone is no longer available for remote access.", true);
                 })
                 .addOnFailureListener(error -> {
+                    if (generation != hostModeChangeGeneration || targetDeviceRef != ownDeviceRef) return;
                     hostModeTransition = false;
                     if (hostModeEnabled) attachIncomingRequestsListener();
                     refreshHostModeUi();
@@ -422,6 +428,7 @@ public final class MainActivity extends Activity {
         String newUid = user.getUid();
         if (newUid.equals(uid) && ownDeviceRef != null) return;
 
+        ++hostModeChangeGeneration;
         detachDeviceListener();
         detachIncomingRequestsListener();
         uid = newUid;
@@ -454,6 +461,7 @@ public final class MainActivity extends Activity {
     }
 
     private void onLoggedOut() {
+        ++hostModeChangeGeneration;
         detachDeviceListener();
         detachIncomingRequestsListener();
         if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
@@ -625,6 +633,12 @@ public final class MainActivity extends Activity {
                 String id = snapshot.getKey();
                 pendingRequests.remove(id);
                 promptedRequestIds.remove(id);
+                if (id != null && id.equals(approvalRequestId)) {
+                    approvalRequestRef = null;
+                    approvalRequestId = null;
+                    waitingForAccessibilitySetup = false;
+                    setGeneralStatus("The requesting device disconnected. No capture session was started.", false);
+                }
             }
             @Override public void onChildMoved(DataSnapshot snapshot, String previousChildName) { }
             @Override public void onCancelled(DatabaseError error) {
@@ -852,6 +866,7 @@ public final class MainActivity extends Activity {
     }
 
     private void signOut() {
+        ++hostModeChangeGeneration;
         RemoteLabFirebase.setHostModeEnabled(this, false);
         hostModeEnabled = false;
         hostModeTransition = false;
