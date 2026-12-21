@@ -25,6 +25,7 @@ VALIDATOR = ROOT / "scripts" / "validate-plugin-bundle.py"
 BUNDLE_JS = ROOT / "bundle" / "scripts" / "app.js"
 NOTES_FIXTURE = ROOT / "tests" / "fixtures" / "notes-list-availability.json"
 JS_CLIENT_TEST = ROOT / "tests" / "test-plugin-client.js"
+SDK_V1_FIXTURE = ROOT / "tests" / "fixtures" / "sdk-v1-method-responses.json"
 
 
 class PluginBundleTests(unittest.TestCase):
@@ -159,6 +160,67 @@ class PluginBundleTests(unittest.TestCase):
                 self.assertNotIn("availability", case["response"])
                 if case["expected_availability"] == "UNAVAILABLE":
                     self.assertNotIn("value", report)
+
+    def test_sdk_v1_method_response_vectors_match_frozen_contract(self) -> None:
+        fixture = json.loads(SDK_V1_FIXTURE.read_text(encoding="utf-8"))
+        expected_methods = {
+            "security.unlock", "security.lock", "deviceStatus.getSnapshot",
+            "notes.list", "notes.read", "capabilities.get",
+        }
+        vectors = fixture["methodVectors"]
+        self.assertEqual({item["method"] for item in vectors}, expected_methods)
+        self.assertEqual(len(vectors), len(expected_methods))
+
+        request = fixture["requestEnvelope"]
+        self.assertEqual(set(request), {"apiVersion", "requestId", "method", "payload"})
+        self.assertEqual(request["apiVersion"], 1)
+        self.assertIsInstance(request["requestId"], str)
+        self.assertIsInstance(request["payload"], dict)
+
+        for vector in vectors:
+            response = vector["response"]
+            with self.subTest(method=vector["method"]):
+                self.assertEqual(set(response), {"requestId", "ok", "data"})
+                self.assertIs(response["ok"], True)
+                self.assertIsInstance(response["requestId"], str)
+                data = response["data"]
+                if vector["method"] == "security.unlock":
+                    self.assertEqual(data, {"unlocked": True})
+                elif vector["method"] == "security.lock":
+                    self.assertEqual(data, {"locked": True})
+                elif vector["method"] == "deviceStatus.getSnapshot":
+                    self.assertIn("availability", data)
+                    self.assertIn("devices", data)
+                elif vector["method"] == "notes.list":
+                    self.assertEqual(set(data), {"notes", "selected_source_count"})
+                    self.assertIn("availability", data["notes"])
+                    self.assertIn("availability", data["selected_source_count"])
+                elif vector["method"] == "notes.read":
+                    self.assertEqual(data["noteId"], "opaque-note-fixture-001")
+                    self.assertEqual(data["availability"], "CURRENT")
+                    self.assertIsInstance(data["text"], str)
+                elif vector["method"] == "capabilities.get":
+                    self.assertIsInstance(data["capabilities"], list)
+
+        non_current = fixture["nonCurrentReports"]
+        self.assertEqual(
+            {item["availability"] for item in non_current},
+            {"STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"},
+        )
+        for report in non_current:
+            self.assertEqual(
+                "value" in report,
+                report["expectedHasValue"],
+                report["availability"],
+            )
+        denied_note = fixture["nonCurrentNoteRead"]["data"]
+        self.assertEqual(denied_note["availability"], "NOT_AUTHORIZED")
+        self.assertNotIn("text", denied_note)
+        self.assertFalse(fixture["errorResponse"]["ok"])
+        self.assertEqual(
+            set(fixture["errorResponse"]),
+            {"requestId", "ok", "code", "message"},
+        )
 
     def test_javascript_bridge_message_and_lock_lifecycle(self) -> None:
         node = shutil.which("node")
