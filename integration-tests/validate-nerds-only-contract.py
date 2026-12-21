@@ -143,6 +143,17 @@ check("manifest identifies homehost.plugin v1",
       manifest.get("format") == "homehost.plugin" and manifest.get("formatVersion") == 1)
 check("manifest identity is Nerds Only",
       manifest.get("pluginId") == "nerds-only" and manifest.get("entryPoint") == "index.html")
+check("manifest declares host API v1 and a minimum host version",
+      manifest.get("hostApiVersion") == 1
+      and isinstance(manifest.get("minimumHostVersionCode"), int)
+      and manifest.get("minimumHostVersionCode", 0) > 0)
+check("manifest limits its audience to developers and beta testers",
+      manifest.get("audience") == "developers-and-beta-testers")
+check("manifest requests only the reviewed read/status capabilities",
+      set(manifest.get("requestedCapabilities", [])) == {
+          "device.status.read", "notes.read", "storage.status.read",
+          "transfer.status.read", "communications.status.read", "diagnostics.read"
+      })
 check("manifest requires host-controlled safety-key gating",
       manifest.get("requiresSafetyKey") is True)
 check("manifest forbids native code and uses Ed25519",
@@ -399,6 +410,10 @@ check("core Settings shows the disabled official-download action", "Plugin not p
 check("core Settings provides an import action", "Import downloaded plugin" in core_text)
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
+check("no-plugin Settings explicitly keeps all six games and ordinary Settings usable",
+      "Your six games and ordinary Settings remain fully separate and usable without this extension." in core_text)
+check("download and import actions remain disabled until host import is implemented",
+      "download.setEnabled(false)" in core_text and "importBundle.setEnabled(false)" in core_text)
 check("core manifest does not request camera permission",
       "android.permission.CAMERA" not in android_manifest_text)
 check("core manifest does not request microphone permission",
