@@ -56,6 +56,7 @@ public final class ScreenShareService extends Service {
     private static final String TAG = "RemoteLabHost";
 
     private volatile boolean running;
+    private volatile boolean destroyed;
     private String uid, deviceId, accessCode;
     private DatabaseReference deviceRef, sessionsRef;
     private ChildEventListener sessionsListener;
@@ -97,7 +98,7 @@ public final class ScreenShareService extends Service {
             }
             startForegroundNow();
             TurnConfig.load(this, (servers, relayStatus) -> {
-                if (isDestroyed()) return;
+                if (destroyed) return;
                 try {
                     activeIceServers = servers;
                     startCapture(resultCode, permissionData);
@@ -448,6 +449,7 @@ public final class ScreenShareService extends Service {
     }
 
     @Override public void onDestroy() {
+        destroyed = true;
         running = false;
         if (sessionsRef != null && sessionsListener != null) sessionsRef.removeEventListener(sessionsListener);
         for (HostPeer peer : new ArrayList<>(peers.values())) peer.close();
