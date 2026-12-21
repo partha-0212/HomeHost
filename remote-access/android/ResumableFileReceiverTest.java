@@ -17,6 +17,8 @@ public final class ResumableFileReceiverTest {
         }
         testPauseResumeAndVerifiedCommit();
         testAbruptProcessDeathTruncatesUncheckpointedTail();
+        testFinalizationCrashBeforeAtomicMoveRecoversReceipt();
+        testFinalizationCrashAfterAtomicMoveRecoversReceipt();
         testActiveReceiverLockPreventsConcurrentResume();
         testCheckpointFailureDoesNotAdvanceDurableOffset();
         testPartialShorterThanCheckpointRejected();
@@ -28,7 +30,7 @@ public final class ResumableFileReceiverTest {
         testHashMismatchDoesNotCommit();
         testOutOfOrderChunkRejected();
         testMissingFullHashRejected();
-        System.out.println("ResumableFileReceiverTest: 13/13 checks passed");
+        System.out.println("ResumableFileReceiverTest: 15/15 checks passed");
     }
 
     private static void testPauseResumeAndVerifiedCommit() throws Exception {
@@ -104,6 +106,74 @@ public final class ResumableFileReceiverTest {
         }
         // Simulate a process being killed after a write but before the next checkpoint.
         Runtime.getRuntime().halt(0);
+    }
+
+    private static void testFinalizationCrashBeforeAtomicMoveRecoversReceipt() throws Exception {
+        File dir = Files.createTempDirectory("mochi-transfer-finalizing-before-move").toFile();
+        byte[] id = transferId();
+        byte[] data = data(4096);
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
+        ResumableFileReceiver receiver = ResumableFileReceiver.create(
+                dir, "recover-before.bin", id, data.length, CHUNK, "finalize-before", hash);
+        receiver.acceptFrame(chunk(id, 0, 0, data, 0, data.length));
+        receiver.close();
+
+        String committedName = "recover-before-final.bin";
+        writeFinalizationCheckpoint(new File(dir, ".mochi-" + hex(id) + ".meta"),
+                committedName, hex(hash));
+        check(new File(dir, committedName).createNewFile(), "simulate reserved destination before atomic rename");
+
+        ResumableFileReceiver recovered = ResumableFileReceiver.resume(
+                dir, "recover-before.bin", id, data.length, CHUNK, "finalize-before", hash);
+        ResumableFileReceiver.Receipt receipt = recovered.finish();
+        check(committedName.equals(receipt.destination.getName()), "recovery uses checkpointed final destination name");
+        check(Arrays.equals(Files.readAllBytes(receipt.destination.toPath()), data),
+                "recovery completes the interrupted atomic rename with exact bytes");
+        check(recovered.hasPendingFinalReceipt(), "completion marker retained until receipt delivery");
+        recovered.acknowledgeReceiptDelivered();
+        check(!new File(dir, ".mochi-" + hex(id) + ".meta").exists(),
+                "completion marker removed only after receipt acknowledgement");
+    }
+
+    private static void testFinalizationCrashAfterAtomicMoveRecoversReceipt() throws Exception {
+        File dir = Files.createTempDirectory("mochi-transfer-finalizing-after-move").toFile();
+        byte[] id = transferId();
+        byte[] data = data(5000);
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
+        ResumableFileReceiver receiver = ResumableFileReceiver.create(
+                dir, "recover-after.bin", id, data.length, CHUNK, "finalize-after", hash);
+        receiver.acceptFrame(chunk(id, 0, 0, data, 0, data.length));
+        receiver.close();
+
+        String committedName = "recover-after-final.bin";
+        writeFinalizationCheckpoint(new File(dir, ".mochi-" + hex(id) + ".meta"),
+                committedName, hex(hash));
+        Files.move(new File(dir, ".mochi-" + hex(id) + ".part").toPath(),
+                new File(dir, committedName).toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+
+        ResumableFileReceiver recovered = ResumableFileReceiver.resume(
+                dir, "recover-after.bin", id, data.length, CHUNK, "finalize-after", hash);
+        ResumableFileReceiver.Receipt receipt = recovered.finish();
+        check(committedName.equals(receipt.destination.getName()), "receipt recovers after process death immediately after rename");
+        check(Arrays.equals(Files.readAllBytes(receipt.destination.toPath()), data),
+                "recovered committed file matches its pinned full-file hash");
+        check(recovered.hasPendingFinalReceipt(), "recovered completion exposes a pending receipt marker");
+        recovered.acknowledgeReceiptDelivered();
+    }
+
+    private static void writeFinalizationCheckpoint(File checkpoint, String destinationName, String hash)
+            throws Exception {
+        java.util.Properties properties = new java.util.Properties();
+        try (java.io.FileInputStream input = new java.io.FileInputStream(checkpoint)) {
+            properties.load(input);
+        }
+        properties.setProperty("state", "finalizing");
+        properties.setProperty("finalDestinationName", destinationName);
+        properties.setProperty("finalSha256", hash);
+        try (java.io.FileOutputStream output = new java.io.FileOutputStream(checkpoint, false)) {
+            properties.store(output, "simulated crash during finalization");
+            output.getFD().sync();
+        }
     }
 
     private static void testActiveReceiverLockPreventsConcurrentResume() throws Exception {
