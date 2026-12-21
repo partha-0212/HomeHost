@@ -117,6 +117,21 @@ public class PluginArchiveVerifierTest {
         assertFalse(store.rollback());
     }
 
+    @Test
+    public void storeDeactivatesFailedFirstInstallWhenNoRollbackVersionExists() throws Exception {
+        KeyPair pair = newKeyPair();
+        PluginArchiveVerifier.TrustAnchor trust =
+                new PluginArchiveVerifier.TrustAnchor("unit-test-key", pair.getPublic());
+        PluginArchiveVerifier.VerifiedPlugin first = new PluginArchiveVerifier(3).verify(
+                signedArchive(pair, false, false, false, "1.0.0-first"), trust);
+        PluginBundleStore store = new PluginBundleStore(temporary.newFolder("private-first-install"));
+        store.installVerified(first);
+        assertTrue(store.hasActiveBundle());
+        assertTrue(store.rollback());
+        assertFalse(store.hasActiveBundle());
+        assertFalse(store.rollback());
+    }
+
     private KeyPair newKeyPair() throws Exception {
         return KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
     }
