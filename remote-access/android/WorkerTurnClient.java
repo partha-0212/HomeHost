@@ -83,9 +83,13 @@ public final class WorkerTurnClient {
             connection.disconnect();
         }
 
-        if (status < 200 || status >= 300) {
+        if (status != TurnWorkerContract.SUCCESS_STATUS) {
             JSONObject error = new JSONObject(responseText);
-            throw new IllegalStateException(error.optString("error", "TURN credentials unavailable."));
+            String code = error.optString("error", "");
+            if (TurnWorkerContract.expectedErrorStatus(code) != status) {
+                throw new IllegalStateException("TURN Worker returned an unknown or mismatched error status.");
+            }
+            throw new IllegalStateException(code);
         }
 
         JSONObject json = new JSONObject(responseText);
