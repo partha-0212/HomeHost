@@ -3,7 +3,7 @@ name: Remote Control Lab / Android CI
 on:
   workflow_dispatch:
   push:
-    branches: [experiment/remote-control-lab]
+    branches: [main]
     paths:
       - 'remote-control-lab/**'
       - '.github/workflows/remote-control-lab.yml'
