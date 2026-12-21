@@ -45,7 +45,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="false"
-            android:label="Legacy host console" />
+            android:label="HomeHost device setup" />
 
         <service
             android:name=".HostService"

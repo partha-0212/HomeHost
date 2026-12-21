@@ -556,6 +556,26 @@ public final class JarvisDashboardActivity extends Activity {
         addPageHeading(content, "SYSTEM DIAGNOSTICS",
                 "A capability and permission matrix derived from actual host reports. Unsupported surfaces stay clearly marked.");
         addPartialFeedWarning(content);
+        HudPanel setupCard = JarvisComponents.panel(this, JarvisPalette.SURFACE);
+        setupCard.addView(JarvisComponents.bodyText(this, "ACCOUNT & DEVICE SETUP", 12, JarvisPalette.ICE),
+                JarvisComponents.matchWrap());
+        TextView setupCopy = JarvisComponents.bodyText(this,
+                "Connect this phone or tablet to your HomeHost account. Enter the Firebase Android app details once, sign in with the same account used on your other devices, then grant the Android permissions you choose. Hosting starts automatically after the required shared-storage access is approved.",
+                10.5f, JarvisPalette.MUTED);
+        setupCopy.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams setupCopyParams = JarvisComponents.matchWrap();
+        setupCopyParams.topMargin = dp(5);
+        setupCard.addView(setupCopy, setupCopyParams);
+        TextView openSetup = JarvisComponents.action(this, "OPEN DEVICE SETUP", true);
+        openSetup.setClickable(true);
+        openSetup.setFocusable(true);
+        openSetup.setContentDescription("Open HomeHost account and device setup");
+        openSetup.setOnClickListener(v -> openDeviceSetup());
+        LinearLayout.LayoutParams openSetupParams = JarvisComponents.matchWrap();
+        openSetupParams.topMargin = dp(10);
+        setupCard.addView(openSetup, openSetupParams);
+        content.addView(setupCard, JarvisComponents.matchWrap());
+        addGap(content, 10);
         addSectionHeader(content, "HOST CAPABILITIES", "REAL REPORTS ONLY");
         if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
             content.addView(statusPanel("Diagnostics unavailable", availabilityDetail(snapshot.getDevices())),
@@ -610,6 +630,20 @@ public final class JarvisDashboardActivity extends Activity {
         content.addView(statusPanel("SECURITY MODEL",
                 "Firebase authenticates the owner and carries session signalling. File bytes, note text and call media travel through WebRTC. Folder grants and Android permissions remain enforced by the host. The six-digit Nerds Only code is a local convenience gate, not the security boundary."),
                 JarvisComponents.matchWrap());
+    }
+
+    private void openDeviceSetup() {
+        playThemeTap();
+        try {
+            Intent intent = new Intent().setClassName(this, "com.homehost.redmipad.MainActivity");
+            startActivity(intent);
+        } catch (Exception error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Device setup unavailable")
+                    .setMessage("HomeHost could not open the account setup screen. Return to the main app and try again.")
+                    .setPositiveButton("CLOSE", null)
+                    .show();
+        }
     }
 
     private void addDeviceCards(LinearLayout content) {

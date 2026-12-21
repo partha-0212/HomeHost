@@ -165,11 +165,11 @@ async function loadDevices() {
   list.replaceChildren();
   const snap = await get(ref(db, `users/${currentUser.uid}/devices`));
   if (!snap.exists()) {
-    $("deviceInfo").textContent = "No tablet has registered yet. Sign in on the Redmi Pad, choose a folder and start HomeHost.";
+    $("deviceInfo").textContent = "No device has registered yet. Open HomeHost on your Android device, sign in and complete setup.";
     return;
   }
   const entries = Object.entries(snap.val()).filter(([id, value]) => value && value.name);
-  if (!entries.length) { $("deviceInfo").textContent = "No tablet is registered yet."; return; }
+  if (!entries.length) { $("deviceInfo").textContent = "No HomeHost device is registered yet."; return; }
   for (const [deviceId, device] of entries) {
     const button = document.createElement("button");
     button.className = "device-card";
@@ -249,8 +249,8 @@ async function connectDevice(deviceId, name) {
       $("callIndicator").classList.toggle("offline", !ready);
       if (!callPeer) {
         $("callStatus").textContent = ready
-          ? "Tablet call standby is enabled. You can start a call."
-          : "Open HomeHost on the tablet and enable remote camera/call standby before leaving home.";
+          ? "device call standby is enabled. You can start a call."
+          : "Open HomeHost on the device and enable remote camera/call standby before leaving home.";
       }
     }));
     const base = `users/${currentUser.uid}/devices/${deviceId}/sessions`;
@@ -272,7 +272,7 @@ async function connectDevice(deviceId, name) {
     };
     dataChannel.onclose = () => {
       setConnection("Connection closed", false, "Disconnected");
-      rejectPendingTransfers(new Error("The tablet connection closed."));
+      rejectPendingTransfers(new Error("The device connection closed."));
     };
     dataChannel.onerror = () => setConnection("Data channel error", false, "Connection issue");
     dataChannel.onmessage = handleDataMessage;
@@ -297,7 +297,7 @@ async function connectDevice(deviceId, name) {
       try {
         await peer.setRemoteDescription(new RTCSessionDescription(answerSnap.val()));
         for (const candidate of pendingHostCandidates.splice(0)) await peer.addIceCandidate(candidate);
-      } catch (e) { setConnection("Could not accept tablet answer", false, "Signalling error"); }
+      } catch (e) { setConnection("Could not accept device answer", false, "Signalling error"); }
     }));
 
     let sessionReady = false;
@@ -357,7 +357,7 @@ async function handleDataMessage(event) {
     clearTimeout(activeDownload.startTimer);
     activeDownload.expected = Math.max(0, Number(msg.size) - Number(msg.offset || 0));
     activeDownload.lastAck = 0;
-    showTransfer(msg.name || "Download", "Receiving file directly from your tablet…");
+    showTransfer(msg.name || "Download", "Receiving file directly from your device…");
     updateTransfer(0, activeDownload.expected);
   } else if (msg.type === "fileEnd") {
     if (!activeDownload) return;
@@ -383,8 +383,8 @@ async function handleDataMessage(event) {
   } else if (msg.type === "notificationHistoryResult") {
     renderNotifications(msg.items || []);
     $("notificationInfo").textContent = msg.available
-      ? `Showing ${Number((msg.items || []).length)} recent stored notification events. History is retained locally on the tablet for up to 30 days.`
-      : "Notification Access is not enabled on the tablet. Enable it in HomeHost settings first.";
+      ? `Showing ${Number((msg.items || []).length)} recent stored notification events. History is retained locally on the device for up to 30 days.`
+      : "Notification Access is not enabled on the device. Enable it in HomeHost settings first.";
   } else if (msg.type === "notesListResult") {
     renderNotes(msg);
   } else if (msg.type === "noteReadResult") {
@@ -484,10 +484,10 @@ function readNote(id) {
 
 function loadNotificationHistory() {
   if (!dataChannel || dataChannel.readyState !== "open") {
-    $("notificationInfo").textContent = "Connect to the tablet first.";
+    $("notificationInfo").textContent = "Connect to the device first.";
     return;
   }
-  $("notificationInfo").textContent = "Loading encrypted local history from the tablet…";
+  $("notificationInfo").textContent = "Loading encrypted local history from the device…";
   dataChannel.send(JSON.stringify({ type: "notificationHistory", limit: 20 }));
 }
 
@@ -544,10 +544,10 @@ async function startVideoCall() {
       if (!callPeer) return;
       const state = callPeer.connectionState;
       if (state === "connected") {
-        describeIceRoute(callPeer).then(route => { if (callPeer) $("callStatus").textContent = `Connected · tablet camera + two-way audio · ${route}`; });
+        describeIceRoute(callPeer).then(route => { if (callPeer) $("callStatus").textContent = `Connected · device camera + two-way audio · ${route}`; });
       } else $("callStatus").textContent = `Call connection: ${state}`;
       if (state === "failed") {
-        endVideoCall().then(() => { $("callStatus").textContent = "Call failed. Check relay status and tablet standby, then try again."; });
+        endVideoCall().then(() => { $("callStatus").textContent = "Call failed. Check relay status and device standby, then try again."; });
       }
     };
 
@@ -566,11 +566,11 @@ async function startVideoCall() {
       try {
         await callPeer.setRemoteDescription(new RTCSessionDescription(answerSnap.val()));
         for (const candidate of pendingHostCandidates.splice(0)) await callPeer.addIceCandidate(candidate);
-      } catch (e) { $("callStatus").textContent = "Could not accept tablet call answer: " + e.message; }
+      } catch (e) { $("callStatus").textContent = "Could not accept device call answer: " + e.message; }
     }));
     callSessionUnsubscribers.push(onValue(errorRef, async (errorSnap) => {
       if (!errorSnap.exists()) return;
-      const message = String(errorSnap.val() || "The tablet rejected the call.");
+      const message = String(errorSnap.val() || "The device rejected the call.");
       await endVideoCall();
       $("callStatus").textContent = message;
     }));
@@ -592,7 +592,7 @@ async function startVideoCall() {
     sessionReady = true;
     for (const candidate of pendingCandidates) await push(ref(db, `${base}/${sessionId}/browserCandidates`), candidate);
     $("endCall").disabled = false;
-    $("callStatus").textContent = "Calling tablet…";
+    $("callStatus").textContent = "Calling device…";
   } catch (error) {
     const message = "Could not start call: " + error.message;
     await endVideoCall();
@@ -660,18 +660,18 @@ function iconFor(mime, name) {
 async function downloadFile(item) {
   if (activeDownload || activeUpload) { alert("Only one transfer can run at a time. Finish or cancel the current transfer first."); return; }
   if (!supportsLargeSave) { alert("This browser cannot stream large files directly to storage. Open HomeHost in a current Chrome for Android browser (version 132 or newer). The application will not try to load a multi-gigabyte file into RAM."); return; }
-  if (!dataChannel || dataChannel.readyState !== "open") { alert("The tablet is not connected."); return; }
+  if (!dataChannel || dataChannel.readyState !== "open") { alert("The device is not connected."); return; }
   try {
     const handle = await window.showSaveFilePicker({ suggestedName: item.name });
     const writer = await handle.createWritable();
     activeDownload = { writer, written: 0, expected: Number(item.size), queue: Promise.resolve() };
-    showTransfer(item.name, "Waiting for tablet…");
+    showTransfer(item.name, "Waiting for device…");
     dataChannel.send(JSON.stringify({ type: "download", path: item.path, offset: 0 }));
     activeDownload.startTimer = setTimeout(async () => {
       if (!activeDownload) return;
       try { await activeDownload.writer.abort(); } catch { }
       activeDownload = null;
-      $("transferDetail").textContent = "The tablet did not start the download. Check the connection and try again.";
+      $("transferDetail").textContent = "The device did not start the download. Check the connection and try again.";
     }, 60000);
   } catch (e) {
     if (e.name !== "AbortError") alert("Could not start download: " + e.message);
@@ -684,7 +684,7 @@ async function waitForBuffer(channel, max = 512 * 1024) {
     if (Date.now() > deadline) throw new Error("Upload stalled because the connection stopped accepting data.");
     await new Promise(resolve => setTimeout(resolve, 50));
   }
-  if (channel.readyState !== "open") throw new Error("The tablet connection closed during upload.");
+  if (channel.readyState !== "open") throw new Error("The device connection closed during upload.");
 }
 
 function waitForUploadAck(targetBytes) {
@@ -693,7 +693,7 @@ function waitForUploadAck(targetBytes) {
     const waiter = { target: targetBytes, resolve, reject, timer: null };
     waiter.timer = setTimeout(() => {
       uploadAckWaiters = uploadAckWaiters.filter(item => item !== waiter);
-      reject(new Error("The tablet stopped writing the uploaded file."));
+      reject(new Error("The device stopped writing the uploaded file."));
     }, 60000);
     uploadAckWaiters.push(waiter);
   });
@@ -717,7 +717,7 @@ $("uploadInput").addEventListener("change", async (event) => {
     const ready = new Promise((resolve, reject) => { uploadReadyResolve = resolve; uploadReadyReject = reject; });
     const complete = new Promise((resolve, reject) => { uploadCompleteResolve = resolve; uploadCompleteReject = reject; });
     dataChannel.send(JSON.stringify({ type: "uploadStart", name: file.name, size: file.size, mimeType: file.type || "application/octet-stream", path: currentPath }));
-    await withTimeout(ready, 30000, "The tablet did not prepare the upload in time.");
+    await withTimeout(ready, 30000, "The device did not prepare the upload in time.");
     const chunkSize = 32 * 1024;
     const ackWindow = 1024 * 1024;
     let sent = 0;
@@ -734,8 +734,8 @@ $("uploadInput").addEventListener("change", async (event) => {
       }
     }
     dataChannel.send(JSON.stringify({ type: "uploadEnd" }));
-    const result = await withTimeout(complete, 60000, "The tablet did not confirm that the upload was saved.");
-    if (Number(result.size) !== file.size) throw new Error("The tablet confirmed a different file size. Do not rely on this upload; check the destination folder.");
+    const result = await withTimeout(complete, 60000, "The device did not confirm that the upload was saved.");
+    if (Number(result.size) !== file.size) throw new Error("The device confirmed a different file size. Do not rely on this upload; check the destination folder.");
     uploadCompleteReject = null;
     $("transferName").textContent = result.name || file.name;
     $("transferDetail").textContent = "Uploaded and size-verified.";
@@ -764,7 +764,7 @@ $("disconnect").addEventListener("click", returnToDevices);
 $("cancelTransfer").addEventListener("click", async () => {
   // Closing the peer tears down the in-flight file stream on both ends and removes partial uploads.
   await returnToDevices();
-  $("deviceInfo").textContent = "Transfer cancelled. Select the tablet again when you are ready to reconnect.";
+  $("deviceInfo").textContent = "Transfer cancelled. Select the device again when you are ready to reconnect.";
 });
 
 async function disconnectRemote() {
