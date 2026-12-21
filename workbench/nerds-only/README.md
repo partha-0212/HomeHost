@@ -28,6 +28,7 @@ Until the host provider is implemented and signed compatibly, the plugin display
 Requirements: JDK 17, Gradle 8.11.1, Android SDK Platform 35 and Build Tools 35.0.0.
 
 ```bash
+python3 workbench/nerds-only/scripts/validate-plugin-boundary.py
 gradle -p workbench/nerds-only --no-daemon \
   :device-status:test \
   :feature:testDebugUnitTest \
