@@ -6,9 +6,13 @@ import java.io.IOException;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.Locale;
@@ -29,6 +33,10 @@ public final class ResumableFileReceiver implements AutoCloseable {
     private final File directory;
     private final File partFile;
     private final File checkpointFile;
+    private final File checkpointTempFile;
+    private final File lockFile;
+    private FileChannel lockChannel;
+    private FileLock transferLock;
     private final byte[] transferId;
     private final String transferIdHex;
     private final long expectedSize;
@@ -87,32 +95,57 @@ public final class ResumableFileReceiver implements AutoCloseable {
 
         this.partFile = checkedChild(".mochi-" + transferIdHex + ".part");
         this.checkpointFile = checkedChild(".mochi-" + transferIdHex + ".meta");
+        this.checkpointTempFile = checkedChild(checkpointFile.getName() + ".tmp");
+        this.lockFile = checkedChild(".mochi-" + transferIdHex + ".lock");
 
-        if (resume) {
-            loadCheckpoint();
-            if (!partFile.isFile() || partFile.length() < durableBytes) {
-                throw new SecurityException("Partial transfer file is missing or shorter than its durable checkpoint.");
+        acquireTransferLock();
+        boolean createdPartial = false;
+        try {
+            // A stale temporary checkpoint can only be left by a terminated writer. The
+            // per-transfer lock ensures no live writer still owns it.
+            if (checkpointTempFile.exists() && !checkpointTempFile.delete()) {
+                throw new IOException("Could not remove stale transfer checkpoint temporary file.");
             }
-            if (partFile.length() != durableBytes) {
-                try (RandomAccessFile truncate = new RandomAccessFile(partFile, "rw")) {
-                    truncate.setLength(durableBytes);
-                    truncate.getFD().sync();
+            if (resume) {
+                loadCheckpoint();
+                if (!partFile.isFile() || partFile.length() < durableBytes) {
+                    throw new SecurityException("Partial transfer file is missing or shorter than its durable checkpoint.");
                 }
+                if (partFile.length() != durableBytes) {
+                    try (RandomAccessFile truncate = new RandomAccessFile(partFile, "rw")) {
+                        truncate.setLength(durableBytes);
+                        truncate.getFD().sync();
+                    }
+                    syncDirectoryBestEffort(directory);
+                }
+                writtenBytes = durableBytes;
+                nextChunkIndex = chunksForOffset(durableBytes);
+            } else {
+                if (partFile.exists() || checkpointFile.exists()) {
+                    throw new IllegalStateException("A transfer with this ID already exists; resume or explicitly cancel it.");
+                }
+                if (!partFile.createNewFile()) throw new IOException("Could not create transfer partial file.");
+                createdPartial = true;
+                writtenBytes = 0L;
+                durableBytes = 0L;
+                nextChunkIndex = 0L;
+                persistCheckpoint();
             }
-            writtenBytes = durableBytes;
-            nextChunkIndex = chunksForOffset(durableBytes);
-        } else {
-            if (partFile.exists() || checkpointFile.exists()) {
-                throw new IllegalStateException("A transfer with this ID already exists; resume or explicitly cancel it.");
+            this.output = new RandomAccessFile(partFile, "rw");
+            this.output.seek(writtenBytes);
+        } catch (Exception error) {
+            if (output != null) {
+                try { output.close(); } catch (Exception closeError) { error.addSuppressed(closeError); }
+                output = null;
             }
-            if (!partFile.createNewFile()) throw new IOException("Could not create transfer partial file.");
-            writtenBytes = 0L;
-            durableBytes = 0L;
-            nextChunkIndex = 0L;
-            persistCheckpoint();
+            if (createdPartial) {
+                deleteQuietly(partFile);
+                deleteQuietly(checkpointFile);
+                deleteQuietly(checkpointTempFile);
+            }
+            releaseTransferLock();
+            throw error;
         }
-        this.output = new RandomAccessFile(partFile, "rw");
-        this.output.seek(writtenBytes);
     }
 
     public synchronized Ack acceptFrame(byte[] frame) throws Exception {
@@ -122,6 +155,20 @@ public final class ResumableFileReceiver implements AutoCloseable {
             throw new SecurityException("Chunk belongs to a different transfer.");
         }
         if (chunk.payload.length > chunkSize) throw new SecurityException("Chunk exceeds negotiated chunk size.");
+        long expectedOffset;
+        try {
+            expectedOffset = Math.multiplyExact(chunk.chunkIndex, (long) chunkSize);
+        } catch (ArithmeticException overflow) {
+            throw new SecurityException("Chunk index overflows the negotiated offset.", overflow);
+        }
+        if (expectedOffset >= expectedSize || chunk.offset != expectedOffset) {
+            throw new SecurityException("Chunk index and byte offset are inconsistent.");
+        }
+        long remaining = expectedSize - expectedOffset;
+        int expectedPayloadBytes = (int) Math.min((long) chunkSize, remaining);
+        if (chunk.payload.length != expectedPayloadBytes) {
+            throw new SecurityException("Chunk payload length does not match its canonical position.");
+        }
         long end = Math.addExact(chunk.offset, chunk.payload.length);
         if (end > expectedSize) throw new SecurityException("Chunk exceeds declared file size.");
 
@@ -155,8 +202,15 @@ public final class ResumableFileReceiver implements AutoCloseable {
     public synchronized Ack checkpoint() throws Exception {
         ensureOpen();
         output.getFD().sync();
+        long previousDurableBytes = durableBytes;
         durableBytes = writtenBytes;
-        persistCheckpoint();
+        try {
+            persistCheckpoint();
+        } catch (Exception error) {
+            // No ACK may be issued for a file offset whose checkpoint rename failed.
+            durableBytes = previousDurableBytes;
+            throw error;
+        }
         return new Ack(durableBytes, true, false);
     }
 
@@ -174,32 +228,52 @@ public final class ResumableFileReceiver implements AutoCloseable {
             throw new SecurityException("Completed file SHA-256 does not match the sender's manifest.");
         }
 
-        File destination = uniqueDestination(requestedFileName);
+        File destination = reserveDestination(requestedFileName);
         try {
-            Files.move(partFile.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            // destination is an exclusively created reservation owned by this transfer.
+            // The atomic replacement therefore cannot overwrite a pre-existing user file
+            // or another transfer's destination.
+            Files.move(partFile.toPath(), destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            syncDirectoryBestEffort(directory);
         } catch (AtomicMoveNotSupportedException unsupported) {
+            deleteQuietly(destination);
             throw new IOException("This filesystem does not support atomic finalisation; partial transfer was retained.", unsupported);
+        } catch (Exception error) {
+            deleteQuietly(destination);
+            throw error;
         }
         if (checkpointFile.exists() && !checkpointFile.delete()) {
-            // The verified destination is already committed. A stale checkpoint is harmless
-            // but is surfaced to diagnostics rather than misreporting transfer failure.
+            // The verified destination is already committed. A stale checkpoint is harmless.
         }
+        deleteQuietly(checkpointTempFile);
         finished = true;
         closed = true;
+        releaseTransferLock();
         return new Receipt(destination, expectedSize, toHex(actualHash));
     }
 
     /** Explicit cancel deletes the partial and checkpoint; ordinary disconnect must use close(). */
     public synchronized void cancel() throws Exception {
-        if (!closed) {
-            if (output != null) {
-                output.close();
-                output = null;
-            }
-            closed = true;
+        Exception failure = null;
+        if (output != null) {
+            try { output.close(); } catch (Exception error) { failure = error; }
+            output = null;
         }
-        if (partFile.exists() && !partFile.delete()) throw new IOException("Could not remove cancelled partial transfer.");
-        if (checkpointFile.exists() && !checkpointFile.delete()) throw new IOException("Could not remove cancelled checkpoint.");
+        closed = true;
+        for (File file : new File[] { partFile, checkpointFile, checkpointTempFile }) {
+            try {
+                if (file.exists() && !file.delete()) throw new IOException("Could not remove cancelled transfer file: " + file.getName());
+            } catch (Exception error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
+        }
+        try { releaseTransferLock(); } catch (Exception error) {
+            if (failure == null) failure = error;
+            else failure.addSuppressed(error);
+        }
+        if (failure != null) throw failure;
     }
 
     public synchronized long writtenBytes() { return writtenBytes; }
@@ -209,12 +283,21 @@ public final class ResumableFileReceiver implements AutoCloseable {
 
     @Override public synchronized void close() throws Exception {
         if (closed) return;
+        Exception failure = null;
         if (output != null) {
-            checkpoint();
-            output.close();
+            try { checkpoint(); } catch (Exception error) { failure = error; }
+            try { output.close(); } catch (Exception error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
             output = null;
         }
         closed = true;
+        try { releaseTransferLock(); } catch (Exception error) {
+            if (failure == null) failure = error;
+            else failure.addSuppressed(error);
+        }
+        if (failure != null) throw failure;
     }
 
     private boolean matchesExisting(long offset, byte[] payload) throws Exception {
@@ -251,6 +334,52 @@ public final class ResumableFileReceiver implements AutoCloseable {
         }
     }
 
+    private void acquireTransferLock() throws IOException {
+        lockChannel = FileChannel.open(lockFile.toPath(),
+                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        try {
+            transferLock = lockChannel.tryLock();
+        } catch (OverlappingFileLockException alreadyLocked) {
+            releaseTransferLock();
+            throw new IllegalStateException("This transfer is already active in this process.", alreadyLocked);
+        }
+        if (transferLock == null) {
+            releaseTransferLock();
+            throw new IllegalStateException("This transfer is already active in another process.");
+        }
+    }
+
+    private void releaseTransferLock() throws IOException {
+        IOException failure = null;
+        if (transferLock != null) {
+            try { transferLock.release(); } catch (IOException error) { failure = error; }
+            transferLock = null;
+        }
+        if (lockChannel != null) {
+            try { lockChannel.close(); } catch (IOException error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
+            lockChannel = null;
+        }
+        if (failure != null) throw failure;
+    }
+
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists()) {
+            try { Files.deleteIfExists(file.toPath()); } catch (Exception ignored) { }
+        }
+    }
+
+    private static void syncDirectoryBestEffort(File directory) {
+        try (FileChannel channel = FileChannel.open(directory.toPath(), StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (Exception unsupportedByFilesystem) {
+            // Data and metadata files are individually synced before atomic rename. Some Android
+            // document/storage providers do not allow opening a directory channel for fsync.
+        }
+    }
+
     private void persistCheckpoint() throws Exception {
         Properties properties = new Properties();
         properties.setProperty("version", CHECKPOINT_VERSION);
@@ -263,28 +392,33 @@ public final class ResumableFileReceiver implements AutoCloseable {
         properties.setProperty("expectedSha256",
                 Base64.getUrlEncoder().withoutPadding().encodeToString(expectedSha256));
 
-        File temporary = checkedChild(checkpointFile.getName() + ".tmp");
-        try (FileOutputStream stream = new FileOutputStream(temporary, false)) {
-            properties.store(stream, "Mochi Hub transfer checkpoint v1");
-            stream.getFD().sync();
-        }
         try {
-            Files.move(temporary.toPath(), checkpointFile.toPath(),
+            try (FileOutputStream stream = new FileOutputStream(checkpointTempFile, false)) {
+                properties.store(stream, "Mochi Hub transfer checkpoint v1");
+                stream.getFD().sync();
+            }
+            Files.move(checkpointTempFile.toPath(), checkpointFile.toPath(),
                     StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            syncDirectoryBestEffort(directory);
         } catch (AtomicMoveNotSupportedException unsupported) {
-            if (!temporary.delete()) temporary.deleteOnExit();
+            deleteQuietly(checkpointTempFile);
             throw new IOException("Atomic checkpoint update is not supported on this filesystem.", unsupported);
+        } catch (Exception error) {
+            deleteQuietly(checkpointTempFile);
+            throw error;
         }
     }
 
-    private File uniqueDestination(String requested) throws IOException {
+    private File reserveDestination(String requested) throws IOException {
         int dot = requested.lastIndexOf('.');
         String base = dot > 0 ? requested.substring(0, dot) : requested;
         String extension = dot > 0 ? requested.substring(dot) : "";
         for (int i = 0; i < 1000; i++) {
             String candidateName = i == 0 ? requested : base + " (" + i + ")" + extension;
             File candidate = checkedChild(candidateName);
-            if (!candidate.exists()) return candidate;
+            // createNewFile is an atomic exclusive reservation; two transfer IDs cannot
+            // both choose the same final path between a check and their subsequent rename.
+            if (candidate.createNewFile()) return candidate;
         }
         throw new IOException("Could not allocate a collision-safe destination filename.");
     }
