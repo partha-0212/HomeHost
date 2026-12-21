@@ -246,6 +246,15 @@ Only one numbered goal is active at a time.
 | 30 | **Little World Kiki Talkback speech output.** Integrate Kitten TTS Kiki via the pinned React Native SDK (or approved fallback), mouth animation and independent voice controls. Keep the same Kiki identity used by pre-generated home/game clips. | Kiki runs offline in Little World; speech is clear and recognisable; animation timing matches; inference never blocks UI; audio focus, mute and lifecycle tests pass. |
 | 31 | **End-to-end polish and device acceptance.** Join Little World, home/game companion, invitation, speech scheduler and content banks; tune performance, model download/removal, audio, accessibility, thermal behaviour and regression suite. | Full offline and online-disabled tests pass on Galaxy M06 5G and original Redmi Pad; model storage/RSS/latency and phrase-bank size are recorded; all existing six games and app features regress cleanly. |
 
+
+### Goal 25 — first implementation slice (partial; not accepted)
+
+The first bounded Little World pet-room slice is staged on `agent-7/goal-25-pet-interactions`. It adds a local pet-state model for hunger, energy, comfort and playfulness, derives a small set of moods from those values, and wires six direct care actions into the React Native preview: feed, rub, tickle, boop, play and rest. The care panel exposes the four needs as accessible progress indicators and displays a short action-specific reaction.
+
+This is deliberately **not** the complete Goal 25 feature. State currently lives in React component memory and resets when the Little World screen is recreated; no durable persistence or elapsed-time progression is claimed. Food/toy drag gestures, the reusable full-body animation rig, pet-world sound effects, Talkback conversational UI, model/STT integration, and live Kiki synthesis remain unimplemented. The established Kiki clip pipeline for native home/game comments remains separate and unchanged. Home, Settings and all six games remain native Android surfaces.
+
+Acceptance still requires the complete Goal 25 scope, automated checks, back/lifecycle and accessibility review, and physical-device testing. This first slice is a prototype checkpoint, not a Goal 25 completion claim.
+
 ## 10. References and pinned implementation sources
 
 - [React Native integration with existing Android apps](https://reactnative.dev/docs/integration-with-existing-apps/) — single-screen brownfield integration; the rest of the app can remain native.
