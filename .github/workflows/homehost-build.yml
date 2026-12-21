@@ -92,6 +92,9 @@ jobs:
       - name: Validate Little World character cast
         run: python3 scripts/validate-little-world-cast.py
 
+      - name: Validate Kiki voice isolation and asset contract
+        run: python3 scripts/validate-mochi-voice.py
+
       - name: Test and build Standard and Mochi Cuteness Lab variants
         run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testStandardDebugUnitTest :app:testMochiLabDebugUnitTest :app:assembleStandardDebug :app:assembleMochiLabDebug
 
