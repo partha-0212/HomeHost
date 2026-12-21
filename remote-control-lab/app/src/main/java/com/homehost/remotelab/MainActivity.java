@@ -231,6 +231,15 @@ public final class MainActivity extends Activity {
                 }).show();
     }
 
+    private void ensureRequestNotificationsPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            // Request once during initial setup so a backgrounded, still-running app can
+            // notify the device owner when another linked device asks for access.
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
+    }
+
     private void refreshTurnStatus() {
         if (turnStatus == null) return;
         boolean configured = TurnConfig.isConfigured(this);
@@ -307,6 +316,7 @@ public final class MainActivity extends Activity {
         connectionPanel.setVisibility(View.VISIBLE);
         attachDeviceListener();
         attachIncomingRequestsListener();
+        ensureRequestNotificationsPermission();
         refreshInputStatus();
         refreshTurnStatus();
         setGeneralStatus("Linked. Select the other device and press CONTROL.", true);
