@@ -244,6 +244,67 @@ check("bundle handles success and error response envelopes",
 check("bundle rejects malformed response JSON safely",
       "JSON.parse" in handler and "try" in handler and "catch" in handler)
 
+
+# Verify the bundle consumes each method according to the SDK body shape.
+request_shape = re.search(
+    r"apiVersion\s*:\s*1\s*,\s*requestId\s*:\s*id\s*,\s*method\s*:\s*method\s*,\s*payload\s*:\s*payload\s*\|\|\s*\{\s*\}",
+    js,
+    re.DOTALL,
+)
+check("bundle sends the exact v1 request envelope", request_shape is not None)
+check("bundle rejects non-string bridge replies before parsing",
+      re.search(r"typeof\s+response\s*!==\s*[\"']string[\"']\s*\)\s*return", handler) is not None,
+      "AndroidX JavaScriptReplyProxy.postMessage(String) is delivered as a JSON string.")
+check("bundle handles explicit success and error booleans",
+      "response.ok === true" in handler and "response.ok === false" in handler)
+check("bundle ignores unknown or late request IDs",
+      "pending.get(response.requestId)" in handler
+      and re.search(r"if\s*\(\s*!item\s*\)\s*return", handler) is not None)
+check("bundle removes a completed pending request",
+      "pending.delete(response.requestId)" in handler)
+check("bundle has a bounded request timeout and deletes timed-out requests",
+      "setTimeout" in js and "pending.has(id)" in js and "pending.delete(id)" in js)
+
+check("bundle unlock accepts only unlocked=true",
+      re.search(r"result\.unlocked\s*!==\s*true", js) is not None)
+check("bundle lock clears local unlocked state and host-derived view data",
+      'request("security.lock"' in js and "state.unlocked = false" in js
+      and "state.snapshot = null" in js and "state.notes = null" in js
+      and "state.capabilities = null" in js)
+check("bundle consumes deviceStatus.getSnapshot as the snapshot body",
+      'state.snapshot = await request("deviceStatus.getSnapshot"' in js
+      and "state.snapshot.availability" in js and "state.snapshot.devices" in js)
+check("bundle consumes notes.list through data.notes nesting",
+      'state.notes = await request("notes.list"' in js
+      and "state.notes && state.notes.notes" in js
+      and "notesReport.availability" in js)
+check("bundle unavailable notes.list fallback preserves the report wrapper",
+      re.search(r"state\.notes\s*=\s*\{\s*notes\s*:\s*\{\s*availability\s*:\s*[\"']UNAVAILABLE[\"']", js) is not None,
+      "The SDK shape is data.notes plus data.selected_source_count; do not flatten it.")
+check("bundle notes.read matches returned opaque noteId",
+      'request("notes.read", { noteId: noteId })' in js
+      and "result.noteId !== noteId" in js)
+check("bundle notes.read only displays text for CURRENT",
+      re.search(r"result\.availability\s*!==\s*[\"']CURRENT[\"']", js) is not None
+      and 'typeof result.text !== "string"' in js
+      and '$("note-dialog-body").textContent = result.text' in js)
+check("bundle capabilities.get consumes an explicit capabilities array",
+      'state.capabilities = await request("capabilities.get"' in js
+      and "state.capabilities.capabilities" in js)
+check("bundle does not persist or locally verify the safety key",
+      not any(token in js for token in ("localStorage", "sessionStorage", "crypto.subtle")))
+
+BUNDLE_BUILDER = ROOT / "workbench/nerds-only/scripts/build-plugin-bundle.py"
+BUNDLE_VALIDATOR = ROOT / "workbench/nerds-only/scripts/validate-plugin-bundle.py"
+BUNDLE_TESTS = ROOT / "workbench/nerds-only/tests/test_plugin_bundle.py"
+for label, path in (
+    ("bundle builder exists", BUNDLE_BUILDER),
+    ("bundle source/archive validator exists", BUNDLE_VALIDATOR),
+    ("bundle archive/signature tests exist", BUNDLE_TESTS),
+):
+    check(label, path.is_file(), str(path.relative_to(ROOT)))
+
+
 # Local-only content: the plugin must not reach around the host bridge.
 bundle_sources = source_files(BUNDLE, (".html", ".js", ".css"))
 bundle_text = "\n".join(read(path) for path in bundle_sources)
