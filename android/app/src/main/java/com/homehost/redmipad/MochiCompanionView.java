@@ -175,7 +175,7 @@ final class MochiCompanionView extends FrameLayout {
         previousAccessory = selection.characterState.accessory;
         mascot.setState(selection.characterState);
         boolean isMochi = selection.characterState.profile.id == MochiCharacterCast.CharacterId.MOCHI;
-        boolean hasKikiClip = isMochi && !line.contains("{value}")
+        boolean hasKikiClip = BuildConfig.MOCHI_CUTENESS_LAB && isMochi && !line.contains("{value}")
                 && MochiVoicePlayer.hasClip(getContext(), selection.id);
         boolean speakLine = MochiVoiceScheduler.shouldSpeak(
                 getContext(), selection.id, hasKikiClip, priority);
