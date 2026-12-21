@@ -2,6 +2,8 @@ package com.homehost.redmipad;
 
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
+import net.i2p.crypto.eddsa.EdDSAEngine;
+import net.i2p.crypto.eddsa.EdDSAPublicKey;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -17,9 +19,8 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.PublicKey;
-import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
-import java.security.KeyFactory;
+import java.security.spec.InvalidKeySpecException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -201,10 +202,9 @@ public final class PluginArchiveVerifier {
         }
         try {
             byte[] encoded = Base64.getDecoder().decode(RELEASE_PUBLIC_KEY_X509_BASE64);
-            PublicKey key = KeyFactory.getInstance("Ed25519")
-                    .generatePublic(new X509EncodedKeySpec(encoded));
+            PublicKey key = new EdDSAPublicKey(new X509EncodedKeySpec(encoded));
             return new TrustAnchor(RELEASE_KEY_ID, key);
-        } catch (IllegalArgumentException | GeneralSecurityException invalidKey) {
+        } catch (IllegalArgumentException | InvalidKeySpecException invalidKey) {
             return null;
         }
     }
@@ -516,8 +516,11 @@ public final class PluginArchiveVerifier {
                     "The detached signature is not valid Base64.", error);
         }
         try {
-            Signature verifier = Signature.getInstance("Ed25519");
-            verifier.initVerify(trust.publicKey);
+            EdDSAPublicKey publicKey = trust.publicKey instanceof EdDSAPublicKey
+                    ? (EdDSAPublicKey) trust.publicKey
+                    : new EdDSAPublicKey(new X509EncodedKeySpec(trust.publicKey.getEncoded()));
+            EdDSAEngine verifier = new EdDSAEngine();
+            verifier.initVerify(publicKey);
             verifier.update(manifestBytes);
             if (!verifier.verify(rawSignature)) {
                 throw reject(Rejection.BAD_SIGNATURE,
