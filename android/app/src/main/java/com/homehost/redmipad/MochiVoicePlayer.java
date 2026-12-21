@@ -97,9 +97,13 @@ final class MochiVoicePlayer {
                         return;
                     }
                     prepared = true;
-                    if (!focusHeld) return;
+                    if (!focusHeld) {
+                        resumeAfterFocusGain = true;
+                        return;
+                    }
                     try {
                         done.start();
+                        resumeAfterFocusGain = false;
                     } catch (RuntimeException startFailure) {
                         finish(done);
                     }
@@ -132,8 +136,10 @@ final class MochiVoicePlayer {
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
                 focusHeld = false;
-                resumeAfterFocusGain = safeIsPlaying(player);
-                if (resumeAfterFocusGain) {
+                // If focus is lost while the asset is still preparing, remember to
+                // start it after preparation and the later focus-gain callback.
+                resumeAfterFocusGain = true;
+                if (safeIsPlaying(player)) {
                     try { player.pause(); } catch (RuntimeException ignored) { }
                 }
                 break;
