@@ -71,6 +71,7 @@ export default function App() {
   const [petStates, setPetStates] = useState(createDefaultPetStates);
   const [petStateReady, setPetStateReady] = useState(false);
   const [storageWritable, setStorageWritable] = useState(true);
+  const [storageDurable, setStorageDurable] = useState(false);
   const [storageNotice, setStorageNotice] = useState('');
   const [saveStatus, setSaveStatus] = useState('loading');
   const lastUpdatedAtRef = useRef(Date.now());
@@ -91,6 +92,7 @@ export default function App() {
         hydratedRef.current = true;
         setPetStates(progressed);
         setStorageWritable(snapshot.canPersist);
+        setStorageDurable(snapshot.durable === true);
         setStorageNotice(snapshot.notice);
         setSaveStatus(snapshot.canPersist ? 'saving' : 'read-only');
         setPetStateReady(true);
@@ -101,8 +103,9 @@ export default function App() {
         hydratedRef.current = true;
         setPetStates(createDefaultPetStates());
         setStorageWritable(false);
+        setStorageDurable(false);
         setStorageNotice(
-          'Saved pet data could not be opened. Current changes stay in memory; reset only if you want a fresh save.',
+          'Pet-state storage is unavailable. Current changes stay in memory; reset only if you want a fresh save.',
         );
         setSaveStatus('unavailable');
         setPetStateReady(true);
@@ -119,8 +122,10 @@ export default function App() {
     savePetStateSnapshot(petStates, lastUpdatedAtRef.current, CHARACTER_IDS)
       .then(() => {
         if (!mounted) return;
-        setSaveStatus('saved');
-        setStorageNotice('');
+        setSaveStatus(storageDurable ? 'saved' : 'memory');
+        setStorageNotice(storageDurable
+          ? ''
+          : 'Temporary memory only: this build does not yet save pet needs to device storage.');
       })
       .catch(() => {
         if (!mounted) return;
@@ -133,7 +138,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [petStates, petStateReady, storageWritable]);
+  }, [petStates, petStateReady, storageWritable, storageDurable]);
 
   const advanceClock = useCallback(() => {
     if (!hydratedRef.current) return;
@@ -225,8 +230,10 @@ export default function App() {
             setSaveStatus('saving');
             try {
               await resetPetStateSnapshot(CHARACTER_IDS, now);
-              setSaveStatus('saved');
-              setStorageNotice('');
+              setSaveStatus(storageDurable ? 'saved' : 'memory');
+              setStorageNotice(storageDurable
+                ? ''
+                : 'Temporary memory only: this reset is not stored on device yet.');
             } catch (_) {
               setStorageWritable(false);
               setSaveStatus('error');
@@ -389,15 +396,15 @@ export default function App() {
               <View style={styles.persistenceCopy}>
                 <Text style={styles.persistenceStatus}>
                   {!petStateReady
-                    ? 'Loading your saved little world…'
+                    ? 'Loading your little world…'
                     : storageNotice || (saveStatus === 'saving'
-                      ? 'Saving on this device…'
+                      ? (storageDurable ? 'Saving on this device…' : 'Updating temporary memory…')
                       : saveStatus === 'saved'
                         ? 'Saved on this device'
                         : 'Changes are only available for this visit')}
                 </Text>
                 <Text style={styles.persistenceHint}>
-                  Needs change slowly while active and after time away. Offline catch-up is capped at eight hours.
+                  Needs change slowly while active and after time away. Away-time catch-up is capped at eight hours.
                 </Text>
               </View>
               <Pressable
