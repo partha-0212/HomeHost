@@ -13,6 +13,7 @@ final class MochiCompanionMascotView extends View {
     private final Path path = new Path();
     private MochiCharacterCast.State state =
             MochiCharacterCast.choose(null, null, true, null, null);
+    private boolean speaking;
 
     MochiCompanionMascotView(Context context) {
         super(context);
@@ -31,6 +32,11 @@ final class MochiCompanionMascotView extends View {
 
     MochiCharacterCast.State getState() {
         return state;
+    }
+
+    void setSpeaking(boolean value) {
+        speaking = value;
+        invalidate();
     }
 
     @Override
@@ -232,7 +238,14 @@ final class MochiCompanionMascotView extends View {
             canvas.drawPath(path, paint);
         }
 
-        if (state.emotion == MochiCharacterCast.Emotion.DELIGHTED
+        if (speaking) {
+            float open = 7f + (float) Math.abs(Math.sin(getDrawingTime() / 95.0)) * 10f;
+            fill(0xFF5E3D3F);
+            canvas.drawOval(new RectF(-11, 24, 11, 24 + open), paint);
+            fill(0xFFFFB0B8);
+            canvas.drawOval(new RectF(-7, 24 + open * 0.56f, 7, 24 + open * 0.84f), paint);
+            postInvalidateDelayed(105L);
+        } else if (state.emotion == MochiCharacterCast.Emotion.DELIGHTED
                 || state.emotion == MochiCharacterCast.Emotion.PLAYFUL) {
             fill(0xFF5E3D3F);
             canvas.drawOval(new RectF(-15, 19, 15, 42), paint);
