@@ -50,8 +50,8 @@ public final class SettingsNavigator {
                 Page page = Page.valueOf(parts[0]);
                 if (page == Page.CATEGORY && parts.length == 2) return category(parts[1]);
                 if (page == Page.GAME && parts.length == 2) return game(parts[1]);
+                if (page == Page.NERDS && parts.length == 1) return nerds();
                 if (page == Page.DETAIL && parts.length == 3) return detail(parts[1], parts[2]);
-                if (page == Page.NERDS) return nerds();
                 return home();
             } catch (IllegalArgumentException ignored) {
                 return home();

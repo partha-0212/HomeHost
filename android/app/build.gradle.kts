@@ -54,19 +54,36 @@ android {
     }
 }
 
+// Keep legacy remote-device Java files in-tree for reference without compiling them
+// into either the Standard arcade or the isolated Mochi Cuteness Lab flavour.
+tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+    exclude(
+        "**/BootReceiver.java",
+        "**/CloudflareTurnManager.java",
+        "**/DeviceStatusRuntime.java",
+        "**/FirebaseDeviceStatusSource.java",
+        "**/FirebaseRuntime.java",
+        "**/FileTreeAccess.java",
+        "**/HostService.java",
+        "**/MainActivity.java",
+        "**/NotesAccessRuntime.java",
+        "**/NotificationHistoryService.java",
+        "**/NotificationHistoryStore.java",
+        "**/SafNotesSource.java",
+        "**/SecretStore.java",
+        "**/WebRtcHost.java"
+    )
+}
+
 dependencies {
-    implementation(project(":device-status"))
-    implementation(project(":nerds-only-access"))
-    implementation(project(":nerds-only-jarvis"))
-    implementation(project(":nerds-only-mochi"))
     implementation("androidx.core:core:1.15.0")
+    implementation("androidx.webkit:webkit:1.18.0")
+    implementation("org.apache.commons:commons-compress:1.28.0")
+    // Patched pure-Java Ed25519 verifier keeps signed plugin import compatible with API 26+.
+    implementation("com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1")
     testImplementation("junit:junit:4.13.2")
-
-    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-database")
-
-    implementation("io.github.webrtc-sdk:android:150.7871.10")
+    // Use the real JSON implementation in local JVM tests instead of Android mock stubs.
+    testImplementation("org.json:json:20261213")
 
     // React Native is mounted only by LittleWorldActivity; native arcade/game screens stay Java.
     implementation("com.facebook.react:react-android")

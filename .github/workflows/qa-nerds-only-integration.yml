@@ -1,0 +1,56 @@
+name: QA - combined Nerds Only integration contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/app/src/**'
+      - 'workbench/nerds-only/**'
+      - 'integration-tests/validate-nerds-only-contract.py'
+      - 'docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-combined-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact combined PR 45 + PR 46 + PR 47 source snapshot
+        uses: actions/checkout@v4
+      - name: Validate the combined SDK v1 host and bundle contract
+        run: python3 integration-tests/validate-nerds-only-contract.py
+      - name: Fetch pinned source-only snapshots for negative controls
+        shell: bash
+        run: |
+          git fetch --no-tags origin 888fe7d97dd5e245978fd50768791d1495168ad3
+          git fetch --no-tags origin db32866b872d1464a98a64eb5b0ba049a9993934
+          git fetch --no-tags origin 932ddb1561b3a2b0532afdf4ef192304509911af
+          git worktree add --detach /tmp/qa-bundle-only 888fe7d97dd5e245978fd50768791d1495168ad3
+          git worktree add --detach /tmp/qa-host-only db32866b872d1464a98a64eb5b0ba049a9993934
+          git worktree add --detach /tmp/qa-provider-legacy 932ddb1561b3a2b0532afdf4ef192304509911af
+      - name: Prove bundle-only, host-only and obsolete provider trees fail closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          expect_failure() {
+            label="$1"
+            root="$2"
+            marker="$3"
+            log="/tmp/$label.log"
+            if python3 integration-tests/validate-nerds-only-contract.py --root "$root" >"$log" 2>&1; then
+              echo "UNEXPECTED PASS: $label"
+              cat "$log"
+              exit 1
+            fi
+            if ! grep -F "$marker" "$log"; then
+              echo "FAILED FOR THE WRONG REASON: $label (expected: $marker)"
+              cat "$log"
+              exit 1
+            fi
+            echo "EXPECTED FAILURE CONFIRMED: $label"
+          }
+          expect_failure bundle-only /tmp/qa-bundle-only "FAIL  core uses WebViewAssetLoader"
+          expect_failure host-only /tmp/qa-host-only "FAIL  plugin SDK contract exists"
+          expect_failure provider-legacy /tmp/qa-provider-legacy "FAIL  core no longer references obsolete sidecar identifier NerdsOnlyBridgeProvider"
+          echo "All three intentionally incomplete/obsolete source snapshots failed on their expected architectural boundary."

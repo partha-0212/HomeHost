@@ -1,89 +1,60 @@
-# Nerds Only access-gate workbench
+# Nerds Only — importable HomeHost plugin
 
-This is a self-contained Android workbench for the first slice of the future Nerds Only area. It is deliberately separate from the production HomeHost Android project so it can be reviewed, tested, changed, and later merged without repeatedly disturbing the arcade or ordinary Settings.
+Nerds Only is an optional protected extension **inside the existing HomeHost app**. It is not a separate Android application and does not require installing a second APK.
 
-## Current scope
+The public HomeHost app remains a complete, clean game-first experience. The six games remain playable without the plugin. The final Settings destination is reserved for developers and beta testers; it opens a polished access page that explains a verified plugin and safety key are both required.
 
-1. An ordinary-looking **Nerds Only** row at the bottom of a representative Settings screen.
-2. A centered six-digit passcode dialog. The normal Settings screen remains visible behind a translucent dim layer.
-3. On first use, the user creates a six-digit passcode and confirms it in the same dialog.
-4. On every later use, the dialog asks for the saved passcode. It does not offer a reset or recovery route.
-5. A successful passcode opens the theme chooser.
-6. The selected theme is saved locally, then receives its own entry sequence: J.A.R.V.I.S. power-core boot or Mochi's warm sparkle animation.
-7. The production app launches the matching non-exported dashboard Activity. The disposable preview app remains a visual harness only.
-8. Both themes expose the same six workspaces and consume one shared, read-only device-status snapshot and Notes source.
+## What the plugin delivers
 
-**The visual dashboards are data-driven, not mock dashboards.** They display only reported device, permission, connection, storage, browser-session, TURN and transfer state. They are read-only; file browsing, messages, camera and call actions still require their respective live service flows and authorization.
+- A versioned .hhplugin archive that is imported into HomeHost's private storage.
+- Two complete presentation identities: J.A.R.V.I.S. and Mochi Mode.
+- The same six workspaces in both themes: CORE, NODES, DATA, NOTES, COMMS and SYSTEMS.
+- The plugin's own safety-key entry experience; the base app does not show the old six-digit passcode gate.
+- A narrow host API for status, Notes and future device capabilities.
 
-## Folder layout
+All intended Nerds Only capabilities remain in the project. Pairing/trust, durable messaging, selected-folder Notes, storage and transfers, calls, camera/monitoring, remote control, diagnostics, browser/NEXUS and secure remote access are still separate implementation and acceptance milestones. The bundle UI must not claim a capability works before the host service exists and has passed its tests.
 
-    workbench/nerds-only/
-    ├── settings.gradle.kts
-    ├── build.gradle.kts
-    ├── gradle.properties
-    ├── feature/                         # reusable Android library module
-    │   ├── build.gradle.kts
-    │   └── src/
-    │       ├── main/java/com/homehost/nerdsonly/
-    │       │   ├── NerdsOnlyAccess.java
-    │       │   ├── AccessCodeDialog.java
-    │       │   ├── PasscodeStore.java
-    │       │   ├── PinVerifier.java
-    │       │   ├── PinAttemptLimiter.java
-    │       │   ├── WarpDriveDialog.java
-    │       │   ├── WarpDriveView.java
-    │       │   ├── ThemeChoiceDialog.java
-    │       │   ├── NerdsOnlyTheme.java
-    │       │   └── ThemePreferenceStore.java
-    │       └── test/java/.../PinVerifierTest.java
-    ├── preview/                         # disposable Settings-like preview app
-    │   └── src/main/java/.../WorkbenchActivity.java
+## Source layout
 
-The reusable feature is in feature/; preview/ is only a harness for reviewing the screen flow. The workbench has its own Gradle settings. Production Android now includes `:nerds-only-access`, `:nerds-only-jarvis`, `:nerds-only-mochi` and `:device-status` from these source folders. The preview app is excluded from production.
+- bundle/ — HTML/CSS/JavaScript plugin content loaded inside the host WebView.
+- No standalone Android plugin application or APK module is included. The earlier external-app prototype was retired when the owner clarified the importable in-app bundle model.
+- feature/ — original native local passcode/access-gate reference.
+- jarvis-theme/ and cute-theme/ — original native theme/dashboard references and visual source material.
+- device-status/ — shared read-only status and Notes model reference.
+- preview/ — native visual harness for the original access-flow/theme references.
+- scripts/build-plugin-bundle.py — produces a .hhplugin archive.
+- scripts/validate-plugin-bundle.py — validates source and built archive.
+- PLUGIN-SDK.md — authoritative host/plugin integration contract.
 
-## First-use passcode
+The old native code is retained as reference so useful behaviour and planned capabilities are not lost while the UI is ported into the in-app bundle.
 
-The first time the user taps Nerds Only, the translucent dialog asks them to create a six-digit numeric passcode, then confirm it. Only after both entries match is the passcode saved. The app stores a per-install random salt and PBKDF2-HMAC-SHA256 verifier (210,000 iterations) in app-private preferences; it never stores the plaintext passcode.
+## Build and validate a development preview
 
-Every later entry shows a normal passcode prompt. Five consecutive incorrect attempts trigger a 30-second local cooldown. There is no forgot-passcode, recovery, or in-app reset option. If the passcode is forgotten, the protected area stays locked; clearing app data or reinstalling erases local app data and starts first-use setup again, rather than recovering the old passcode.
+Requirements: Python 3, JDK 17, Gradle 8.11.1 and Android SDK Platform 35 / Build Tools 35.0.0.
 
-## Build and test the workbench
+~~~bash
+python3 workbench/nerds-only/scripts/validate-plugin-bundle.py
+python3 workbench/nerds-only/scripts/build-plugin-bundle.py \
+  --dev-unsigned \
+  --output workbench/nerds-only/build/nerds-only-development-preview.hhplugin
+python3 workbench/nerds-only/scripts/validate-plugin-bundle.py \
+  --archive workbench/nerds-only/build/nerds-only-development-preview.hhplugin
 
-The repo CI uses Gradle 8.11.1, JDK 17, Android SDK Platform 35 and Build Tools 35.0.0.
+gradle -p workbench/nerds-only --no-daemon \
+  :device-status:test \
+  :feature:testDebugUnitTest \
+  :feature:assembleDebug \
+  :cute-theme:assembleDebug \
+  :jarvis-theme:assembleDebug \
+  :preview:assembleDebug
+~~~
 
-    gradle -p workbench/nerds-only --no-daemon \
-      :device-status:test \
-      :feature:testDebugUnitTest \
-      :feature:assembleDebug \
-      :cute-theme:assembleDebug \
-      :jarvis-theme:assembleDebug \
-      :preview:assembleDebug
+The .hhplugin produced by --dev-unsigned is explicitly non-installable in production. The CI upload is a development preview, not a public download. A release bundle requires the Ed25519 private signing key held outside the repository and the corresponding public key pinned in the host app. Do not commit either private key or an actual safety key.
 
-To install the isolated preview on a device:
+## Install experience and security
 
-    gradle -p workbench/nerds-only --no-daemon :preview:assembleDebug
+The HomeHost core owns the Nerds Only Settings placeholder, download/import UX, archive verification, private staging, atomic activation, WebView runtime and native host API. Until a signed release is published, the UI must say the plugin is not published yet. The host must reject unsigned/invalid archives and fail closed when the safety-key verifier has not been provisioned.
 
-Preview APK output:
-workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
+No arbitrary native-code loading, external scripts, cross-app launcher or sensor permission is added by the plugin bundle. HomeHost remains responsible for account authentication, every Android permission and every sensitive operation.
 
-CI also uploads this isolated preview APK as the short-lived artifact
-nerds-only-visual-workbench-preview. It is only a visual harness with the
-passcode gate and unavailable-state theme dashboards, not the merged HomeHost production APK.
-
-The preview APK is a disposable UI harness, **not** the merged HomeHost release APK. The separate release/build workflow requested for the eventual combined project is intentionally deferred until the workbench feature is integrated and the rest of the app is ready.
-
-## Access model and limitations
-
-This is a **developer/beta convenience gate**, not strong authentication. A six-digit local passcode can be attacked by someone with control of the device or extracted app data. Do not treat this screen as the security boundary for camera, microphone, storage, messages, file transfer, calls, or remote-device actions. Every future sensitive capability must also enforce account authorization, device-side checks, and real Android permission/service state. Wider beta or production distribution should use a server-backed tester entitlement or authenticated allowlist.
-
-## Theme name
-
-The cute option is named **Mochi Mode**. It is original to this product's existing Mochi mascot identity rather than reusing the Bubu & Dudu characters or their brand.
-
-## Production integration status
-
-The reusable access gate, J.A.R.V.I.S. theme, Mochi theme and shared device-status module are wired into `android/`. The ordinary Settings row launches the local access flow and selected theme. The isolated preview module remains excluded from production.
-
-See [INTEGRATION.md](INTEGRATION.md) for the exact module graph, security boundary, Notes access limitations and build/verification commands.
-
-**Remaining acceptance:** physical review on the Samsung Galaxy M06 5G and Redmi Pad, plus owner acquisition/provenance approval for the two separately licensed theme sound packs. No real-device result or paid-asset acquisition is claimed.
+See PLUGIN-SDK.md and PLUGIN-CONTRACT.md. The full project remains under development; plugin packaging is not the completion of the Nerds Only capability roadmap.

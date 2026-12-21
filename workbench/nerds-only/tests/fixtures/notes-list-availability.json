@@ -1,0 +1,72 @@
+[
+  {
+    "name": "current-selected-notes",
+    "expected_availability": "CURRENT",
+    "response": {
+      "notes": {
+        "availability": "CURRENT",
+        "source": "host-selected-folders",
+        "observed_at_ms": 1797854400000,
+        "value": [
+          {
+            "id": "note-current-001",
+            "title": "Current note",
+            "mime_type": "text/plain",
+            "size_bytes": 42,
+            "modified_at_ms": 1797854300000,
+            "source_label": "Approved folder"
+          }
+        ]
+      },
+      "selected_source_count": {
+        "availability": "CURRENT",
+        "source": "host-selected-folders",
+        "value": 1
+      }
+    }
+  },
+  {
+    "name": "stale-selected-notes",
+    "expected_availability": "STALE",
+    "response": {
+      "notes": {
+        "availability": "STALE",
+        "source": "host-selected-folders",
+        "observed_at_ms": 1797850800000,
+        "value": [
+          {
+            "id": "note-stale-001",
+            "title": "Previously indexed note",
+            "mime_type": "text/markdown",
+            "size_bytes": 64,
+            "modified_at_ms": 1797850700000,
+            "source_label": "Approved folder"
+          }
+        ],
+        "detail": "The last approved-folder scan is stale."
+      },
+      "selected_source_count": {
+        "availability": "STALE",
+        "source": "host-selected-folders",
+        "observed_at_ms": 1797850800000,
+        "value": 1
+      }
+    }
+  },
+  {
+    "name": "unavailable-selected-notes",
+    "expected_availability": "UNAVAILABLE",
+    "response": {
+      "notes": {
+        "availability": "UNAVAILABLE",
+        "source": "host-selected-folders",
+        "detail": "No approved folder source is currently available."
+      },
+      "selected_source_count": {
+        "availability": "UNAVAILABLE",
+        "source": "host-selected-folders",
+        "detail": "No approved folder source is currently available."
+      }
+    }
+  }
+]

@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Regression tests for Nerds Only .hhplugin creation and trust verification."""
+from __future__ import annotations
+
+import base64
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+import warnings
+import zipfile
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILDER = ROOT / "scripts" / "build-plugin-bundle.py"
+VALIDATOR = ROOT / "scripts" / "validate-plugin-bundle.py"
+BUNDLE_JS = ROOT / "bundle" / "scripts" / "app.js"
+NOTES_FIXTURE = ROOT / "tests" / "fixtures" / "notes-list-availability.json"
+JS_CLIENT_TEST = ROOT / "tests" / "test-plugin-client.js"
+
+
+class PluginBundleTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.work = Path(self.temp.name)
+        self.private_key_path = self.work / "release-private.pem"
+        self.public_key_path = self.work / "release-public.pem"
+        self.private_key = Ed25519PrivateKey.generate()
+        self.private_key_path.write_bytes(self.private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ))
+        self.public_key_path.write_bytes(self.private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ))
+        self.release_archive = self.work / "nerds-only-release.hhplugin"
+        self.dev_archive = self.work / "nerds-only-preview.hhplugin"
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def run_command(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, *args],
+            cwd=ROOT.parent.parent,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    def archive_rows(self, archive_path: Path) -> list[tuple[zipfile.ZipInfo, bytes]]:
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            return [(info, archive.read(info)) for info in archive.infolist()]
+
+    def write_archive(self, target: Path,
+                      rows: list[tuple[zipfile.ZipInfo, bytes]],
+                      extras: list[tuple[zipfile.ZipInfo, bytes]] | None = None) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                for info, data in rows:
+                    archive.writestr(info, data)
+                for info, data in (extras or []):
+                    archive.writestr(info, data)
+
+    @staticmethod
+    def new_zip_info(name: str, mode: int | None = None,
+                     compression: int = zipfile.ZIP_DEFLATED) -> zipfile.ZipInfo:
+        info = zipfile.ZipInfo(name)
+        info.compress_type = compression
+        info.create_system = 3
+        info.external_attr = (mode if mode is not None else (stat.S_IFREG | 0o644)) << 16
+        return info
+
+    def archive_with_extra(self, name: str, data: bytes,
+                           target_name: str = "hostile.hhplugin",
+                           mode: int | None = None) -> Path:
+        target = self.work / target_name
+        rows = self.archive_rows(self.release_archive)
+        extra = (self.new_zip_info(name, mode), data)
+        self.write_archive(target, rows, [extra])
+        return target
+
+    def build_release(self) -> None:
+        result = self.run_command(
+            str(BUILDER),
+            "--private-key", str(self.private_key_path),
+            "--key-id", "test-release-key",
+            "--output", str(self.release_archive),
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def validate_release(self, archive: Path, key_path: Path | None = None,
+                         key_id: str | None = "test-release-key") -> subprocess.CompletedProcess[str]:
+        args = [str(VALIDATOR), "--archive", str(archive)]
+        if key_path is not None:
+            args += ["--trusted-key", str(key_path)]
+        if key_id is not None:
+            args += ["--trusted-key-id", key_id]
+        return self.run_command(*args)
+
+    def test_systems_notes_feed_reads_nested_report_availability(self) -> None:
+        app_js = BUNDLE_JS.read_text(encoding="utf-8")
+        self.assertIn("function notesAvailability(noteListResult)", app_js)
+        self.assertIn("noteListResult && noteListResult.notes", app_js)
+        self.assertIn("return notesReport && notesReport.availability || \"UNKNOWN\";", app_js)
+        self.assertIn("const notes = notesAvailability(state.notes);", app_js)
+        self.assertIn('notes: { availability: "UNAVAILABLE", source: "host", detail: error.message }', app_js)
+        self.assertNotIn("state.notes && state.notes.availability", app_js)
+
+        cases = json.loads(NOTES_FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(
+            {case["expected_availability"] for case in cases},
+            {"CURRENT", "STALE", "UNAVAILABLE"},
+        )
+        for case in cases:
+            with self.subTest(case=case["name"]):
+                report = case["response"]["notes"]
+                self.assertEqual(report["availability"], case["expected_availability"])
+                self.assertNotIn("availability", case["response"])
+                if case["expected_availability"] == "UNAVAILABLE":
+                    self.assertNotIn("value", report)
+
+    def test_javascript_bridge_message_and_lock_lifecycle(self) -> None:
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js is not available in this environment.")
+        result = subprocess.run(
+            [node, str(JS_CLIENT_TEST)],
+            cwd=ROOT.parent.parent,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("JavaScript bridge tests passed", result.stdout)
+
+    def test_bridge_source_has_only_the_frozen_six_method_allowlist(self) -> None:
+        app_js = BUNDLE_JS.read_text(encoding="utf-8")
+        methods = (
+            "security.unlock", "security.lock", "deviceStatus.getSnapshot",
+            "notes.list", "notes.read", "capabilities.get",
+        )
+        self.assertIn("const METHOD_ALLOWLIST = Object.freeze([", app_js)
+        for method in methods:
+            self.assertIn('"' + method + '"', app_js)
+        self.assertIn("typeof serialized !== \"string\"", app_js)
+        self.assertIn("MAX_REQUEST_CHARS = 16384", app_js)
+        self.assertIn("MAX_RESPONSE_CHARS = 65536", app_js)
+        self.assertIn("clearPendingRequests(\"Workspace locked.\")", app_js)
+        self.assertIn("item.generation !== sessionGeneration", app_js)
+
+    def test_signed_release_verifies_with_pinned_key(self) -> None:
+        self.build_release()
+        result = self.validate_release(self.release_archive, self.public_key_path)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("validation passed", result.stdout)
+
+    def test_signed_release_fails_closed_without_trust_anchor(self) -> None:
+        self.build_release()
+        result = self.validate_release(self.release_archive, None, None)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("trusted", result.stdout.lower())
+
+    def test_signed_release_rejects_wrong_pinned_public_key(self) -> None:
+        self.build_release()
+        wrong_private = Ed25519PrivateKey.generate()
+        wrong_public_path = self.work / "wrong-public.pem"
+        wrong_public_path.write_bytes(wrong_private.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ))
+        result = self.validate_release(self.release_archive, wrong_public_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("signature verification failed", result.stdout.lower())
+
+    def test_signed_release_rejects_tampered_signature(self) -> None:
+        self.build_release()
+        tampered = self.work / "tampered-signature.hhplugin"
+        with zipfile.ZipFile(self.release_archive, "r") as source, zipfile.ZipFile(
+            tampered, "w", compression=zipfile.ZIP_DEFLATED
+        ) as target:
+            for info in source.infolist():
+                data = source.read(info.filename)
+                if info.filename == "META-INF/signature.json":
+                    signature_info = json.loads(data.decode("utf-8"))
+                    raw = bytearray(base64.b64decode(signature_info["signatureBase64"]))
+                    raw[0] ^= 0x01
+                    signature_info["signatureBase64"] = base64.b64encode(raw).decode("ascii")
+                    data = (json.dumps(signature_info, sort_keys=True,
+                                       separators=(",", ":")) + "\n").encode("utf-8")
+                target.writestr(info, data)
+        result = self.validate_release(tampered, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("signature verification failed", result.stdout.lower())
+
+    def test_signed_release_rejects_payload_tampering(self) -> None:
+        self.build_release()
+        tampered = self.work / "tampered-payload.hhplugin"
+        with zipfile.ZipFile(self.release_archive, "r") as source, zipfile.ZipFile(
+            tampered, "w", compression=zipfile.ZIP_DEFLATED
+        ) as target:
+            for info in source.infolist():
+                data = source.read(info.filename)
+                if info.filename == "index.html":
+                    data += b"<!-- tampered -->"
+                target.writestr(info, data)
+        result = self.validate_release(tampered, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("hashes do not match", result.stdout.lower())
+
+    def test_unsigned_development_preview_is_explicitly_valid_for_ci(self) -> None:
+        result = self.run_command(
+            str(BUILDER), "--dev-unsigned", "--output", str(self.dev_archive)
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        checked = self.run_command(
+            str(VALIDATOR), "--archive", str(self.dev_archive)
+        )
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        with zipfile.ZipFile(self.dev_archive, "r") as archive:
+            manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+            names = archive.namelist()
+        self.assertEqual(manifest["distribution"], "development_preview")
+        self.assertEqual(manifest["signatureAlgorithm"], "NONE")
+        self.assertNotIn("META-INF/signature.json", names)
+
+        production_check = self.run_command(
+            str(VALIDATOR), "--archive", str(self.dev_archive), "--require-signed-release"
+        )
+        self.assertNotEqual(production_check.returncode, 0)
+        self.assertIn("requires a signed_release", production_check.stdout)
+
+    def test_signed_release_rejects_missing_signature_entry(self) -> None:
+        self.build_release()
+        target = self.work / "missing-signature.hhplugin"
+        rows = [(info, data) for info, data in self.archive_rows(self.release_archive)
+                if info.filename != "META-INF/signature.json"]
+        self.write_archive(target, rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing", result.stdout.lower())
+
+    def test_signed_release_rejects_wrong_pinned_key_id(self) -> None:
+        self.build_release()
+        result = self.validate_release(
+            self.release_archive, self.public_key_path, "different-release-key"
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("trusted key id", result.stdout.lower())
+
+    def test_signed_release_rejects_tampered_manifest(self) -> None:
+        self.build_release()
+        target = self.work / "tampered-manifest.hhplugin"
+        rows = self.archive_rows(self.release_archive)
+        updated_rows = []
+        for info, data in rows:
+            if info.filename == "manifest.json":
+                manifest = json.loads(data.decode("utf-8"))
+                manifest["pluginVersion"] = "1.0.1"
+                data = (json.dumps(manifest, ensure_ascii=False, sort_keys=True,
+                                   separators=(",", ":")) + "\n").encode("utf-8")
+            updated_rows.append((info, data))
+        self.write_archive(target, updated_rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("signature verification failed", result.stdout.lower())
+
+    def test_signed_release_rejects_noncanonical_manifest(self) -> None:
+        self.build_release()
+        target = self.work / "noncanonical-manifest.hhplugin"
+        rows = self.archive_rows(self.release_archive)
+        updated_rows = []
+        for info, data in rows:
+            if info.filename == "manifest.json":
+                manifest = json.loads(data.decode("utf-8"))
+                data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+            updated_rows.append((info, data))
+        self.write_archive(target, updated_rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not canonical", result.stdout.lower())
+
+    def test_signed_release_rejects_malformed_signature_json(self) -> None:
+        self.build_release()
+        target = self.work / "malformed-signature.hhplugin"
+        rows = self.archive_rows(self.release_archive)
+        updated_rows = [
+            (info, b"not-json") if info.filename == "META-INF/signature.json" else (info, data)
+            for info, data in rows
+        ]
+        self.write_archive(target, updated_rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("signature metadata is malformed", result.stdout.lower())
+
+    def test_signed_release_rejects_non_object_signature_json(self) -> None:
+        self.build_release()
+        target = self.work / "signature-array.hhplugin"
+        rows = self.archive_rows(self.release_archive)
+        updated_rows = [
+            (info, b"[]\n") if info.filename == "META-INF/signature.json" else (info, data)
+            for info, data in rows
+        ]
+        self.write_archive(target, updated_rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("must be a json object", result.stdout.lower())
+
+    def test_signed_release_rejects_duplicate_zip_entry(self) -> None:
+        self.build_release()
+        target = self.archive_with_extra("index.html", b"duplicate-entry", "duplicate-entry.hhplugin")
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("duplicate file paths", result.stdout.lower())
+
+    def test_signed_release_rejects_unsafe_paths(self) -> None:
+        self.build_release()
+        cases = [
+            ("../escape.js", b"x"),
+            ("/absolute.js", b"x"),
+            ("folder\\\\escape.js", b"x"),
+            ("C:/drive.js", b"x"),
+        ]
+        for index, (name, payload) in enumerate(cases):
+            with self.subTest(name=name):
+                target = self.archive_with_extra(
+                    name, payload, f"unsafe-path-{index}.hhplugin"
+                )
+                result = self.validate_release(target, self.public_key_path)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("unsafe", result.stdout.lower())
+
+    def test_signed_release_rejects_case_and_file_directory_path_collisions(self) -> None:
+        self.build_release()
+        case_target = self.archive_with_extra(
+            "Styles/app.css", b"alias", "case-collision.hhplugin"
+        )
+        case_result = self.validate_release(case_target, self.public_key_path)
+        self.assertNotEqual(case_result.returncode, 0)
+        self.assertIn("collide", case_result.stdout.lower())
+
+        prefix_target = self.archive_with_extra(
+            "styles", b"parent-file", "prefix-collision.hhplugin"
+        )
+        prefix_result = self.validate_release(prefix_target, self.public_key_path)
+        self.assertNotEqual(prefix_result.returncode, 0)
+        self.assertIn("conflicts with a child path", prefix_result.stdout.lower())
+
+    def test_signed_release_rejects_too_many_entries(self) -> None:
+        self.build_release()
+        rows = self.archive_rows(self.release_archive)
+        extras = [
+            (self.new_zip_info(f"extra-{index}.txt"), b"x")
+            for index in range(125)
+        ]
+        target = self.work / "too-many-entries.hhplugin"
+        self.write_archive(target, rows, extras)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("too many entries", result.stdout.lower())
+
+    def test_signed_release_rejects_oversized_payload_file(self) -> None:
+        self.build_release()
+        target = self.archive_with_extra(
+            "oversized.txt", os.urandom(5 * 1024 * 1024 + 1),
+            "oversized-payload.hhplugin"
+        )
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("exceeds its size limit", result.stdout.lower())
+
+    def test_signed_release_rejects_extreme_compression_ratio(self) -> None:
+        self.build_release()
+        target = self.archive_with_extra(
+            "compression-ratio.txt", b"A" * 200_000,
+            "compression-ratio.hhplugin"
+        )
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("compression ratio is too high", result.stdout.lower())
+
+    def test_signed_release_rejects_symlink_entries(self) -> None:
+        self.build_release()
+        target = self.archive_with_extra(
+            "payload-link", b"index.html",
+            "symlink-entry.hhplugin",
+            (stat.S_IFLNK | 0o777)
+        )
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("non-regular", result.stdout.lower())
+
+    def test_signed_release_rejects_native_and_executable_payloads(self) -> None:
+        self.build_release()
+        rows = self.archive_rows(self.release_archive)
+        extras = [
+            (self.new_zip_info("payload.apk"), b"apk"),
+            (self.new_zip_info("payload.dex"), b"dex"),
+            (self.new_zip_info("payload.so"), b"native"),
+            (self.new_zip_info("payload.exe"), b"exe"),
+        ]
+        target = self.work / "forbidden-payload.hhplugin"
+        self.write_archive(target, rows, extras)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("executable/native code", result.stdout.lower())
+
+    def test_signed_release_rejects_unlisted_extra_file(self) -> None:
+        self.build_release()
+        target = self.archive_with_extra(
+            "unlisted.txt", b"unexpected",
+            "unlisted-payload.hhplugin"
+        )
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("archive payload inventory does not match manifest", result.stdout.lower())
+
+    def test_signed_release_rejects_non_object_manifest(self) -> None:
+        self.build_release()
+        target = self.work / "manifest-array.hhplugin"
+        rows = self.archive_rows(self.release_archive)
+        updated_rows = [
+            (info, b"[]\n") if info.filename == "manifest.json" else (info, data)
+            for info, data in rows
+        ]
+        self.write_archive(target, updated_rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("must be a json object", result.stdout.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
