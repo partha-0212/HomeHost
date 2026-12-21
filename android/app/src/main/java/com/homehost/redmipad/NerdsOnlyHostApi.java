@@ -85,6 +85,7 @@ public final class NerdsOnlyHostApi {
                 case "security.unlock":
                     return unlock(requestId, payload);
                 case "security.lock":
+                    if (payload.length() != 0) return invalidPayload(requestId);
                     unlocked = false;
                     return success(requestId, new JSONObject().put("locked", true));
                 case "deviceStatus.getSnapshot":
