@@ -1,4 +1,4 @@
-name: Nerds Only Workbench / Module CI
+name: Nerds Only Workbench / Plugin Bundle CI
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  validate-feature-module:
+  validate-plugin-and-reference-modules:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -41,10 +41,21 @@ jobs:
       - name: Install required Android SDK packages
         run: sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Validate standalone plugin privacy and host boundary
-        run: python3 workbench/nerds-only/scripts/validate-plugin-boundary.py
+      - name: Validate in-app plugin source and privacy boundary
+        run: python3 workbench/nerds-only/scripts/validate-plugin-bundle.py
 
-      - name: Test feature modules and build the standalone plugin plus visual preview
+      - name: Build unsigned development .hhplugin preview
+        run: |
+          python3 workbench/nerds-only/scripts/build-plugin-bundle.py \
+            --dev-unsigned \
+            --output workbench/nerds-only/build/nerds-only-development-preview.hhplugin
+
+      - name: Validate packed plugin archive
+        run: |
+          python3 workbench/nerds-only/scripts/validate-plugin-bundle.py \
+            --archive workbench/nerds-only/build/nerds-only-development-preview.hhplugin
+
+      - name: Test the preserved native access/theme reference modules
         run: |
           gradle -p workbench/nerds-only --no-daemon \
             :device-status:test \
@@ -52,22 +63,20 @@ jobs:
             :feature:assembleDebug \
             :cute-theme:assembleDebug \
             :jarvis-theme:assembleDebug \
-            :plugin:testDebugUnitTest \
-            :plugin:assembleDebug \
             :preview:assembleDebug
 
-      - name: Upload isolated visual preview APK
+      - name: Upload unsigned plugin bundle development preview
         uses: actions/upload-artifact@v4
         with:
-          name: nerds-only-visual-workbench-preview
-          path: workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
+          name: nerds-only-plugin-development-preview
+          path: workbench/nerds-only/build/nerds-only-development-preview.hhplugin
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload installable Nerds Only plugin APK
+      - name: Upload native visual reference harness
         uses: actions/upload-artifact@v4
         with:
-          name: nerds-only-standalone-plugin
-          path: workbench/nerds-only/plugin/build/outputs/apk/debug/plugin-debug.apk
+          name: nerds-only-native-reference-preview
+          path: workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
           if-no-files-found: error
           retention-days: 14
