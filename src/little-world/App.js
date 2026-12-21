@@ -483,8 +483,8 @@ export default function App() {
               keeps the established Kiki voice pipeline separate and does not start speech.
             </Text>
             <Text style={styles.voiceFoot}>
-              Pet needs are saved locally on this device. Time-away changes are gentle and
-              capped; comfort never decays while you are away.
+              Needs progress gently; comfort never decays. This build uses temporary memory
+              until the app-private React Native storage bridge is added by the native host workstream.
             </Text>
             <Text style={styles.voiceFoot}>
               Gesture-driven food and toys, the full animation rig and Talkback remain later
