@@ -8,6 +8,51 @@ This repository is the source of truth for the whole project: the Android arcade
 
 > **Migration status:** the current `main` snapshot still contains legacy embedded Nerds Only modules and settings/theme code. Draft PR [#45](https://github.com/partha-0212/HomeHost/pull/45) builds the signed-bundle workbench; draft PR [#46](https://github.com/partha-0212/HomeHost/pull/46) is responsible for the core Settings destination, download/import flow, verification, private installation, WebView runtime and in-process host API. Neither draft alone proves that the end-to-end importer works. Until both are updated, integrated and accepted, treat the imported-plugin experience as **in progress**, not shipped. Do not reintroduce a standalone plugin package, launcher, APK, external ContentProvider or cross-app signature permission.
 
+
+## Live merger status — 21 December 2026, 12:16 IST
+
+This is the current coordination snapshot, refreshed after publishing all ten execution playbooks. Values below are live observations at this checkpoint; they supersede earlier PR/branch counts where they differ. Refresh again before any merge, acceptance or cleanup decision.
+
+### Repository and swarm state
+
+- \`main\` is still at \`b540d092ff689cc877a6120f72238e9239523a39\` (the audited pre-pivot baseline).
+- There are still **59 live branch refs**. No branch was deleted, renamed or force-pushed during this coordination pass.
+- The only open PRs are #45, #46, #47, #48 and #49. All five remain drafts and target \`main\`.
+- The five PR heads have not advanced since the previous checkpoint: #45 \`3e1dfae90458f108f1943d6ab82daf4f24209350\`; #46 \`932ddb1561b3a2b0532afdf4ef192304509911af\`; #47 \`376a44924b9e81aaf67e8ca64ad48e6660a32058\`; #48 \`cacbf0582e1d222d834a7475cf123dbc10772fa5\`; #49 \`a2c0ff8c44467ad22c6e8dea8d3b239d7433b903\`.
+- PR #49 changes only this \`README.md\` and contains the full Agent 1–10 playbooks. The playbook work is complete; the implementation workstreams still need their agents' commits and evidence.
+- No Agent 6–10 numbered PR or new Agent 6 branch was present in the live snapshot. Historical branches do exist for Little World/Mochi/Kiki, Remote Control Lab and Remote Access Foundation; Agents 7–10 must compare and preserve useful work from those branches before creating fresh implementation branches. Agent 6 must create its fresh game/resource branch from the current main SHA.
+
+### PR-by-PR status and next gate
+
+| PR / owner | Live head and changed scope | Evidence at current head | Blocking next action |
+|---|---|---|---|
+| [#45 — Agent 3](https://github.com/partha-0212/HomeHost/pull/45) | \`3e1dfae90458f108f1943d6ab82daf4f24209350\`; bundle, SDK, builder, validator and workbench workflow. | Workbench CI #50736760541 passed. HomeHost Android CI #50736760495 failed the legacy \`Mochi Notes are folder-granted, read-only and on-demand\` source assertion; downstream build steps were skipped. | Correct the SYSTEMS Notes availability lookup to the SDK's nested \`state.notes.notes.availability\` path and add a regression fixture. Complete the source/archive hostile-input tests and hand off the exact frozen SDK SHA to Agents 2 and 4. Workbench CI does not prove host import/runtime. |
+| [#46 — Agent 2](https://github.com/partha-0212/HomeHost/pull/46) | \`932ddb1561b3a2b0532afdf4ef192304509911af\`; Android core/Settings/Gradle cleanup and source validator. | Android CI #50735112479 passed for this commit. The changed-file list still contains \`NerdsOnlyBridgeProvider.java\`, \`NerdsOnlyBridgeContract.java\`, provider tests, external package query and signature permission. | Architecture gate remains blocked. Remove the old cross-app provider path and implement the in-app signed \`.hhplugin\` importer, private staging/rollback, restricted WebView and exact SDK v1 listener. Preserve useful games-only/Settings cleanup. A green build of the provider design is not acceptance. |
+| [#47 — Agent 4](https://github.com/partha-0212/HomeHost/pull/47) | \`376a44924b9e81aaf67e8ca64ad48e6660a32058\`; acceptance document and \`integration-tests/validate-nerds-only-contract.py\`. | Android CI #50736352224 passed, but its workflow does not invoke this new validator. The acceptance text retains earlier agent numbering and the current validator is static. | Correct the ownership/history labels, strengthen exact request/response-shape checks, demonstrate expected failure on pre-integration/provider branches and pass on an exact combined #45+#46 tree. Coordinate invocation with Agent 2; do not edit Agent 2's workflow. |
+| [#48 — Agent 5](https://github.com/partha-0212/HomeHost/pull/48) | \`cacbf0582e1d222d834a7475cf123dbc10772fa5\`; \`docs/PRODUCT-CHARTER.md\` and \`docs/PROGRESS.md\` only. | Android CI #50737960493 passed. The PR has no \`docs/PROJECT-PRESERVATION-INVENTORY.md\` yet; its progress draft still has the old five-agent ownership table. | Add a verifiable inventory of every live branch and PR, all unique work, path overlaps and preservation decisions. Correct the active owner table and reconcile current status without deleting historical progress. No branch cleanup before review. |
+| [#49 — Agent 1](https://github.com/partha-0212/HomeHost/pull/49) | \`a2c0ff8c44467ad22c6e8dea8d3b239d7433b903\`; root README only. | All ten detailed playbooks are in place. | Maintain this status ledger and route blockers; no application implementation is owned here. Do not merge the documentation PR until the owner is satisfied with the operating instructions and the required preservation links/evidence are present. |
+
+### Agents 6–10 mobilisation
+
+- **Agent 6:** no active branch/PR exists in this snapshot. First action: branch from current \`main\` SHA \`b540d092ff689cc877a6120f72238e9239523a39\`; inspect all six game engines/specs and the separate source/runtime audio manifests; own only assets, game/audio docs, game-resource validator/tests and its workflow.
+- **Agent 7:** compare the historical Little World/cast/home/invasion/Kiki branches, then create a fresh branch. Start from the current seven-character React Native preview and pre-generated Kiki offline voice path; do not add an LLM/STT/hosted voice or edit native Android paths.
+- **Agent 8:** compare \`experiment/remote-control-lab\` and \`prototype/remote-control-lab\`; create a fresh isolated Lab branch. Add real state/input/coordinate/lifecycle tests and two-device acceptance; do not touch production HomeHost.
+- **Agent 9:** compare the three historical Remote Access Foundation branches; create a fresh foundation branch. Complete the crypto/policy/transfer/Worker tests and integration contract; keep Worker deployment and production integration explicitly pending until done.
+- **Agent 10:** audit the current browser portal and Firebase/Pages configuration, compare historical portal work if present, then create a fresh web branch. Preserve current file/Notes/notification/call functionality while moving toward two-device target switching and Agent 9's signed browser/Worker contract.
+
+### Merge, acceptance and preservation controls
+
+1. No PR is accepted based on its title, source presence, or a workflow that did not run the required test. Verify every run's head SHA equals the exact PR head being reviewed.
+2. No host/bundle acceptance until the final SDK v1 contract is frozen and both implementation sides agree on method names, request/response shapes, trusted origin, archive signature and lock lifecycle.
+3. No PR #45/#46 merge decision until Agent 4's validator runs against the exact combined host+bundle tree and the six-game/no-plugin regression passes.
+4. No remote-control production claim from the isolated Lab APK. Require two real devices, target approval, Android capture consent, working input and tested disconnect/reconnect.
+5. No Remote Access production claim until the receiving Android host and NEXUS browser both consume the same signed protocol, Worker deployment/secrets are independently configured, and direct/relay plus transfer tests pass.
+6. No Little World completion claim from the cast preview. Require the approved room interactions and local state to be implemented/tested; keep Kiki's fixed-line OGG playback separate from live TTS/STT/LLM.
+7. No branch deletion, force-push, source retirement or history rewrite until Agent 5's complete preservation inventory is reviewed by Agent 1 and the owner. A closed or apparently redundant branch can still carry unique assets, docs, tests, IDs or behaviour.
+
+**Agent 1 next checkpoint:** wait for observable commits and source-level handoffs, not verbal progress. When a PR head moves, re-fetch its diff, changed paths and workflow runs, update the relevant row and give one bounded next action. Do not bulk-merge the five drafts or delete the other branches to manufacture a clean-looking repository.
+
+
 ## Product direction
 
 ### Core app
