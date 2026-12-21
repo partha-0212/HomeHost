@@ -487,6 +487,21 @@ try:
               ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status"))
           and all(f'implementation(project("{module}"))' not in app_gradle for module in (
               ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status")))
+    legacy_java_sources = (
+        "BootReceiver.java", "CloudflareTurnManager.java", "DeviceStatusRuntime.java",
+        "FirebaseDeviceStatusSource.java", "FirebaseRuntime.java", "FileTreeAccess.java",
+        "HostService.java", "MainActivity.java", "NotesAccessRuntime.java",
+        "NotificationHistoryService.java", "NotificationHistoryStore.java",
+        "SafNotesSource.java", "SecretStore.java", "WebRtcHost.java",
+    )
+    check("legacy remote-service Java sources are excluded from every core JavaCompile task",
+          "tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach" in app_gradle
+          and all(f'"**/{filename}"' in app_gradle for filename in legacy_java_sources))
+    lab_manifest = (ROOT / "android/app/src/mochiLab/AndroidManifest.xml").read_text()
+    check("Cuteness Lab does not claim the Standard plugin provider or signature permission",
+          ".NerdsOnlyBridgeProvider" in lab_manifest
+          and "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" in lab_manifest
+          and lab_manifest.count('tools:node="remove"') >= 2)
     check("plugin source remains in the separately built workbench",
           all((ROOT / rel).is_file() for rel in (
               "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java",
