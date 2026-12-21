@@ -64,6 +64,8 @@ public final class MainActivity extends Activity {
     private FirebaseAuth auth;
     private DatabaseReference devicesRef;
     private DatabaseReference ownDeviceRef;
+    private DatabaseReference connectedRef;
+    private ValueEventListener connectedListener;
     private ValueEventListener devicesListener;
     private ChildEventListener incomingRequestsListener;
     private final Set<String> promptedRequestIds = new HashSet<>();
@@ -437,12 +439,7 @@ public final class MainActivity extends Activity {
         devicesRef = RemoteLabFirebase.database(this).getReference()
                 .child("users").child(uid).child("remoteControlLab").child("devices");
         ownDeviceRef = devicesRef.child(deviceId);
-        ownDeviceRef.onDisconnect().updateChildren(disconnectedPresence());
-
-        Map<String, Object> presence = RemoteLabFirebase.devicePresence(this, true);
-        presence.put("hostAvailable", hostModeEnabled);
-        presence.put("hostAvailabilityChangedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
-        ownDeviceRef.updateChildren(presence);
+        attachPresenceConnectionListener();
 
         accountStatus.setText("Signed in · this device is linked");
         accountStatus.setTextColor(0xff82dfb2);
@@ -464,6 +461,7 @@ public final class MainActivity extends Activity {
         ++hostModeChangeGeneration;
         detachDeviceListener();
         detachIncomingRequestsListener();
+        detachPresenceConnectionListener();
         if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
         stopService(new Intent(this, ScreenShareService.class));
         RemoteLabFirebase.setHostModeEnabled(this, false);
@@ -481,6 +479,40 @@ public final class MainActivity extends Activity {
         }
         if (deviceList != null) deviceList.removeAllViews();
         refreshHostModeUi();
+    }
+
+    private void attachPresenceConnectionListener() {
+        if (connectedListener != null) return;
+        connectedRef = RemoteLabFirebase.database(this).getReference(".info/connected");
+        connectedListener = new ValueEventListener() {
+            @Override public void onDataChange(DataSnapshot snapshot) {
+                Boolean connected = snapshot.getValue(Boolean.class);
+                if (Boolean.TRUE.equals(connected)) publishDevicePresence();
+            }
+
+            @Override public void onCancelled(DatabaseError error) {
+                setGeneralStatus("Firebase connection state unavailable: " + error.getMessage(), false);
+            }
+        };
+        connectedRef.addValueEventListener(connectedListener);
+    }
+
+    private void publishDevicePresence() {
+        DatabaseReference currentDevice = ownDeviceRef;
+        if (currentDevice == null || uid == null) return;
+        currentDevice.onDisconnect().updateChildren(disconnectedPresence());
+        Map<String, Object> presence = RemoteLabFirebase.devicePresence(this, true);
+        presence.put("hostAvailable", hostModeEnabled && !hostModeTransition);
+        presence.put("hostAvailabilityChangedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        currentDevice.updateChildren(presence);
+    }
+
+    private void detachPresenceConnectionListener() {
+        if (connectedRef != null && connectedListener != null) {
+            connectedRef.removeEventListener(connectedListener);
+        }
+        connectedRef = null;
+        connectedListener = null;
     }
 
     private void attachDeviceListener() {
@@ -975,8 +1007,18 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (isFinishing() && !isChangingConfigurations() && ownDeviceRef != null) {
+            ++hostModeChangeGeneration;
+            RemoteLabFirebase.setHostModeEnabled(this, false);
+            hostModeEnabled = false;
+            hostModeTransition = false;
+            cancelPendingHostRequests();
+            stopService(new Intent(this, ScreenShareService.class));
+            ownDeviceRef.updateChildren(disconnectedPresence());
+        }
         detachDeviceListener();
         detachIncomingRequestsListener();
+        detachPresenceConnectionListener();
         if (auth != null && authStateListener != null) auth.removeAuthStateListener(authStateListener);
         super.onDestroy();
     }
