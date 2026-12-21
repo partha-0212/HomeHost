@@ -98,6 +98,9 @@ public final class PluginSafetyKeyVerifier implements NerdsOnlyHostApi.SafetyKey
 
         byte[] verifierRecord = decryptVerifier();
         if (verifierRecord == null || verifierRecord.length != SALT_BYTES + VERIFIER_BYTES) {
+            // An unset or inaccessible owner verifier always fails closed and still
+            // consumes an attempt so repeated probes cannot bypass host rate limits.
+            recordFailure();
             Arrays.fill(candidate, '\0');
             return false;
         }
