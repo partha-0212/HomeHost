@@ -132,7 +132,7 @@ public class PluginArchiveVerifierTest {
         byte[] html = HTML.getBytes(StandardCharsets.UTF_8);
         byte[] css = "body{font-family:sans-serif}".getBytes(StandardCharsets.UTF_8);
         byte[] actualCss = tamperPayload
-                ? "body{font-family:serif}".getBytes(StandardCharsets.UTF_8) : css;
+                ? "body{font-family:sans-serix}".getBytes(StandardCharsets.UTF_8) : css;
 
         Map<String, byte[]> payload = new LinkedHashMap<>();
         payload.put("index.html", html);
