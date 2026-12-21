@@ -21,7 +21,7 @@ def main() -> int:
     app = read("src/little-world/App.js")
     pet_state = read("src/little-world/petState.js")
 
-    action_ids = re.findall(r"^\\s*\\{id: '([a-z]+)', label:", pet_state, flags=re.MULTILINE)
+    action_ids = re.findall(r"^\s*\{id: '([a-z]+)', label:", pet_state, flags=re.MULTILINE)
     expected_actions = {"feed", "rub", "tickle", "boop", "play", "rest"}
     if len(action_ids) != 6 or set(action_ids) != expected_actions:
         errors.append("Little World must expose exactly the six approved first-slice care actions.")
@@ -32,7 +32,7 @@ def main() -> int:
     ):
         if token not in pet_state:
             errors.append(f"Pet state model is missing {token!r}.")
-    effect_ids = set(re.findall(r"^  ([a-z]+): \\{", pet_state.split("const EFFECTS = {", 1)[-1].split("\\n};", 1)[0], flags=re.MULTILINE))
+    effect_ids = set(re.findall(r"^  ([a-z]+): \{", pet_state.split("const EFFECTS = {", 1)[-1].split("\n};", 1)[0], flags=re.MULTILINE))
     if effect_ids != expected_actions:
         errors.append("Every care action must have exactly one explicit, local state effect.")
     for token in (
