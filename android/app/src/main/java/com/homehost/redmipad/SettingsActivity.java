@@ -126,6 +126,9 @@ public final class SettingsActivity extends Activity {
             case GAME:
                 screen = buildGame(route.categoryId());
                 break;
+            case NERDS:
+                screen = buildDeveloperAccess();
+                break;
             default:
                 screen = buildLanding();
         }
@@ -283,7 +286,8 @@ public final class SettingsActivity extends Activity {
             }
         }
         if (!BuildConfig.MOCHI_CUTENESS_LAB
-                && ("nerds".contains(needle) || "plugin".contains(needle) || "optional add-on".contains(needle))) {
+                && ("nerds".contains(needle) || "plugin".contains(needle)
+                || "developer".contains(needle) || "beta".contains(needle) || "optional add-on".contains(needle))) {
             target.addView(buildPluginRow(), rowSpacing());
             matches++;
         }
@@ -597,9 +601,82 @@ public final class SettingsActivity extends Activity {
         });
     }
 
-    /** Restores older saved Settings routes without exposing a placeholder destination. */
+    /** Truthful pre-import state for the optional in-app Nerds Only extension. */
+    private View buildDeveloperAccess() {
+        LinearLayout[] holder = new LinearLayout[1];
+        ScrollView scroll = newPage(holder);
+        LinearLayout page = holder[0];
+        page.addView(buildTopBar("Developer & Beta Tester Access",
+                "Nerds Only · optional in-app extension", false), matchWrap());
 
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(20), dp(20), dp(20));
+        panel.setBackground(ArcadeComponents.roundedSurface(this,
+                color(R.color.arcade_surface_selected), color(R.color.arcade_outline), 22, 1));
+        LinearLayout.LayoutParams panelParams = matchWrap();
+        panelParams.topMargin = dp(22);
+        page.addView(panel, panelParams);
 
+        TextView heading = text("A private extension, inside HomeHost.", 20, true, R.color.arcade_ink);
+        heading.setTypeface(Typeface.create("sans-serif-rounded", Typeface.BOLD));
+        panel.addView(heading, matchWrap());
+
+        TextView explanation = text(
+                "Nerds Only is imported into this app and runs in a restricted in-app workspace. It is not a second APK or a separate Android app.",
+                14, false, R.color.arcade_ink_muted);
+        explanation.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams explanationParams = matchWrap();
+        explanationParams.topMargin = dp(9);
+        panel.addView(explanation, explanationParams);
+
+        TextView requirements = text(
+                "Access requires both a verified, signed Nerds Only .hhplugin and an owner-provisioned safety key.",
+                14, true, R.color.arcade_ink);
+        requirements.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams requirementsParams = matchWrap();
+        requirementsParams.topMargin = dp(18);
+        panel.addView(requirements, requirementsParams);
+
+        TextView status = text("PLUGIN NOT PUBLISHED YET", 11, true, R.color.arcade_accent_secondary);
+        status.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams statusParams = matchWrap();
+        statusParams.topMargin = dp(20);
+        panel.addView(status, statusParams);
+
+        Button download = button("Plugin not published yet");
+        download.setEnabled(false);
+        download.setAlpha(0.58f);
+        LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        downloadParams.topMargin = dp(10);
+        panel.addView(download, downloadParams);
+
+        Button importBundle = button("Import .hhplugin");
+        importBundle.setEnabled(false);
+        importBundle.setAlpha(0.58f);
+        LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        importParams.topMargin = dp(9);
+        panel.addView(importBundle, importParams);
+
+        TextView unavailable = text(
+                "Secure import is not available in this build yet. Download and import stay disabled until the signed-bundle verifier and restricted WebView host are implemented and tested.",
+                12, false, R.color.arcade_ink_muted);
+        unavailable.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams unavailableParams = matchWrap();
+        unavailableParams.topMargin = dp(12);
+        panel.addView(unavailable, unavailableParams);
+
+        TextView reassurance = text(
+                "Your six games and ordinary Settings remain fully separate and usable without this extension.",
+                13, false, R.color.arcade_ink_muted);
+        reassurance.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams reassuranceParams = matchWrap();
+        reassuranceParams.topMargin = dp(18);
+        page.addView(reassurance, reassuranceParams);
+        return scroll;
+    }
 
     private View buildTopBar(String title, String subtitle, boolean home) {
         LinearLayout column = new LinearLayout(this);
@@ -640,28 +717,6 @@ public final class SettingsActivity extends Activity {
     }
 
 
-    private void openNerdsOnlyPlugin() {
-        Intent launch = getPackageManager().getLaunchIntentForPackage(
-                NerdsOnlyBridgeContract.PLUGIN_PACKAGE);
-        if (launch == null) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Nerds Only plugin isn't installed")
-                    .setMessage("Nerds Only is a separate optional app. Install the companion plugin from the project's trusted release channel, then return here. Your games work normally without it.")
-                    .setPositiveButton("GOT IT", null)
-                    .show();
-            return;
-        }
-        try {
-            startActivity(launch);
-        } catch (RuntimeException unavailable) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Couldn't open the plugin")
-                    .setMessage("Android could not launch the optional companion. You can still play all six games without it.")
-                    .setPositiveButton("CLOSE", null)
-                    .show();
-        }
-    }
-
     private View buildPluginRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -683,15 +738,20 @@ public final class SettingsActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         params.leftMargin = dp(12);
         row.addView(copy, params);
-        TextView title = text("Nerds Only plugin", 15, true, R.color.arcade_ink);
+        TextView title = text("Nerds Only", 15, true, R.color.arcade_ink);
         copy.addView(title, matchWrap());
-        TextView summary = text("Optional companion app, installed separately. The arcade works without it.",
+        TextView summary = text("Optional in-app extension. Requires a verified .hhplugin and a safety key.",
                 12, false, R.color.arcade_ink_muted);
         summary.setMaxLines(2);
         copy.addView(summary, matchWrap());
         addChevron(row);
-        row.setContentDescription("Nerds Only optional plugin. Open if installed.");
-        row.setOnClickListener(view -> openNerdsOnlyPlugin());
+        row.setContentDescription("Nerds Only. Open Developer and Beta Tester Access.");
+        row.setOnClickListener(view -> {
+            SettingsStore.performTapHaptic(view);
+            saveCurrentPosition();
+            navigator.navigate(SettingsNavigator.Route.nerds());
+            render(navigator.current());
+        });
         return row;
     }
 
