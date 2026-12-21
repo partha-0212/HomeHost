@@ -1323,7 +1323,7 @@ $("uploadInput").addEventListener("change", async event => {
       sent += chunk.byteLength;
       uploadBytesSent = sent;
       updateTransfer(sent, file.size);
-      if (sent - lastAckBoundary >= ackWindow || sent === file.size) {
+      if (sent - lastAckBoundary >= ackWindow) {
         await waitForUploadAck(sent);
         if (!isCurrent()) return;
         lastAckBoundary = sent;
@@ -1333,7 +1333,8 @@ $("uploadInput").addEventListener("change", async event => {
     channel.send(JSON.stringify({ type: "uploadEnd" }));
     const result = await withTimeout(complete, 60000, "The device did not confirm that the upload was saved.");
     if (!isCurrent()) return;
-    if (!isRecord(result) || !Number.isSafeInteger(result.size) || result.size !== file.size) {
+    const confirmedSize = isRecord(result) ? Number(result.size) : Number.NaN;
+    if (!Number.isSafeInteger(confirmedSize) || confirmedSize !== file.size) {
       throw new Error("The device did not verify the uploaded file size. Check the destination before retrying.");
     }
     $("transferName").textContent = boundedText(result.name, 255, file.name);
