@@ -67,7 +67,7 @@ public final class P256InteroperabilityTest {
         check(!PairingCrypto.verify(publicKey, transcript, changedSignature),
                 "Java rejects a tampered browser signature");
 
-        System.out.println("P256InteroperabilityTest: browser->Java and Java->browser vector prepared; 7 checks passed");
+        System.out.println("P256InteroperabilityTest: browser->Java and Java->browser vector prepared; 8 checks passed");
     }
 
     private static byte[] fromHex(String value) {
