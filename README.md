@@ -294,7 +294,7 @@ The owner communicates project-wide decisions to **Agent 1**, the merger lead. A
 | **Agent 3 — plugin bundle** | `.hhplugin` manifest/content/build, J.A.R.V.I.S. and Mochi plugin UIs, plugin safety-key screen contract, SDK and bundle CI. | PR #45; `workbench/nerds-only/**`, `.github/workflows/nerds-only-workbench-ci.yml`. |
 | **Agent 4 — integration QA** | Cross-PR contract audit, static checks, hostile-input/security test plan and joint acceptance matrix. | PR #47; `integration-tests/**`, `docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md`. Must not modify Agent 2/3 implementation or CI paths. |
 | **Agent 5 — preservation and project records** | Full-tree/branch inventory, reconcile historical goals with actual implementation, preserve unfinished scope and maintain project records. | `docs/PROJECT-PRESERVATION-INVENTORY.md`, `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md`. |
-| **Agent 6 — arcade resources and audio QA** | Verify all six game modules against their specs; close missing asset/audio/resource gaps; maintain provenance/licences and a reproducible resource handoff. Report game-source changes to Agent 2 rather than editing Android source. | `assets/**`, `docs/architecture/GAME-*.md`, `docs/audio/**`, `scripts/validate-game-assets.py`, `.github/workflows/game-layer-validation.yml`. Does not edit Android game source without an Agent 1 handoff. |
+| **Agent 6 — arcade resources and audio QA** | Verify all six game modules against their specs; reconcile source-vs-runtime resource records; maintain provenance/licences; add a six-game evidence matrix and reproducible asset-validator tests. Report Android source defects to Agent 2 rather than editing game code. | `assets/games/**`, game-specific `assets/audio/**`, `docs/architecture/GAME-*.md`, `docs/audio/**`, `scripts/validate-game-assets.py`, `scripts/tests/test_validate_game_assets.py`, `docs/architecture/GAME-ACCEPTANCE-MATRIX.md`, `.github/workflows/game-layer-validation.yml`. No `android/**`, `scripts/validate-source.py` or root README edits. |
 | **Agent 7 — Mochi, Little World and Kiki** | Finish the React Native Little World/cast experience and Kiki's local cute-voice clip workflow using stable phrase IDs; validate offline playback and companion continuity. No LLM, STT or hosted speech is assumed. | `src/little-world/**`, `scripts/generate-mochi-voice-bank.py`, `scripts/validate-mochi-*.py`, `scripts/validate-little-world-cast.py`, `scripts/validate-rn-integration.py`, `docs/architecture/MOCHI-*.md`. Native Android source changes route through Agent 2. |
 | **Agent 8 — Remote Control Lab** | Finish the isolated two-phone proof: same-account sign-in, target-side approval and MediaProjection consent, full-screen viewing, gesture input, stop/disconnect/reconnect and a clear physical-device acceptance report. Do not expand it into unrelated product features. | `remote-control-lab/**`, `.github/workflows/remote-control-lab.yml`. |
 | **Agent 9 — Remote Access Foundation** | Complete and test the staged identity, capability policy, signed/replay-resistant commands, P2P/TURN, transfer-resume and Worker foundation; define stable native integration contracts for Agent 2. Keep secrets out of Git and do not claim production deployment until actually deployed and verified. | `remote-access/**`, `.github/workflows/remote-access-foundation.yml`. |
@@ -512,6 +512,224 @@ These are execution instructions, not merely role descriptions. Follow the order
    - Keep PR #45 draft until the bundle CI is green, the Notes-state mismatch is fixed, the SDK and host use the same exact shapes, and combined QA has no contract blocker.
 
 **Current PR #45 correction required:** the bundle's current SYSTEMS renderer reads the Notes availability from the outer state.notes object, but the SDK wraps the report under state.notes.notes. Fix this together with a regression fixture. The existing plugin CI success proves the bundle/reference workflow ran; it does not prove HomeHost can import, verify, activate or execute the bundle.
+
+
+#### Agent 4 — cross-PR integration QA (PR #47)
+
+**Owned scope:** docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md and integration-tests/validate-nerds-only-contract.py. Agent 4 owns the acceptance specification and static integration gate only. Agent 4 does not edit Android implementation, bundle implementation, Agent 2/3 validators or either implementation workflow.
+
+1. **Inspect the host and bundle at their actual current revisions before changing the QA contract.**
+   - Read the entire workbench/nerds-only/PLUGIN-SDK.md on Agent 3's current PR #45 head; read the bundle manifest, HTML, JavaScript, builder, archive validator and bundle tests.
+   - Read Agent 2's complete PR #46 changed-file list and patch, including Settings route classes, app and flavour manifests, Gradle configuration, importer/bridge sources, tests and scripts/validate-source.py.
+   - Read the authoritative merger README and Agent 5's current product/progress draft. Do not copy the obsolete five-agent numbering from the first draft of the acceptance document.
+   - Record the exact PR base/head SHAs in the acceptance doc or handoff. Do not run the final validator against a mixed checkout and then describe it as one branch's CI result.
+
+2. **Correct the document's ownership and decision record.**
+   - The top of docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md currently labels the plan as owned by the old Agent 3 QA workstream and its workstream table contains the old assignment: Agent 1 host, Agent 2 bundle, Agent 3 QA, Agent 4 project docs and Agent 5 preservation.
+   - Replace that historical assignment with the active map: Agent 1 merger lead; Agent 2 Android host/core; Agent 3 plugin bundle; Agent 4 integration QA; Agent 5 product records/preservation inventory; Agent 6 game/resource QA; Agents 7–10 retain their README assignments.
+   - Keep historical comments and earlier decisions traceable, but explicitly state that old Agent labels and the external provider proposal were superseded by the current ten-agent assignment and the imported in-app plugin architecture.
+   - Keep the acceptance doc as a test plan and evidence record. It must not claim that code, cryptography, WebView or device tests passed unless the exact test ran against the stated commit.
+
+3. **Understand and preserve the current validator's useful coverage.**
+   - The current integration-tests/validate-nerds-only-contract.py already checks that the SDK contains the six v1 method names and availability vocabulary; the manifest preserves plugin identity, safety-key requirement, no-native-code flag, themes, six workspace IDs and planned capability IDs; the bundle sends allow-listed messages and parses the serialized JSON string in event.data; the bundle has local-only network/CSP restrictions; and the core source contains WebViewAssetLoader, HomeHostPlugin WebMessageListener, origin/main-frame checks, JavaScriptReplyProxy, the six method names, status values, signature/hash/ZIP/staging/activation tokens, Settings import/download states and absence of old sidecar identifiers.
+   - Preserve those checks. Improve them where semantics can be checked from source or a small fixture, but do not turn the script into a copy of either implementation's source validator.
+   - The existing validator is intentionally static. Its presence does not prove that its assumptions match the runtime or that it ran in CI.
+
+4. **Strengthen exact SDK v1 contract checks.**
+   - Read the SDK and assert the exact six method names and exact API version; reject unexpected method declarations in the plugin client and host allow-list.
+   - Check the request envelope fields: apiVersion, requestId, method and payload. Check success and error envelopes, request correlation, malformed JSON handling and bounded request/message input.
+   - Check the bundle listener parses event.data as a JSON string, resolves only the matching requestId, removes completed pending requests and handles timeout/error/unknown request IDs without leaving requests hanging.
+   - Add method-specific result checks rather than merely searching for field names:
+     - security.unlock returns only unlocked=true on success; no key or verifier is returned.
+     - security.lock returns locked=true and clears the session.
+     - deviceStatus.getSnapshot returns the immutable snapshot with truthful availability/report structure.
+     - notes.list wraps the notes report under data.notes and includes selected_source_count separately.
+     - notes.read is bound to an opaque noteId; returned noteId must match; only CURRENT may include readable text.
+     - capabilities.get returns an explicit capabilities array; a missing capability is never inferred to be available.
+   - Check the exact CURRENT, STALE, UNAVAILABLE, NOT_AUTHORIZED, UNKNOWN and ERROR vocabulary. Reject aliases or fabricated empty/current states.
+   - Check both sides use the same field nesting. In particular, the notes.list availability path is data.notes.availability in the SDK response; the UI must not flatten it to data.availability.
+
+5. **Strengthen bundle and manifest integration checks without duplicating Agent 3's archive verifier.**
+   - Confirm the manifest template preserves pluginId, format/version, hostApiVersion, minimum host compatibility, index.html entry point, developer/beta-tester audience, requiresSafetyKey=true, nativeCode=false, signing key identity, sorted file records, both theme IDs, all six workspace IDs and the complete planned capability catalogue.
+   - Confirm the HTML uses the fixed local CSP and local files only; scan all bundle HTML/JavaScript/CSS for remote URLs, fetch/XHR/WebSocket/EventSource, iframe, dynamic imports, eval, new Function and inline event handlers.
+   - Confirm the application JavaScript sends only the SDK v1 allow-list and never performs local key verification, persists the safety key or exposes host data through unescaped HTML.
+   - Invoke Agent 3's source validator, archive validator and hostile-archive/signature tests as separate commands when that branch is available. The integration validator should confirm these tools and required paths exist; Agent 3 owns their implementation and detailed cryptographic tests.
+
+6. **Strengthen host integration checks against real files and all relevant manifests.**
+   - Inspect the actual implementation paths under android/app/src/main and the merged Standard/Cuteness Lab manifest configuration. Do not limit review to a single manifest if flavour overlays can add/remove permissions or providers.
+   - Confirm WebViewAssetLoader serves only the verified private plugin directory at the fixed appassets origin; the listener is named HomeHostPlugin and is registered for the exact trusted origin; messages are accepted only from the main frame and trusted origin; replies use JavaScriptReplyProxy serialized JSON strings.
+   - Confirm navigation, file/content access, mixed content, popups, external URLs, arbitrary JavaScript bridges and DOM/local storage are blocked or disabled as required by the SDK.
+   - Confirm the host has one explicit allow-list for the six methods and denies every other method. Do not accept a generic dispatcher merely because all six strings appear somewhere in the project.
+   - Confirm host checks enforce Ed25519 with a pinned public-key ID, canonical manifest bytes, exact file inventory, SHA-256, file/count/expansion limits, hostile ZIP paths and forbidden executable/native payloads.
+   - Confirm import writes into fresh app-private staging, validates before activation, atomically switches the active bundle and keeps the last known-good version on every failed update.
+   - Confirm the native safety-key verifier is owner-provisioned, fails closed when absent, rate-limits attempts and does not return secrets to the bundle.
+   - Confirm no-plugin, rejected-plugin and incompatible-plugin states leave all six games and ordinary Settings usable.
+   - Treat string/token checks as guardrails only. Use unit or instrumentation tests for behaviour wherever possible.
+
+7. **Make the validator fail for the known bad architecture and pass only on a combined implementation tree.**
+   - The validator must fail on the old main snapshot because the plugin host is not yet integrated, and it must fail on Agent 2's current provider-shaped branch because the provider/package/permission model is expressly forbidden.
+   - Test it separately against the bundle-only branch, host-only branch and a temporary combined tree. Record which conditions fail on each and why. A failure on an intentionally incomplete branch is expected; hiding that failure or weakening the check is not acceptable.
+   - Use a combined checkout with both implementation changes present at exact recorded SHAs. A validator run on main, PR #45 alone or PR #46 alone is not an integrated pass.
+   - The current script performs broad token checks. Add focused checks for response shapes, lifecycle/lock semantics, host origin restrictions, manifest flavour declarations and method authorization, but do not claim that static checks prove runtime cryptography or WebView isolation.
+
+8. **Define the test matrix by level and report each level independently.**
+   - Static source/contract: validator invocation, SDK shape, manifest/bridge/UI compatibility, obsolete architecture identifiers and no-plugin Settings/game fallback.
+   - Bundle cryptography/archive: deterministic archive build, canonical manifest, correct/wrong Ed25519 key, tampered signature, tampered payload, duplicate entries, traversal/absolute/backslash paths, symlink/encrypted entry, too many files, excessive file/expansion ratio, unknown/unlisted payload and forbidden native executable. Agent 3 owns the detailed tests.
+   - Android host unit tests: importer limits, manifest parsing, signature/key rejection, bridge envelopes/authorization, report states, Notes ID/grant checks, safety-key rate limit, failed-update rollback and version compatibility. Agent 2 owns these tests.
+   - WebView/instrumentation: trusted main frame versus subframe/foreign origin, blocked external navigation and popup, file/content access disabled, JavaScriptReplyProxy string round-trip, lock on navigation/timeout/background and no-plugin/rejected-import flow. Coordinate exact cases with Agent 2.
+   - Physical acceptance: original Redmi Pad and Samsung Galaxy M06 5G, both relevant app flavours, import/launch/lock/update/rollback, accessibility, layout and lifecycle. Mark NOT RUN until performed on hardware.
+
+9. **Do not let a passing static validator remain invisible to CI.**
+   - PR #47 owns only the acceptance document and validator. Do not edit .github/workflows/homehost-build.yml or Agent 2's script.
+   - Give Agent 2 the exact invocation, required working directory and expected exit semantics. Ask Agent 2 to call python3 integration-tests/validate-nerds-only-contract.py from the repository root after the validator is available in the integration checkout.
+   - If PR #47 has not yet entered the base branch, either run it from a deterministic combined checkout that includes the exact PR #47 commit or coordinate the safe merge order with Agent 1. Do not claim the Android workflow executed it when the workflow logs show it did not.
+   - A green Android workflow that runs only scripts/validate-source.py is not evidence for this validator. Record the workflow run SHA and inspect its job steps/logs to prove the integration command actually ran.
+   - Agent 4 must not modify Agent 2's workflow to make the result green; report the required CI handoff and let the workflow owner implement it.
+
+10. **Complete the QA handoff.**
+    - Report the exact PR #47 base/head SHA, both owned paths, validator line count/version, exact commands, per-branch pass/fail counts, and the combined tree's source SHAs.
+    - List every positive check, every known blind spot and every test that is NOT RUN.
+    - Give Agent 1 one explicit decision: ACCEPTED STATIC CONTRACT / BLOCKED BY HOST / BLOCKED BY BUNDLE / BLOCKED BY TEST WIRING.
+    - Keep the end-to-end product gate blocked until the implementation and runtime tests pass; do not declare Nerds Only shipped.
+
+#### Agent 5 — product records and preservation inventory (PR #48)
+
+**Owned scope:** docs/PRODUCT-CHARTER.md, docs/PROGRESS.md and docs/PROJECT-PRESERVATION-INVENTORY.md. Agent 5 must not edit README.md; Agent 1 owns the root README on PR #49. The current PR #48 already contains charter/progress changes; preserve them and add the missing inventory rather than restarting from main.
+
+1. **Refresh the evidence baseline before editing records.**
+   - Fetch the live main SHA, PR #48 base/head SHA, all 59 historical branch tips from the latest branch listing, and all active PR base/head SHAs. The earlier 59-branch list in the PR conversation is a snapshot, not permanent truth.
+   - Read the entire current main docs/PRODUCT-CHARTER.md and docs/PROGRESS.md, then compare the PR #48 versions against them. Also read the merger README, the current PR #45–#49 descriptions/comments, the top-level repository tree and the active implementation source for any statement being repeated.
+   - Do not update a product claim solely because a prior README or a previous progress paragraph says it is true. Verify the relevant source/manifest/test/workflow or label it historical, prototype, staged, planned, unverified or NOT RUN.
+   - Preserve the exact base/head SHAs and audit timestamp in docs/PROJECT-PRESERVATION-INVENTORY.md.
+
+2. **Reconcile the Product Charter without shrinking the product.**
+   - Keep HomeHost/Mochi Hub as one complete game-first Android application with six independent native games and one ordinary Settings hierarchy.
+   - Keep the final Nerds Only Settings destination and the approved in-app imported signed .hhplugin architecture: Developer & Beta Tester Access before import; verified plugin AND safety key required; no second APK/package/launcher/provider; host-controlled signature, archive, storage, WebView, permissions and native API.
+   - Preserve both Nerds Only themes (J.A.R.V.I.S. and warm Mochi Mode), all six workspaces (CORE, NODES, DATA, NOTES, COMMS, SYSTEMS) and every approved future capability. Packaging changes delivery; they do not delete the camera, monitoring, device pairing, storage, transfers, messaging, notes, calls, diagnostics or third-device portal roadmap.
+   - Preserve the Mochi seven-character cast, home presence/invitation and shared game entrance behaviour; Little World remains a React Native preview until persistent pet behaviour and interaction are implemented and accepted.
+   - Preserve the Kiki / Kitten TTS Mini 0.8 offline pre-generated voice experiment as a separate Cuteness Lab flavour. Do not claim live TTS, runtime inference, LLM, microphone capture or STT.
+   - Preserve Remote Control Lab as an isolated two-phone prototype and Remote Access Foundation as staged security/protocol/Worker source until runtime integration, deployment, secrets and device acceptance are verified.
+   - Keep the quality constraints: native games; offline gameplay; local saves; TalkBack/focus/large text/reduced motion; audio bus/focus/lifecycle rules; explicit user consent and host-owned permissions; no secrets in Git; no false current device/notes/capability states.
+   - Check that the definitions of done are measurable and distinguish source exists, unit/static tests pass, integrated, physical-device verified and production released.
+
+3. **Correct the current-control section and agent ownership references in docs/PROGRESS.md.**
+   - The PR #48 draft's top current-control section correctly describes the pre-pivot main snapshot and active #45/#46 drafts, but its early workstream table still contains older five-agent labels: Agent 1 host, Agent 2 bundle, Agent 3 integration, Agent 4 whole-project documentation. Replace these with the authoritative current allocation: Agent 1 merger/README; Agent 2 Android host/core; Agent 3 bundle; Agent 4 integration QA; Agent 5 project records/preservation; Agent 6 game/resource QA; Agents 7–10 as the merger README defines.
+   - Audit the top-level current milestone, current product state, existing connected-backend claims, first-run integration, release-signing boundary and physical-acceptance text against the actual main tree and merged PR history. Separate capabilities that are integrated on pre-pivot main from the work being built in draft PRs.
+   - Reconcile stale queued/in-progress labels for goals whose later append-only entries document implementation. Do not rewrite historical dated entries or silently change the meaning of old decisions. Add a dated status-reconciliation entry explaining the discrepancy and link each corrected status to its evidence.
+   - Preserve the chronological log as append-only. Correct summaries/current-control tables and add a new dated entry; do not delete failed attempts, earlier architecture proposals or the reasoning that led to the in-app .hhplugin pivot.
+   - Record exactly which CI runs prove which steps. A successful source validator, unit test or APK build is not physical-device acceptance, release-signing acceptance or production deployment.
+
+4. **Build docs/PROJECT-PRESERVATION-INVENTORY.md as a real inventory, not a branch-name dump.**
+   - Begin with audit timestamp, repository, current main SHA, branch-list timestamp, total live branch count, PR count and methodology. Refresh all values immediately before publishing.
+   - List every current top-level directory and important root-level build/config file. For each, describe what it contains, whether it is production source, documentation, asset/provenance material, test harness, prototype, staged foundation or generated output, and who owns it in the active ten-agent map.
+   - Inventory every live branch, including those without an open PR. For each row record: branch name, full head SHA, base ref or merge-base SHA, whether it has an associated PR, PR number/state if any, number of commits unique to the compared base, changed-file count, unique paths or a link to a detailed path listing, unique behaviour/assets/docs, overlap/supersession relationship, and preservation decision.
+   - For PR branches use the PR's actual base ref/base SHA and head SHA; for a branch without a PR compare its merge-base with the freshly fetched main SHA. Do not assume all branches were created from current main.
+   - Use git merge-base, git rev-list, git log and git diff rather than timestamps or commit counts alone:
+     ~~~bash
+     git fetch origin --prune
+     git branch -r --no-merged origin/main
+     git merge-base origin/main origin/BRANCH_NAME
+     git rev-list --count origin/main..origin/BRANCH_NAME
+     git log --oneline --decorate origin/main..origin/BRANCH_NAME
+     git diff --stat origin/main...origin/BRANCH_NAME
+     git diff --name-status origin/main...origin/BRANCH_NAME
+     ~~~
+     Replace BRANCH_NAME per branch and use the PR's real base when it differs from main. A branch can contain unique commits even when its final files are similar to main; inspect the patch before marking it superseded.
+   - Inventory all PRs #1–#49 present at this audit, not just open PRs. Record title, state/merged status, head branch/head SHA/base SHA, exact changed paths, conflicts/overlap, unique work carried into later PRs, dependencies and actual acceptance. Explicitly trace closed-unmerged work that was later preserved in other merges (for example the Mochi cast, Little World, Kiki and consolidation streams); never infer discard from closed/unmerged status.
+   - Add a project workstream table for: source-first migration; six native games; ordinary Settings; Mochi cast/home/game companion; Little World; Kiki voice lab; Soft Arcade audio; Nerds Only legacy native reference modules; new .hhplugin bundle/host; browser portal; Remote Control Lab; Remote Access Foundation/Worker; and theme/game resource libraries.
+   - For every workstream mark source integration, test/CI evidence, runtime status, physical acceptance, release/deployment status and next owner/dependency. Distinguish integrated, prototype, staged, planned, blocked and unverified.
+   - Preserve concrete unique items, not only branches: unique source/classes, assets and licences, manifests/hashes, scripts/validators, workflow definitions, docs/specs, tests, build configuration, and any unmerged feature behaviour. Link each unique item to its branch/commit/path and state whether it is already preserved on main, needs porting, is redundant, or needs owner review.
+   - Record all risky cleanup candidates separately. No branch deletion, force push, history rewrite or source retirement is part of this inventory task. State explicitly that cleanup is prohibited until Agent 1 and the owner review every preservation decision.
+
+5. **Add a repeatable review and evidence method.**
+   - Validate that every branch listed still exists and that every SHA matches the Git ref at publication time. Recheck active PR metadata and exact changed-file lists.
+   - Include a conflict/overlap matrix for PR #45–#49 and the other open PRs; show which streams depend on which interfaces and which owner is allowed to edit each shared path.
+   - Cross-check progress-log claims against current code, resource manifests, docs, CI workflows and PR history. Keep source existence and automated checks separate from on-device evidence.
+   - Run markdown hygiene checks (links, headings, duplicate or stale agent tables, whitespace) and git diff --check. Do not claim a test was run unless its exact command and result are present.
+
+6. **Finish the PR handoff without taking control of the merge.**
+   - Keep PR #48's changed paths limited to the charter, progress log and new preservation inventory. Never restore README.md to this PR.
+   - Report the refreshed branch/PR counts, main/base/head SHAs, branch-by-branch audit method, unresolved comparisons and any branch whose GitHub diff could not be inspected.
+   - Send Agent 1 a list of unique branch-only items that need a separate owner to port, including the exact destination owner. Do not port another agent's code yourself.
+   - Do not delete any branches. Agent 1 and the owner decide whether a branch can be retired after the inventory has been reviewed.
+
+**Current PR #48 issues to resolve:** the required docs/PROJECT-PRESERVATION-INVENTORY.md is not yet in the changed-file list, and the draft progress-log workstream table still contains the former five-agent numbering. Correct both while retaining the useful charter/progress edits already present.
+
+#### Agent 6 — six-game specification, resource and audio QA
+
+**Owned scope:** game-specific paths under assets/, docs/architecture/GAME-*.md, docs/architecture/GAME-RESOURCE-HANDOFF.md, docs/audio/**, scripts/validate-game-assets.py, scripts/tests/test_validate_game_assets.py, docs/architecture/GAME-ACCEPTANCE-MATRIX.md and .github/workflows/game-layer-validation.yml. At the current audit there is no Agent 6 PR/head recorded; start a fresh branch from the latest main SHA (suggested branch: agent-6-game-resource-qa) and report its base SHA to Agent 1 before editing. Do not take a stale resource branch as the base without first reviewing its unique work.
+
+1. **Read the full six-game specification and source/test set before making changes.**
+   - Read docs/architecture/GAME-4096.md, GAME-MAZE.md, GAME-TETRIS.md, GAME-SNAKE.md, GAME-SUDOKU.md and GAME-MINESWEEPER.md, plus GAME-RESOURCE-HANDOFF.md, ARCADE-DESIGN-SYSTEM.md, ARCADE-DEVICE-PERFORMANCE.md, docs/audio/RUNTIME-AUDIO-CONTRACT.md, SOUND-ASSET-REGISTER.md and HAPTIC-AND-MOTION-MAP.md.
+   - Audit the Android implementation as read-only evidence: Game4096Engine/Game4096Screen/Game4096Store; MazeEngine/MazeGameScreen/MazeStore; TetrisEngine/TetrisGameScreen/TetrisStore; SnakeEngine/SnakeGameScreen/SnakeStore; SudokuEngine/SudokuGameScreen/SudokuStore; MinesweeperEngine/MinesweeperGameScreen/MinesweeperStore; ArcadeActivity/ArcadeNavigator; MochiAudioController and the relevant shared settings/audio code.
+   - Read the six engine tests and shared game/audio tests: Game4096EngineTest, MazeEngineTest, TetrisEngineTest, SnakeEngineTest, SudokuEngineTest, MinesweeperEngineTest, ArcadeNavigatorTest, MochiAudioControllerTest and MergeAudioProfileTest. Also inspect the source validator's game/resource assertions, but do not edit scripts/validate-source.py or Android source/tests.
+   - For every game, create an evidence row: documented rule; engine method/state that implements it; screen/control path; store/save version; test case proving it; validator/resource check; remaining manual test. If an item cannot be located, mark it missing rather than infer it from the specification.
+   - Verify the game routes, difficulty/settings IDs, autosave behaviour, process/activity restoration, lifecycle pause/resume, audio route and no-network/no-cloud boundary. These are part of game completeness, not merely artwork.
+   - Keep the six native modules independent and game-first. No game engine rewrite, external game engine, third-party gameplay code, sprite pack, remote feature or plugin dependency is authorised by this workstream.
+
+2. **Audit the rule engines against their documented edge cases.**
+   - 4096: pairwise merge/no chain merge in one move, one spawn per valid move, undo, win/continue, game over, deterministic save/restore and the 4-to-4096 value-aware audio profile.
+   - Maze: arrow-clearance rather than corridor navigation; blocked-arrow first blocker; one move per successful clear; seeded generator's known solution; independent solver validation; restart and level progression; custom accessibility actions.
+   - Tetris: 10×20 board; all seven pieces; seven-bag fairness; rotations/wall kicks; hold limit; ghost/next queue; drop scoring; simultaneous line clears; level/gravity progression; pause/resume; exact PRNG continuation in versioned save.
+   - Snake: 20×22 board; 90-degree turn queue; reversal rejection; uniform unoccupied food placement; score/growth and five-food speed progression; wall/body collisions; legal tail-vacating move; full-board win; pause/timer/save lifecycle.
+   - Sudoku: 9×9 and 3×3 constraints; four difficulty presets; fixed clues; pencil notes; hints/check/mistake semantics; generator uniqueness; cancellable background generation; old board retained until replacement puzzle succeeds; save/restore and timer behaviour.
+   - Minesweeper: Beginner 9×9/10, Intermediate 16×16/40, Expert 16×30/99; delayed first-click mine generation; safe 3×3 first opening; Reveal/Flag modes; chording; iterative flood fill; safe-cell win; timer and record persistence; measured scrollable 42dp Expert grid; renderer fallback scoped only to this board.
+   - Check both expected and pathological inputs in tests: corrupt or old saves, maximum boards/levels, repeated fast inputs, route/background transitions, invalid difficulty and deterministic seeded replay.
+   - Any defect requiring a change under android/** or android/app/src/test/** goes to Agent 2 as a precise handoff: file, method, failing case, expected result, actual result and recommended patch. Do not edit that code or cherry-pick around its owner.
+
+3. **Resolve the source-versus-runtime audio inventory accurately.**
+   - Treat the manifests as separate layers; do not collapse them:
+     - assets/audio/manifest.json describes the 70-file original procedural CC0 WAV source archive and is deliberately marked staging/source-only, not the runtime player inventory.
+     - assets/audio/games/manifest.json records the first-pass 15 procedural game WAV extracts preserved from that archive. They are retained for reference/provenance and are not a second set of live runtime events.
+     - assets/audio/runtime-sfx/manifest.json records the 33 individually curated PlinkFX OGG runtime effects (12 shared UI plus six-game event effects); these are the files in Android res/raw used by MochiAudioController.
+     - assets/audio/music/manifest.json records six distinct CC0 game soundtracks, including 4096 Quiet Gears and Sudoku Slow Stride; each is marked INTEGRATED_RUNTIME and maps source/runtime paths and checksums.
+     - assets/audio/runtime-manifest.json records runtime routes, event names and controller behaviour.
+   - Preserve exact creator/source URL, licence text, source filename/path, source and runtime byte counts, SHA-256, upstream Git blob identity where available, codec/container, sample rate/channels and transcode details. Do not substitute one creator's track for another or call a paid source CC0.
+   - Do not copy a full third-party sound archive into the app. The 70-file procedural source ZIP and first-pass 15 WAV extracts are not live runtime assets merely because they are committed. The runtime SFX set is the 33 curated OGG files; game music is a separate six-track family.
+   - Confirm 4096 is represented in the six-track music/runtime manifests even though assets/games/resource-manifest.json deliberately lists only the five non-4096 game modules. Do not “fix” that split by duplicating or inventing 4096 source WAV entries.
+   - Check every declared runtime path exists, every exact size/hash matches, every source member agrees with the preserved archive where applicable, every unique resource name maps to one event, and every game has the required event coverage.
+   - Check that runtime OGG assets have valid container signatures and recorded format metadata; game-specific procedural WAV masters are valid RIFF/WAVE with the declared sample rate/channels/bit depth. Music OGG/MP3/WAV files must match their declared media signatures and source/runtime transcode identity.
+   - Verify the runtime controller actually routes the manifest events and soundtrack IDs for every game through the shared MochiAudioController. If the audio manifest claims an event that the Android screen does not invoke, or the Android screen plays a resource not in the manifest, report it to Agent 2 rather than editing Android source.
+
+4. **Correct stale or contradictory game/audio documentation.**
+   - GAME-RESOURCE-HANDOFF.md contains older acquisition-era statements that Sudoku music is absent/paid-acquisition-pending and that the first-pass WAVs represent runtime events. The current music manifest records the CC0 Slow Stride track as integrated, and the 15 WAVs are a preserved first-pass/source family rather than the 33 PlinkFX OGG runtime family. Reconcile the handoff so its status, per-game rows, Sudoku section and runtime explanation all agree with the manifests.
+   - assets/audio/SOURCES-AND-EXPANSIONS.md still describes only four committed game-music tracks and says the Sudoku paid Quiet Hours acquisition is pending. Update it to reflect the actual six integrated tracks and clearly distinguish historical source research from the current runtime inventory.
+   - Review each GAME-*.md audio section for superseded WAV/runtime names, old staging language, obsolete status lines or audio behaviour inconsistent with RUNTIME-AUDIO-CONTRACT.md and runtime-manifest.json. Keep the gameplay specification itself intact when only the audio implementation changed.
+   - Reconcile SOUND-ASSET-REGISTER.md and assets/audio/README.md with exact current manifest status. Keep the 70-source procedural archive labelled source/staging-only; keep the Nerds Only theme audio separate from public arcade audio.
+   - Do not rewrite historical acquisition records to conceal the original paid-source choice or earlier staging decision. Explain that the final runtime choice changed to Slow Stride and cite the current manifest/merge evidence.
+   - Add or complete docs/architecture/GAME-ACCEPTANCE-MATRIX.md with the six rule-engine rows, controls/accessibility, save/lifecycle, audio route, source/test evidence and physical acceptance state. Use “CI verified”, “source integrated”, “NOT RUN on device” and “owner accepted” distinctly.
+
+5. **Strengthen scripts/validate-game-assets.py and test the validator itself.**
+   - Preserve the current checks for the five non-4096 game resource entries, 15 first-pass WAV extracts, 33 curated PlinkFX OGG files, source ZIP byte equality, Git blob identity, SHA-256, game-specific music source/runtime file equality and six integrated soundtracks.
+   - Improve validation of malformed JSON, missing keys, duplicate game IDs, duplicate paths/resource IDs, invalid or unknown status values, missing/extra soundtrack entries, absent 4096 coverage in the six-track music inventory, licence/provenance fields and incorrect runtime paths.
+   - Enforce that the five non-4096 entries remain the expected set in the game resource manifest while the music/runtime manifest covers exactly all six games. Make the distinction explicit in error messages.
+   - Check there are no unexpected live runtime game-effect resources outside the manifest and no manifest entries that point to a missing Android resource. A file that exists but is not declared is not automatically approved for runtime use.
+   - Ensure archive checks reject a corrupt ZIP/member, missing or duplicate member, unsafe relative path and mismatch between archive source bytes and the extracted source file.
+   - Keep the validator deterministic, read-only, offline and independent of Android build outputs. Do not download new sources from the validator or infer licensing from filenames.
+   - Add scripts/tests/test_validate_game_assets.py with temporary fixture copies or focused helper tests for: malformed manifest, duplicate game/effect/path/resource ID, missing source/runtime file, wrong bytes/SHA/Git blob, wrong WAV/OGG/MP3 signature, bad ZIP/member mismatch, incorrect license/status, omitted game soundtrack and undeclared runtime file. The tests must not mutate repository assets or depend on network access.
+   - Print a clear summary separating first-pass/source WAVs, curated runtime OGG effects, six soundtrack files and the five non-4096 icon/resource entries. Never print “all assets are runtime” when the manifest explicitly says staging/source-only.
+
+6. **Make the game-layer workflow run on the branches that actually need it.**
+   - The current .github/workflows/game-layer-validation.yml runs on workflow_dispatch and push to the historical feature/complete-arcade-layer-current-main branch only; it has no pull_request trigger and no automatic main push trigger. Replace the stale branch-only trigger with pull_request and push-to-main coverage plus workflow_dispatch.
+   - Add path filters for assets, game/audio documentation, scripts/validate-game-assets.py, its tests, the game/engine source and tests (read-only trigger paths), and the workflow itself. A relevant resource/game PR must not silently skip the validator.
+   - Align the job's toolchain with the active .github/workflows/homehost-build.yml: Java 17, Gradle 9.4.1, Android platform 36/build-tools 36.0.0 and the required NDK if the task needs it. The old workflow currently provisions Gradle 8.11.1 and Android 35 while the main Android workflow uses Gradle 9.4.1 and Android 36; remove that drift.
+   - Run the source/resource checks before the Gradle test task. Run scripts/validate-game-assets.py and its new tests. Reuse the exact Standard/Lab test task names from the current homehost workflow, or document why this resource-only job intentionally runs a narrower test set.
+   - Do not take over or edit .github/workflows/homehost-build.yml. Agent 2 owns it. If the main Android workflow already covers the same tests, keep the game-layer workflow focused on a clearly distinct resource/spec regression gate rather than maintaining two drifting copies.
+   - Do not make the job filter depend on an old feature branch that may be deleted. Ensure it runs for a pull request targeting main and for a merge to main.
+
+7. **Prepare a truthful physical QA handoff.**
+   - Create a repeatable manual matrix for the original Redmi Pad and Samsung Galaxy M06 5G: each game launch/play/restart/save/restore; narrow-phone/tablet layout; text scaling; TalkBack/focus actions; reduced motion; high-frequency touch; lifecycle/background/resume; music start/stop/route switch; global mute and per-game volume; audio focus interruption; headphone/speaker balance; soundtrack seams; battery/thermal/frame pacing.
+   - Record exact device model, Android version/build, HomeHost commit/APK variant and test result. If the device is unavailable, mark each item NOT RUN; do not infer success from source checks or screenshots.
+   - Do not change the user-approved game mechanics, replace licensed audio, add a paid pack, add a new engine or claim a benchmark without owner approval.
+   - Send Agent 2 all source-level defects that need Android edits. Send Agent 1 any acceptance blocker or product-level ambiguity. Agent 6 owns the resource/spec evidence, not Android implementation.
+
+8. **Complete the Agent 6 branch and handoff.**
+   - Create a fresh branch from the latest main SHA, publish the branch/head SHA and exact owned files to PR #49 before making edits. Use a new PR for the resource/spec work; do not modify PRs #45–#48 or another agent's branch.
+   - Report every file changed, every manifest status corrected, every validator behaviour added, exact commands and CI run SHA.
+   - Include the six-game matrix and the physical-device test matrix with NOT RUN entries as appropriate.
+   - Keep the result separate from Agent 2's Android code. If an Android fix is needed, attach the precise issue and wait for the owner of android/** to implement it.
+
+**Known Agent 6 baseline corrections:** the music manifest already shows six integrated tracks, including 4096 Quiet Gears and Sudoku Slow Stride; the older resource handoff/source-expansion prose still contains pending/only-four-track language. The 70 procedural WAV archive and 15 first-pass game WAV extracts are preserved source/reference material, while the 33 PlinkFX OGG set is the curated runtime SFX family. Do not merge these categories or accidentally reintroduce superseded audio as duplicate runtime resources.
 
 
 ### Required agent handoff format
