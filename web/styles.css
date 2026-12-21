@@ -26,3 +26,16 @@
 .note-reader{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:#f8fafe}
 .note-reader h3{margin:3px 0;font-size:16px}
 .note-content{margin:10px 0 0;padding:12px;border-radius:9px;background:#fff;border:1px solid var(--line);color:var(--ink);font:13px/1.55 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;user-select:text}
+
+
+/* Live device overview: capability labels are descriptive, never action grants. */
+.device-card-main{min-width:0;flex:1}
+.device-card .device-name{overflow-wrap:anywhere}
+.device-capabilities{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.device-capability{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 7px;color:var(--muted);font-size:10px;font-weight:650;line-height:1.2;background:#fff}
+.device-status.online{color:var(--green)}
+.device-status.stale{color:#a66a12}
+.device-status.connecting{color:#8b6a1c}
+.device-status.unknown{color:#7e8797}
+.device-status.offline{color:#7e8797}
+@media(max-width:560px){.device-card{align-items:flex-start}.device-card .device-status{white-space:normal;text-align:right;max-width:100px}.device-capability{font-size:9px}}
