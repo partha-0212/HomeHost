@@ -31,8 +31,25 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Prepare browser P-256 signature for Java verifier
+        env:
+          P256_INTEROP_DIR: ${{ runner.temp }}/p256-interop
+        run: node remote-access/web/p256-interoperability.test.js prepare remote-access/tests/fixtures/p256-interoperability-v1.properties "$P256_INTEROP_DIR"
+
       - name: Run cryptographic and authorization tests
+        env:
+          P256_INTEROP_DIR: ${{ runner.temp }}/p256-interop
         run: sh remote-access/tests/run-policy-tests.sh
+
+      - name: Verify Java P-256 signature with browser WebCrypto
+        env:
+          P256_INTEROP_DIR: ${{ runner.temp }}/p256-interop
+        run: node remote-access/web/p256-interoperability.test.js verify-java remote-access/tests/fixtures/p256-interoperability-v1.properties "$P256_INTEROP_DIR"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -61,11 +78,6 @@ jobs:
             remote-access/android/FileTransferReceipt.java
           # DurableCommunicationStore is retained as an explicitly unintegrated prototype
           # until Android keystore-backed encryption, crash recovery and lifecycle tests exist.
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
 
       - name: Test browser controller signing protocol
         run: node remote-access/web/controller-session-crypto.test.js
