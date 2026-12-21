@@ -25,9 +25,10 @@ public final class RemoteCommandEnvelopeTest {
         testOversizedPayloadRejected();
         testUnsafeIntegerFieldsRejected();
         testUtf8StringByteLimit();
+        testNonCanonicalWhitespaceRejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 14/14 scenarios passed");
+        System.out.println("RemoteCommandEnvelopeTest: 15/15 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -155,6 +156,24 @@ public final class RemoteCommandEnvelopeTest {
             envelope.encodeForSignature();
         } catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "UTF-8 string exceeding the shared byte limit rejected");
+    }
+
+    private static void testNonCanonicalWhitespaceRejected() throws Exception {
+        boolean leadingRejected = false;
+        try {
+            RemoteCommandEnvelope.create(" owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { leadingRejected = true; }
+        check(leadingRejected, "leading whitespace is rejected rather than silently normalized");
+
+        boolean trailingRejected = false;
+        try {
+            RemoteCommandEnvelope.create("owner-uid ", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, NOW + 30_000L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { trailingRejected = true; }
+        check(trailingRejected, "trailing whitespace is rejected rather than silently normalized");
     }
 
     private static void testSessionCapacityFailsClosed() throws Exception {
