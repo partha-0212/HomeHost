@@ -46,7 +46,25 @@ final class MochiVoiceCatalog {
                 putUnique(byId, new Line(line.id, line.text, "home"));
             }
         }
+        String[] startup = MochiWelcomePhrases.phrasesForTest();
+        for (int i = 0; i < startup.length; i++) {
+            String id = startupId(i);
+            putUnique(byId, new Line(id, startup[i], "startup"));
+        }
         return new ArrayList<>(byId.values());
+    }
+
+    static String startupIdFor(String phrase) {
+        if (phrase == null) return null;
+        String[] phrases = MochiWelcomePhrases.phrasesForTest();
+        for (int i = 0; i < phrases.length; i++) {
+            if (phrase.equals(phrases[i])) return startupId(i);
+        }
+        return null;
+    }
+
+    private static String startupId(int index) {
+        return "startup.mochi." + String.format(java.util.Locale.ROOT, "%03d", index + 1);
     }
 
     private static void putUnique(Map<String, Line> target, Line line) {
