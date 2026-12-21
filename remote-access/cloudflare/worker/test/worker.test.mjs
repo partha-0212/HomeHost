@@ -400,7 +400,7 @@ test("Cloudflare TURN issuer rejects invalid requests, budgets and provider fail
     assert.equal(oversizedCredential.status, 503);
 
     resetMocks();
-    const longStunUrl = "stun:" + "a".repeat(508);
+    const longStunUrl = "stun:" + "a".repeat(507);
     const longTurnUrl = "turn:" + "b".repeat(507);
     state.turnResponse = {
       iceServers: Array.from({ length: 16 }, (_, index) => ({
