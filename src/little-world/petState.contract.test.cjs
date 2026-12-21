@@ -56,8 +56,10 @@ function createStorageMock(initialValues = {}) {
 
 async function main() {
   const pet = loadTranspiled('src/little-world/petState.js');
+  // Simulate a build that does not yet contain Agent 2's native host module.
   const storageModule = loadTranspiled('src/little-world/petStateStore.js', {
     './petState': pet,
+    'react-native': {NativeModules: {}},
   });
   const initial = pet.createPetState();
 
@@ -121,6 +123,12 @@ async function main() {
   );
   assert.equal(memoryReloaded.petStates.mochi.hunger, 22);
   assert.equal(memoryReloaded.durable, false);
+  const implicitMemory = await storageModule.loadPetStateSnapshot(
+    CHARACTER_IDS,
+    1_800_000_000_000,
+  );
+  assert.equal(implicitMemory.durable, false);
+  assert.match(implicitMemory.notice, /Temporary memory only/);
 
   // A native bridge adapter can implement this contract without changing
   // the schema or tests; this fake declares persistence only for contract tests.
@@ -140,6 +148,51 @@ async function main() {
   assert.equal(reloaded.status, 'loaded');
   assert.equal(reloaded.petStates.mochi.hunger, 12);
   assert.equal(reloaded.petStates.pip.hunger, pet.createPetState().hunger);
+
+  // The default exported store automatically selects Agent 2's exact bridge
+  // contract when the RN host registers HomeHostPetStorage.
+  const nativeBridgeStorage = createStorageMock();
+  const nativeStoreModule = loadTranspiled('src/little-world/petStateStore.js', {
+    './petState': pet,
+    'react-native': {
+      NativeModules: {HomeHostPetStorage: nativeBridgeStorage.adapter},
+    },
+  });
+  const nativeFresh = await nativeStoreModule.loadPetStateSnapshot(
+    CHARACTER_IDS,
+    1_800_000_000_000,
+  );
+  assert.equal(nativeFresh.durable, true);
+  assert.equal(nativeFresh.canPersist, true);
+  nativeFresh.petStates.mochi = {...nativeFresh.petStates.mochi, hunger: 17};
+  await nativeStoreModule.savePetStateSnapshot(
+    nativeFresh.petStates,
+    1_800_000_000_000,
+    CHARACTER_IDS,
+  );
+  const nativeReloaded = await nativeStoreModule.loadPetStateSnapshot(
+    CHARACTER_IDS,
+    1_800_000_000_000,
+  );
+  assert.equal(nativeReloaded.status, 'loaded');
+  assert.equal(nativeReloaded.durable, true);
+  assert.equal(nativeReloaded.petStates.mochi.hunger, 17);
+  assert.equal(JSON.parse(nativeBridgeStorage.values.get(STORAGE_KEY)).schemaVersion, 1);
+
+  const rejectedNative = {
+    isPersistent: true,
+    getItem: async () => null,
+    setItem: async () => undefined,
+  };
+  const rejectedModule = loadTranspiled('src/little-world/petStateStore.js', {
+    './petState': pet,
+    'react-native': {NativeModules: {HomeHostPetStorage: rejectedNative}},
+  });
+  const rejectedFallback = await rejectedModule.loadPetStateSnapshot(
+    CHARACTER_IDS,
+    1_800_000_000_000,
+  );
+  assert.equal(rejectedFallback.durable, false);
 
   // Legacy schema-0 migration preserves the original single-pet prototype.
   const legacyStorage = createStorageMock({
@@ -182,7 +235,7 @@ async function main() {
   assert.equal(malformedVersion.canPersist, false);
   assert.equal(malformedVersionStorage.values.get(STORAGE_KEY), malformedVersionRaw);
 
-  console.log('Little World pet-state tests passed: actions, mood, progression cap, memory-mode disclosure, schema migration, backup, reset and future-version safety.');
+  console.log('Little World pet-state tests passed: actions, mood, progression cap, native-bridge selection, memory fallback, schema migration, backup, reset and future-version safety.');
 }
 
 main().catch(error => {
