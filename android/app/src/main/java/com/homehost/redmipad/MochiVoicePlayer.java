@@ -76,7 +76,7 @@ final class MochiVoicePlayer {
                     .build();
             int focus = activeAudioManager.requestAudioFocus(activeFocusRequest);
             if (focus != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                releaseCurrentLocked(current, false);
+                releaseCurrentLocked(current, true);
                 return false;
             }
             focusHeld = true;
