@@ -27,7 +27,7 @@ The Android app plays short pre-generated OGG clips by stable dialogue ID. Model
 
 Prerequisites:
 - Python 3.12 (the pinned CI environment; use the same version locally)
-- Gradle 8.11.1 and Android SDK 35 (same as the project CI)
+- Gradle 9.4.1, Android SDK 36 / Build Tools 36.0.0 and NDK 28.2.13676358 (same as the project CI)
 - FFmpeg with the `libvorbis` encoder
 
 Install the official v0.8.1 wheel and audio writer:
@@ -48,9 +48,9 @@ Generate or resume the full catalog after audition:
 python scripts/generate-mochi-voice-bank.py
 ```
 
-The export test writes the catalog to `android/app/build/generated/mochi-voice/voice-lines.json`. The generator skips clips whose text hash is unchanged, writes compact mono OGG files to `android/app/src/main/assets/mochi_voice/kiki/`, and records model, voice, IDs and text hashes in `manifest.json`.
+The export test writes the catalog to `android/app/build/generated/mochi-voice/voice-lines.json`. The generator skips clips whose text hash is unchanged, writes compact mono OGG files to `android/app/src/mochiLab/assets/mochi_voice/kiki/`, and records model, voice, IDs and text hashes in `manifest.json`.
 
-The app looks up clips by the existing stable home/game dialogue IDs. If a clip is missing, the line remains a silent thought; it does not silently fall back to Android's generic voice. Dynamic-number lines are currently excluded from speech because their rendered number can vary at runtime. Supporting characters remain visual/text-only until separate voices are selected and auditioned.
+The Mochi Cuteness Lab flavour looks up clips by stable startup, home and game dialogue IDs. The normal Standard flavour does not include the companion voice settings or audio assets. If a clip is missing, the line remains a silent thought; it does not silently fall back to Android's generic voice. Dynamic-number lines are currently excluded from speech because their rendered number can vary at runtime. Supporting characters remain visual/text-only until separate voices are selected and auditioned.
 
 ## Cadence and privacy
 
