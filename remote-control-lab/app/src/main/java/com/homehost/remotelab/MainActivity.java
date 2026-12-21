@@ -598,9 +598,13 @@ public final class MainActivity extends Activity {
     }
 
     private void requestAccess(String targetId, String name) {
-        if (devicesRef == null || uid == null) return;
-        DatabaseReference targetRef = devicesRef.child(targetId);
+        DatabaseReference requestingDevices = devicesRef;
+        String requestingUid = uid;
+        if (requestingDevices == null || requestingUid == null) return;
+
+        DatabaseReference targetRef = requestingDevices.child(targetId);
         targetRef.get().addOnSuccessListener(snapshot -> {
+            if (requestingDevices != devicesRef || !requestingUid.equals(uid)) return;
             Boolean online = snapshot.child("online").getValue(Boolean.class);
             Boolean hostAvailable = snapshot.child("hostAvailable").getValue(Boolean.class);
             RemoteLabDeviceAvailability.State availability =
@@ -609,20 +613,21 @@ public final class MainActivity extends Activity {
                 toast(availability == RemoteLabDeviceAvailability.State.OFFLINE
                         ? "That device is offline."
                         : "That device is online but Host Mode is disabled.");
-                devicesRef.get().addOnSuccessListener(this::renderDevices);
+                requestingDevices.get().addOnSuccessListener(this::renderDevices);
                 return;
             }
 
             int width = valueOrDefault(snapshot.child("screenWidth").getValue(Long.class), 720);
             int height = valueOrDefault(snapshot.child("screenHeight").getValue(Long.class), 1600);
-            createAccessRequest(targetId, name, width, height);
+            createAccessRequest(requestingDevices, requestingUid, targetId, name, width, height);
         }).addOnFailureListener(error ->
                 setGeneralStatus("Could not check device availability: " + error.getMessage(), false));
     }
 
-    private void createAccessRequest(String targetId, String name, int width, int height) {
-        if (devicesRef == null || uid == null) return;
-        DatabaseReference session = devicesRef.child(targetId).child("sessions").push();
+    private void createAccessRequest(DatabaseReference requestingDevices, String requestingUid,
+                                     String targetId, String name, int width, int height) {
+        if (requestingDevices != devicesRef || !requestingUid.equals(uid)) return;
+        DatabaseReference session = requestingDevices.child(targetId).child("sessions").push();
         String sessionId = session.getKey();
         if (sessionId == null) {
             toast("Could not create the access request.");
@@ -636,8 +641,12 @@ public final class MainActivity extends Activity {
         request.put("createdAt", com.google.firebase.database.ServerValue.TIMESTAMP);
         session.onDisconnect().removeValue();
         session.setValue(request).addOnSuccessListener(unused -> {
+            if (requestingDevices != devicesRef || !requestingUid.equals(uid)) {
+                session.removeValue();
+                return;
+            }
             Intent intent = new Intent(this, RemoteControlActivity.class);
-            intent.putExtra("uid", uid);
+            intent.putExtra("uid", requestingUid);
             intent.putExtra("target_device_id", targetId);
             intent.putExtra("target_name", name);
             intent.putExtra("session_id", sessionId);
