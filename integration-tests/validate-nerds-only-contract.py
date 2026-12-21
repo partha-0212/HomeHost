@@ -104,11 +104,11 @@ for label, path in (
 sdk = read(SDK)
 js = read(JS)
 html = read(HTML)
-manifest_text = read(MANIFEST)
+plugin_manifest_text = read(MANIFEST)
 core_paths = source_files(APP_SRC, (".java", ".kt", ".xml", ".gradle", ".kts"))
 core_text = "\n".join(read(path) for path in core_paths)
 manifest_paths = sorted(APP_SRC.rglob("AndroidManifest.xml")) if APP_SRC.exists() else []
-manifest_text = "\n".join(read(path) for path in manifest_paths)
+android_manifest_text = "\n".join(read(path) for path in manifest_paths)
 app_manifest = read(APP_MANIFEST)
 app_gradle = read(APP_GRADLE)
 settings_gradle = read(SETTINGS_GRADLE)
@@ -131,7 +131,7 @@ check("SDK prohibits arbitrary native-code loading",
 
 # Manifest: identity, key gate, themes, workspaces and preservation of the roadmap.
 try:
-    manifest = json.loads(manifest_text)
+    manifest = json.loads(plugin_manifest_text)
 except json.JSONDecodeError as exc:
     manifest = {}
     check("plugin manifest template is valid JSON", False, str(exc))
@@ -383,11 +383,11 @@ check("core Settings provides an import action", "Import downloaded plugin" in c
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
 check("core manifest does not request camera permission",
-      "android.permission.CAMERA" not in manifest_text)
+      "android.permission.CAMERA" not in android_manifest_text)
 check("core manifest does not request microphone permission",
-      "android.permission.RECORD_AUDIO" not in manifest_text)
+      "android.permission.RECORD_AUDIO" not in android_manifest_text)
 check("core manifest does not request broad storage management",
-      "MANAGE_EXTERNAL_STORAGE" not in manifest_text)
+      "MANAGE_EXTERNAL_STORAGE" not in android_manifest_text)
 
 
 # Inspect Android main and flavour source sets together. A clean main manifest
@@ -397,12 +397,12 @@ check("all Android source-set manifests are discoverable",
       "Inspected: " + ", ".join(str(p.relative_to(ROOT)) for p in manifest_paths))
 check("no source-set manifest queries the obsolete plugin package",
       re.search(r"<package\b[^>]*android:name\s*=\s*[\"']com\.homehost\.nerdsonly\.plugin[\"']",
-                manifest_text) is None)
+                android_manifest_text) is None)
 check("no source-set manifest declares an external Nerds Only provider",
-      re.search(r"<provider\b[^>]*(?:NerdsOnly|nerdsonly)", manifest_text, re.IGNORECASE) is None)
+      re.search(r"<provider\b[^>]*(?:NerdsOnly|nerdsonly)", android_manifest_text, re.IGNORECASE) is None)
 check("no source-set manifest declares a sidecar signature permission",
-      "READ_NERDS_ONLY_STATUS" not in manifest_text
-      and "android.permission.QUERY_ALL_PACKAGES" not in manifest_text)
+      "READ_NERDS_ONLY_STATUS" not in android_manifest_text
+      and "android.permission.QUERY_ALL_PACKAGES" not in android_manifest_text)
 
 # Require a reviewable, explicit native API allow-list rather than six strings
 # scattered through comments, tests or unrelated code.
@@ -423,7 +423,7 @@ check("host rejects every unrecognized bridge method",
       re.search(r"(?:default\s*->|else\s*->|default\s*:|else\s*:)[\s\S]{0,260}(?:unsupported|unknown|not allowed|reject|error|throw)",
                 core_text, re.IGNORECASE) is not None)
 
-active_core_config = manifest_text + "\n" + app_gradle + "\n" + settings_gradle + "\n" + core_text
+active_core_config = android_manifest_text + "\n" + app_gradle + "\n" + settings_gradle + "\n" + core_text
 check("core no longer contains the superseded Nerds Only provider class",
       "NerdsOnlyBridgeProvider" not in active_core_config)
 check("core has no ContentProvider authority for Nerds Only",
