@@ -143,7 +143,7 @@ public final class ResumableFileReceiver implements AutoCloseable {
                 deleteQuietly(checkpointFile);
                 deleteQuietly(checkpointTempFile);
             }
-            releaseTransferLock();
+            try { releaseTransferLock(); } catch (Exception lockError) { error.addSuppressed(lockError); }
             throw error;
         }
     }
@@ -223,34 +223,42 @@ public final class ResumableFileReceiver implements AutoCloseable {
         output.close();
         output = null;
 
-        byte[] actualHash = sha256(partFile);
-        if (!MessageDigest.isEqual(expectedSha256, actualHash)) {
-            throw new SecurityException("Completed file SHA-256 does not match the sender's manifest.");
-        }
-
-        File destination = reserveDestination(requestedFileName);
         try {
-            // destination is an exclusively created reservation owned by this transfer.
-            // The atomic replacement therefore cannot overwrite a pre-existing user file
-            // or another transfer's destination.
-            Files.move(partFile.toPath(), destination.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            syncDirectoryBestEffort(directory);
-        } catch (AtomicMoveNotSupportedException unsupported) {
-            deleteQuietly(destination);
-            throw new IOException("This filesystem does not support atomic finalisation; partial transfer was retained.", unsupported);
+            byte[] actualHash = sha256(partFile);
+            if (!MessageDigest.isEqual(expectedSha256, actualHash)) {
+                throw new SecurityException("Completed file SHA-256 does not match the sender's manifest.");
+            }
+
+            File destination = reserveDestination(requestedFileName);
+            try {
+                // destination is an exclusively created reservation owned by this transfer.
+                // The atomic replacement therefore cannot overwrite a pre-existing user file
+                // or another transfer's destination.
+                Files.move(partFile.toPath(), destination.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                syncDirectoryBestEffort(directory);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                deleteQuietly(destination);
+                throw new IOException("This filesystem does not support atomic finalisation; partial transfer was retained.", unsupported);
+            } catch (Exception error) {
+                deleteQuietly(destination);
+                throw error;
+            }
+            if (checkpointFile.exists() && !checkpointFile.delete()) {
+                // The verified destination is already committed. A stale checkpoint is harmless.
+            }
+            deleteQuietly(checkpointTempFile);
+            finished = true;
+            closed = true;
+            releaseTransferLock();
+            return new Receipt(destination, expectedSize, toHex(actualHash));
         } catch (Exception error) {
-            deleteQuietly(destination);
+            // The output handle is already closed. Release the transfer lock so the durable
+            // checkpoint can be resumed or explicitly cancelled after a failed finalization.
+            closed = true;
+            try { releaseTransferLock(); } catch (Exception lockError) { error.addSuppressed(lockError); }
             throw error;
         }
-        if (checkpointFile.exists() && !checkpointFile.delete()) {
-            // The verified destination is already committed. A stale checkpoint is harmless.
-        }
-        deleteQuietly(checkpointTempFile);
-        finished = true;
-        closed = true;
-        releaseTransferLock();
-        return new Receipt(destination, expectedSize, toHex(actualHash));
     }
 
     /** Explicit cancel deletes the partial and checkpoint; ordinary disconnect must use close(). */
