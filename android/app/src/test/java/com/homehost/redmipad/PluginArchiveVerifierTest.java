@@ -92,12 +92,43 @@ public class PluginArchiveVerifierTest {
         expectRejection(archive, trust, PluginArchiveVerifier.Rejection.UNSAFE_PATH);
     }
 
+    @Test
+    public void storeActivatesNewVersionAndCanRestoreLastKnownGoodBundle() throws Exception {
+        KeyPair pair = newKeyPair();
+        PluginArchiveVerifier.TrustAnchor trust =
+                new PluginArchiveVerifier.TrustAnchor("unit-test-key", pair.getPublic());
+        PluginArchiveVerifier verifier = new PluginArchiveVerifier(3);
+        PluginBundleStore store = new PluginBundleStore(temporary.newFolder("private-homehost"));
+
+        PluginArchiveVerifier.VerifiedPlugin first = verifier.verify(
+                signedArchive(pair, false, false, false, "1.0.0-one"), trust);
+        PluginBundleStore.InstallResult firstInstall = store.installVerified(first);
+        assertEquals(firstInstall.getDirectory(), store.activeBundleDirectory());
+        assertTrue(new File(firstInstall.getDirectory(), "index.html").isFile());
+
+        PluginArchiveVerifier.VerifiedPlugin second = verifier.verify(
+                signedArchive(pair, false, false, false, "1.0.0-two"), trust);
+        PluginBundleStore.InstallResult secondInstall = store.installVerified(second);
+        assertEquals(secondInstall.getDirectory(), store.activeBundleDirectory());
+        assertFalse(firstInstall.getVersionId().equals(secondInstall.getVersionId()));
+
+        assertTrue(store.rollback());
+        assertEquals(firstInstall.getDirectory(), store.activeBundleDirectory());
+        assertFalse(store.rollback());
+    }
+
     private KeyPair newKeyPair() throws Exception {
         return KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
     }
 
     private File signedArchive(KeyPair pair, boolean tamperPayload,
                                boolean corruptSignature, boolean addUnsafePath) throws Exception {
+        return signedArchive(pair, tamperPayload, corruptSignature, addUnsafePath, "1.0.0-test");
+    }
+
+    private File signedArchive(KeyPair pair, boolean tamperPayload,
+                               boolean corruptSignature, boolean addUnsafePath,
+                               String pluginVersion) throws Exception {
         byte[] html = HTML.getBytes(StandardCharsets.UTF_8);
         byte[] css = "body{font-family:sans-serif}".getBytes(StandardCharsets.UTF_8);
         byte[] actualCss = tamperPayload
@@ -108,7 +139,7 @@ public class PluginArchiveVerifierTest {
         payload.put("styles/app.css", actualCss);
 
         String expectedCssSha = sha256(css);
-        String manifest = manifest(html, expectedCssSha);
+        String manifest = manifest(html, expectedCssSha, pluginVersion);
         byte[] manifestBytes = manifest.getBytes(StandardCharsets.UTF_8);
 
         Signature signer = Signature.getInstance("Ed25519");
@@ -122,7 +153,7 @@ public class PluginArchiveVerifierTest {
                 + "\"signatureBase64\":\"" + Base64.getEncoder().encodeToString(signature)
                 + "\"}\n";
 
-        File file = temporary.newFile("nerds-only.hhplugin");
+        File file = temporary.newFile("nerds-only-" + pluginVersion + ".hhplugin");
         try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(file))) {
             put(zip, "manifest.json", manifestBytes);
             put(zip, "index.html", html);
@@ -136,7 +167,7 @@ public class PluginArchiveVerifierTest {
         return file;
     }
 
-    private String manifest(byte[] html, String cssSha) throws Exception {
+    private String manifest(byte[] html, String cssSha, String pluginVersion) throws Exception {
         String htmlSha = sha256(html);
         return "{"
                 + "\"audience\":\"developers-and-beta-testers\","
@@ -153,7 +184,7 @@ public class PluginArchiveVerifierTest {
                 + "\"minimumHostVersionCode\":3,"
                 + "\"nativeCode\":false,"
                 + "\"pluginId\":\"nerds-only\","
-                + "\"pluginVersion\":\"1.0.0-test\","
+                + "\"pluginVersion\":\"" + pluginVersion + "\","
                 + "\"requestedCapabilities\":[\"device.status.read\",\"notes.read\"],"
                 + "\"requiresSafetyKey\":true,"
                 + "\"signatureAlgorithm\":\"Ed25519\","
