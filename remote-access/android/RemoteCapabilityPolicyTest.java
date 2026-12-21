@@ -15,13 +15,16 @@ public final class RemoteCapabilityPolicyTest {
         testCameraRequiresEligibleService();
         testCameraRequiresAvailableHardware();
         testCameraAllowedWhenReadyWithoutArmingMode();
+        testCameraCloseAllowedWhenReadinessIsGone();
         testMicrophoneRequiresPermissionAndService();
+        testMicrophoneCloseAllowedWhenReadinessIsGone();
         testCallsAllowedWithoutStandbyMode();
         testCallsRequireBothSensorServices();
+        testCallEndAllowedWhenReadinessIsGone();
         testDeleteNeedsConfirmation();
         testMissingStorageScopeDenied();
         testUnknownOperationDenied();
-        System.out.println("RemoteCapabilityPolicyTest: 15/15 checks passed");
+        System.out.println("RemoteCapabilityPolicyTest: 18/18 checks passed");
     }
 
     private static void testSameAccountFileReadAllowed() {
@@ -94,6 +97,14 @@ public final class RemoteCapabilityPolicyTest {
                 "an authenticated remote camera action succeeds when permission, service and hardware are ready");
     }
 
+    private static void testCameraCloseAllowedWhenReadinessIsGone() {
+        RemoteCapabilityPolicy.Context context = context(false, true, false, true, false, true,
+                true, true, true, true, true, 0);
+        check(evaluate(RemoteCapabilityPolicy.Capability.CAMERA_VIEW,
+                RemoteCapabilityPolicy.Operation.CLOSE, context, 1).allowed,
+                "camera stop is not blocked by revoked permission, stopped service or unavailable hardware");
+    }
+
     private static void testMicrophoneRequiresPermissionAndService() {
         RemoteCapabilityPolicy.Context context = context(true, false, true, false, true, true,
                 true, true, true, true, true, 0);
@@ -101,6 +112,14 @@ public final class RemoteCapabilityPolicyTest {
                 evaluate(RemoteCapabilityPolicy.Capability.MICROPHONE_STREAM,
                         RemoteCapabilityPolicy.Operation.OPEN, context, 1).reason,
                 "microphone permission is checked before service readiness");
+    }
+
+    private static void testMicrophoneCloseAllowedWhenReadinessIsGone() {
+        RemoteCapabilityPolicy.Context context = context(true, false, true, false, true, false,
+                true, true, true, true, true, 0);
+        check(evaluate(RemoteCapabilityPolicy.Capability.MICROPHONE_STREAM,
+                RemoteCapabilityPolicy.Operation.CLOSE, context, 1).allowed,
+                "microphone stop is not blocked by revoked permission or inactive readiness");
     }
 
     private static void testCallsAllowedWithoutStandbyMode() {
@@ -116,6 +135,14 @@ public final class RemoteCapabilityPolicyTest {
                 evaluate(RemoteCapabilityPolicy.Capability.CALLS_MANAGE,
                         RemoteCapabilityPolicy.Operation.START, context, 1).reason,
                 "calls require both sensor-capable service states");
+    }
+
+    private static void testCallEndAllowedWhenReadinessIsGone() {
+        RemoteCapabilityPolicy.Context context = context(false, false, false, false, false, false,
+                true, true, true, true, true, 0);
+        check(evaluate(RemoteCapabilityPolicy.Capability.CALLS_MANAGE,
+                RemoteCapabilityPolicy.Operation.END, context, 1).allowed,
+                "call termination remains available after sensor readiness is lost");
     }
 
     private static void testDeleteNeedsConfirmation() {
