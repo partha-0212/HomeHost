@@ -37,6 +37,7 @@ APP_GRADLE = ROOT / "android/app/build.gradle.kts"
 SETTINGS_GRADLE = ROOT / "android/settings.gradle.kts"
 ARCHIVE_VERIFIER = CORE / "java/com/homehost/redmipad/PluginArchiveVerifier.java"
 PLUGIN_STORE = CORE / "java/com/homehost/redmipad/PluginBundleStore.java"
+HOST_ARCHIVE_TESTS = ROOT / "android/app/src/test/java/com/homehost/redmipad/PluginArchiveVerifierTest.java"
 
 METHODS = (
     "security.unlock",
@@ -387,6 +388,18 @@ check("core has a non-empty pinned production release key ID",
       key_id_match is not None and bool(key_id_match.group(1).strip()))
 check("core has a non-empty pinned production Ed25519 public key",
       public_key_match is not None and bool(public_key_match.group(1).strip()))
+host_archive_tests = read(HOST_ARCHIVE_TESTS)
+check("core archive verifier regression tests exist", HOST_ARCHIVE_TESTS.is_file())
+check("host archive tests cover fail-closed signing and key rejection",
+      "productionImportFailsClosedUntilReleaseKeyIsPinned" in host_archive_tests
+      and "UNSIGNED_PREVIEW" in host_archive_tests)
+check("host archive tests cover tamper, bad signature, unsafe path and rollback",
+      all(name in host_archive_tests for name in (
+          "tamperedPayloadFailsItsManifestSha256Check",
+          "invalidEd25519SignatureIsRejected",
+          "unsafeZipPathIsRejectedBeforeExtraction",
+          "storeActivatesNewVersionAndCanRestoreLastKnownGoodBundle"
+      )))
 
 # Security-sensitive importer requirements. These are deliberately broad
 # token-level guards; the Android unit/instrumentation tests must prove semantics.
