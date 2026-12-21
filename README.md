@@ -275,6 +275,8 @@ No physical-device acceptance is claimed by this README.
 | `src/little-world/` | React Native Little World preview and character-cast UI. |
 | `web/` | Existing browser portal/controller and its Firebase-facing client. It is retained as a compatibility baseline; the full future third-device/NEXUS experience is not complete. |
 | `workbench/nerds-only/` | Legacy native access/theme/device-status reference modules plus the in-progress importable plugin bundle, SDK and preview tooling on the plugin workstream. |
+
+The workbench may build a `preview-debug.apk` as a **developer-only native visual reference harness** for the preserved legacy theme modules. It is not the Nerds Only delivery package and must never be distributed as a standalone plugin app. The user-facing extension is only the signed `.hhplugin` imported into HomeHost.
 | Root JS/build files | React Native entry point, Metro/Babel configuration and dependency manifest. |
 
 The Gradle project names `:device-status`, `:nerds-only-access`, `:nerds-only-jarvis` and `:nerds-only-mochi` are mapped under `workbench/nerds-only/`; they are not separate top-level directories.
