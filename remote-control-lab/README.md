@@ -2,23 +2,23 @@
 
 This branch contains one standalone Android APK. Install the same APK on both phones. Each phone can share its screen or control the other.
 
-## Quick setup — where the screen appears
+## Simple device-to-device access
 
-Install the same APK on both phones. The app now has two large role choices after login:
+Install the same APK on both phones. Use the same one-time test login on each phone; Firebase Authentication keeps the sign-in on the device, and the app's locally stored device ID remains stable across launches. There is no pairing code, share code, or manual screen-sharing step.
 
-- **SHARE THIS PHONE** — choose this on the phone whose screen should be watched/controlled (the Galaxy M06).
-- **VIEW & CONTROL ANOTHER PHONE** — choose this on the phone you will hold as the controller. The live screen opens full-screen in this app.
+1. On each phone, open Remote Control Lab and sign in once using the same test account. Keep the app installed and signed in.
+2. On the phone that may be controlled, enable **Remote Control Lab** once under Android **Settings → Accessibility → Installed/Downloaded apps**. This service dispatches taps, swipes, long-presses and Back; it does not read screen contents or keystrokes.
+3. On either phone, open **YOUR DEVICES**. The other signed-in phone appears when it is online.
+4. Tap **CONTROL** beside that device. The controller opens a full-screen waiting view and sends an access request to the target phone.
+5. The target phone shows an in-app **Allow remote access?** prompt (or a notification to open the app if it is backgrounded and the app process is still alive). The owner chooses **Allow** or **Decline**.
+6. On first approval after the screen-capture service is stopped, Android also shows its own full-screen capture consent prompt. The device owner must approve this system prompt. The app then starts screen capture and the controller view connects automatically.
+7. The live screen appears inside the controller phone's Remote Control Lab viewer. Tap the picture to tap the other phone; swipe and press-and-hold to send gestures. Use **BACK** to send Android Back, or **DISCONNECT** to end the session.
 
-1. On the Galaxy M06, open Remote Control Lab and choose **Create temporary test account**. Use a test-only email/password; do not reuse a personal password.
-2. On the controller phone, install the same APK and sign into that same test account.
-3. On the Galaxy M06, choose **SHARE THIS PHONE** → **Open Accessibility settings** → enable Remote Control Lab under Installed/Downloaded services. This is required only on the phone being controlled.
-4. Return to the Galaxy M06 app and press **START SCREEN SHARING**. Approve Android's full-screen capture prompt. A six-digit code appears on the Share screen. Keep the persistent sharing notification visible.
-5. On the controller phone, choose **VIEW & CONTROL ANOTHER PHONE**. Wait for the Galaxy M06 to appear under **PHONES SHARING NOW**.
-6. Tap **VIEW SCREEN & CONTROL · Galaxy M06**, enter the six-digit code shown on the M06, then press Connect.
-7. **You see the M06 screen inside the controller phone's Remote Control Lab viewer.** The video fills the large black area. There is no separate browser/dashboard URL for this test build.
-8. **You control it by touching the mirrored picture itself:** tap to tap, swipe to swipe, and press-and-hold for a long press. Use **BACK** to send Android Back to the M06, and **DISCONNECT** to end the session.
+Each remote-control session requires the target owner to approve it. The app may keep the screen-capture foreground service active after the first approval so later sessions can start without asking Android for a new capture token; each later session still gets a fresh in-app Allow/Decline prompt. The target can stop the active capture at any time using **Stop sharing** in Android's persistent Remote Control Lab notification.
 
-The SHARE and VIEW roles are independent; use them on different phones for this test. The phone being controlled must start sharing before it can appear in the controller's device list. The controller phone does not need to enable Accessibility.
+### Availability note
+
+The request prompt is delivered through the target app's live Firebase Realtime Database listener. The target app must be signed in and running (foreground or background with its process alive). If Android force-stops or kills the app process, this test build cannot wake it by itself; the owner must reopen the app. Reliable wake-up after process death requires a push-notification sender/backend (for example Firebase Cloud Messaging plus a trusted server function), which is not part of this test build. Android's notification permission should be allowed so background requests can be surfaced.
 
 The Galaxy M06 5G has a 720 × 1600 HD+ display. The app reads the target device's real display geometry and maps touches from the downscaled video back to that full display. <https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m06-5g-green-64gb-sm-m066blgdins/>
 
@@ -41,7 +41,7 @@ Firebase Realtime Database carries presence and WebRTC signalling metadata only.
 
 ## Cross-city TURN relay setup
 
-This build supports a Metered Open Relay TURN fallback. It still attempts direct WebRTC first, then can relay encrypted WebRTC packets when carrier NAT or firewalls prevent a direct path.
+This build supports a Metered Open Relay TURN fallback for approved sessions. It still attempts direct WebRTC first, then can relay encrypted WebRTC packets when carrier NAT or firewalls prevent a direct path.
 
 1. Create a free account at [Metered](https://dashboard.metered.ca/).
 2. In the Metered dashboard, create/open a TURN credential and copy its **TURN Credential API endpoint / credential API key**. Do not use the account Secret Key.
