@@ -90,19 +90,23 @@ public final class WorkerTurnClient {
 
         JSONObject json = new JSONObject(responseText);
         long nowMillis = System.currentTimeMillis();
-        if (json.optInt("ttlSeconds", -1) != TurnWorkerContract.TTL_SECONDS) {
+        if (safeInteger(json, "ttlSeconds") != TurnWorkerContract.TTL_SECONDS) {
             throw new IllegalStateException("TURN Worker returned an unsupported credential lifetime.");
         }
-        long expiresAt = json.optLong("expiresAt", 0L);
-        if (expiresAt <= nowMillis || expiresAt > nowMillis + TurnWorkerContract.TTL_SECONDS * 1000L + TurnWorkerContract.EXPIRY_CLOCK_SKEW_MS) {
+        long expiresAt = safeInteger(json, "expiresAt");
+        if (expiresAt <= nowMillis || expiresAt > nowMillis
+                + TurnWorkerContract.TTL_SECONDS * 1000L
+                + TurnWorkerContract.EXPIRY_CLOCK_SKEW_MS) {
             throw new IllegalStateException("TURN Worker returned missing, expired or overlong credentials.");
         }
         JSONObject relay = json.optJSONObject("relay");
         if (relay == null
                 || !TurnWorkerContract.PROVIDER.equals(relay.optString("provider", ""))
-                || relay.optLong("issuanceStopBytes", -1L) != TurnWorkerContract.ISSUANCE_STOP_BYTES
-                || relay.optLong("monthEgressBytes", -1L) < 0L
-                || relay.optLong("monthEgressBytes", -1L) >= TurnWorkerContract.ISSUANCE_STOP_BYTES) {
+                || safeInteger(relay, "issuanceStopBytes") != TurnWorkerContract.ISSUANCE_STOP_BYTES) {
+            throw new IllegalStateException("TURN Worker returned invalid relay budget metadata.");
+        }
+        long egressBytes = safeInteger(relay, "monthEgressBytes");
+        if (egressBytes >= TurnWorkerContract.ISSUANCE_STOP_BYTES) {
             throw new IllegalStateException("TURN Worker returned invalid relay budget metadata.");
         }
 
@@ -150,7 +154,8 @@ public final class WorkerTurnClient {
                 throw new IllegalStateException("TURN Worker returned oversized ICE credentials.");
             }
             for (String value : urls) {
-                if ((value.startsWith("turn:") || value.startsWith("turns:"))
+                if ((value.regionMatches(true, 0, "turn:", 0, 5)
+                        || value.regionMatches(true, 0, "turns:", 0, 6))
                         && !username.isEmpty() && !credential.isEmpty()) authenticatedTurn = true;
                 PeerConnection.IceServer.Builder builder = PeerConnection.IceServer.builder(value);
                 if (!username.isEmpty()) builder.setUsername(username);
@@ -160,14 +165,30 @@ public final class WorkerTurnClient {
         }
         if (!authenticatedTurn) throw new IllegalStateException("Worker response has no authenticated TURN server.");
 
-        long egress = relay.optLong("monthEgressBytes", -1L);
-        return new Result(servers, expiresAt, egress, true, "Cloudflare TURN credentials ready.");
+        return new Result(servers, expiresAt, egressBytes, true, "Cloudflare TURN credentials ready.");
+    }
+
+    private static long safeInteger(JSONObject object, String field) {
+        Object raw = object.opt(field);
+        if (!(raw instanceof Number)) {
+            throw new IllegalStateException("TURN Worker returned a non-numeric " + field + ".");
+        }
+        double value = ((Number) raw).doubleValue();
+        if (!Double.isFinite(value) || value < 0.0d
+                || value > RemoteCommandEnvelope.MAX_SAFE_INTEGER || value != Math.rint(value)) {
+            throw new IllegalStateException("TURN Worker returned an unsafe integer " + field + ".");
+        }
+        long integer = ((Number) raw).longValue();
+        if ((double) integer != value) {
+            throw new IllegalStateException("TURN Worker returned an inexact integer " + field + ".");
+        }
+        return integer;
     }
 
     private static boolean validIceUrl(String value) {
-        return value != null && (value.startsWith("stun:")
-                || value.startsWith("stuns:")
-                || value.startsWith("turn:")
-                || value.startsWith("turns:"));
+        return value != null && (value.regionMatches(true, 0, "stun:", 0, 5)
+                || value.regionMatches(true, 0, "stuns:", 0, 6)
+                || value.regionMatches(true, 0, "turn:", 0, 5)
+                || value.regionMatches(true, 0, "turns:", 0, 6));
     }
 }
