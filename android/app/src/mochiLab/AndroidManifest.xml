@@ -19,7 +19,7 @@
     <uses-feature android:name="android.hardware.camera.any" tools:node="remove" />
     <uses-feature android:name="android.hardware.microphone" tools:node="remove" />
 
-    <application android:label="Mochi Cuteness Lab">
+    <application android:label="Mochi Cuteness Lab" tools:replace="android:label">
         <service android:name=".HostService" tools:node="remove" />
         <service android:name=".NotificationHistoryService" tools:node="remove" />
         <receiver android:name=".BootReceiver" tools:node="remove" />
