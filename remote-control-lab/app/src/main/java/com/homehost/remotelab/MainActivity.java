@@ -39,9 +39,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * One-installation home screen for both roles:
- * - Start screen sharing to make this phone controllable.
- * - Select a sharing device to control it.
+ * Persistent device hub. Each device signs in once; controllers send access
+ * requests and the target owner explicitly approves every remote session.
  */
 public final class MainActivity extends Activity {
     private static final int REQUEST_MEDIA_PROJECTION = 7101;
@@ -188,15 +187,12 @@ public final class MainActivity extends Activity {
         connectionStatus = label("No active remote session.", 12, 0xff95a4b5, false);
         connectionPanel.addView(connectionStatus, margins(0, 0, 0, 8));
 
-        connectionPanel.addView(label("NETWORK FALLBACK", 14, 0xfff2f6fb, true),
-                margins(0, 16, 0, 4));
-        connectionPanel.addView(label("Direct connection is tried automatically. Configure TURN only if a connection fails on the mobile networks.",
-                12, 0xff95a4b5, false), margins(0, 0, 0, 4));
-        turnStatus = label("TURN relay: not configured · direct connection will be tried", 12, 0xffffcb74, false);
-        connectionPanel.addView(turnStatus, margins(0, 0, 0, 4));
-        Button configureTurn = button("Configure optional TURN relay");
-        configureTurn.setOnClickListener(v -> configureTurnRelay());
-        connectionPanel.addView(configureTurn, margins(0, 0, 0, 12));
+        connectionPanel.addView(label("Automatic connection is attempted first. Leave network settings alone unless a connection fails.",
+                11, 0xff8193a5, false), margins(0, 8, 0, 4));
+        Button advanced = button("Advanced network settings");
+        advanced.setTextSize(12);
+        advanced.setOnClickListener(v -> configureTurnRelay());
+        connectionPanel.addView(advanced, margins(0, 2, 0, 8));
 
         Button signOut = button("Sign out");
         signOut.setOnClickListener(v -> signOut());
