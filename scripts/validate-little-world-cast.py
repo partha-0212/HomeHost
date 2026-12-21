@@ -121,7 +121,7 @@ def main() -> int:
             text=True,
         )
         if completed.returncode != 0:
-            detail = (completed.stdout + "\\n" + completed.stderr).strip()
+            detail = (completed.stdout + "\n" + completed.stderr).strip()
             errors.append("Little World pet-state contract tests failed: " + detail[-2500:])
         elif completed.stdout.strip():
             print(completed.stdout.strip())
