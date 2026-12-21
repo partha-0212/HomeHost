@@ -171,14 +171,17 @@ public final class RemoteCapabilityPolicy {
             case NOTIFICATIONS_READ:
                 return c.notificationAccessGranted ? Denial.NONE : Denial.LOCAL_PERMISSION_MISSING;
             case CAMERA_VIEW:
+                if (request.operation == Operation.CLOSE) return Denial.NONE;
                 if (!c.cameraPermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
                 if (!c.cameraForegroundServiceActive) return Denial.FOREGROUND_SERVICE_INACTIVE;
                 return c.cameraAvailable ? Denial.NONE : Denial.HARDWARE_UNAVAILABLE;
             case MICROPHONE_STREAM:
+                if (request.operation == Operation.CLOSE) return Denial.NONE;
                 if (!c.microphonePermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
                 if (!c.microphoneForegroundServiceActive) return Denial.FOREGROUND_SERVICE_INACTIVE;
                 return c.microphoneAvailable ? Denial.NONE : Denial.HARDWARE_UNAVAILABLE;
             case CALLS_MANAGE:
+                if (request.operation == Operation.END) return Denial.NONE;
                 if (!c.cameraPermissionGranted || !c.microphonePermissionGranted) return Denial.LOCAL_PERMISSION_MISSING;
                 if (!c.cameraForegroundServiceActive || !c.microphoneForegroundServiceActive) {
                     return Denial.FOREGROUND_SERVICE_INACTIVE;
