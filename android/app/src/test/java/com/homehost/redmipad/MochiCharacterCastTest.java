@@ -60,6 +60,15 @@ public class MochiCharacterCastTest {
     }
 
     @Test
+    public void winksAreReservedForFriendlyOrCelebratoryMoments() {
+        assertTrue(MochiCompanionBrain.shouldWink(MochiCompanionBrain.Event.INVITED_ENTRANCE));
+        assertTrue(MochiCompanionBrain.shouldWink(MochiCompanionBrain.Event.WIN));
+        assertTrue(MochiCompanionBrain.shouldWink(MochiCompanionBrain.Event.FOUR_LINE_CLEAR));
+        assertTrue(!MochiCompanionBrain.shouldWink(MochiCompanionBrain.Event.GAME_OVER));
+        assertTrue(!MochiCompanionBrain.shouldWink(MochiCompanionBrain.Event.MINE_HIT));
+    }
+
+    @Test
     public void randomAccessoriesAlwaysBelongToTheChosenCharacter() {
         Random random = new Random(2048);
         for (MochiCharacterCast.Profile profile : MochiCharacterCast.profilesForTest()) {
