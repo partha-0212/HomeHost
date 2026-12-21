@@ -50,6 +50,37 @@ Returns one row:
 
 Each field in the payload must preserve its explicit source, observation timestamp and availability. Missing values are not converted to zero, false, empty-success or ONLINE.
 
+#### Status JSON shape consumed by plugin protocol v1
+
+The JSON uses snake_case keys and mirrors the shared immutable status model. The top-level object is:
+
+```json
+{
+  "local_device_id": "host-local-id",
+  "captured_at_ms": 1797850000000,
+  "devices": {
+    "availability": "CURRENT",
+    "observed_at_ms": 1797850000000,
+    "source": "HomeHost authenticated device-status source",
+    "detail": "",
+    "value": []
+  }
+}
+```
+
+Each item in `devices.value` contains the scalar identity fields `id`, `name`, `manufacturer`, `model`, `platform`, `os_version` and `app_version`, plus these report objects:
+
+`connection`, `last_seen_ms`, `battery_percent`, `charging`, `storage`, `call_standby_enabled`, `active_call`, `active_session_count`, `active_sessions`, `active_transfers`, `last_transfer`, `camera_permission`, `microphone_permission`, `notification_access`, `shared_storage_access` and `turn_status`.
+
+Every report has `availability` and `source`; reports with `CURRENT` or `STALE` also have `observed_at_ms` and a typed `value`. Other availability states may include `detail` but must omit a value. Nested values use these exact keys:
+
+- Storage: `total_bytes`, `available_bytes`.
+- Transfer: `id`, `device_id`, `file_name`, `direction` (`UPLOAD`/`DOWNLOAD`), `state` (`ACTIVE`, `COMPLETED`, `FAILED`, `CANCELLED`, `INTERRUPTED`), `bytes_transferred`, `total_bytes`, `started_at_ms`, `updated_at_ms`.
+- Active session: `id`, `kind`, `platform`, `model`, `user_agent`, `connection_state`, `started_at_ms`, `updated_at_ms`.
+- TURN status: `enabled`, `month_egress_bytes`, `cap_bytes`, `detail`, `checked_at_ms`.
+
+The connection enum is `ONLINE`, `OFFLINE`, `CONNECTING` or `UNKNOWN`. A missing report is not an empty array or an assumed false value. The plugin parser rejects malformed or incomplete current/stale values rather than silently filling defaults.
+
 ### `content://com.homehost.redmipad.nerdsonly.bridge/v1/notes`
 
 Returns one row:
@@ -58,6 +89,39 @@ Returns one row:
 - `payload_json`: metadata-only `NotesSnapshot` (never note bodies).
 
 The plugin may request an individual note through the read-only URI `/v1/notes/{urlEncodedNoteId}`. The host must verify that the note ID belongs to a folder grant made by the local owner and is still readable. No create, edit or delete API exists.
+
+The notes list `payload_json` has this shape:
+
+```json
+{
+  "captured_at_ms": 1797850000000,
+  "notes": {
+    "availability": "CURRENT",
+    "observed_at_ms": 1797850000000,
+    "source": "HomeHost owner-selected folder grants",
+    "detail": "",
+    "value": [
+      {
+        "id": "host-issued-stable-note-id",
+        "title": "Example note",
+        "mime_type": "text/plain",
+        "size_bytes": 120,
+        "modified_at_ms": 1797840000000,
+        "source_label": "Selected folder"
+      }
+    ]
+  },
+  "selected_source_count": {
+    "availability": "CURRENT",
+    "observed_at_ms": 1797850000000,
+    "source": "HomeHost owner-selected folder grants",
+    "detail": "",
+    "value": 1
+  }
+}
+```
+
+The detail endpoint returns one row with `protocol_version`, `note_json` and `text` columns. `note_json` repeats the selected note's metadata, including the requested `id`; `text` contains the plain text body. The plugin checks that the returned ID matches the selected metadata before displaying content. It does not cache note bodies.
 
 ## Current implementation status
 
@@ -68,7 +132,9 @@ The plugin APK now detects:
 - whether Android granted the signature permission to this plugin;
 - whether the provider answers the protocol-v1 capabilities query.
 
-The production host provider and plugin-side snapshot deserializers are not implemented in this workbench slice. Until both are present, dashboards must continue to display unavailable/unknown. The plugin must not infer telemetry from app installation, cached Firebase data, UI state or a guessed device count.
+The plugin-side `ProviderSnapshotSources` adapters are implemented and installed by `NerdsOnlyPluginApplication`. They query the provider off the main thread, refresh on ContentObserver notifications, map all report availability states into the shared model, and reject malformed/current values that do not match the contract. Notes folder grants are still created only in HomeHost; the plugin has no folder-grant mutation API and only fetches metadata or an individually authorised note body.
+
+The **production host provider** remains the core-app workstream's task. Until that provider is present and accessible under the signature permission, the adapters expose unavailable/not-authorized snapshots. The plugin must not infer telemetry from app installation, cached Firebase data, UI state or a guessed device count.
 
 ## Security invariants
 
