@@ -33,6 +33,8 @@ public final class PluginContract {
     public static final String COLUMN_NOTES_STATE = "notes_state";
     public static final String COLUMN_CAPTURED_AT_MS = "captured_at_ms";
     public static final String COLUMN_PAYLOAD_JSON = "payload_json";
+    public static final String COLUMN_NOTE_JSON = "note_json";
+    public static final String COLUMN_NOTE_TEXT = "text";
 
     private PluginContract() { }
 }
