@@ -528,9 +528,14 @@ try:
               and 'RELEASE_PUBLIC_KEY_X509_BASE64 = ""' in plugin_verifier
               and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
               and "UNSIGNED_PREVIEW" in plugin_verifier)
+        app_gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+        check("Ed25519 uses the maintained API-26-compatible patched pure-Java provider",
+              'com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1' in app_gradle
+              and "EdDSAEngine" in plugin_verifier
+              and "Signature.getInstance(\"Ed25519\")" not in plugin_verifier)
         check("archive verifier enforces Ed25519, canonical JSON, SHA-256 and hostile ZIP limits",
               all(token in plugin_verifier for token in (
-                  'Signature.getInstance("Ed25519")', "canonicalJson(", "SHA-256",
+                  "EdDSAEngine", "EdDSAPublicKey", "canonicalJson(", "SHA-256",
                   "MAX_PAYLOAD_FILES = 128", "MAX_FILE_BYTES = 5L * 1024L * 1024L",
                   "MAX_TOTAL_BYTES = 20L * 1024L * 1024L", "MAX_COMPRESSION_RATIO = 200",
                   "isUnixSymlink()", "usesEncryption()", "isSafePath(")))
