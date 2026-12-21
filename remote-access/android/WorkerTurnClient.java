@@ -99,7 +99,7 @@ public final class WorkerTurnClient {
         }
         JSONObject relay = json.optJSONObject("relay");
         if (relay == null
-                || !"cloudflare-realtime-turn".equals(relay.optString("provider", ""))
+                || !TurnWorkerContract.PROVIDER.equals(relay.optString("provider", ""))
                 || relay.optLong("issuanceStopBytes", -1L) != TurnWorkerContract.ISSUANCE_STOP_BYTES
                 || relay.optLong("monthEgressBytes", -1L) < 0L
                 || relay.optLong("monthEgressBytes", -1L) >= TurnWorkerContract.ISSUANCE_STOP_BYTES) {
@@ -132,7 +132,7 @@ public final class WorkerTurnClient {
             } else {
                 Object rawUrl = raw.opt("urls");
                 if (!(rawUrl instanceof String) || !validIceUrl((String) rawUrl)
-                        || ((String) rawUrl).length() > 512) {
+                        || ((String) rawUrl).length() > TurnWorkerContract.MAX_ICE_URL_CHARS) {
                     throw new IllegalStateException("TURN Worker returned an invalid ICE URL.");
                 }
                 urls.add((String) rawUrl);
