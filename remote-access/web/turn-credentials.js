@@ -13,7 +13,27 @@ export const TURN_WORKER_CONTRACT = Object.freeze({
   maxUrlsPerServer: 16,
   maxIceUrlChars: 512,
   maxCredentialFieldChars: 2_048,
-  relayProvider: "cloudflare-realtime-turn"
+  successStatus: 200,
+  preflightStatus: 204,
+  relayProvider: "cloudflare-realtime-turn",
+  requiredSuccessFields: Object.freeze(["iceServers", "ttlSeconds", "expiresAt", "relay"]),
+  errorCodes: Object.freeze([
+    "not_found", "unauthorized", "origin_denied", "owner_account_required",
+    "method_not_allowed", "invalid_content_length", "request_too_large",
+    "request_body_not_allowed", "relay_budget_reached", "relay_unavailable"
+  ]),
+  errorStatus: Object.freeze({
+    not_found: 404,
+    unauthorized: 401,
+    origin_denied: 403,
+    owner_account_required: 403,
+    method_not_allowed: 405,
+    invalid_content_length: 400,
+    request_too_large: 413,
+    request_body_not_allowed: 400,
+    relay_budget_reached: 429,
+    relay_unavailable: 503
+  })
 });
 const DIRECT_STUN = [{ urls: "stun:stun.cloudflare.com:3478" }];
 const { path: WORKER_PATH, ttlSeconds: TTL_SECONDS, expiryClockSkewMs: MAX_CLOCK_SKEW_MS,
@@ -57,7 +77,10 @@ async function readBoundedJson(response) {
 }
 
 function validateWorkerResult(result, nowMillis = Date.now()) {
-  if (!result || typeof result !== "object" || !Array.isArray(result.iceServers)
+  if (!result || typeof result !== "object"
+      || !TURN_WORKER_CONTRACT.requiredSuccessFields.every((field) =>
+        Object.prototype.hasOwnProperty.call(result, field))
+      || !Array.isArray(result.iceServers)
       || result.iceServers.length < 1 || result.iceServers.length > MAX_ICE_SERVERS) {
     throw new Error("TURN Worker returned an invalid ICE server list.");
   }
@@ -140,9 +163,12 @@ export async function fetchTurnCredentials(workerUrl, firebaseUser, signal) {
   });
 
   const result = await readBoundedJson(response);
-  if (!response.ok) {
-    const code = typeof result?.error === "string" && result.error.length <= 64
+  if (response.status !== TURN_WORKER_CONTRACT.successStatus) {
+    const candidate = typeof result?.error === "string"
+      && TURN_WORKER_CONTRACT.errorCodes.includes(result.error)
       ? result.error : "relay_unavailable";
+    const code = TURN_WORKER_CONTRACT.errorStatus[candidate] === response.status
+      ? candidate : "relay_unavailable";
     const failure = new Error(code);
     failure.code = code;
     throw failure;
