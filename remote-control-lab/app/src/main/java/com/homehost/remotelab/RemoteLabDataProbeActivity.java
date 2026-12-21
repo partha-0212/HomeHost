@@ -697,6 +697,11 @@ public final class RemoteLabDataProbeActivity extends Activity {
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
+    @Override public void onBackPressed() {
+        userRequestedDisconnect = true;
+        super.onBackPressed();
+    }
+
     @Override protected void onDestroy() {
         closing = true;
         handler.removeCallbacksAndMessages(null);
