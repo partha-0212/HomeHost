@@ -21,7 +21,7 @@ The plugin is a separate Android package. It does not link against or reach into
 3. Offering the plugin installation route when it is absent.
 4. Publishing only explicitly permitted status/Notes metadata through the versioned, read-only provider described in [PLUGIN-CONTRACT.md](PLUGIN-CONTRACT.md).
 
-Until the host provider is implemented and signed compatibly, the plugin displays that the bridge is unavailable and its dashboards retain Unknown/Unavailable states. It never fabricates telemetry. The host-side integration belongs in the separate HomeHost core workstream, not in this project.
+The plugin-side read-only adapters are installed at application startup. They consume the v1 status/Notes JSON schema off the main thread and refresh on provider notifications. Until the host provider is implemented and signed compatibly, dashboards retain Unavailable/Not Authorized states. They never fabricate telemetry. The host-side provider and HomeHost Settings launcher belong in the separate core workstream, not in this project.
 
 ## Build and test
 
