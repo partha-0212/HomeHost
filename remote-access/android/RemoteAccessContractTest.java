@@ -15,14 +15,16 @@ public final class RemoteAccessContractTest {
 
         check(number(contract, "protocol.version") == RemoteCommandEnvelope.VERSION,
                 "protocol version matches Java envelope");
+        check(required(contract, "command.domain").equals(RemoteCommandEnvelope.DOMAIN_NAME),
+                "command domain matches Java envelope");
         check(number(contract, "command.maxPayloadBytes") == RemoteCommandEnvelope.MAX_PAYLOAD_BYTES,
                 "maximum payload bytes match Java envelope");
         check(number(contract, "command.maxLifetimeMs") == RemoteCommandEnvelope.MAX_COMMAND_LIFETIME_MS,
                 "maximum command lifetime matches Java envelope");
         check(number(contract, "command.maxStringBytes") == 256L,
                 "maximum UTF-8 string size is pinned");
-        check(number(contract, "command.maxSafeInteger") == 9_007_199_254_740_991L,
-                "cross-runtime safe integer bound is pinned");
+        check(number(contract, "command.maxSafeInteger") == RemoteCommandEnvelope.MAX_SAFE_INTEGER,
+                "cross-runtime safe integer bound matches Java envelope");
         check(number(contract, "command.nonceBytes") == 32L, "nonce is 256 bits");
         check(number(contract, "command.signatureBytes") == 64L, "wire signature is P1363");
 
@@ -58,7 +60,7 @@ public final class RemoteAccessContractTest {
         check(number(contract, "turn.ttlSeconds") == 600L, "TURN credential TTL is pinned");
         check(number(contract, "turn.maxResponseBytes") == 65_536L, "TURN response byte cap is pinned");
 
-        System.out.println("RemoteAccessContractTest: " + (14 + mappings * 2) + " contract checks passed");
+        System.out.println("RemoteAccessContractTest: shared protocol-v1 mappings and limits passed (" + mappings + " capabilities).");
     }
 
     private static long number(Properties properties, String key) {
