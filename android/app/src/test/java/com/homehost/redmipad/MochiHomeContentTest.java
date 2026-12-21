@@ -23,15 +23,11 @@ public class MochiHomeContentTest {
 
     @Test
     public void selectedHomeLineHasStableIdSpeakerAndMoodMetadata() {
-        MochiHomeContent.HomeLine line = MochiHomeContent.nextLine(nullSafeContext());
+        MochiHomeContent.HomeLine line = MochiHomeContent.lineForTest(0);
         assertTrue(line.id.startsWith("home.mochi."));
         assertEquals("mochi", line.speakerId);
         assertTrue(line.text.length() > 0);
         assertTrue(line.emotion != null);
-    }
-
-    private android.content.Context nullSafeContext() {
-        throw new UnsupportedOperationException("HomeLine metadata is tested through pure selection only");
     }
 
     @Test
