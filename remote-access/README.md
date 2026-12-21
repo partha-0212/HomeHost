@@ -57,7 +57,8 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - android/RemoteCapabilityPolicyTest.java — executable plain-Java policy tests.
 - android/RemoteCommandAuthorizer.java and RemoteCommandReplayGuard.java — fail-closed receiver pipeline with account/target/controller/session binding, session-expiry clamp, signature and payload checks, capability policy, bounded sequence/nonce/operation-ID replay state.
 - android/RemoteAccessContractTest.java — checks the shared protocol fixture against Java enum and authorization-policy behaviour.
-- android/TurnWorkerContract.java and TurnWorkerHttpRequest.java — shared native TURN limits and exact bodyless HTTPS request contract; the matching tests run in the standalone Java policy script.
+- android/TurnWorkerContract.java and TurnWorkerHttpRequest.java — shared native TURN limits, HTTP/error status mapping and exact bodyless HTTPS request contract; the matching tests run in the standalone Java policy script.
+- tests/stubs/org/webrtc/PeerConnection.java — compile-only surface stub used solely to compile-check WorkerTurnClient against Android's org.json API in CI; production uses the real google-webrtc dependency.
 - android/RemoteDeviceKeyStore.java — Android Keystore P-256 signing identity.
 - android/P256SignatureCodec.java and P256SignatureCodecTest.java — strict DER/P1363 adapter and malformed/non-canonical encoding tests.
 - android/ResumableFileReceiver.java and ResumableFileSender.java — isolated durable transfer primitives with per-transfer OS locks, atomic checkpoints/manifests, crash-tail truncation, canonical chunk layout, source/manifest verification and collision-safe finalization.
@@ -86,7 +87,7 @@ Run from repository root:
     node remote-access/web/signed-command.test.js
     node remote-access/web/protocol-contract.test.js
 
-The optional two-way P-256 CI step also runs the browser/Java protocol vector. CI prepares a WebCrypto P1363 signature, Java verifies it and signs the same exact transcript, and WebCrypto verifies Java's signature. The fixed private key in that vector is test-only public fixture material.
+The CI Android API step also compiles WorkerTurnClient against the platform org.json API and a compile-only WebRTC surface stub. The optional two-way P-256 CI step also runs the browser/Java protocol vector. CI prepares a WebCrypto P1363 signature, Java verifies it and signs the same exact transcript, and WebCrypto verifies Java's signature. The fixed private key in that vector is test-only public fixture material.
 
 The command-authorizer suite exercises binding, signature, payload, clock, active-session expiry, capability/permission/service/hardware denials, sequence rollback, duplicate nonce/operation ID and stop-after-readiness-loss behavior. Transfer tests also launch child JVMs that terminate with `Runtime.halt()` to verify process-death recovery rather than merely orderly close/reopen. Receiver finalization markers are retained until the adapter successfully delivers the signed final receipt and calls `acknowledgeReceiptDelivered()`. Directory fsync is best-effort on Android storage providers; individual files are synced before atomic replacement. These isolated tests do not prove production Android/WebRTC integration. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
 
