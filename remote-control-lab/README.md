@@ -32,9 +32,20 @@ The app is preconfigured with the existing HomeHost Firebase project. Firebase c
 
 Firebase Realtime Database carries presence and WebRTC signalling metadata only. Video and remote-touch commands travel over the WebRTC peer connection.
 
-## Network caveat
+## Cross-city TURN relay setup
 
-This test build uses public STUN servers for direct peer-to-peer connectivity and does not yet include a TURN relay. Try both phones on the same Wi-Fi first. Then try the Galaxy M06 on mobile data and the controller on Wi-Fi. Some carrier NAT/firewall combinations will require a TURN relay; if the ICE state remains failed or disconnected across different networks, that is the known missing relay layer, not a screen-capture permission issue.
+This build supports a Metered Open Relay TURN fallback. It still attempts direct WebRTC first, then can relay encrypted WebRTC packets when carrier NAT or firewalls prevent a direct path.
+
+1. Create a free account at [Metered](https://dashboard.metered.ca/).
+2. In the Metered dashboard, create/open a TURN credential and copy its **TURN Credential API endpoint / credential API key**. Do not use the account Secret Key.
+3. On each phone, sign into Remote Control Lab, open **Configure TURN relay**, and paste the complete HTTPS endpoint. It follows this pattern (replace the example app name and key with your own):
+   `https://yourappname.metered.live/api/v1/turn/credentials?apiKey=YOUR_TURN_CREDENTIAL_API_KEY`
+4. Repeat on both phones. The endpoint is stored only in that phone's private app preferences. The app fetches the temporary TURN username/password over HTTPS whenever it starts a connection.
+5. The Galaxy M06 and controller can now use separate cities, carriers, Wi-Fi and mobile-data networks. For a proper cross-network test, put the M06 on mobile data and the controller on a different Wi-Fi or mobile network.
+
+The provider documents 20 GB/month of free TURN relay traffic. If the relay endpoint is missing, invalid, out of quota, or unreachable, the app reports that and falls back to direct P2P; cross-city connection is then not guaranteed. See [Metered Open Relay setup](https://www.metered.ca/tools/openrelay/) and [TURN credential security](https://www.metered.ca/docs/turn-rest-api/).
+
+TURN only relays the WebRTC transport. WebRTC media and DataChannel traffic remain DTLS-SRTP / DTLS encrypted between the two peers; the relay forwards encrypted packets and is not a screen-content viewer. See the [WebRTC security architecture](https://webrtc-security.github.io/).
 
 ## Build
 
