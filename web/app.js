@@ -619,6 +619,7 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
       activeDownload = null;
       try { await download.writer.abort(); } catch { }
       if (isCurrent()) $("transferDetail").textContent = download.failure.message;
+      try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
       return;
     }
     if (!isCurrent() || activeDownload !== download) return;
@@ -1226,6 +1227,7 @@ async function downloadFile(item) {
       if (!isCurrent() || activeDownload !== download) return;
       activeDownload = null;
       try { await writer.abort(); } catch { }
+      try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
       if (isCurrent()) $("transferDetail").textContent = "The device did not start the download. Check the connection and try again.";
     }, 60000);
   } catch (error) {
