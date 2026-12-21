@@ -128,7 +128,10 @@
     try {
       state.notes = await request("notes.list", {});
     } catch (error) {
-      state.notes = { availability: "UNAVAILABLE", detail: error.message, notes: [] };
+      state.notes = {
+        notes: { availability: "UNAVAILABLE", detail: error.message },
+        selected_source_count: { availability: "UNAVAILABLE", detail: error.message }
+      };
     }
     try {
       state.capabilities = await request("capabilities.get", {});
@@ -153,6 +156,11 @@
     if (report.detail) return report.detail;
     if (report.source) return "Source: " + report.source;
     return "No additional host detail.";
+  }
+
+  function notesAvailability(noteListResult) {
+    const notesReport = noteListResult && noteListResult.notes;
+    return notesReport && notesReport.availability || "UNKNOWN";
   }
 
   function panel(label, value, note, extraClass) {
@@ -298,7 +306,7 @@
 
   function renderSystems() {
     const available = state.snapshot && state.snapshot.availability || "UNKNOWN";
-    const notes = state.notes && state.notes.availability || "UNKNOWN";
+    const notes = notesAvailability(state.notes);
     const capabilityItems = state.capabilities && Array.isArray(state.capabilities.capabilities)
       ? state.capabilities.capabilities : [];
     const capabilityRows = capabilityItems.length
