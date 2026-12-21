@@ -33,8 +33,10 @@ final class MochiCompanionView extends FrameLayout {
     private final MochiTypewriter typewriter = new MochiTypewriter();
     private final Random random = new Random();
     private final TextView speech;
-    private final ImageView mascot;
+    private final MochiCompanionMascotView mascot;
     private final FrameLayout mascotDisc;
+    private String previousDialogueId = "";
+    private MochiCharacterCast.Accessory previousAccessory;
 
     private boolean entryScheduled;
     private AnimatorSet entranceAnimator;
@@ -69,10 +71,8 @@ final class MochiCompanionView extends FrameLayout {
                 R.color.arcade_outline, avatarSizeDp / 2, 1));
         mascotDisc.setElevation(dp(context, 2));
 
-        mascot = new ImageView(context);
-        mascot.setImageResource(R.drawable.ic_mochi_mascot);
-        mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        mascot.setContentDescription("Mochi, your game companion");
+        mascot = new MochiCompanionMascotView(context);
+        mascot.setState(MochiCharacterCast.choose(null, null, true, random, null));
 
         ImageView sparkle = new ImageView(context);
         sparkle.setImageResource(R.drawable.ic_mochi_sparkle);
@@ -90,7 +90,7 @@ final class MochiCompanionView extends FrameLayout {
         } else {
             buildLowerDock(context);
         }
-        setContentDescription("Mochi game companion");
+        setContentDescription("Mochi's game companion cast");
     }
 
     int avatarSizeDp() {
@@ -167,21 +167,51 @@ final class MochiCompanionView extends FrameLayout {
         if (!priority && now < nextAllowedAt) return;
         if (typing) typewriter.cancel();
 
-        String line = MochiCompanionBrain.chooseLine(game,event,value,random,previousLine,gameSession.invited());
+        MochiCompanionBrain.DialogueSelection selection = MochiCompanionBrain.chooseDialogue(
+                game,event,value,random,previousLine,gameSession.invited(),previousAccessory);
+        String line = selection.text;
         previousLine = line;
+        previousDialogueId = selection.id;
+        previousAccessory = selection.characterState.accessory;
+        mascot.setState(selection.characterState);
+        speech.setContentDescription(selection.characterState.profile.name + " says: " + line);
+        applyPalette(selection.characterState.palette);
         typing = true;
         nextAllowedAt = now + MESSAGE_COOLDOWN_MS;
         if (restoreEyes != null) mascot.removeCallbacks(restoreEyes);
 
         typewriter.reveal(speech, line, animationsEnabled, () -> {
             typing = false;
-            if (MochiCompanionBrain.isHighPriority(event) && animationsEnabled) {
-                mascot.setImageResource(R.drawable.ic_mochi_wink);
-                restoreEyes = () -> mascot.setImageResource(R.drawable.ic_mochi_mascot);
+            if (MochiCompanionBrain.shouldWink(event) && animationsEnabled) {
+                MochiCharacterCast.State restingState = selection.characterState;
+                mascot.setState(restingState.withEmotion(MochiCharacterCast.Emotion.WINK));
+                restoreEyes = () -> mascot.setState(restingState);
                 mascot.postDelayed(restoreEyes, WINK_HOLD_MS);
             }
             if(afterComplete!=null)afterComplete.run();
         });
+    }
+
+    /** Stable local content key for the future pre-generated voice bank. */
+    String currentDialogueId() {
+        return previousDialogueId;
+    }
+
+    private void applyPalette(MochiCharacterCast.Palette palette) {
+        if (palette == null) return;
+        speech.setTextColor(palette.ink);
+        speech.setBackground(surfaceColor(getContext(), palette.bubble, palette.outline, 18, 1));
+        mascotDisc.setBackground(surfaceColor(getContext(), palette.halo, palette.outline,
+                Math.max(24, avatarSizeDp / 2), 1));
+    }
+
+    private static GradientDrawable surfaceColor(Context context, int fillColor, int strokeColor,
+                                                 int radiusDp, int strokeWidthDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fillColor);
+        drawable.setCornerRadius(dp(context, radiusDp));
+        drawable.setStroke(dp(context, strokeWidthDp), strokeColor);
+        return drawable;
     }
 
     private void buildLowerDock(Context context) {
