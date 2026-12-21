@@ -1,20 +1,33 @@
 // Shared binary-signing format for browser -> Android remote command envelopes.
 // The payload is signed by digest, not by re-serializing JSON, so exact bytes are bound.
 
-const DOMAIN = new TextEncoder().encode("MOCHI-HUB-REMOTE-COMMAND-V1");
-const VERSION = 1;
-const MAX_PAYLOAD_BYTES = 64 * 1024;
-const MAX_LIFETIME_MS = 120_000;
-const CAPABILITIES = new Set([
+export const REMOTE_COMMAND_CONTRACT = Object.freeze({
+  version: 1,
+  domain: "MOCHI-HUB-REMOTE-COMMAND-V1",
+  maxPayloadBytes: 64 * 1024,
+  maxLifetimeMs: 120_000,
+  maxStringBytes: 256,
+  maxSafeInteger: Number.MAX_SAFE_INTEGER,
+  nonceBytes: 32,
+  signatureBytes: 64
+});
+export const REMOTE_COMMAND_CAPABILITIES = Object.freeze([
   "DEVICE_STATUS_READ", "FILES_LIST", "FILES_READ", "FILES_WRITE", "FILES_DELETE",
   "NOTIFICATIONS_READ", "CAMERA_VIEW", "MICROPHONE_STREAM", "CALLS_MANAGE",
   "MESSAGES_SYNC", "NOTES_SYNC", "NETWORK_STATUS_READ", "STORAGE_STATUS_READ",
   "SECURITY_STATUS_READ", "DIAGNOSTICS_READ"
 ]);
-const OPERATIONS = new Set([
+export const REMOTE_COMMAND_OPERATIONS = Object.freeze([
   "READ", "LIST", "DOWNLOAD", "UPLOAD", "MKDIR", "RENAME", "DELETE",
   "OPEN", "CLOSE", "START", "END", "SYNC", "ACK"
 ]);
+
+const DOMAIN = new TextEncoder().encode(REMOTE_COMMAND_CONTRACT.domain);
+const VERSION = REMOTE_COMMAND_CONTRACT.version;
+const MAX_PAYLOAD_BYTES = REMOTE_COMMAND_CONTRACT.maxPayloadBytes;
+const MAX_LIFETIME_MS = REMOTE_COMMAND_CONTRACT.maxLifetimeMs;
+const CAPABILITIES = new Set(REMOTE_COMMAND_CAPABILITIES);
+const OPERATIONS = new Set(REMOTE_COMMAND_OPERATIONS);
 
 function concat(parts) {
   const total = parts.reduce((n, part) => n + part.length, 0);
@@ -94,8 +107,9 @@ export async function createSignedRemoteCommand(identity, fields, payloadBytes) 
   const issuedAt = Number(fields.issuedAt);
   const expiresAt = Number(fields.expiresAt);
   if (!Number.isSafeInteger(sequence) || sequence < 1
-      || !Number.isSafeInteger(issuedAt) || !Number.isSafeInteger(expiresAt)
-      || expiresAt <= issuedAt || expiresAt - issuedAt > MAX_LIFETIME_MS) {
+      || !Number.isSafeInteger(issuedAt) || issuedAt <= 0
+      || !Number.isSafeInteger(expiresAt) || expiresAt <= issuedAt
+      || expiresAt - issuedAt > MAX_LIFETIME_MS) {
     throw new Error("Command sequence or time window is invalid.");
   }
   const nonceBytes = decodeBase64Url(fields.nonce);
