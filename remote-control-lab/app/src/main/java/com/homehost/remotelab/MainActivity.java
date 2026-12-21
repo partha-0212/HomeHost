@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
     private TextView shareStatus;
     private TextView shareCodeView;
     private TextView generalStatus;
+    private TextView turnStatus;
 
     private FirebaseAuth auth;
     private DatabaseReference devicesRef;
@@ -87,6 +88,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         refreshInputStatus();
+        refreshTurnStatus();
         if (auth != null && auth.getCurrentUser() != null && uid == null) {
             onAuthenticated(auth.getCurrentUser());
         }
@@ -169,14 +171,60 @@ public final class MainActivity extends Activity {
         deviceList.setOrientation(LinearLayout.VERTICAL);
         remotePanel.addView(deviceList);
 
+        remotePanel.addView(label("CROSS-CITY NETWORK RELAY", 15, 0xfff2f6fb, true),
+                margins(0, 14, 0, 4));
+        remotePanel.addView(label("For different cities or mobile networks, configure a Metered TURN credentials URL on BOTH phones. The app fetches short-lived relay credentials over HTTPS; the key is stored only on this phone.", 13, 0xffb2bdc9, false),
+                margins(0, 0, 0, 6));
+        turnStatus = label("TURN relay: not configured", 12, 0xffffcb74, false);
+        remotePanel.addView(turnStatus, margins(0, 0, 0, 4));
+        Button configureTurn = button("Configure TURN relay");
+        configureTurn.setOnClickListener(v -> configureTurnRelay());
+        remotePanel.addView(configureTurn, margins(0, 0, 0, 8));
+
         Button signOut = button("Sign out of test account");
         signOut.setOnClickListener(v -> signOut());
         remotePanel.addView(signOut, margins(0, 14, 0, 0));
 
-        root.addView(label("Test build: direct peer-to-peer connection is preferred. Some mobile networks need a TURN relay; this version does not yet include one.",
+        root.addView(label("Network note: direct WebRTC is attempted first; the configured TURN relay is available as a fallback when carrier NAT or firewall rules block a direct path.", 
                 11, 0xff95a4b5, false), margins(0, 18, 0, 0));
 
         onLoggedOut();
+    }
+
+    private void configureTurnRelay() {
+        EditText endpoint = field("https://yourappname.metered.live/api/v1/turn/credentials?apiKey=...");
+        endpoint.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        endpoint.setText(TurnConfig.getCredentialsUrl(this));
+        new AlertDialog.Builder(this)
+                .setTitle("Configure cross-city TURN")
+                .setMessage("In Metered Dashboard, create or open a TURN credential and copy its credential API endpoint. Use the TURN Credential API Key only — never paste your account Secret Key. Enter the same URL on both phones.")
+                .setView(endpoint)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Clear", (dialog, which) -> {
+                    TurnConfig.saveCredentialsUrl(this, "");
+                    refreshTurnStatus();
+                })
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String value = endpoint.getText().toString().trim();
+                    if (!value.isEmpty() && (!value.startsWith("https://")
+                            || !value.contains("/api/v1/turn/credentials")
+                            || !value.contains("apiKey="))) {
+                        toast("Paste the full HTTPS Metered TURN credentials URL.");
+                        return;
+                    }
+                    TurnConfig.saveCredentialsUrl(this, value);
+                    refreshTurnStatus();
+                    toast(value.isEmpty() ? "TURN relay cleared." : "TURN relay URL saved on this phone.");
+                }).show();
+    }
+
+    private void refreshTurnStatus() {
+        if (turnStatus == null) return;
+        boolean configured = TurnConfig.isConfigured(this);
+        turnStatus.setText(configured
+                ? "TURN relay: configured · credentials fetched when connecting"
+                : "TURN relay: not configured · direct P2P only");
+        turnStatus.setTextColor(configured ? 0xff82dfb2 : 0xffffcb74);
     }
 
     private void createTestAccount() {
