@@ -43,7 +43,7 @@ public final class P256SignatureCodecTest {
     }
 
     private static void testTruncatedIntegerRejected() {
-        expectReject(hex("3006020201020101"), "truncated DER INTEGER");
+        expectReject(hex("3006020201020201"), "truncated DER INTEGER");
     }
 
     private static void testMalformedSequenceLengthRejected() {
@@ -51,7 +51,7 @@ public final class P256SignatureCodecTest {
     }
 
     private static void testTrailingBytesRejected() {
-        expectReject(hex("300602010102010100"), "trailing DER bytes");
+        expectReject(hex("300702010102010100"), "trailing DER bytes");
     }
 
     private static void testWrongP1363LengthRejected() {
