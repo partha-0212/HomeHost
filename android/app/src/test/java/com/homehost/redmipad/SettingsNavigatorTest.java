@@ -63,12 +63,11 @@ public class SettingsNavigatorTest {
     }
 
     @Test
-    public void nerdsOnlyIsASeparateFinalDestination() {
+    public void legacyEmbeddedNerdsRouteFallsBackToSettingsHome() {
         SettingsNavigator navigator = new SettingsNavigator();
-        navigator.navigate(SettingsNavigator.Route.nerds());
-        assertEquals(SettingsNavigator.Page.NERDS, navigator.current().page());
-        assertTrue(navigator.goBack());
+        navigator.restore("NERDS", Collections.emptyList());
         assertEquals(SettingsNavigator.Page.HOME, navigator.current().page());
+        assertFalse(navigator.goBack());
     }
 
     @Test
