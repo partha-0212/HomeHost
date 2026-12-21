@@ -303,7 +303,7 @@ public final class MainActivity extends Activity {
                 .child("users").child(uid).child("remoteControlLab").child("devices");
         ownDeviceRef = devicesRef.child(deviceId);
         ownDeviceRef.onDisconnect().updateChildren(disconnectedPresence());
-        ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false));
+        ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true));
 
         accountStatus.setText("Signed in · this device is linked");
         accountStatus.setTextColor(0xff82dfb2);
