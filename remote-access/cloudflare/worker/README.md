@@ -27,9 +27,8 @@ POST /turn-credentials
 
 Headers:
 - Authorization: Bearer <Firebase ID token>
-- Content-Type: application/json
 
-No request body is required. Browser CORS is restricted to ALLOWED_WEB_ORIGIN. Native Android callers may omit Origin.
+The request is bodyless and does not require Content-Type. Browser CORS is restricted to ALLOWED_WEB_ORIGIN. Native Android callers may omit Origin.
 
 Success response contains iceServers, ttlSeconds (600 seconds), expiresAt and safe relay usage metadata. The client must refresh credentials before expiry during long sessions (target renewal around 8 minutes) and apply the new ICE server list without interrupting a healthy connection. Cache-Control is no-store. A 429 means the 200 GB new-issuance threshold was reached. A 503 means credentials or Analytics verification were unavailable. The client must keep the direct STUN/P2P path available in both failure cases.
 
