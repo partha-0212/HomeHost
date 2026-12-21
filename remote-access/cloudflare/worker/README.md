@@ -28,9 +28,9 @@ POST /turn-credentials
 Headers:
 - Authorization: Bearer <Firebase ID token>
 
-The request is bodyless and does not require Content-Type. Browser CORS is restricted to ALLOWED_WEB_ORIGIN. Native Android callers may omit Origin.
+The request is bodyless and does not require Content-Type. Both browser and native Android clients send only the Firebase bearer token; the Worker rejects every non-empty body. Browser CORS is restricted to ALLOWED_WEB_ORIGIN. Native Android callers may omit Origin.
 
-Success response contains iceServers, ttlSeconds (600 seconds), expiresAt and safe relay usage metadata. The client must refresh credentials before expiry during long sessions (target renewal around 8 minutes) and apply the new ICE server list without interrupting a healthy connection. Cache-Control is no-store. A 429 means the 200 GB new-issuance threshold was reached. A 503 means credentials or Analytics verification were unavailable. The client must keep the direct STUN/P2P path available in both failure cases.
+Success response contains iceServers, ttlSeconds (600 seconds), expiresAt and safe relay usage metadata. The browser and native clients validate the provider label, TTL/expiry window, usage cutoff, ICE server count, URL count/scheme/length, credential field sizes and total response size before using the response. The Worker enforces the same ICE item limits and caps its serialized success response at 64 KiB. The canonical limits and cross-language capability mapping are in `../../shared/protocol-v1-contract.properties`; `web/protocol-contract.test.js` and the Java contract suite compare the adapters and implementation to it. The client must refresh credentials before expiry during long sessions (target renewal around 8 minutes) and apply the new ICE server list without interrupting a healthy connection. Cache-Control is no-store. A 429 means the 200 GB new-issuance threshold was reached. A 503 means credentials or Analytics verification were unavailable. The client must keep the direct STUN/P2P path available in both failure cases.
 
 ## Budget caveat
 
@@ -40,6 +40,6 @@ Cloudflare's published free allowance is 1,000 GB per month and subsequent TURN 
 
 `npm test` compiles the Worker TypeScript source into the ignored `.test-dist/` directory and runs Node's built-in test runner. The tests use a real RS256 Firebase test JWT and a mocked Google Secure Token JWKS response, plus mocked Cloudflare Analytics and TURN endpoints. They do not require production Firebase credentials, Cloudflare secrets, a deployed Worker or live provider requests.
 
-The suite covers issuer/audience/signature/expiry and required-claim validation, exact-origin CORS, owner UID allowlisting, the bodyless endpoint contract, missing/malformed deployment configuration, the 200 GB issuance stop, analytics truncation/errors/invalid values, authenticated TURN response validation, cache headers and sanitized provider failures. `npm run typecheck` remains a separate strict TypeScript check.
+The suite covers issuer/audience/signature/expiry and required-claim validation, exact-origin CORS, owner UID allowlisting, the bodyless endpoint contract, missing/malformed deployment configuration, the 200 GB issuance stop, analytics truncation/errors/invalid values, malformed/overlong ICE responses, response-size limits, cache headers and sanitized provider failures. `npm run typecheck` remains a separate strict TypeScript check.
 
 Local-only `wrangler.toml`, `.dev.vars`, `node_modules/`, `.wrangler/` and `.test-dist/` are ignored. Never place live TURN/Analytics secrets in the example config or repository.
