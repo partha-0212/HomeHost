@@ -20,7 +20,7 @@ final class MochiVoiceScheduler {
 
     static boolean shouldSpeak(Context context, String lineId,
                                boolean eligible, boolean priority) {
-        if (context == null || !eligible
+        if (!BuildConfig.MOCHI_CUTENESS_LAB || context == null || !eligible
                 || !SettingsStore.getBoolean(context, SettingsStore.MOCHI_VOICE_ENABLED, true)
                 || SettingsStore.getBoolean(context, SettingsStore.MASTER_MUTE, false)) {
             return false;
