@@ -594,30 +594,6 @@ public final class MainActivity extends Activity {
         toast("Screen sharing starts automatically after you approve a CONTROL request.");
     }
 
-    private void beginScreenShare() {
-        if (uid == null) {
-            toast("Sign in to the shared test account first.");
-            return;
-        }
-        if (!isAccessibilityServiceEnabled()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Enable remote touch")
-                    .setMessage("Android Accessibility is needed so the other phone can send taps, swipes and Back. The service does not read screen content or keystrokes.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Open Settings", (d, w) ->
-                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                    .show();
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            notificationRequestPending = true;
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
-            return;
-        }
-        launchFullDisplayConsent();
-    }
-
     private void launchFullDisplayConsent() {
         if (approvalRequestRef == null) return;
         try {
@@ -670,13 +646,6 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
         else startService(service);
         markRequestApproved();
-    }
-
-    private void stopScreenShare() {
-        stopService(new Intent(this, ScreenShareService.class));
-        if (ownDeviceRef != null) {
-            ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
-        }
     }
 
     private void signOut() {
