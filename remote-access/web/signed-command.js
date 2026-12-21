@@ -2,6 +2,7 @@
 // The payload is signed by digest, not by re-serializing JSON, so exact bytes are bound.
 
 const DOMAIN = new TextEncoder().encode("MOCHI-HUB-REMOTE-COMMAND-V1");
+const VERSION = 1;
 const MAX_PAYLOAD_BYTES = 64 * 1024;
 const MAX_LIFETIME_MS = 120_000;
 const CAPABILITIES = new Set([
@@ -35,9 +36,45 @@ function encodeString(value) {
 }
 
 function encodeLong(value) {
+  const integer = Number(value);
+  if (!Number.isSafeInteger(integer) || integer < 0) throw new Error("Invalid command integer field.");
   const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setBigUint64(0, BigInt(value), false);
+  new DataView(bytes.buffer).setBigUint64(0, BigInt(integer), false);
   return bytes;
+}
+
+/**
+ * Exact protocol-v1 transcript shared with RemoteCommandEnvelope.encodeForSignature().
+ * Exported so the cross-platform fixture exercises the same encoder used for live commands.
+ */
+export function encodeRemoteCommandTranscript(fields, nonceBytes, payloadDigest) {
+  if (!(nonceBytes instanceof Uint8Array) || nonceBytes.length !== 32) {
+    throw new Error("Command nonce must contain 256 bits.");
+  }
+  if (!(payloadDigest instanceof Uint8Array) || payloadDigest.length !== 32) {
+    throw new Error("Command digest must be 32 bytes.");
+  }
+  if (!fields || !CAPABILITIES.has(fields.capability) || !OPERATIONS.has(fields.operation)) {
+    throw new Error("Unknown capability or operation.");
+  }
+  return concat([
+    DOMAIN,
+    new Uint8Array([0, 0, 0, VERSION]),
+    encodeString(fields.ownerUid),
+    encodeString(fields.controllerId),
+    encodeString(fields.targetDeviceId),
+    encodeString(fields.sessionId),
+    encodeString(fields.operationId),
+    encodeString(fields.capability),
+    encodeString(fields.operation),
+    encodeLong(fields.sequence),
+    encodeLong(fields.issuedAt),
+    encodeLong(fields.expiresAt),
+    new Uint8Array([0, 0, 0, nonceBytes.length]),
+    nonceBytes,
+    new Uint8Array([0, 0, 0, payloadDigest.length]),
+    payloadDigest
+  ]);
 }
 
 export async function createSignedRemoteCommand(identity, fields, payloadBytes) {
@@ -61,41 +98,29 @@ export async function createSignedRemoteCommand(identity, fields, payloadBytes) 
       || expiresAt <= issuedAt || expiresAt - issuedAt > MAX_LIFETIME_MS) {
     throw new Error("Command sequence or time window is invalid.");
   }
-  const nonce = decodeBase64Url(fields.nonce);
-  if (nonce.length !== 32) throw new Error("Command nonce must contain 256 bits.");
+  const nonceBytes = decodeBase64Url(fields.nonce);
+  if (nonceBytes.length !== 32) throw new Error("Command nonce must contain 256 bits.");
 
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", payloadBytes));
-  const signed = concat([
-    DOMAIN,
-    new Uint8Array([0, 0, 0, 1]),
-    encodeString(ownerUid),
-    encodeString(controllerId),
-    encodeString(targetDeviceId),
-    encodeString(sessionId),
-    encodeString(operationId),
-    encodeString(fields.capability),
-    encodeString(fields.operation),
-    encodeLong(fields.sequence),
-    encodeLong(issuedAt),
-    encodeLong(expiresAt),
-    new Uint8Array([0, 0, 0, nonce.length]),
-    nonce,
-    new Uint8Array([0, 0, 0, digest.length]),
-    digest
-  ]);
+  const normalizedFields = {
+    ownerUid, controllerId, targetDeviceId, sessionId, operationId,
+    capability: fields.capability, operation: fields.operation,
+    sequence, issuedAt, expiresAt
+  };
+  const transcript = encodeRemoteCommandTranscript(normalizedFields, nonceBytes, digest);
   const signature = new Uint8Array(await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     identity.privateKey,
-    signed
+    transcript
   ));
   if (signature.length !== 64) throw new Error("Browser ECDSA signature is not 64-byte P1363.");
   return {
-    version: 1,
-    ownerUid: fields.ownerUid,
-    controllerId: fields.controllerId,
-    targetDeviceId: fields.targetDeviceId,
-    sessionId: fields.sessionId,
-    operationId: fields.operationId,
+    version: VERSION,
+    ownerUid,
+    controllerId,
+    targetDeviceId,
+    sessionId,
+    operationId,
     capability: fields.capability,
     operation: fields.operation,
     sequence,
@@ -131,5 +156,5 @@ function identifier(value, maximum, label, minimum = 1) {
 function toBase64Url(bytes) {
   let binary = "";
   for (const value of bytes) binary += String.fromCharCode(value);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
 }
