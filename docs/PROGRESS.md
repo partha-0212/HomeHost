@@ -1220,3 +1220,38 @@ CI source/resource checks and the production APK build are required for this pas
 - [ ] React Native host integration, Kiki SDK, model inference and STT are not implemented or benchmarked.
 - [ ] Pre-generated Kiki line audio bank does not exist yet; size must be measured after asset generation.
 - [ ] No APK build or physical-device acceptance is claimed.
+
+### First-run device setup integration — Goal 15 foundation
+
+**Date:** 2026-12-21  
+**Status:** MERGED foundation; Goal 15 remains incomplete until mutual approval and revocation are implemented.  
+**Pull request:** [#34](https://github.com/partha-0212/HomeHost/pull/34)  
+**Merge commit:** [cf10c97](https://github.com/partha-0212/HomeHost/commit/cf10c97af9f436cf9ea0bf0a315398360a75d28d)
+
+**Scope delivered**
+
+- Added a themed **Set up this device** entry to the protected Systems page in J.A.R.V.I.S. and Cute Mode. It opens the existing Firebase account/device setup activity inside the app; the local Nerds Only gate remains in front of it.
+- The setup screen now uses device-neutral language and displays the signed-in account state.
+- After successful Firebase sign-in, HomeHost now starts the host automatically if shared-storage access is already granted. Otherwise it explains the Android permission, opens the system settings when the owner chooses Continue, and resumes host startup when the owner returns after granting access.
+- Kept notification permission, notification history access, camera/microphone standby and Cloudflare TURN settings explicit. TURN remains optional; direct STUN/WebRTC is the default.
+- Removed tablet-specific wording and the hard-coded Redmi Pad from the browser companion. The page now refers to the selected Android device.
+- Added [docs/LAUNCH-SETUP.md](LAUNCH-SETUP.md), updated the root README and refreshed this progress-control summary.
+
+**Verification**
+
+- [Android CI #50700606175](https://github.com/partha-0212/HomeHost/actions/runs/50700606175): passed source validation, game asset validation, unit tests, Java compilation, debug APK assembly and artifact upload.
+- [Nerds Only Module CI #50700606205](https://github.com/partha-0212/HomeHost/actions/runs/50700606205): passed module tests and preview APK packaging.
+- [GitHub Pages deployment #50700606154](https://github.com/partha-0212/HomeHost/actions/runs/50700606154): passed dashboard/config verification and deployed the browser companion to https://partha-0212.github.io/HomeHost/.
+- Fresh main-branch APK artifact: [HomeHost-debug-APK #17395644165](https://github.com/partha-0212/HomeHost/actions/runs/50700606175).
+
+**Remaining product boundary**
+
+This milestone connects the first-run flow to the existing backend. It does not complete bilateral device approval/revocation, durable chat, resumable transfers, home monitoring, screen sharing, remote input or the final J.A.R.V.I.S. browser redesign. Those remain queued/partial; do not mark them complete based on this setup work.
+
+**Release signing finding**
+
+The Actions workflow currently uses the runner's default debug signing key. The prior working APK artifact and this main-branch APK have different SHA-256 signing-certificate fingerprints, so Android will not accept the new APK as an in-place update. The current debug build is suitable for a fresh install, not a guaranteed update. A stable release keystore must be configured only through protected GitHub Actions secrets before upgradeable releases are distributed. Never commit private signing material. Do not uninstall an existing copy just to apply this APK unless local-only data loss is explicitly accepted.
+
+**Owner acceptance still required**
+
+Firebase Email/Password must be enabled and the RTDB rules from `database.rules.json` must be published in the correct Firebase project. The Android App ID must be entered for each installation. The owner must grant Android's shared-storage and notification permissions. Real two-device browser/file/call tests, process-restart and overnight reliability tests remain unverified by CI.
