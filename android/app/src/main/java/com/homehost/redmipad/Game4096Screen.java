@@ -40,6 +40,7 @@ public final class Game4096Screen extends ScrollView {
     private TextView difficultyValue;
     private TextView undoButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
     private int movesSinceCompanionLine;
 
     private float touchStartX;
@@ -54,6 +55,7 @@ public final class Game4096Screen extends ScrollView {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
 
         int chance = currentFourTileChance();
         if (restoredState != null && !restoredState.isEmpty()) {

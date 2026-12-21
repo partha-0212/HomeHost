@@ -62,6 +62,7 @@ public final class SudokuGameScreen extends ScrollView {
     private TextView difficultyButton;
     private TextView notesButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
     private boolean notesEnabled;
     private boolean timerRunning;
     private boolean shuttingDown;
@@ -78,6 +79,7 @@ public final class SudokuGameScreen extends ScrollView {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
         restoreScreen(restoredState);
         if (engine == null && !generatingPuzzle) {
             engine = SudokuStore.loadSavedGame(activity);

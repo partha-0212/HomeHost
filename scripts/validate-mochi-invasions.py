@@ -42,7 +42,8 @@ for game,(path,anchor) in games.items():
     source=read(path)
     check(f"{game} enters from its engine-accepted input path",
           anchor in source and "companion.onAcceptedMove()" in source
-          and "MochiGameSessionController gameSession" in source)
+          and "MochiGameSessionController gameSession" in source
+          and "this.gameSession = gameSession;" in source)
 workflow=read(".github/workflows/homehost-build.yml")
 check("CI runs the dedicated invasion validator","validate-mochi-invasions.py" in workflow)
 for name,passed in checks: print(("PASS" if passed else "FAIL")+"  "+name)

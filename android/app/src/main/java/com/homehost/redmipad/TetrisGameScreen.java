@@ -53,6 +53,7 @@ public final class TetrisGameScreen extends ScrollView {
     private TextView pauseButton;
     private TextView holdButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
 
     private float touchStartX;
     private float touchStartY;
@@ -63,6 +64,7 @@ public final class TetrisGameScreen extends ScrollView {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
         engine = restoreState(restoredState);
         if (engine == null) engine = TetrisStore.loadSavedGame(activity);
         if (engine == null) engine = new TetrisEngine(currentDifficulty(), new Random().nextLong());

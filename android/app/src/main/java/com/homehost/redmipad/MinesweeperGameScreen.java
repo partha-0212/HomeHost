@@ -48,6 +48,7 @@ public final class MinesweeperGameScreen extends ScrollView {
     private LinearLayout difficultySelector;
     private TextView mineValue;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
     private TextView timeValue;
     private TextView bestValue;
     private TextView statusValue;
@@ -62,6 +63,7 @@ public final class MinesweeperGameScreen extends ScrollView {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
         restoreScreen(restoredState);
         if (engine == null) {
             engine = MinesweeperStore.loadSavedGame(activity);

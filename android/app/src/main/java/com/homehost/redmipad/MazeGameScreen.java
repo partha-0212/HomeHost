@@ -40,12 +40,14 @@ public final class MazeGameScreen extends ScrollView {
     private TextView statusValue;
     private TextView newPuzzleButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
     private boolean openingReactionSent;
 
     public MazeGameScreen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
 
         engine = restoreState(restoredState);
         if (engine == null) engine = MazeStore.loadSavedGame(activity);

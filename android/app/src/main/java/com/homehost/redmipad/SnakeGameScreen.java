@@ -48,6 +48,7 @@ public final class SnakeGameScreen extends ScrollView {
     private TextView statusValue;
     private TextView pauseButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
 
     private float touchStartX;
     private float touchStartY;
@@ -57,6 +58,7 @@ public final class SnakeGameScreen extends ScrollView {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
         engine = restoreState(restoredState);
         if (engine == null) engine = SnakeStore.loadSavedGame(activity);
         if (engine == null) engine = new SnakeEngine(currentDifficulty(), new Random().nextLong());
