@@ -21,7 +21,7 @@ The packaging pivot does not reduce project scope. The six games, Mochi characte
 |---|---|---|
 | Agent 1 — PR #46, host/core | `android/**`, `scripts/validate-source.py`, `.github/workflows/homehost-build.yml` | Games-only core; Settings destination; download/import; bundle verification and atomic activation; WebView runtime; versioned host bridge |
 | Agent 2 — PR #45, bundle/plugin | `workbench/nerds-only/**`, `.github/workflows/nerds-only-workbench-ci.yml` | Bundle manifest/content; J.A.R.V.I.S. and Mochi UIs; safety-key UI contract; bundle builder/validator; plugin SDK and documentation |
-| Agent 3 — this branch | Root README and this integration/acceptance document | Cross-PR contract audit, acceptance matrix, and documentation alignment; no edits to the two implementation surfaces |
+| Agent 3 — this branch | `docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md` and `integration-tests/validate-nerds-only-contract.py` | Cross-PR contract audit, static contract validator, acceptance matrix and security-risk review |
 
 Keep PR #45 and #46 draft until their changed-file boundaries remain disjoint and all integrated gates pass. If ownership changes, record the exact paths and acceptance criteria in the PR conversation before editing.
 
