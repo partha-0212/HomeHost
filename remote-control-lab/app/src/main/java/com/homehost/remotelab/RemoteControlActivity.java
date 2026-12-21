@@ -47,6 +47,8 @@ public final class RemoteControlActivity extends Activity {
     private DataChannel inputChannel;
     private SurfaceViewRenderer videoView;
     private TextView status;
+    private TextView connectingOverlay;
+    private String targetName;
     private VideoTrack remoteVideoTrack;
     private float downX, downY;
     private long downTime;
@@ -61,6 +63,7 @@ public final class RemoteControlActivity extends Activity {
         super.onCreate(state);
         uid = getIntent().getStringExtra("uid");
         targetDeviceId = getIntent().getStringExtra("target_device_id");
+        targetName = getIntent().getStringExtra("target_name");
         accessCode = getIntent().getStringExtra("access_code");
         sourceWidth = getIntent().getIntExtra("screen_width", 720);
         sourceHeight = getIntent().getIntExtra("screen_height", 1600);
@@ -95,38 +98,59 @@ public final class RemoteControlActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
-        root.setPadding(0, 0, 0, 0);
 
         FrameLayout videoFrame = new FrameLayout(this);
         videoFrame.setBackgroundColor(Color.BLACK);
         videoView = new SurfaceViewRenderer(this);
         videoFrame.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
+
+        connectingOverlay = new TextView(this);
+        String displayName = targetName == null || targetName.trim().isEmpty()
+                ? "the other phone" : targetName;
+        connectingOverlay.setText("CONNECTING TO " + displayName.toUpperCase(java.util.Locale.US)
+                + "\n\nThe live screen will appear here.\n\nOnce it says LIVE, touch the picture to control that phone.");
+        connectingOverlay.setTextColor(0xffe8eef5);
+        connectingOverlay.setTextSize(16);
+        connectingOverlay.setGravity(Gravity.CENTER);
+        connectingOverlay.setPadding(dp(28), dp(24), dp(28), dp(24));
+        connectingOverlay.setBackgroundColor(0xdd080d13);
+        FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -1);
+        videoFrame.addView(connectingOverlay, overlayParams);
         root.addView(videoFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.HORIZONTAL);
         dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setBackgroundColor(0xff111820);
-        dock.setPadding(dp(6), dp(3), dp(6), dp(3));
+        dock.setPadding(dp(8), dp(5), dp(8), dp(5));
 
+        LinearLayout statusGroup = new LinearLayout(this);
+        statusGroup.setOrientation(LinearLayout.VERTICAL);
         status = new TextView(this);
-        status.setText("Connecting…");
-        status.setTextSize(11);
+        status.setText("Starting secure connection…");
+        status.setTextSize(12);
+        status.setTypeface(null, android.graphics.Typeface.BOLD);
         status.setTextColor(0xffffcb74);
         status.setMaxLines(2);
-        dock.addView(status, new LinearLayout.LayoutParams(0, -2, 1f));
+        statusGroup.addView(status);
+        TextView gestureHint = new TextView(this);
+        gestureHint.setText("LIVE SCREEN: tap · swipe · press and hold");
+        gestureHint.setTextSize(10);
+        gestureHint.setTextColor(0xffaab9c8);
+        statusGroup.addView(gestureHint);
+        dock.addView(statusGroup, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Button back = button("BACK");
         back.setOnClickListener(v -> sendKey("back"));
-        dock.addView(back, new LinearLayout.LayoutParams(dp(78), dp(42)));
+        dock.addView(back, new LinearLayout.LayoutParams(dp(70), dp(46)));
 
         Button disconnect = button("DISCONNECT");
         disconnect.setOnClickListener(v -> finish());
-        LinearLayout.LayoutParams disconnectParams = new LinearLayout.LayoutParams(dp(112), dp(42));
-        disconnectParams.leftMargin = dp(4);
+        LinearLayout.LayoutParams disconnectParams = new LinearLayout.LayoutParams(dp(105), dp(46));
+        disconnectParams.leftMargin = dp(5);
         dock.addView(disconnect, disconnectParams);
 
-        root.addView(dock, new LinearLayout.LayoutParams(-1, dp(50)));
+        root.addView(dock, new LinearLayout.LayoutParams(-1, dp(62)));
         setContentView(root);
         videoView.setOnTouchListener((view, event) -> handleVideoTouch(event));
     }
@@ -270,7 +294,8 @@ public final class RemoteControlActivity extends Activity {
                     if (remoteVideoTrack != null) remoteVideoTrack.removeSink(videoView);
                     remoteVideoTrack = track;
                     remoteVideoTrack.addSink(videoView);
-                    setStatus("Live screen · touch to control.", true);
+                    if (connectingOverlay != null) connectingOverlay.setVisibility(View.GONE);
+                    setStatus("LIVE · touch the screen to control.", true);
                 });
             }
         };
@@ -413,6 +438,9 @@ public final class RemoteControlActivity extends Activity {
         if (status == null) return;
         status.setText(text);
         status.setTextColor(connected ? 0xff82dfb2 : 0xffffcb74);
+        if (connectingOverlay != null && remoteVideoTrack == null) {
+            connectingOverlay.setText(text + "\n\nThe live screen will appear here.\nTouch it after the video appears.");
+        }
     }
 
     private Button button(String value) {
