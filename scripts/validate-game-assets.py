@@ -157,9 +157,6 @@ def verify_git_blob(
     root: Path, relative: str, expected_bytes: Any, expected_git_sha: Any
 ) -> bytes:
     """Verify an imported runtime file against its upstream Git blob identity."""
-    data = verify_hash(root, relative, expected_bytes, hashlib.sha256(
-        _repo_file(root, relative, "runtime SFX").read_bytes()
-    ).hexdigest()) if False else None
     path = _repo_file(root, relative, "runtime SFX")
     byte_count = _required_int(expected_bytes, f"{relative}: bytes")
     git_sha = _required_sha(expected_git_sha, f"{relative}: gitBlobSha", length=40)
