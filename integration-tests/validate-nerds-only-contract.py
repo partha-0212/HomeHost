@@ -407,7 +407,7 @@ for identifier in LEGACY_IDENTIFIERS:
           identifier not in active_core_config)
 check("core Settings retains a Nerds Only destination", "Nerds Only" in core_text)
 check("core Settings shows the disabled official-download action", "Plugin not published yet" in core_text)
-check("core Settings provides an import action", "Import downloaded plugin" in core_text)
+check("core Settings provides an import action", "Import .hhplugin" in core_text)
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
 check("no-plugin Settings explicitly keeps all six games and ordinary Settings usable",
