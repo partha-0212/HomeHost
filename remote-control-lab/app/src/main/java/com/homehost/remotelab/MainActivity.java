@@ -3,6 +3,10 @@ package com.homehost.remotelab;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -25,11 +29,15 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.ChildEventListener;
 import com.google.firebase.database.ValueEventListener;
 
 import java.security.SecureRandom;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * One-installation home screen for both roles:
@@ -45,14 +53,11 @@ public final class MainActivity extends Activity {
     private LinearLayout root;
     private LinearLayout authPanel;
     private LinearLayout remotePanel;
-    private LinearLayout roleChooser;
-    private LinearLayout sharePanel;
-    private LinearLayout controlPanel;
+    private LinearLayout connectionPanel;
     private LinearLayout deviceList;
     private TextView accountStatus;
     private TextView inputStatus;
-    private TextView shareStatus;
-    private TextView shareCodeView;
+    private TextView connectionStatus;
     private TextView generalStatus;
     private TextView turnStatus;
 
@@ -60,6 +65,9 @@ public final class MainActivity extends Activity {
     private DatabaseReference devicesRef;
     private DatabaseReference ownDeviceRef;
     private ValueEventListener devicesListener;
+    private ChildEventListener incomingRequestsListener;
+    private final Set<String> promptedRequestIds = new HashSet<>();
+    private final Map<String, DataSnapshot> pendingRequests = new LinkedHashMap<>();
     private FirebaseAuth.AuthStateListener authStateListener;
 
     private String uid;
@@ -67,6 +75,9 @@ public final class MainActivity extends Activity {
     private String deviceId;
     private boolean projectionConsentPending;
     private boolean notificationRequestPending;
+    private boolean activityVisible;
+    private DatabaseReference approvalRequestRef;
+    private String approvalRequestId;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -90,199 +101,99 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        activityVisible = true;
         refreshInputStatus();
         refreshTurnStatus();
         if (auth != null && auth.getCurrentUser() != null && uid == null) {
             onAuthenticated(auth.getCurrentUser());
         }
+        showNextPendingRequest();
+    }
+
+    @Override protected void onPause() {
+        activityVisible = false;
+        super.onPause();
     }
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(18), dp(18), dp(24));
+        root.setPadding(dp(18), dp(18), dp(18), dp(28));
         root.setBackgroundColor(0xff0b1119);
         scroll.addView(root);
         setContentView(scroll);
 
-        root.addView(label("REMOTE CONTROL LAB", 23, 0xfff2f6fb, true));
-        root.addView(label("One APK on both phones. Share a screen or control the other phone.",
+        root.addView(label("REMOTE CONTROL", 25, 0xfff2f6fb, true));
+        root.addView(label("Your devices stay linked. Request access when you need it; the other person approves each session.",
                 13, 0xffb2bdc9, false), margins(0, 4, 0, 14));
 
-        generalStatus = label("Connecting to HomeHost test service…", 13, 0xffffcb74, false);
-        root.addView(generalStatus, margins(0, 0, 0, 8));
+        generalStatus = label("Connecting to HomeHost…", 13, 0xffffcb74, false);
+        root.addView(generalStatus, margins(0, 0, 0, 12));
 
         authPanel = new LinearLayout(this);
         authPanel.setOrientation(LinearLayout.VERTICAL);
         root.addView(authPanel);
-
-        authPanel.addView(label("Create a temporary test login on Vipanchi's phone first. Then sign into that same test login on your phone. Do not reuse your personal HomeHost password.",
-                13, 0xffd0d9e3, false), margins(0, 2, 0, 8));
-        emailField = field("Test account email");
+        authPanel.addView(label("Sign in once on both phones using the same test account. HomeHost remembers the sign-in, so you do not need to pair or enter a code again.",
+                14, 0xffd0d9e3, false), margins(0, 2, 0, 12));
+        emailField = field("Account email");
         emailField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         authPanel.addView(emailField);
-        passwordField = field("Temporary test password (8+ characters)");
+        passwordField = field("Password");
         passwordField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        authPanel.addView(passwordField);
-
-        Button create = button("Create temporary test account");
+        authPanel.addView(passwordField, margins(0, 0, 0, 8));
+        Button create = button("Create test account");
         create.setOnClickListener(v -> createTestAccount());
-        authPanel.addView(create, margins(0, 4, 0, 4));
+        authPanel.addView(create);
         Button signIn = button("Sign in");
         signIn.setOnClickListener(v -> signIn());
-        authPanel.addView(signIn);
-
+        authPanel.addView(signIn, margins(0, 6, 0, 4));
         accountStatus = label("Not signed in.", 13, 0xffffcb74, false);
         authPanel.addView(accountStatus, margins(0, 8, 0, 0));
 
-        remotePanel = new LinearLayout(this);
-        remotePanel.setOrientation(LinearLayout.VERTICAL);
-        root.addView(remotePanel);
-        remotePanel.setVisibility(View.GONE);
-
-        roleChooser = new LinearLayout(this);
-        roleChooser.setOrientation(LinearLayout.VERTICAL);
-        remotePanel.addView(roleChooser);
-        roleChooser.addView(label("WHAT DO YOU WANT TO DO?", 17, 0xfff2f6fb, true),
-                margins(0, 10, 0, 8));
-        roleChooser.addView(label("Pick the job for THIS phone. The two phones can choose different jobs.",
+        connectionPanel = new LinearLayout(this);
+        connectionPanel.setOrientation(LinearLayout.VERTICAL);
+        root.addView(connectionPanel);
+        connectionPanel.setVisibility(View.GONE);
+        connectionPanel.addView(label("YOUR DEVICES", 18, 0xfff2f6fb, true),
+                margins(0, 8, 0, 4));
+        connectionPanel.addView(label("Choose a device and press CONTROL. Its owner gets an approval prompt. Once they allow it, the live screen opens here.",
                 13, 0xffb2bdc9, false), margins(0, 0, 0, 10));
 
-        Button shareChoice = button("SHARE THIS PHONE");
-        shareChoice.setTextSize(16);
-        roleChooser.addView(shareChoice, margins(0, 2, 0, 3));
-        roleChooser.addView(label("This phone's screen will be visible on the other phone. The owner approves screen capture and enables touch access here.",
-                12, 0xffb2bdc9, false), margins(4, 0, 4, 14));
-        shareChoice.setOnClickListener(v -> showSharePanel());
+        inputStatus = label("Remote touch permission: checking…", 13, 0xffffcb74, false);
+        connectionPanel.addView(inputStatus, margins(0, 2, 0, 4));
+        Button enableTouch = button("Enable remote touch on this phone");
+        enableTouch.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        connectionPanel.addView(enableTouch, margins(0, 0, 0, 10));
 
-        Button controlChoice = button("VIEW & CONTROL ANOTHER PHONE");
-        controlChoice.setTextSize(16);
-        roleChooser.addView(controlChoice, margins(0, 2, 0, 3));
-        roleChooser.addView(label("The other phone's live screen appears full-screen here. Touch that picture to tap, swipe or long-press its real screen.",
-                12, 0xffb2bdc9, false), margins(4, 0, 4, 14));
-        controlChoice.setOnClickListener(v -> showControlPanel());
-
-        roleChooser.addView(label("Both phones must be signed into the same temporary test account. The phone being controlled must start sharing first.",
-                12, 0xffffcb74, false), margins(0, 4, 0, 12));
-        Button signOut = button("Sign out of test account");
-        signOut.setOnClickListener(v -> signOut());
-        roleChooser.addView(signOut, margins(0, 8, 0, 0));
-
-        sharePanel = new LinearLayout(this);
-        sharePanel.setOrientation(LinearLayout.VERTICAL);
-        remotePanel.addView(sharePanel);
-        sharePanel.setVisibility(View.GONE);
-        Button shareHome = button("← Back to actions");
-        shareHome.setOnClickListener(v -> showRoleChooser());
-        sharePanel.addView(shareHome, margins(0, 4, 0, 14));
-        sharePanel.addView(label("SHARE THIS PHONE", 22, 0xfff2f6fb, true));
-        sharePanel.addView(label("Do these steps on the phone whose screen you want to see remotely.",
-                13, 0xffb2bdc9, false), margins(0, 4, 0, 12));
-
-        sharePanel.addView(label("1  Enable touch control on this phone", 15, 0xfff2f6fb, true),
-                margins(0, 4, 0, 4));
-        sharePanel.addView(label("This is required only on the phone being controlled. Android's Accessibility service sends gestures; it does not read screen text or keystrokes.",
-                12, 0xffb2bdc9, false), margins(0, 0, 0, 6));
-        Button accessibility = button("Open Accessibility settings");
-        accessibility.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        sharePanel.addView(accessibility);
-        inputStatus = label("Remote touch: checking…", 13, 0xffffcb74, false);
-        sharePanel.addView(inputStatus, margins(0, 4, 0, 14));
-
-        sharePanel.addView(label("2  Start screen sharing", 15, 0xfff2f6fb, true),
-                margins(0, 2, 0, 4));
-        sharePanel.addView(label("Press the button, then approve Android's full-screen capture prompt. Keep the sharing notification active.",
-                12, 0xffb2bdc9, false), margins(0, 0, 0, 6));
-        shareStatus = label("Not sharing yet.", 13, 0xffb2bdc9, false);
-        sharePanel.addView(shareStatus, margins(0, 0, 0, 4));
-        Button startShare = button("START SCREEN SHARING");
-        startShare.setTextSize(16);
-        startShare.setOnClickListener(v -> beginScreenShare());
-        sharePanel.addView(startShare, margins(0, 2, 0, 4));
-        Button stopShare = button("Stop sharing");
-        stopShare.setOnClickListener(v -> stopScreenShare());
-        sharePanel.addView(stopShare, margins(0, 2, 0, 10));
-
-        sharePanel.addView(label("3  Give this code to the controller", 15, 0xfff2f6fb, true),
-                margins(0, 8, 0, 4));
-        sharePanel.addView(label("They enter it after selecting this phone in their VIEW & CONTROL screen.",
-                12, 0xffb2bdc9, false), margins(0, 0, 0, 4));
-        shareCodeView = label("------", 30, 0xffffcb74, true);
-        shareCodeView.setGravity(android.view.Gravity.CENTER);
-        shareCodeView.setLetterSpacing(0.16f);
-        sharePanel.addView(shareCodeView, margins(0, 4, 0, 4));
-        Button copyCode = button("Copy share code");
-        copyCode.setOnClickListener(v -> {
-            String code = shareCodeView.getText().toString().replace(" ", "").trim();
-            if (code.length() != 6 || !code.matches("\\d{6}")) {
-                toast("Start sharing first; the six-digit code will appear here.");
-                return;
-            }
-            android.content.ClipboardManager clipboard =
-                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Remote share code", code));
-            toast("Share code copied.");
-        });
-        sharePanel.addView(copyCode, margins(0, 2, 0, 8));
-
-        controlPanel = new LinearLayout(this);
-        controlPanel.setOrientation(LinearLayout.VERTICAL);
-        remotePanel.addView(controlPanel);
-        controlPanel.setVisibility(View.GONE);
-        Button controlHome = button("← Back to actions");
-        controlHome.setOnClickListener(v -> showRoleChooser());
-        controlPanel.addView(controlHome, margins(0, 4, 0, 14));
-        controlPanel.addView(label("VIEW & CONTROL ANOTHER PHONE", 22, 0xfff2f6fb, true));
-        controlPanel.addView(label("This is where you see the other phone. Choose the phone that is currently sharing, enter its six-digit code, and the live screen opens full-screen.",
-                13, 0xffb2bdc9, false), margins(0, 4, 0, 12));
-        controlPanel.addView(label("BEFORE YOU CONNECT", 14, 0xfff2f6fb, true),
-                margins(0, 2, 0, 4));
-        controlPanel.addView(label("On the other phone: Share this phone → Start screen sharing → approve Android's prompt → read out the code.",
-                12, 0xffffcb74, false), margins(0, 0, 0, 10));
-        controlPanel.addView(label("PHONES SHARING NOW", 15, 0xfff2f6fb, true),
-                margins(0, 2, 0, 4));
         deviceList = new LinearLayout(this);
         deviceList.setOrientation(LinearLayout.VERTICAL);
-        controlPanel.addView(deviceList);
-        controlPanel.addView(label("When connected, the screen appears right here on this phone. Tap the picture to tap the other phone; swipe and press-and-hold for gestures. Use Back or Disconnect at the bottom.",
-                12, 0xffb2bdc9, false), margins(0, 10, 0, 12));
+        connectionPanel.addView(deviceList);
 
-        controlPanel.addView(label("NETWORK OPTIONS (ONLY IF CONNECTION FAILS)", 14, 0xfff2f6fb, true),
-                margins(0, 12, 0, 4));
-        controlPanel.addView(label("Try the direct connection first. TURN is an optional relay fallback; if you configure it, use the same HTTPS credentials URL on both phones.",
+        Button refresh = button("Refresh devices");
+        refresh.setOnClickListener(v -> {
+            if (devicesRef != null) devicesRef.get()
+                    .addOnSuccessListener(this::renderDevices)
+                    .addOnFailureListener(error -> setGeneralStatus("Could not refresh: " + error.getMessage(), false));
+        });
+        connectionPanel.addView(refresh, margins(0, 10, 0, 10));
+
+        connectionStatus = label("No active remote session.", 12, 0xff95a4b5, false);
+        connectionPanel.addView(connectionStatus, margins(0, 0, 0, 8));
+
+        connectionPanel.addView(label("NETWORK FALLBACK", 14, 0xfff2f6fb, true),
+                margins(0, 16, 0, 4));
+        connectionPanel.addView(label("Direct connection is tried automatically. Configure TURN only if a connection fails on the mobile networks.",
                 12, 0xff95a4b5, false), margins(0, 0, 0, 4));
         turnStatus = label("TURN relay: not configured · direct connection will be tried", 12, 0xffffcb74, false);
-        controlPanel.addView(turnStatus, margins(0, 0, 0, 4));
+        connectionPanel.addView(turnStatus, margins(0, 0, 0, 4));
         Button configureTurn = button("Configure optional TURN relay");
         configureTurn.setOnClickListener(v -> configureTurnRelay());
-        controlPanel.addView(configureTurn, margins(0, 0, 0, 8));
+        connectionPanel.addView(configureTurn, margins(0, 0, 0, 12));
 
-        onLoggedOut();
-    }
-
-
-    private void showRoleChooser() {
-        if (roleChooser != null) roleChooser.setVisibility(View.VISIBLE);
-        if (sharePanel != null) sharePanel.setVisibility(View.GONE);
-        if (controlPanel != null) controlPanel.setVisibility(View.GONE);
-    }
-
-    private void showSharePanel() {
-        if (roleChooser != null) roleChooser.setVisibility(View.GONE);
-        if (sharePanel != null) sharePanel.setVisibility(View.VISIBLE);
-        if (controlPanel != null) controlPanel.setVisibility(View.GONE);
-        refreshInputStatus();
-        refreshTurnStatus();
-    }
-
-    private void showControlPanel() {
-        if (roleChooser != null) roleChooser.setVisibility(View.GONE);
-        if (sharePanel != null) sharePanel.setVisibility(View.GONE);
-        if (controlPanel != null) controlPanel.setVisibility(View.VISIBLE);
-        refreshTurnStatus();
-        if (devicesRef != null) devicesRef.get().addOnSuccessListener(this::renderDevices)
-                .addOnFailureListener(error -> setGeneralStatus("Could not refresh phones: " + error.getMessage(), false));
+        Button signOut = button("Sign out");
+        signOut.setOnClickListener(v -> signOut());
+        connectionPanel.addView(signOut, margins(0, 12, 0, 0));
     }
 
     private void configureTurnRelay() {
@@ -374,6 +285,7 @@ public final class MainActivity extends Activity {
         if (newUid.equals(uid) && ownDeviceRef != null) return;
 
         detachDeviceListener();
+        detachIncomingRequestsListener();
         uid = newUid;
         devicesRef = RemoteLabFirebase.database(this).getReference()
                 .child("users").child(uid).child("remoteControlLab").child("devices");
@@ -381,14 +293,15 @@ public final class MainActivity extends Activity {
         ownDeviceRef.onDisconnect().updateChildren(disconnectedPresence());
         ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
 
-        accountStatus.setText("Signed in: " + safe(user.getEmail()));
+        accountStatus.setText("Signed in · this device is linked");
         accountStatus.setTextColor(0xff82dfb2);
         authPanel.setVisibility(View.GONE);
-        remotePanel.setVisibility(View.VISIBLE);
+        connectionPanel.setVisibility(View.VISIBLE);
         attachDeviceListener();
+        attachIncomingRequestsListener();
         refreshInputStatus();
-        showRoleChooser();
-        setGeneralStatus("Signed in. Choose what this phone should do.", true);
+        refreshTurnStatus();
+        setGeneralStatus("Linked. Select the other device and press CONTROL.", true);
     }
 
     private void onLoggedOut() {
@@ -396,16 +309,16 @@ public final class MainActivity extends Activity {
         ownDeviceRef = null;
         devicesRef = null;
         detachDeviceListener();
+        detachIncomingRequestsListener();
         if (authPanel != null) authPanel.setVisibility(View.VISIBLE);
-        if (remotePanel != null) remotePanel.setVisibility(View.GONE);
+        if (connectionPanel != null) connectionPanel.setVisibility(View.GONE);
         if (accountStatus != null) {
             accountStatus.setText("Signed out.");
             accountStatus.setTextColor(0xffffcb74);
         }
         if (deviceList != null) deviceList.removeAllViews();
-        if (roleChooser != null) roleChooser.setVisibility(View.GONE);
-        if (sharePanel != null) sharePanel.setVisibility(View.GONE);
-        if (controlPanel != null) controlPanel.setVisibility(View.GONE);
+        pendingRequests.clear();
+        promptedRequestIds.clear();
     }
 
     private void attachDeviceListener() {
@@ -435,47 +348,225 @@ public final class MainActivity extends Activity {
         for (DataSnapshot device : snapshot.getChildren()) {
             if (deviceId.equals(device.getKey())) continue;
             Boolean online = device.child("online").getValue(Boolean.class);
-            Boolean sharing = device.child("sharing").getValue(Boolean.class);
-            if (!Boolean.TRUE.equals(online) || !Boolean.TRUE.equals(sharing)) continue;
+            if (!Boolean.TRUE.equals(online)) continue;
 
             found = true;
             String name = device.child("name").getValue(String.class);
             String targetId = device.getKey();
             int width = valueOrDefault(device.child("screenWidth").getValue(Long.class), 720);
             int height = valueOrDefault(device.child("screenHeight").getValue(Long.class), 1600);
-            Button connect = button("VIEW SCREEN & CONTROL  ·  " + (name == null ? "Android phone" : name));
-            connect.setOnClickListener(v -> askForCode(targetId, name, width, height));
-            deviceList.addView(connect, margins(0, 3, 0, 3));
+
+            TextView deviceName = label(name == null ? "Android device" : name, 16, 0xfff2f6fb, true);
+            deviceList.addView(deviceName, margins(0, 8, 0, 1));
+            deviceList.addView(label("Online · waiting for a control request", 12, 0xff82dfb2, false),
+                    margins(0, 0, 0, 3));
+            Button control = button("CONTROL");
+            control.setTextSize(16);
+            control.setOnClickListener(v -> requestAccess(targetId, name, width, height));
+            deviceList.addView(control, margins(0, 2, 0, 10));
+            View divider = new View(this);
+            divider.setBackgroundColor(0xff263545);
+            deviceList.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
         }
         if (!found) {
-            deviceList.addView(label("No phone is sharing yet. On the other phone, open Share this phone and press START SCREEN SHARING. The phone will appear here automatically.",
-                    13, 0xffffcb74, false));
+            deviceList.addView(label("No other device is online. Open Remote Control Lab on the other phone and sign in once with this same test account.",
+                    13, 0xffffcb74, false), margins(0, 8, 0, 8));
         }
     }
 
-    private void askForCode(String targetId, String name, int width, int height) {
-        EditText code = field("Six-digit share code");
-        code.setInputType(InputType.TYPE_CLASS_NUMBER);
+    private void requestAccess(String targetId, String name, int width, int height) {
+        if (devicesRef == null || uid == null) return;
+        DatabaseReference session = devicesRef.child(targetId).child("sessions").push();
+        String sessionId = session.getKey();
+        if (sessionId == null) {
+            toast("Could not create the access request.");
+            return;
+        }
+        Map<String, Object> request = new HashMap<>();
+        request.put("state", "requested");
+        request.put("approved", false);
+        request.put("requesterDeviceId", deviceId);
+        request.put("requesterName", Build.MANUFACTURER + " " + Build.MODEL);
+        request.put("createdAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        session.onDisconnect().removeValue();
+        session.setValue(request).addOnSuccessListener(unused -> {
+            Intent intent = new Intent(this, RemoteControlActivity.class);
+            intent.putExtra("uid", uid);
+            intent.putExtra("target_device_id", targetId);
+            intent.putExtra("target_name", name);
+            intent.putExtra("session_id", sessionId);
+            intent.putExtra("screen_width", width);
+            intent.putExtra("screen_height", height);
+            connectionStatus.setText("Access requested from " + (name == null ? "the other phone" : name)
+                    + " · waiting for approval…");
+            startActivity(intent);
+        }).addOnFailureListener(error ->
+                setGeneralStatus("Could not send access request: " + error.getMessage(), false));
+    }
+
+    private void attachIncomingRequestsListener() {
+        if (ownDeviceRef == null || incomingRequestsListener != null) return;
+        DatabaseReference requests = ownDeviceRef.child("sessions");
+        incomingRequestsListener = new ChildEventListener() {
+            @Override public void onChildAdded(DataSnapshot snapshot, String previousChildName) {
+                collectIncomingRequest(snapshot);
+            }
+            @Override public void onChildChanged(DataSnapshot snapshot, String previousChildName) {
+                collectIncomingRequest(snapshot);
+            }
+            @Override public void onChildRemoved(DataSnapshot snapshot) {
+                String id = snapshot.getKey();
+                pendingRequests.remove(id);
+                promptedRequestIds.remove(id);
+            }
+            @Override public void onChildMoved(DataSnapshot snapshot, String previousChildName) { }
+            @Override public void onCancelled(DatabaseError error) {
+                setGeneralStatus("Incoming access requests unavailable: " + error.getMessage(), false);
+            }
+        };
+        requests.addChildEventListener(incomingRequestsListener);
+    }
+
+    private void detachIncomingRequestsListener() {
+        if (ownDeviceRef != null && incomingRequestsListener != null) {
+            ownDeviceRef.child("sessions").removeEventListener(incomingRequestsListener);
+        }
+        incomingRequestsListener = null;
+    }
+
+    private void collectIncomingRequest(DataSnapshot snapshot) {
+        String id = snapshot.getKey();
+        String state = snapshot.child("state").getValue(String.class);
+        String requester = snapshot.child("requesterDeviceId").getValue(String.class);
+        if (id == null || !"requested".equalsIgnoreCase(state) ||
+                requester == null || requester.equals(deviceId)) return;
+        Long created = snapshot.child("createdAt").getValue(Long.class);
+        if (created != null && System.currentTimeMillis() - created > 180000L) {
+            snapshot.getRef().child("state").setValue("expired");
+            return;
+        }
+        pendingRequests.put(id, snapshot);
+        if (!activityVisible) {
+            postIncomingRequestNotification(snapshot);
+            return;
+        }
+        showNextPendingRequest();
+    }
+
+    private void showNextPendingRequest() {
+        if (!activityVisible || isFinishing() || approvalRequestRef != null) return;
+        for (Map.Entry<String, DataSnapshot> entry : pendingRequests.entrySet()) {
+            if (promptedRequestIds.contains(entry.getKey())) continue;
+            DataSnapshot request = entry.getValue();
+            String state = request.child("state").getValue(String.class);
+            if (!"requested".equalsIgnoreCase(state)) continue;
+            promptedRequestIds.add(entry.getKey());
+            showIncomingRequestDialog(request);
+            return;
+        }
+    }
+
+    private void showIncomingRequestDialog(DataSnapshot request) {
+        String requesterName = request.child("requesterName").getValue(String.class);
+        String label = requesterName == null ? "Another linked device" : requesterName;
         new AlertDialog.Builder(this)
-                .setTitle("Connect to " + (name == null ? "phone" : name))
-                .setMessage("Ask the owner to read the share code shown in their Remote Control Lab app.")
-                .setView(code)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Connect", (dialog, which) -> {
-                    String value = code.getText().toString().trim();
-                    if (value.length() != 6) {
-                        toast("The code must contain six digits.");
-                        return;
-                    }
-                    Intent intent = new Intent(this, RemoteControlActivity.class);
-                    intent.putExtra("uid", uid);
-                    intent.putExtra("target_device_id", targetId);
-                    intent.putExtra("target_name", name);
-                    intent.putExtra("access_code", value);
-                    intent.putExtra("screen_width", width);
-                    intent.putExtra("screen_height", height);
-                    startActivity(intent);
-                }).show();
+                .setTitle("Allow remote access?")
+                .setMessage(label + " wants to view and control this phone's screen. Your screen is not shared unless you approve. You can disconnect at any time.")
+                .setCancelable(false)
+                .setNegativeButton("Decline", (dialog, which) -> {
+                    request.getRef().child("state").setValue("denied");
+                    request.getRef().child("decidedAt").setValue(
+                            com.google.firebase.database.ServerValue.TIMESTAMP);
+                    pendingRequests.remove(request.getKey());
+                    showNextPendingRequest();
+                })
+                .setPositiveButton("Allow", (dialog, which) -> prepareApproval(request.getRef()))
+                .show();
+    }
+
+    private void prepareApproval(DatabaseReference requestRef) {
+        if (!isAccessibilityServiceEnabled()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("One-time setup required")
+                    .setMessage("Enable Remote Control Lab under Android Accessibility so the controller can send taps, swipes and Back. This service does not read screen text or keystrokes. Return here after enabling it, then ask for access again.")
+                    .setPositiveButton("Open Accessibility settings", (d, w) ->
+                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                    .setNegativeButton("Not now", null)
+                    .show();
+            return;
+        }
+        approvalRequestRef = requestRef;
+        approvalRequestId = requestRef.getKey();
+        promptedRequestIds.remove(approvalRequestId);
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationRequestPending = true;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+            return;
+        }
+        continueApproval();
+    }
+
+    private void continueApproval() {
+        if (approvalRequestRef == null || ownDeviceRef == null) return;
+        ownDeviceRef.child("sharing").get().addOnSuccessListener(snapshot -> {
+            boolean alreadyCapturing = Boolean.TRUE.equals(snapshot.getValue(Boolean.class));
+            if (alreadyCapturing) {
+                markRequestApproved();
+            } else {
+                launchFullDisplayConsent();
+            }
+        }).addOnFailureListener(error ->
+                setGeneralStatus("Could not check screen-sharing state: " + error.getMessage(), false));
+    }
+
+    private void markRequestApproved() {
+        if (approvalRequestRef == null) return;
+        Map<String, Object> update = new HashMap<>();
+        update.put("approved", true);
+        update.put("state", "approved");
+        update.put("decidedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        approvalRequestRef.updateChildren(update);
+        pendingRequests.remove(approvalRequestId);
+        approvalRequestRef = null;
+        approvalRequestId = null;
+        setGeneralStatus("Access approved. The other phone is connecting…", true);
+        showNextPendingRequest();
+    }
+
+    private void postIncomingRequestNotification(DataSnapshot request) {
+        try {
+            String channelId = "remote_access_requests";
+            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel channel = new NotificationChannel(channelId,
+                        "Remote access requests", NotificationManager.IMPORTANCE_HIGH);
+                channel.setDescription("Alerts when a linked device requests screen access.");
+                manager.createNotificationChannel(channel);
+            }
+            Intent open = new Intent(this, MainActivity.class);
+            open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent pending = PendingIntent.getActivity(this, 7311, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String name = request.child("requesterName").getValue(String.class);
+            Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, channelId) : new Notification.Builder(this);
+            builder.setSmallIcon(android.R.drawable.ic_menu_view)
+                    .setContentTitle("Remote access requested")
+                    .setContentText((name == null ? "A linked device" : name)
+                            + " wants to view this phone. Open to allow or decline.")
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .setPriority(Notification.PRIORITY_HIGH);
+            manager.notify(7311, builder.build());
+        } catch (Exception error) {
+            android.util.Log.w("RemoteLab", "Could not show access notification.", error);
+        }
+    }
+
+    private void beginScreenShare() {
+        // Legacy entry point intentionally disabled: sharing now starts only after an explicit request approval.
+        toast("Screen sharing starts automatically after you approve a CONTROL request.");
     }
 
     private void beginScreenShare() {
@@ -503,6 +594,7 @@ public final class MainActivity extends Activity {
     }
 
     private void launchFullDisplayConsent() {
+        if (approvalRequestRef == null) return;
         try {
             MediaProjectionManager manager = (MediaProjectionManager)
                     getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -513,9 +605,12 @@ public final class MainActivity extends Activity {
             } else {
                 consent = manager.createScreenCaptureIntent();
             }
+            projectionConsentPending = true;
             startActivityForResult(consent, REQUEST_MEDIA_PROJECTION);
         } catch (Exception error) {
             setGeneralStatus("Could not request screen capture: " + error.getMessage(), false);
+            approvalRequestRef = null;
+            approvalRequestId = null;
         }
     }
 
@@ -524,35 +619,32 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_NOTIFICATIONS && notificationRequestPending) {
             notificationRequestPending = false;
-            if (grantResults.length == 0 || grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                toast("Notifications are disabled. Android still shows active screen sharing in its system controls.");
-            }
-            launchFullDisplayConsent();
+            // Notification permission improves visibility of the active session but is not needed
+            // for the owner's explicit in-app approval or Android's screen-capture consent.
+            continueApproval();
         }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_MEDIA_PROJECTION) return;
+        if (requestCode != REQUEST_MEDIA_PROJECTION || !projectionConsentPending) return;
+        projectionConsentPending = false;
         if (resultCode != RESULT_OK || data == null) {
-            setGeneralStatus("Screen sharing was not approved. Nothing is being shared.", false);
+            if (approvalRequestRef != null) approvalRequestRef.child("state").setValue("denied");
+            approvalRequestRef = null;
+            approvalRequestId = null;
+            setGeneralStatus("Screen sharing was not approved. No access was granted.", false);
             return;
         }
 
-        String code = String.format(java.util.Locale.US, "%06d",
-                new SecureRandom().nextInt(1_000_000));
         Intent service = new Intent(this, ScreenShareService.class);
         service.putExtra(ScreenShareService.EXTRA_RESULT_CODE, resultCode);
         service.putExtra(ScreenShareService.EXTRA_RESULT_DATA, data);
         service.putExtra(ScreenShareService.EXTRA_UID, uid);
         service.putExtra(ScreenShareService.EXTRA_DEVICE_ID, deviceId);
-        service.putExtra(ScreenShareService.EXTRA_ACCESS_CODE, code);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
         else startService(service);
-
-        shareStatus.setText("Sharing starting. Keep the notification visible.");
-        shareCodeView.setText(code);
-        setGeneralStatus("Screen sharing has been approved. The other phone can now connect.", true);
+        markRequestApproved();
     }
 
     private void stopScreenShare() {
@@ -560,12 +652,9 @@ public final class MainActivity extends Activity {
         if (ownDeviceRef != null) {
             ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
         }
-        if (shareStatus != null) shareStatus.setText("Not sharing.");
-        if (shareCodeView != null) shareCodeView.setText("------");
     }
 
     private void signOut() {
-        stopScreenShare();
         if (ownDeviceRef != null) ownDeviceRef.updateChildren(disconnectedPresence());
         if (auth != null) auth.signOut();
         onLoggedOut();
@@ -583,7 +672,7 @@ public final class MainActivity extends Activity {
     private void refreshInputStatus() {
         if (inputStatus == null) return;
         boolean enabled = isAccessibilityServiceEnabled();
-        inputStatus.setText("Remote touch: " + (enabled ? "ENABLED" : "NOT ENABLED"));
+        inputStatus.setText("Remote touch setup: " + (enabled ? "READY" : "ENABLE ONCE ON THIS PHONE"));
         inputStatus.setTextColor(enabled ? 0xff82dfb2 : 0xffffcb74);
     }
 
@@ -658,6 +747,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         detachDeviceListener();
+        detachIncomingRequestsListener();
         if (auth != null && authStateListener != null) auth.removeAuthStateListener(authStateListener);
         super.onDestroy();
     }
