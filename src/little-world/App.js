@@ -184,7 +184,7 @@ export default function App() {
   ) || selectedCharacter.lines[0];
   const petState = petStates[selectedId] || createPetState();
   const activeReaction = reactions[selectedId];
-  const petMood = activeReaction?.mood || getPetMood(petState);
+  const petMood = getPetMood(petState);
   const mood = getMoodPalette(petMood);
 
   function showNextThought() {
