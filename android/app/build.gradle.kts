@@ -29,6 +29,27 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Legacy remote-device implementation remains in-tree as reference material,
+    // but it is not compiled into the games-only core application.
+    sourceSets.getByName("main") {
+        java.exclude(
+            "**/BootReceiver.java",
+            "**/CloudflareTurnManager.java",
+            "**/DeviceStatusRuntime.java",
+            "**/FirebaseDeviceStatusSource.java",
+            "**/FirebaseRuntime.java",
+            "**/FileTreeAccess.java",
+            "**/HostService.java",
+            "**/MainActivity.java",
+            "**/NotesAccessRuntime.java",
+            "**/NotificationHistoryService.java",
+            "**/NotificationHistoryStore.java",
+            "**/SafNotesSource.java",
+            "**/SecretStore.java",
+            "**/WebRtcHost.java"
+        )
+    }
+
     // Keep the normal product build voice-free. The isolated Moсhi Cuteness Lab
     // flavour carries optional pre-generated Kiki clips and local voice controls.
     flavorDimensions += "edition"
@@ -55,18 +76,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":device-status"))
-    implementation(project(":nerds-only-access"))
-    implementation(project(":nerds-only-jarvis"))
-    implementation(project(":nerds-only-mochi"))
     implementation("androidx.core:core:1.15.0")
     testImplementation("junit:junit:4.13.2")
-
-    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-database")
-
-    implementation("io.github.webrtc-sdk:android:150.7871.10")
 
     // React Native is mounted only by LittleWorldActivity; native arcade/game screens stay Java.
     implementation("com.facebook.react:react-android")
