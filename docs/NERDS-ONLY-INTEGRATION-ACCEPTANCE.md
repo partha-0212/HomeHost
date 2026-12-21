@@ -49,7 +49,7 @@ The plugin-side SDK at `workbench/nerds-only/PLUGIN-SDK.md` is the detailed sour
 
 ### Host bridge v1
 
-The plugin-side SDK defines an origin-scoped WebMessageListener named `HomeHostPlugin`. Requests use this envelope:
+The plugin-side SDK defines an origin-scoped WebMessageListener named `HomeHostPlugin`. AndroidX delivers a native `JavaScriptReplyProxy.postMessage(String)` reply to JavaScript as a **string** in `event.data`. The bundle must JSON-parse that string (and fail safely on malformed JSON) before reading `requestId`, `ok`, `data` or `message`; do not assume the event data is already a JavaScript object. See the [AndroidX WebViewCompat API reference](https://developer.android.com/reference/androidx/webkit/WebViewCompat).\n\nRequests use this envelope:
 
 ~~~json
 {
