@@ -16,6 +16,7 @@ import java.util.Base64;
 public final class RemoteCommandEnvelope {
     public static final int VERSION = 1;
     public static final int MAX_PAYLOAD_BYTES = 64 * 1024;
+    public static final int MAX_STRING_BYTES = 256;
     public static final long MAX_COMMAND_LIFETIME_MS = 120_000L;
     // JavaScript Number and Java long must represent the same protocol-v1 integers.
     public static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
@@ -135,7 +136,7 @@ public final class RemoteCommandEnvelope {
 
     private static void writeString(DataOutputStream out, String value) throws IOException {
         byte[] utf8 = value.getBytes(StandardCharsets.UTF_8);
-        if (utf8.length == 0 || utf8.length > 256) throw new IllegalArgumentException("Command string field is invalid.");
+        if (utf8.length == 0 || utf8.length > MAX_STRING_BYTES) throw new IllegalArgumentException("Command string field is invalid.");
         out.writeInt(utf8.length);
         out.write(utf8);
     }
