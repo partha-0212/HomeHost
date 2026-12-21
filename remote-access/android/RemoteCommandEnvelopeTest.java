@@ -23,9 +23,10 @@ public final class RemoteCommandEnvelopeTest {
         testSessionIdentityCannotChange();
         testDifferentSessionHasIndependentSequence();
         testOversizedPayloadRejected();
+        testUnsafeIntegerFieldsRejected();
         testSessionCapacityFailsClosed();
         testPerSessionCommandLimitFailsClosed();
-        System.out.println("RemoteCommandEnvelopeTest: 12/12 checks passed");
+        System.out.println("RemoteCommandEnvelopeTest: 13/13 scenarios passed");
     }
 
     private static void testValidEnvelopeAndPayload() throws Exception {
@@ -116,6 +117,31 @@ public final class RemoteCommandEnvelopeTest {
             create(new byte[RemoteCommandEnvelope.MAX_PAYLOAD_BYTES + 1], 1, randomNonce(), SESSION);
         } catch (IllegalArgumentException expected) { rejected = true; }
         check(rejected, "oversized payload rejected");
+    }
+
+    private static void testUnsafeIntegerFieldsRejected() throws Exception {
+        long unsafe = RemoteCommandEnvelope.MAX_SAFE_INTEGER + 1L;
+        boolean sequenceRejected = false;
+        try {
+            create(new byte[0], unsafe, randomNonce(), SESSION);
+        } catch (IllegalArgumentException expected) { sequenceRejected = true; }
+        check(sequenceRejected, "sequence above JavaScript's safe integer range rejected");
+
+        boolean issuedAtRejected = false;
+        try {
+            RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, unsafe, unsafe + 1L, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { issuedAtRejected = true; }
+        check(issuedAtRejected, "issued-at above safe integer range rejected");
+
+        boolean expiryRejected = false;
+        try {
+            RemoteCommandEnvelope.create("owner-uid", CONTROLLER, TARGET, SESSION, OPERATION_ID,
+                    RemoteCapabilityPolicy.Capability.FILES_LIST, RemoteCapabilityPolicy.Operation.LIST,
+                    1L, NOW, unsafe, randomNonce(), new byte[0]);
+        } catch (IllegalArgumentException expected) { expiryRejected = true; }
+        check(expiryRejected, "expiry above safe integer range rejected");
     }
 
     private static void testSessionCapacityFailsClosed() throws Exception {
