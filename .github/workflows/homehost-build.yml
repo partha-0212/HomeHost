@@ -3,7 +3,7 @@ name: HomeHost / Android CI
 on:
   workflow_dispatch:
   push:
-    branches: [main, mochi-hub-foundation]
+    branches: [main, mochi-hub-foundation, feature/mochi-cuteness-test-lab]
     paths:
       - 'android/**'
       - 'web/**'
@@ -65,16 +65,21 @@ jobs:
       - name: Validate Mochi character cast and dialogue
         run: python3 scripts/validate-mochi-cast.py
 
+      - name: Validate Mochi Kiki voice boundary
+        run: python3 scripts/validate-mochi-voice.py
+
       - name: Validate staged game resources
         run: python3 scripts/validate-game-assets.py
 
-      - name: Build debug APK
-        run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+      - name: Test and build Standard plus Mochi Cuteness Lab
+        run: gradle -p android --no-daemon :device-status:test :nerds-only-access:testDebugUnitTest :app:testStandardDebugUnitTest :app:testMochiLabDebugUnitTest :app:assembleStandardDebug :app:assembleMochiLabDebug
 
-      - name: Upload debug APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: HomeHost-debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Mochi-Cuteness-Lab-APKs
+          path: |
+            android/app/build/outputs/apk/mochiLab/debug/app-mochiLab-debug.apk
+            android/app/build/outputs/apk/standard/debug/app-standard-debug.apk
           if-no-files-found: error
           retention-days: 14
