@@ -84,7 +84,7 @@ public final class RemoteAccessContractTest {
         check(number(contract, "turn.requestBodyBytes") == TurnWorkerContract.REQUEST_BODY_BYTES,
                 "native TURN request body is disabled");
         check(required(contract, "turn.relayProvider").equals(TurnWorkerContract.PROVIDER), "TURN provider identity matches");
-        check(number(contract, "turn.successStatus") == TurnWorkerContract.MAX_SUCCESS_STATUS, "TURN success status matches");
+        check(number(contract, "turn.successStatus") == TurnWorkerContract.SUCCESS_STATUS, "TURN success status matches");
         check(number(contract, "turn.preflightStatus") == TurnWorkerContract.PREFLIGHT_STATUS, "TURN preflight status matches");
         check(number(contract, "turn.ttlSeconds") == TurnWorkerContract.TTL_SECONDS, "TURN credential TTL matches");
         check(number(contract, "turn.expiryClockSkewMs") == TurnWorkerContract.EXPIRY_CLOCK_SKEW_MS,
@@ -101,6 +101,13 @@ public final class RemoteAccessContractTest {
                 "TURN URL length cap matches");
         check(number(contract, "turn.maxCredentialFieldChars") == TurnWorkerContract.MAX_CREDENTIAL_FIELD_CHARS,
                 "TURN credential field cap matches");
+        for (String code : split(required(contract, "turn.errorCodes"))) {
+            int expectedStatus = (int) number(contract, "turn.errorStatus." + code);
+            check(TurnWorkerContract.expectedErrorStatus(code) == expectedStatus,
+                    "native Worker error status matches for " + code);
+        }
+        check(TurnWorkerContract.expectedErrorStatus("unknown_error") == -1,
+                "unknown native Worker error code rejected");
 
         System.out.println("RemoteAccessContractTest: shared protocol-v1 mappings and limits passed (" + mappings + " capabilities).");
     }
