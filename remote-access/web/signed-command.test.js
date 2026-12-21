@@ -63,5 +63,8 @@ await rejectsWith({ ownerUid: "\u00A0owner-uid" }, payload, /Invalid owner UID/)
 await rejectsWith({ ownerUid: "\uFEFFowner-uid" }, payload, /Invalid owner UID/);
 await rejectsWith({ ownerUid: "\uD800" }, payload, /Invalid command string field/);
 await rejectsWith({ ownerUid: "\uDC00" }, payload, /Invalid command string field/);
+await assert.doesNotReject(() => createSignedRemoteCommand(identity,
+  { ...fields, ownerUid: "\u001Cowner-uid" }, payload),
+  "Java control separators outside ECMAScript trim whitespace remain accepted consistently");
 
 console.log("signed-command: positive encoding plus 17 fail-closed boundary cases passed");
