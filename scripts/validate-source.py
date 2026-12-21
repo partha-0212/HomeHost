@@ -250,7 +250,7 @@ try:
           and "AudioAttributes.USAGE_GAME" in jarvis_audio
           and "AudioAttributes.USAGE_GAME" in mochi_audio
           and "AudioAttributes.USAGE_GAME" in entry_audio)
-    check("theme SFX obey global mute and the Nerds Only feedback slider",
+    check("plugin theme SFX preserve their independent mute and volume keys",
           all(term in jarvis_audio + mochi_audio + entry_audio
               for term in ('"master_mute"', '"nerds_feedback"', '"mochi_hub_settings"')))
     check("theme touches and navigation have live click feedback",
@@ -262,8 +262,10 @@ try:
           and "R.raw.jarvis_boot" in entry_audio
           and "R.raw.mochi_welcome" in entry_audio
           and "R.raw.mochi_sparkle" in entry_audio)
-    check("Nerds Only feedback setting describes the actual theme audio",
-          "Live volume for J.A.R.V.I.S. and Cute Mode touch and entry sounds." in settings_catalog)
+    settings_store = (ROOT / "android/app/src/main/java/com/homehost/redmipad/SettingsStore.java").read_text()
+    check("games-only Settings does not expose plugin theme-audio controls",
+          "nerds_feedback" not in settings_catalog.lower()
+          and "NERDS_FEEDBACK" not in settings_store)
     access_source = (ROOT / "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java").read_text()
     check("theme settings and dashboards expose media-volume hardware control",
           "setVolumeControlStream(AudioManager.STREAM_MUSIC)" in access_source
@@ -400,19 +402,21 @@ try:
           and "snapshotHistory" in settings_nav
           and "restore(" in settings_nav
           and "saveCurrentPosition" in settings_activity)
-    check("Settings preferences persist in their own local store",
+    check("Settings preferences persist only local game values",
           '"mochi_hub_settings"' in settings_store
           and "resetOrdinaryPreferences" in settings_store
-          and "SecretStore" in settings_store)
+          and "FirebaseRuntime" not in settings_store
+          and "SecretStore" not in settings_store)
     check("live accessibility preferences are applied to the arcade shell",
           "SettingsStore.textScale(this)" in arcade_activity
           and "SettingsStore.reducedMotion(this)" in arcade_activity
           and "SettingsStore.performTapHaptic" in (ROOT / "android/app/src/main/java/com/homehost/redmipad/ArcadeComponents.java").read_text())
-    check("Settings launches the protected Nerds Only gate rather than a handoff placeholder",
-          "bindNerdsAccess" in settings_activity
-          and "NerdsOnlyAccess.bindToSettingsRow" in settings_activity
-          and "launchNerdsTheme" in settings_activity
-          and "implemented in a later milestone" not in settings_activity)
+    check("Settings exposes the optional standalone Nerds Only plugin",
+          "buildPluginRow()" in settings_activity
+          and "getLaunchIntentForPackage" in settings_activity
+          and "NerdsOnlyBridgeContract.PLUGIN_PACKAGE" in settings_activity
+          and "NerdsOnlyAccess.bindToSettingsRow" not in settings_activity
+          and "JarvisDashboardActivity.class" not in settings_activity)
     check("arcade home uses the compact Mochi presence instead of the old promotional panel",
           "buildMochiHomePresence" in arcade_activity
           and "MOCHI'S THOUGHT" in arcade_activity
@@ -478,16 +482,19 @@ try:
     jarvis_manifest = (ROOT / "workbench/nerds-only/jarvis-theme/src/main/AndroidManifest.xml").read_text()
     mochi_manifest = (ROOT / "workbench/nerds-only/cute-theme/src/main/AndroidManifest.xml").read_text()
 
-    check("production Android includes all Nerds Only modules",
-          all(f'"{module}"' in settings_gradle for module in (
+    check("games-only app has no direct Nerds Only or device-status Gradle projects",
+          all(f'"{module}"' not in settings_gradle for module in (
               ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status"))
-          and all(f'implementation(project("{module}"))' in app_gradle for module in (
+          and all(f'implementation(project("{module}"))' not in app_gradle for module in (
               ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi", ":device-status")))
-    check("real Settings row opens the passcode gate and selected dashboard",
-          "NerdsOnlyAccess.bindToSettingsRow" in settings_activity
-          and "JarvisDashboardActivity.class" in settings_activity
-          and "MochiDashboardActivity.class" in settings_activity
-          and "implemented in a later milestone" not in settings_activity)
+    check("plugin source remains in the separately built workbench",
+          all((ROOT / rel).is_file() for rel in (
+              "workbench/nerds-only/feature/src/main/java/com/homehost/nerdsonly/NerdsOnlyAccess.java",
+              "workbench/nerds-only/jarvis-theme/src/main/java/com/homehost/nerdsonly/jarvis/JarvisDashboardActivity.java",
+              "workbench/nerds-only/cute-theme/src/main/java/com/homehost/nerdsonly/mochi/MochiDashboardActivity.java")))
+    check("host bridge implements protocol v1 without direct theme dependencies",
+          "NerdsOnlyBridgeProvider" in settings_activity or
+          (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeProvider.java").is_file())
     check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
           "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
           and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
@@ -543,22 +550,42 @@ for rel in ["database.rules.json", "firebase.json"]:
     except Exception as exc:
         check(f"{rel} parses", False, str(exc))
 
-# Manifest declarations are important for Android 14 behavior.
+# Core APK must not request or declare Nerds Only / remote-device capabilities.
 if manifest is not None:
     ns = "{http://schemas.android.com/apk/res/android}"
     permissions = {e.get(ns + "name") for e in manifest.findall("uses-permission")}
-    check("camera and microphone permissions declared", {"android.permission.CAMERA", "android.permission.RECORD_AUDIO"}.issubset(permissions))
-    check("MANAGE_EXTERNAL_STORAGE declared", "android.permission.MANAGE_EXTERNAL_STORAGE" in permissions)
+    forbidden_permissions = {
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+    }
+    check("games app requests no network, camera, microphone, storage or host-service permissions",
+          permissions.isdisjoint(forbidden_permissions))
     app = manifest.find("application")
     services = {e.get(ns + "name"): e for e in app.findall("service")}
-    notification = services.get(".NotificationHistoryService")
-    check("Notification Listener is exported with system binding permission",
-          notification is not None
-          and notification.get(ns + "exported") == "true"
-          and notification.get(ns + "permission") == "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
-    host = services.get(".HostService")
-    check("HostService declares dataSync/camera/microphone FGS types",
-          host is not None and host.get(ns + "foregroundServiceType") == "dataSync|camera|microphone")
+    check("games app declares no host or notification-listener services",
+          ".HostService" not in services and ".NotificationHistoryService" not in services
+          and not any("HostService" in name or "NotificationHistoryService" in name for name in services))
+    custom_permission = next((e for e in manifest.findall("permission")
+                              if e.get(ns + "name") == "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS"), None)
+    provider = next((e for e in app.findall("provider")
+                     if e.get(ns + "name") == ".NerdsOnlyBridgeProvider"), None)
+    check("optional plugin bridge is protected by a signature-only read permission",
+          custom_permission is not None
+          and custom_permission.get(ns + "protectionLevel") == "signature"
+          and provider is not None
+          and provider.get(ns + "exported") == "true"
+          and provider.get(ns + "readPermission") == "com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS"
+          and provider.get(ns + "authorities") == "com.homehost.redmipad.nerdsonly.bridge")
     activities = {e.get(ns + "name"): e for e in app.findall("activity")}
     launcher = activities.get(".ArcadeActivity")
     legacy_console = activities.get(".MainActivity")
@@ -569,9 +596,8 @@ if manifest is not None:
           launcher is not None and launcher.get(ns + "exported") == "true"
           and "android.intent.action.MAIN" in launcher_actions
           and "android.intent.category.LAUNCHER" in launcher_categories)
-    check("legacy host console remains non-exported",
-          legacy_console is not None and legacy_console.get(ns + "exported") == "false"
-          and legacy_console.find("intent-filter") is None)
+    check("legacy remote host console is not packaged as an Activity",
+          legacy_console is None)
     check("application launcher uses Mochi Hub adaptive icons",
           app.get(ns + "icon") == "@mipmap/ic_launcher"
           and app.get(ns + "roundIcon") == "@mipmap/ic_launcher_round"
