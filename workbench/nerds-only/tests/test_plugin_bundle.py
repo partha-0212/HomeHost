@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -89,6 +90,35 @@ class PluginBundleTests(unittest.TestCase):
         extra = (self.new_zip_info(name, mode), data)
         self.write_archive(target, rows, [extra])
         return target
+
+    def mark_zip_member_encrypted(self, archive_path: Path, member_name: str) -> None:
+        """Set the ZIP general-purpose encryption bit in both local and central headers."""
+        raw = bytearray(archive_path.read_bytes())
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            local_offset = archive.getinfo(member_name).header_offset
+
+        local_flags = struct.unpack_from("<H", raw, local_offset + 6)[0]
+        struct.pack_into("<H", raw, local_offset + 6, local_flags | 0x1)
+
+        cursor = 0
+        central_found = False
+        while True:
+            central_offset = raw.find(b"PK\\x01\\x02", cursor)
+            if central_offset < 0:
+                break
+            filename_length = struct.unpack_from("<H", raw, central_offset + 28)[0]
+            extra_length = struct.unpack_from("<H", raw, central_offset + 30)[0]
+            comment_length = struct.unpack_from("<H", raw, central_offset + 32)[0]
+            filename_start = central_offset + 46
+            filename = bytes(raw[filename_start:filename_start + filename_length]).decode("utf-8")
+            if filename == member_name:
+                central_flags = struct.unpack_from("<H", raw, central_offset + 8)[0]
+                struct.pack_into("<H", raw, central_offset + 8, central_flags | 0x1)
+                central_found = True
+                break
+            cursor = filename_start + filename_length + extra_length + comment_length
+        self.assertTrue(central_found, f"central directory entry not found: {member_name}")
+        archive_path.write_bytes(raw)
 
     def build_release(self) -> None:
         result = self.run_command(
@@ -388,6 +418,29 @@ class PluginBundleTests(unittest.TestCase):
         result = self.validate_release(target, self.public_key_path)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("compression ratio is too high", result.stdout.lower())
+
+    def test_signed_release_rejects_encrypted_zip_entries(self) -> None:
+        self.build_release()
+        target = self.work / "encrypted-entry.hhplugin"
+        self.write_archive(target, self.archive_rows(self.release_archive))
+        self.mark_zip_member_encrypted(target, "index.html")
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("encrypted zip entries are not allowed", result.stdout.lower())
+
+    def test_signed_release_rejects_total_uncompressed_payload_over_limit(self) -> None:
+        self.build_release()
+        rows = self.archive_rows(self.release_archive)
+        payload_size = 4 * 1024 * 1024 + 1
+        extras = [
+            (self.new_zip_info(f"bulk-{index}.txt"), os.urandom(payload_size))
+            for index in range(5)
+        ]
+        target = self.work / "total-expansion.hhplugin"
+        self.write_archive(target, rows, extras)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("archive exceeds 20 mib total uncompressed payload", result.stdout.lower())
 
     def test_signed_release_rejects_symlink_entries(self) -> None:
         self.build_release()
