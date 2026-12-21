@@ -7,6 +7,9 @@ import {
   getDatabase, ref, get, set, push, onValue, onChildAdded, remove, onDisconnect
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import { resolveDeviceState, capabilityLabel, callReadinessLabel } from "./device-status.mjs";
+import { firebaseUserPath } from "./firebase-paths.mjs";
+import { boundedText, finiteNonNegative, isRecord, normaliseDeviceEntries, normaliseFileItems, normaliseNotesResponse, normaliseNotificationItems, normaliseNoteText, normaliseTurnStatus, parsePortalMessage } from "./portal-data.mjs";
+import { createSessionEpoch } from "./session-epoch.mjs";
 
 const $ = (id) => document.getElementById(id);
 const cfg = window.HOMEHOST_FIREBASE_CONFIG;
@@ -47,6 +50,12 @@ let inventoryLoaded = false;
 let telemetryLoaded = false;
 let inventoryError = "";
 let telemetryError = "";
+let uploadBytesSent = 0;
+let activeUploadSize = 0;
+let activeConnectAbort = null;
+let transferHideTimer = null;
+const remoteSessionEpoch = createSessionEpoch();
+const callSessionEpoch = createSessionEpoch();
 
 const supportsLargeSave = window.isSecureContext && typeof window.showSaveFilePicker === "function";
 $("browserSupport").textContent = supportsLargeSave
@@ -88,8 +97,23 @@ async function describeIceRoute(connection) {
 }
 
 function normaliseIceServers(value) {
-  const list = Array.isArray(value) ? value : (value && typeof value === "object" ? Object.values(value) : []);
-  const servers = list.filter(server => server && (typeof server.urls === "string" || Array.isArray(server.urls)));
+  const list = Array.isArray(value) ? value : (isRecord(value) ? Object.values(value) : []);
+  const servers = list.flatMap(server => {
+    if (!isRecord(server)) return [];
+    const supplied = Array.isArray(server.urls) ? server.urls : [server.urls];
+    const urls = supplied.map(url => boundedText(url, 512))
+      .filter(url => /^(stun|stuns|turn|turns):/i.test(url));
+    if (!urls.length) return [];
+    const username = boundedText(server.username, 1024);
+    const credential = boundedText(server.credential, 1024);
+    if (urls.some(url => /^turns?:/i.test(url)) && (!username || !credential)) {
+      return urls.filter(url => !/^turns?:/i.test(url)).map(url => ({ urls: url })).map(item => [item])[0] || [];
+    }
+    return [{
+      urls: urls.length === 1 ? urls[0] : urls,
+      ...(username && credential ? { username, credential } : {})
+    }];
+  });
   return servers.length ? servers : [{ urls: "stun:stun.cloudflare.com:3478" }];
 }
 
@@ -106,11 +130,15 @@ function setConnection(message, connected = false, transport = "") {
   $("transport").textContent = transport;
 }
 function showTransfer(name, detail = "Preparing…") {
+  if (transferHideTimer !== null) {
+    clearTimeout(transferHideTimer);
+    transferHideTimer = null;
+  }
   $("transferPanel").classList.remove("hidden");
-  $("transferName").textContent = name;
+  $("transferName").textContent = boundedText(name, 255, "Transfer");
   $("transferPercent").textContent = "0%";
   $("progressFill").style.width = "0%";
-  $("transferDetail").textContent = detail;
+  $("transferDetail").textContent = boundedText(detail, 500, "Preparing…");
 }
 function updateTransfer(done, total) {
   const pct = total > 0 ? Math.min(100, done / total * 100) : 0;
@@ -118,8 +146,14 @@ function updateTransfer(done, total) {
   $("progressFill").style.width = `${pct}%`;
   $("transferDetail").textContent = `${niceSize(done)} of ${niceSize(total)}`;
 }
-function hideTransfer() { $("transferPanel").classList.add("hidden"); }
-function safeText(value) { return String(value ?? ""); }
+function hideTransfer() {
+  if (transferHideTimer !== null) {
+    clearTimeout(transferHideTimer);
+    transferHideTimer = null;
+  }
+  $("transferPanel").classList.add("hidden");
+}
+function safeText(value) { return boundedText(value, 4000); }
 
 async function collectClientInfo() {
   const info = {
@@ -207,15 +241,14 @@ function loadDevices() {
     ref(db, `users/${uid}/devices`),
     snapshot => {
       if (currentUser?.uid !== uid) return;
-      deviceInventory = snapshot.exists() && snapshot.val() && typeof snapshot.val() === "object"
-        ? snapshot.val() : {};
+      deviceInventory = isRecord(snapshot.val()) ? snapshot.val() : {};
       inventoryLoaded = true;
       renderDevices();
     },
     error => {
       if (currentUser?.uid !== uid) return;
       inventoryLoaded = true;
-      inventoryError = error?.message || "Device inventory could not be read.";
+      inventoryError = boundedText(error?.message, 180, "Device inventory could not be read.");
       renderDevices();
     }
   ));
@@ -223,8 +256,7 @@ function loadDevices() {
     ref(db, `users/${uid}/deviceStatus`),
     snapshot => {
       if (currentUser?.uid !== uid) return;
-      deviceTelemetry = snapshot.exists() && snapshot.val() && typeof snapshot.val() === "object"
-        ? snapshot.val() : {};
+      deviceTelemetry = isRecord(snapshot.val()) ? snapshot.val() : {};
       telemetryLoaded = true;
       telemetryError = "";
       renderDevices();
@@ -233,7 +265,7 @@ function loadDevices() {
       if (currentUser?.uid !== uid) return;
       telemetryLoaded = true;
       deviceTelemetry = {};
-      telemetryError = error?.message || "Live status could not be read.";
+      telemetryError = boundedText(error?.message, 180, "Live status could not be read.");
       renderDevices();
     }
   ));
@@ -252,39 +284,22 @@ function renderDevices() {
     return;
   }
 
-  const ids = new Set([
-    ...Object.keys(deviceInventory || {}),
-    ...Object.keys(deviceTelemetry || {})
-  ]);
-  const entries = [...ids]
-    .map(deviceId => [deviceId, deviceInventory[deviceId] || {}, deviceTelemetry[deviceId] || null])
-    .filter(([deviceId, metadata, telemetry]) =>
-      Boolean(deviceId) && (Boolean(metadata && typeof metadata === "object") ||
-      Boolean(telemetry && typeof telemetry === "object")));
-
+  const entries = normaliseDeviceEntries(deviceInventory, deviceTelemetry, Date.now());
   if (!entries.length) {
     $("deviceInfo").textContent = inventoryError
-      ? `Device inventory unavailable: ${inventoryError}`
-      : "No HomeHost devices are registered yet. Open HomeHost on each Android phone and complete account setup.";
-    if (telemetryError) $("deviceInfo").textContent += ` Live status unavailable: ${telemetryError}`;
+      ? "Device inventory unavailable: " + boundedText(inventoryError, 180)
+      : "No enrolled HomeHost devices are registered yet. Open HomeHost on each Android phone and complete account setup.";
+    if (telemetryError) $("deviceInfo").textContent += " Live status unavailable: " + boundedText(telemetryError, 180);
     return;
   }
 
-  const now = Date.now();
-  for (const [deviceId, metadata, telemetry] of entries) {
-    const health = resolveDeviceState(telemetry, now);
-    const metadataName = typeof metadata.name === "string" ? metadata.name.trim() : "";
-    const telemetryName = typeof telemetry?.name === "string" ? telemetry.name.trim() : "";
-    const modelName = [telemetry?.manufacturer, telemetry?.model]
-      .filter(value => typeof value === "string" && value.trim())
-      .join(" ").trim();
-    const deviceName = metadataName || telemetryName || modelName || "Android device";
-
+  for (const entry of entries) {
+    const { deviceId, telemetry, health, deviceName } = entry;
     const button = document.createElement("button");
     button.className = "device-card";
     button.disabled = health.state !== "ONLINE";
     button.title = health.detail;
-    button.setAttribute("aria-label", `${deviceName}, ${health.state}`);
+    button.setAttribute("aria-label", deviceName + ", " + health.state);
 
     const left = document.createElement("div");
     left.className = "device-card-main";
@@ -295,7 +310,7 @@ function renderDevices() {
     const details = document.createElement("div");
     details.className = "device-sub";
     details.textContent = health.lastSeen
-      ? `Last heartbeat ${new Date(health.lastSeen).toLocaleString()}`
+      ? "Last heartbeat " + new Date(health.lastSeen).toLocaleString()
       : "No verified live heartbeat";
 
     const capabilityRow = document.createElement("div");
@@ -309,35 +324,36 @@ function renderDevices() {
     for (const [label, value] of capabilities) {
       const chip = document.createElement("span");
       chip.className = "device-capability";
-      chip.textContent = `${label}: ${value}`;
+      chip.textContent = label + ": " + value;
       capabilityRow.append(chip);
     }
     left.append(name, details, capabilityRow);
 
     const status = document.createElement("span");
-    status.className = `device-status ${health.state.toLowerCase()}`;
+    status.className = "device-status " + health.state.toLowerCase();
     status.textContent = health.state === "ONLINE" ? "ONLINE · SELECT" : health.state;
     button.append(left, status);
     button.addEventListener("click", () => connectDevice(deviceId, deviceName));
     list.append(button);
   }
 
-  const count = entries.length;
-  $("deviceInfo").textContent = `${count} enrolled device${count === 1 ? "" : "s"} · only a recent measured host heartbeat is selectable. Switching targets closes the previous session first.`;
-  if (inventoryError) $("deviceInfo").textContent += ` Inventory warning: ${inventoryError}`;
-  if (telemetryError) $("deviceInfo").textContent += ` Live status unavailable: ${telemetryError}; all devices are shown as UNKNOWN until a measured status arrives.`;
+  $("deviceInfo").textContent = entries.length + " enrolled device" + (entries.length === 1 ? "" : "s")
+    + " · only a recent measured host heartbeat is selectable. Switching targets closes the previous session first.";
+  if (inventoryError) $("deviceInfo").textContent += " Inventory warning: " + boundedText(inventoryError, 180);
+  if (telemetryError) $("deviceInfo").textContent += " Live status unavailable: " + boundedText(telemetryError, 180)
+    + "; devices without a measured status remain UNKNOWN.";
 }
 
-async function readDeviceIceServers(deviceId) {
-  const snapshot = await get(ref(db, `users/${currentUser.uid}/devices/${deviceId}/iceServers`));
+async function readDeviceIceServers(uid, deviceId) {
+  const snapshot = await get(ref(db, firebaseUserPath(uid, "devices", deviceId, "iceServers")));
   return normaliseIceServers(snapshot.exists() ? snapshot.val() : null);
 }
 
-async function waitForTurnCheck(deviceId, timeoutMs = 65000) {
-  // The host first publishes a temporary STUN-only state while it checks Cloudflare.
-  // Wait for the final check (or timeout) before creating a peer connection.
-  const statusRef = ref(db, `users/${currentUser.uid}/devices/${deviceId}/turnStatus`);
-  return new Promise(resolve => {
+function waitForTurnCheck(uid, deviceId, timeoutMs = 65000, signal) {
+  // The host may publish STUN-only servers while its relay check is running.
+  // Abort the wait immediately when the selected target or account changes.
+  const statusRef = ref(db, firebaseUserPath(uid, "devices", deviceId, "turnStatus"));
+  return new Promise((resolve, reject) => {
     let finished = false;
     let off = () => {};
     const finish = async () => {
@@ -345,121 +361,234 @@ async function waitForTurnCheck(deviceId, timeoutMs = 65000) {
       finished = true;
       clearTimeout(timer);
       off();
-      try { resolve(await readDeviceIceServers(deviceId)); }
+      signal?.removeEventListener("abort", abort);
+      try { resolve(await readDeviceIceServers(uid, deviceId)); }
       catch { resolve([{ urls: "stun:stun.cloudflare.com:3478" }]); }
+    };
+    const abort = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      off();
+      signal?.removeEventListener("abort", abort);
+      const error = new Error("The selected device session changed.");
+      error.name = "AbortError";
+      reject(error);
     };
     const timer = setTimeout(finish, timeoutMs);
     const stopListening = onValue(statusRef, snapshot => {
+      if (signal?.aborted) { abort(); return; }
       if (!snapshot.exists()) return;
-      const status = String(snapshot.child("status").val() || "").toLowerCase();
+      const status = boundedText(snapshot.child("status").val(), 80).toLowerCase();
       if (status && !status.includes("being checked")) finish();
     }, () => finish());
     off = stopListening;
+    signal?.addEventListener("abort", abort, { once: true });
     if (finished) off();
+    if (signal?.aborted) abort();
   });
 }
 
 async function connectDevice(deviceId, name) {
-  await disconnectRemote();
+  const generation = remoteSessionEpoch.next();
+  await teardownRemoteResources();
+  const user = currentUser;
+  const uid = user?.uid;
+  if (!uid || !remoteSessionEpoch.isCurrent(generation)) return;
+
+  const deviceName = boundedText(name, 96, "Android device");
+  const controller = new AbortController();
+  activeConnectAbort = controller;
   activeDevice = deviceId;
   currentPath = "";
-  $("deviceTitle").textContent = name;
+  $("deviceTitle").textContent = deviceName;
   show("remotePanel");
-  setConnection("Negotiating a secure peer-to-peer connection…", false, "ICE checking");
-  try {
-    activeIceServers = await waitForTurnCheck(deviceId);
-    const deviceRoot = ref(db, `users/${currentUser.uid}/devices/${deviceId}`);
-    sessionUnsubscribers.push(onValue(ref(db, `users/${currentUser.uid}/devices/${deviceId}/iceServers`), snapshot => {
-      activeIceServers = normaliseIceServers(snapshot.exists() ? snapshot.val() : null);
-      const configuration = { iceServers: activeIceServers, iceTransportPolicy: "all" };
-      try { if (peer) peer.setConfiguration(configuration); } catch (error) { console.warn("Could not update file connection ICE servers", error); }
-      try { if (callPeer) callPeer.setConfiguration(configuration); } catch (error) { console.warn("Could not update call ICE servers", error); }
-    }));
-    sessionUnsubscribers.push(onValue(ref(db, `users/${currentUser.uid}/devices/${deviceId}/turnStatus`), snapshot => {
-      const status = snapshot.val();
-      const line = $("relayBudget");
-      if (!status) { line.textContent = "TURN relay budget: no report yet."; return; }
-      const used = Number(status.monthEgressBytes);
-      const cap = Number(status.capBytes || 250000000000);
-      const usageText = Number.isFinite(used) && used >= 0 ? `${(used / 1e9).toFixed(2)} / ${(cap / 1e9).toFixed(0)} GB this UTC month` : "usage not verified";
-      line.textContent = `${status.enabled ? "TURN fallback enabled" : "TURN fallback disabled"} · ${usageText} · ${status.status || ""}`;
-    }));
-    sessionUnsubscribers.push(onValue(ref(db, `users/${currentUser.uid}/devices/${deviceId}/callStandbyEnabled`), (standbySnapshot) => {
-      const ready = standbySnapshot.val() === true;
-      $("callIndicator").textContent = ready ? "CALLS READY" : "CALL STANDBY OFF";
-      $("callIndicator").classList.toggle("offline", !ready);
-      if (!callPeer) {
-        $("callStatus").textContent = ready
-          ? "device call standby is enabled. You can start a call."
-          : "Open HomeHost on the device and enable remote camera/call standby before leaving home.";
-      }
-    }));
-    const base = `users/${currentUser.uid}/devices/${deviceId}/sessions`;
-    const sessionId = crypto.randomUUID().replaceAll("-", "");
-    activeSessionRef = ref(db, `${base}/${sessionId}`);
-    await onDisconnect(activeSessionRef).remove();
+  setConnection("Negotiating a peer-to-peer connection…", false, "ICE checking");
 
-    peer = new RTCPeerConnection({
+  const isCurrent = () => remoteSessionEpoch.isCurrent(generation)
+    && currentUser?.uid === uid && activeDevice === deviceId;
+
+  let createdSessionRef = null;
+  try {
+    activeIceServers = await waitForTurnCheck(uid, deviceId, 65000, controller.signal);
+    if (!isCurrent()) return;
+
+    sessionUnsubscribers.push(onValue(
+      ref(db, firebaseUserPath(uid, "devices", deviceId, "iceServers")),
+      snapshot => {
+        if (!isCurrent()) return;
+        activeIceServers = normaliseIceServers(snapshot.exists() ? snapshot.val() : null);
+        const configuration = { iceServers: activeIceServers, iceTransportPolicy: "all" };
+        try { if (peer) peer.setConfiguration(configuration); } catch (error) { console.warn("Could not update file connection ICE servers", error); }
+        try { if (callPeer) callPeer.setConfiguration(configuration); } catch (error) { console.warn("Could not update call ICE servers", error); }
+      },
+      error => {
+        if (isCurrent()) $("relayBudget").textContent = "ICE configuration unavailable: " + boundedText(error?.message, 180, "read failed");
+      }
+    ));
+    sessionUnsubscribers.push(onValue(
+      ref(db, firebaseUserPath(uid, "devices", deviceId, "turnStatus")),
+      snapshot => {
+        if (!isCurrent()) return;
+        const status = normaliseTurnStatus(snapshot.val());
+        const line = $("relayBudget");
+        if (!status) { line.textContent = "TURN relay budget: no verified report."; return; }
+        const usageText = status.usageVerified
+          ? (status.usedBytes / 1e9).toFixed(2) + " / " + (status.capBytes / 1e9).toFixed(0) + " GB this UTC month"
+          : "usage not verified";
+        const enabledText = status.enabled === true ? "TURN fallback enabled"
+          : status.enabled === false ? "TURN fallback disabled" : "TURN state unknown";
+        line.textContent = enabledText + " · " + usageText + (status.status ? " · " + status.status : "");
+      },
+      error => {
+        if (isCurrent()) $("relayBudget").textContent = "TURN status unavailable: " + boundedText(error?.message, 180, "read failed");
+      }
+    ));
+    sessionUnsubscribers.push(onValue(
+      ref(db, firebaseUserPath(uid, "devices", deviceId, "callStandbyEnabled")),
+      standbySnapshot => {
+        if (!isCurrent()) return;
+        const reported = standbySnapshot.val();
+        const ready = reported === true;
+        $("callIndicator").textContent = ready ? "CALLS READY" : reported === false ? "CALL STANDBY OFF" : "CALL STATE UNKNOWN";
+        $("callIndicator").classList.toggle("offline", !ready);
+        if (!callPeer) {
+          $("callStatus").textContent = ready
+            ? "Device call standby is enabled. You can start a call."
+            : reported === false
+              ? "Call standby is off on this device. Enable it locally before starting a call."
+              : "The device has not reported call-standby readiness.";
+        }
+      },
+      error => {
+        if (isCurrent()) {
+          $("callIndicator").textContent = "CALL STATE UNKNOWN";
+          $("callIndicator").classList.add("offline");
+          $("callStatus").textContent = "Call readiness unavailable: " + boundedText(error?.message, 180, "read failed");
+        }
+      }
+    ));
+
+    const base = firebaseUserPath(uid, "devices", deviceId, "sessions");
+    const sessionId = crypto.randomUUID().replaceAll("-", "");
+    createdSessionRef = ref(db, base + "/" + sessionId);
+    activeSessionRef = createdSessionRef;
+    await onDisconnect(createdSessionRef).remove();
+    if (!isCurrent()) {
+      try { await remove(createdSessionRef); } catch { }
+      return;
+    }
+
+    const connection = new RTCPeerConnection({
       iceServers: activeIceServers,
       iceTransportPolicy: "all"
     });
-    dataChannel = peer.createDataChannel("homehost-file-v1", { ordered: true });
-    dataChannel.binaryType = "arraybuffer";
-    dataChannel.bufferedAmountLowThreshold = 256 * 1024;
-    dataChannel.onopen = () => {
-      setConnection("Connected securely", true, "WebRTC · direct if available");
+    peer = connection;
+    const channel = connection.createDataChannel("homehost-file-v1", { ordered: true });
+    dataChannel = channel;
+    channel.binaryType = "arraybuffer";
+    channel.bufferedAmountLowThreshold = 256 * 1024;
+    channel.onopen = () => {
+      if (!isCurrent() || peer !== connection || dataChannel !== channel) return;
+      setConnection("Connected", true, "WebRTC route resolving");
       requestList("");
       loadNotes();
     };
-    dataChannel.onclose = () => {
+    channel.onclose = () => {
+      if (!isCurrent() || dataChannel !== channel) return;
       setConnection("Connection closed", false, "Disconnected");
       rejectPendingTransfers(new Error("The device connection closed."));
     };
-    dataChannel.onerror = () => setConnection("Data channel error", false, "Connection issue");
-    dataChannel.onmessage = handleDataMessage;
-    peer.oniceconnectionstatechange = () => {
-      const state = peer ? peer.iceConnectionState : "closed";
+    channel.onerror = () => {
+      if (isCurrent() && dataChannel === channel) setConnection("Data channel error", false, "Connection issue");
+    };
+    channel.onmessage = event => handleDataMessage(event, channel, generation, uid, deviceId);
+
+    connection.oniceconnectionstatechange = () => {
+      if (!isCurrent() || peer !== connection) return;
+      const state = connection.iceConnectionState;
       if (state === "connected" || state === "completed") {
-        describeIceRoute(peer).then(route => { if (peer) setConnection("Connected securely", true, route); });
-      } else if (state === "failed" || state === "disconnected") setConnection(`Connection ${state}`, false, "No working ICE route");
+        describeIceRoute(connection).then(route => {
+          if (isCurrent() && peer === connection) setConnection("Connected", true, route);
+        });
+      } else if (state === "failed" || state === "disconnected") {
+        setConnection("Connection " + state, false, "No working ICE route");
+      }
     };
 
-    const hostCandidatesRef = ref(db, `${base}/${sessionId}/hostCandidates`);
-    const answerRef = ref(db, `${base}/${sessionId}/answer`);
+    const hostCandidatesRef = ref(db, base + "/" + sessionId + "/hostCandidates");
+    const answerRef = ref(db, base + "/" + sessionId + "/answer");
     const pendingHostCandidates = [];
-    sessionUnsubscribers.push(onChildAdded(hostCandidatesRef, async (candidateSnap) => {
-      if (!peer || !candidateSnap.exists()) return;
-      const candidate = new RTCIceCandidate(candidateSnap.val());
-      if (!peer.remoteDescription) { pendingHostCandidates.push(candidate); return; }
-      try { await peer.addIceCandidate(candidate); } catch (e) { console.warn("ICE candidate rejected", e); }
-    }));
-    sessionUnsubscribers.push(onValue(answerRef, async (answerSnap) => {
-      if (!peer || !answerSnap.exists() || peer.currentRemoteDescription) return;
+    sessionUnsubscribers.push(onChildAdded(hostCandidatesRef, async candidateSnap => {
+      if (!isCurrent() || peer !== connection || !candidateSnap.exists()) return;
+      const value = candidateSnap.val();
+      if (!isRecord(value)) return;
       try {
-        await peer.setRemoteDescription(new RTCSessionDescription(answerSnap.val()));
-        for (const candidate of pendingHostCandidates.splice(0)) await peer.addIceCandidate(candidate);
-      } catch (e) { setConnection("Could not accept device answer", false, "Signalling error"); }
+        const candidate = new RTCIceCandidate(value);
+        if (!connection.remoteDescription) { pendingHostCandidates.push(candidate); return; }
+        await connection.addIceCandidate(candidate);
+      } catch (error) {
+        if (isCurrent()) console.warn("ICE candidate rejected", error);
+      }
+    }));
+    sessionUnsubscribers.push(onValue(answerRef, async answerSnap => {
+      if (!isCurrent() || peer !== connection || !answerSnap.exists() || connection.currentRemoteDescription) return;
+      const answer = answerSnap.val();
+      if (!isRecord(answer) || answer.type !== "answer" || typeof answer.sdp !== "string" || answer.sdp.length > 65536) {
+        setConnection("Device returned an invalid WebRTC answer", false, "Signalling error");
+        return;
+      }
+      try {
+        await connection.setRemoteDescription(new RTCSessionDescription(answer));
+        if (!isCurrent() || peer !== connection) return;
+        for (const candidate of pendingHostCandidates.splice(0)) {
+          if (!isCurrent() || peer !== connection) return;
+          await connection.addIceCandidate(candidate);
+        }
+      } catch (error) {
+        if (isCurrent()) setConnection("Could not accept device answer: " + boundedText(error?.message, 180, "invalid answer"), false, "Signalling error");
+      }
     }));
 
     let sessionReady = false;
     const pendingCandidates = [];
-    peer.onicecandidate = async (event) => {
-      if (!event.candidate) return;
-      if (!sessionReady) { pendingCandidates.push(event.candidate.toJSON()); return; }
-      await push(ref(db, `${base}/${sessionId}/browserCandidates`), event.candidate.toJSON());
+    connection.onicecandidate = async event => {
+      if (!isCurrent() || peer !== connection || !event.candidate) return;
+      const candidate = event.candidate.toJSON();
+      if (!sessionReady) { pendingCandidates.push(candidate); return; }
+      try { await push(ref(db, base + "/" + sessionId + "/browserCandidates"), candidate); }
+      catch (error) {
+        if (isCurrent()) setConnection("Could not publish ICE candidate: " + boundedText(error?.message, 180, "signalling failed"), false, "Signalling error");
+      }
     };
-    const offer = await peer.createOffer();
-    await peer.setLocalDescription(offer);
-    await set(activeSessionRef, {
+
+    const offer = await connection.createOffer();
+    if (!isCurrent() || peer !== connection) return;
+    await connection.setLocalDescription(offer);
+    if (!isCurrent() || peer !== connection) return;
+    const clientInfo = await collectClientInfo();
+    if (!isCurrent() || peer !== connection) return;
+    await set(createdSessionRef, {
       createdAt: Date.now(),
       status: "waiting",
-      clientInfo: await collectClientInfo(),
-      offer: { type: peer.localDescription.type, sdp: peer.localDescription.sdp }
+      clientInfo,
+      offer: { type: connection.localDescription.type, sdp: connection.localDescription.sdp }
     });
+    if (!isCurrent() || peer !== connection) return;
     sessionReady = true;
-    for (const candidate of pendingCandidates) await push(ref(db, `${base}/${sessionId}/browserCandidates`), candidate);
-  } catch (e) {
-    setConnection("Could not connect: " + e.message, false, "Failed");
+    for (const candidate of pendingCandidates) {
+      if (!isCurrent() || peer !== connection) return;
+      await push(ref(db, base + "/" + sessionId + "/browserCandidates"), candidate);
+    }
+  } catch (error) {
+    if (isCurrent() && error?.name !== "AbortError") {
+      setConnection("Could not connect: " + boundedText(error?.message, 220, "Connection failed"), false, "Failed");
+    }
+    if (createdSessionRef && activeSessionRef !== createdSessionRef) {
+      try { await remove(createdSessionRef); } catch { }
+    }
+  } finally {
+    if (activeConnectAbort === controller) activeConnectAbort = null;
   }
 }
 
@@ -467,93 +596,154 @@ function requestList(path) {
   currentPath = path || "";
   if (!dataChannel || dataChannel.readyState !== "open") return;
   dataChannel.send(JSON.stringify({ type: "list", path: currentPath }));
-  $("fileList").innerHTML = '<p class="muted">Loading folder…</p>';
+  const loading = document.createElement("p");
+  loading.className = "muted";
+  loading.textContent = "Loading folder…";
+  $("fileList").replaceChildren(loading);
   $("breadcrumb").textContent = "/" + currentPath;
 }
 
-async function handleDataMessage(event) {
+async function handleDataMessage(event, channel, generation, uid, deviceId) {
+  const isCurrent = () => remoteSessionEpoch.isCurrent(generation)
+    && dataChannel === channel && currentUser?.uid === uid && activeDevice === deviceId;
+  if (!isCurrent()) return;
+
   if (typeof event.data !== "string") {
-    if (!activeDownload) return;
-    const chunk = event.data instanceof Blob ? await event.data.arrayBuffer() : event.data;
     const download = activeDownload;
+    if (!download) return;
+    let chunk;
+    try {
+      chunk = event.data instanceof Blob ? await event.data.arrayBuffer() : event.data;
+    } catch {
+      download.failure = new Error("The received file chunk could not be read.");
+      return;
+    }
+    if (!isCurrent() || activeDownload !== download) return;
+    const bytes = chunk instanceof ArrayBuffer
+      ? new Uint8Array(chunk)
+      : ArrayBuffer.isView(chunk)
+        ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength)
+        : null;
+    if (!bytes || bytes.byteLength === 0 || bytes.byteLength > 1_048_576) {
+      download.failure = new Error("The device sent an invalid or oversized file chunk.");
+      try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
+      return;
+    }
     download.queue = download.queue.then(async () => {
-      await download.writer.write(new Uint8Array(chunk));
-      download.written += chunk.byteLength;
+      if (!isCurrent() || activeDownload !== download) return;
+      await download.writer.write(bytes);
+      if (!isCurrent() || activeDownload !== download) return;
+      download.written += bytes.byteLength;
       updateTransfer(download.written, download.expected);
-      if (download.written - download.lastAck >= 1024 * 1024 && dataChannel && dataChannel.readyState === "open") {
-        dataChannel.send(JSON.stringify({ type: "downloadAck", bytes: download.written }));
+      if (download.written - download.lastAck >= 1024 * 1024 && channel.readyState === "open") {
+        channel.send(JSON.stringify({ type: "downloadAck", bytes: download.written }));
         download.lastAck = download.written;
       }
-    }).catch((error) => {
+    }).catch(error => {
       download.failure = error;
-      if (dataChannel && dataChannel.readyState === "open") dataChannel.send(JSON.stringify({ type: "cancelTransfer" }));
+      try { if (isCurrent() && channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
     });
     return;
   }
-  let msg;
-  try { msg = JSON.parse(event.data); } catch { return; }
-  if (msg.type === "listResult") renderFiles(msg.items || [], msg.path || "");
-  else if (msg.type === "fileStart") {
+
+  const msg = parsePortalMessage(event.data);
+  if (!msg || typeof msg.type !== "string" || msg.type.length > 64 || !isCurrent()) return;
+
+  if (msg.type === "listResult") {
+    renderFiles(msg.items, boundedText(msg.path, 4096));
+  } else if (msg.type === "fileStart") {
     if (!activeDownload) return;
+    const fullSize = finiteNonNegative(msg.size);
+    const offset = msg.offset === undefined ? 0 : finiteNonNegative(msg.offset);
+    if (fullSize === null || offset === null || !Number.isSafeInteger(fullSize)
+        || !Number.isSafeInteger(offset) || offset > fullSize) {
+      const download = activeDownload;
+      activeDownload = null;
+      clearTimeout(download.startTimer);
+      try { await download.writer.abort(); } catch { }
+      if (isCurrent()) $("transferDetail").textContent = "The device returned invalid file-size metadata. Download aborted.";
+      try { if (isCurrent() && channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
+      return;
+    }
     clearTimeout(activeDownload.startTimer);
-    activeDownload.expected = Math.max(0, Number(msg.size) - Number(msg.offset || 0));
+    activeDownload.expected = fullSize - offset;
     activeDownload.lastAck = 0;
-    showTransfer(msg.name || "Download", "Receiving file directly from your device…");
+    showTransfer(boundedText(msg.name, 255, "Download"), "Receiving file directly from your device…");
     updateTransfer(0, activeDownload.expected);
   } else if (msg.type === "fileEnd") {
     if (!activeDownload) return;
     const download = activeDownload;
     try {
       await download.queue;
+      if (!isCurrent() || activeDownload !== download) return;
       if (download.failure) throw download.failure;
-      if (download.written !== download.expected) throw new Error(`Size mismatch: received ${download.written} bytes, expected ${download.expected}.`);
+      if (download.written !== download.expected) {
+        throw new Error("Size mismatch: received " + download.written + " bytes, expected " + download.expected + ".");
+      }
       await download.writer.close();
+      if (!isCurrent() || activeDownload !== download) return;
+      clearTimeout(download.startTimer);
       activeDownload = null;
       updateTransfer(download.written, download.expected);
       $("transferDetail").textContent = "Saved and size-verified.";
-      setTimeout(hideTransfer, 3500);
-    } catch (e) {
+      transferHideTimer = setTimeout(hideTransfer, 3500);
+    } catch (error) {
       try { await download.writer.abort(); } catch { }
+      if (!isCurrent() || activeDownload !== download) return;
+      clearTimeout(download.startTimer);
       activeDownload = null;
-      $("transferDetail").textContent = "Transfer failed: " + e.message;
+      $("transferDetail").textContent = "Transfer failed: " + boundedText(error?.message, 220, "write failed");
     }
   } else if (msg.type === "uploadReady") {
     if (uploadReadyResolve) { uploadReadyResolve(msg); uploadReadyResolve = null; uploadReadyReject = null; }
   } else if (msg.type === "uploadComplete") {
     if (uploadCompleteResolve) { uploadCompleteResolve(msg); uploadCompleteResolve = null; uploadCompleteReject = null; }
   } else if (msg.type === "notificationHistoryResult") {
-    renderNotifications(msg.items || []);
-    $("notificationInfo").textContent = msg.available
-      ? `Showing ${Number((msg.items || []).length)} recent stored notification events. History is retained locally on the device for up to 30 days.`
-      : "Notification Access is not enabled on the device. Enable it in HomeHost settings first.";
+    const items = normaliseNotificationItems(msg.items);
+    renderNotifications(items);
+    $("notificationInfo").textContent = msg.available === true
+      ? "Showing " + items.length + " recent stored notification events. History is retained locally on the device for up to 30 days."
+      : msg.available === false
+        ? "Notification Access is not enabled on the device. Enable it in HomeHost settings first."
+        : "The device did not report whether notification history is available.";
   } else if (msg.type === "notesListResult") {
     renderNotes(msg);
   } else if (msg.type === "noteReadResult") {
-    $("noteReaderTitle").textContent = safeText(msg.title || "Note");
-    $("noteReaderMeta").textContent = [msg.mimeType, msg.source,
-      msg.modifiedAt ? new Date(Number(msg.modifiedAt)).toLocaleString() : ""].filter(Boolean).join(" · ");
-    $("noteContent").textContent = safeText(msg.text || "");
+    const modifiedAt = finiteNonNegative(msg.modifiedAt);
+    $("noteReaderTitle").textContent = boundedText(msg.title, 255, "Note");
+    $("noteReaderMeta").textContent = [
+      boundedText(msg.mimeType, 128),
+      boundedText(msg.source, 160),
+      modifiedAt !== null && modifiedAt <= 8_640_000_000_000_000 ? new Date(modifiedAt).toLocaleString() : ""
+    ].filter(Boolean).join(" · ");
+    $("noteContent").textContent = normaliseNoteText(msg.text);
     $("noteReader").classList.remove("hidden");
     $("notesInfo").textContent = "Opened read-only. The original note remains unchanged on the host.";
   } else if (msg.type === "notesError") {
-    $("notesInfo").textContent = "Notes request failed: " + safeText(msg.message || "Unknown error");
+    $("notesInfo").textContent = "Notes request failed: " + boundedText(msg.message, 300, "Unknown error");
   } else if (msg.type === "uploadAck") {
-    uploadAckBytes = Math.max(uploadAckBytes, Number(msg.bytes) || 0);
-    const pending = uploadAckWaiters.splice(0);
-    for (const waiter of pending) {
-      if (uploadAckBytes >= waiter.target) { clearTimeout(waiter.timer); waiter.resolve(); }
-      else uploadAckWaiters.push(waiter);
+    const acknowledged = finiteNonNegative(msg.bytes);
+    if (acknowledged !== null && Number.isSafeInteger(acknowledged)
+        && acknowledged <= uploadBytesSent && acknowledged <= activeUploadSize) {
+      uploadAckBytes = Math.max(uploadAckBytes, acknowledged);
+      const pending = uploadAckWaiters.splice(0);
+      for (const waiter of pending) {
+        if (uploadAckBytes >= waiter.target) { clearTimeout(waiter.timer); waiter.resolve(); }
+        else uploadAckWaiters.push(waiter);
+      }
     }
   } else if (msg.type === "error") {
-    const error = new Error(msg.message);
+    const message = boundedText(msg.message, 300, "The device reported an error.");
+    const error = new Error(message);
     if (uploadReadyReject) { uploadReadyReject(error); uploadReadyReject = null; uploadReadyResolve = null; }
     if (uploadCompleteReject) { uploadCompleteReject(error); uploadCompleteReject = null; uploadCompleteResolve = null; }
     if (activeDownload) {
-      clearTimeout(activeDownload.startTimer);
-      try { await activeDownload.writer.abort(); } catch { }
+      const download = activeDownload;
       activeDownload = null;
+      clearTimeout(download.startTimer);
+      try { await download.writer.abort(); } catch { }
     }
-    $("transferDetail").textContent = "Error: " + msg.message;
+    if (isCurrent()) $("transferDetail").textContent = "Error: " + message;
   }
 }
 
@@ -569,15 +759,16 @@ function loadNotes() {
 }
 
 function renderNotes(response) {
+  const safe = normaliseNotesResponse(response);
   const list = $("notesList");
   list.replaceChildren();
-  const items = Array.isArray(response.items) ? response.items : [];
-  const status = String(response.availability || "UNKNOWN").toUpperCase();
-  const detail = safeText(response.detail || "");
-  const count = response.sourceCount == null ? "unknown number of" : String(response.sourceCount);
+  const items = safe.items;
+  const status = safe.availability;
+  const detail = safe.detail;
+  const count = safe.sourceCount === null ? "an unknown number of" : safe.sourceCount;
   $("notesInfo").textContent = status === "CURRENT"
-    ? `${items.length} readable text note(s) indexed from ${count} selected folder(s). Read-only access.`
-    : detail || `Notes index: ${status.toLowerCase()}.`;
+    ? items.length + " readable text note(s) indexed from " + count + " selected folder(s). Read-only access."
+    : detail || "Notes index: " + status.toLowerCase() + ".";
   if (!items.length) {
     const empty = document.createElement("p");
     empty.className = "muted";
@@ -594,15 +785,14 @@ function renderNotes(response) {
     meta.className = "note-meta";
     const title = document.createElement("div");
     title.className = "notification-title";
-    title.textContent = safeText(note.title || "Untitled note");
+    title.textContent = note.title;
     const sub = document.createElement("div");
     sub.className = "tiny muted";
-    const size = Number(note.sizeBytes);
-    const sizeText = size >= 0 ? `${(size / 1024).toFixed(size < 10240 ? 1 : 0)} KB` : "Size unknown";
-    const modified = Number(note.modifiedAt) > 0
-      ? new Date(Number(note.modifiedAt)).toLocaleString() : "Modified time unknown";
-    sub.textContent = [safeText(note.source || "Selected folder"), safeText(note.mimeType || "text"),
-      sizeText, modified].join(" · ");
+    const sizeText = note.sizeBytes === null
+      ? "Size unknown" : (note.sizeBytes / 1024).toFixed(note.sizeBytes < 10240 ? 1 : 0) + " KB";
+    const modified = note.modifiedAt !== null
+      ? new Date(note.modifiedAt).toLocaleString() : "Modified time unknown";
+    sub.textContent = [note.source, note.mimeType, sizeText, modified].join(" · ");
     meta.append(title, sub);
     const read = document.createElement("button");
     read.className = "secondary file-action";
@@ -614,13 +804,15 @@ function renderNotes(response) {
 }
 
 function readNote(id) {
+  const noteId = boundedText(id, 256);
+  if (!noteId) { $("notesInfo").textContent = "The device returned an invalid note identifier."; return; }
   if (!dataChannel || dataChannel.readyState !== "open") {
     $("notesInfo").textContent = "Connect to the host first.";
     return;
   }
   $("notesInfo").textContent = "Opening note over the encrypted WebRTC channel…";
   $("noteReader").classList.add("hidden");
-  dataChannel.send(JSON.stringify({ type: "notesRead", id: String(id || "") }));
+  dataChannel.send(JSON.stringify({ type: "notesRead", id: noteId }));
 }
 
 function loadNotificationHistory() {
@@ -633,26 +825,43 @@ function loadNotificationHistory() {
 }
 
 function renderNotifications(items) {
+  const safeItems = normaliseNotificationItems(items);
   const list = $("notificationList");
   list.replaceChildren();
-  if (!items.length) {
-    const empty = document.createElement("p"); empty.className = "muted";
-    empty.textContent = "No notification events have been stored yet."; list.append(empty); return;
+  if (!safeItems.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = Array.isArray(items) && items.length
+      ? "The device returned no valid notification entries."
+      : "No notification events have been stored yet.";
+    list.append(empty);
+    return;
   }
-  for (const item of items) {
-    const card = document.createElement("article"); card.className = "notification-item";
-    const top = document.createElement("div"); top.className = "notification-top";
-    const app = document.createElement("span"); app.textContent = safeText(item.appName || item.packageName || "Application");
+  for (const item of safeItems) {
+    const card = document.createElement("article");
+    card.className = "notification-item";
+    const top = document.createElement("div");
+    top.className = "notification-top";
+    const app = document.createElement("span");
+    app.textContent = item.appName || item.packageName || "Application";
     const time = document.createElement("time");
-    time.textContent = item.postedAt ? new Date(Number(item.postedAt)).toLocaleString() : "Time unknown";
+    time.textContent = item.postedAt !== null ? new Date(item.postedAt).toLocaleString() : "Time unknown";
     top.append(app, time);
-    const title = document.createElement("div"); title.className = "notification-title"; title.textContent = safeText(item.conversationTitle || item.title || "Notification");
-    const body = document.createElement("div"); body.className = "notification-body";
-    const messageLines = Array.isArray(item.messages) ? item.messages.map(m => [m.sender, m.text].filter(Boolean).join(": ")).filter(Boolean) : [];
-    body.textContent = safeText(item.text || messageLines.join("\n") || item.subText || "");
+    const title = document.createElement("div");
+    title.className = "notification-title";
+    title.textContent = item.conversationTitle || item.title || "Notification";
+    const body = document.createElement("div");
+    body.className = "notification-body";
+    const messageLines = item.messages.map(message =>
+      [message.sender, message.text].filter(Boolean).join(": ")
+    ).filter(Boolean);
+    body.textContent = item.text || messageLines.join("\n") || item.subText;
     card.append(top, title, body);
     if (item.subText) {
-      const sub = document.createElement("div"); sub.className = "tiny muted"; sub.textContent = safeText(item.subText); card.append(sub);
+      const sub = document.createElement("div");
+      sub.className = "tiny muted";
+      sub.textContent = item.subText;
+      card.append(sub);
     }
     list.append(card);
   }
@@ -762,27 +971,53 @@ $("startCall").addEventListener("click", startVideoCall);
 $("endCall").addEventListener("click", endVideoCall);
 
 function renderFiles(items, path) {
-  currentPath = path;
-  $("breadcrumb").textContent = "/" + path;
+  currentPath = boundedText(path, 4096);
+  $("breadcrumb").textContent = "/" + currentPath;
   const list = $("fileList");
   list.replaceChildren();
-  if (!items.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "This folder is empty."; list.append(p); return; }
-  for (const item of items) {
-    const row = document.createElement("div"); row.className = "file-row";
-    const icon = document.createElement("div"); icon.className = "file-icon"; icon.textContent = item.directory ? "📁" : iconFor(item.mimeType, item.name);
-    const meta = document.createElement("div"); meta.className = "file-meta";
-    const name = document.createElement("div"); name.className = "file-name"; name.textContent = item.name;
-    const detail = document.createElement("div"); detail.className = "file-detail"; detail.textContent = item.directory ? "Folder" : `${niceSize(Number(item.size))} · ${item.mimeType || "file"}`;
+  const safeItems = normaliseFileItems(items);
+  if (!safeItems.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = Array.isArray(items) && items.length
+      ? "The device returned no valid file entries."
+      : "This folder is empty.";
+    list.append(p);
+    return;
+  }
+  for (const item of safeItems) {
+    const row = document.createElement("div");
+    row.className = "file-row";
+    const icon = document.createElement("div");
+    icon.className = "file-icon";
+    icon.textContent = item.directory ? "📁" : iconFor(item.mimeType, item.name);
+    const meta = document.createElement("div");
+    meta.className = "file-meta";
+    const name = document.createElement("div");
+    name.className = "file-name";
+    name.textContent = item.name;
+    const detail = document.createElement("div");
+    detail.className = "file-detail";
+    detail.textContent = item.directory ? "Folder"
+      : item.size === null ? "Size unavailable · " + item.mimeType : niceSize(item.size) + " · " + item.mimeType;
     meta.append(name, detail);
     row.append(icon, meta);
     if (item.directory) {
-      const open = document.createElement("button"); open.className = "secondary file-action"; open.textContent = "Open";
-      open.addEventListener("click", () => requestList(item.path)); row.append(open);
+      const open = document.createElement("button");
+      open.className = "secondary file-action";
+      open.textContent = "Open";
+      open.addEventListener("click", () => requestList(item.path));
+      row.append(open);
     } else {
-      const download = document.createElement("button"); download.className = "primary file-action"; download.textContent = "Download";
-      download.disabled = !supportsLargeSave;
-      download.title = supportsLargeSave ? "Stream to a file on this phone" : "Use a compatible Chrome browser to download large files safely";
-      download.addEventListener("click", () => downloadFile(item)); row.append(download);
+      const download = document.createElement("button");
+      download.className = "primary file-action";
+      download.textContent = "Download";
+      download.disabled = !supportsLargeSave || item.size === null;
+      download.title = !supportsLargeSave
+        ? "Use a compatible browser to stream large files safely"
+        : item.size === null ? "The device did not report a valid file size" : "Stream to a file on this phone";
+      download.addEventListener("click", () => downloadFile(item));
+      row.append(download);
     }
     list.append(row);
   }
@@ -908,14 +1143,45 @@ $("cancelTransfer").addEventListener("click", async () => {
   $("deviceInfo").textContent = "Transfer cancelled. Select the device again when you are ready to reconnect.";
 });
 
-async function disconnectRemote() {
-  await endVideoCall();
+async function teardownRemoteResources() {
+  if (activeConnectAbort) {
+    try { activeConnectAbort.abort(); } catch { }
+    activeConnectAbort = null;
+  }
+  const endingCall = endVideoCall();
   for (const off of sessionUnsubscribers.splice(0)) { try { off(); } catch { } }
   rejectPendingTransfers(new Error("Disconnected."));
-  if (activeDownload) { clearTimeout(activeDownload.startTimer); try { await activeDownload.writer.abort(); } catch { } activeDownload = null; }
-  if (dataChannel) { try { dataChannel.close(); } catch { } dataChannel = null; }
-  if (peer) { try { peer.close(); } catch { } peer = null; }
-  if (activeSessionRef) { try { await remove(activeSessionRef); } catch { } activeSessionRef = null; }
+
+  const download = activeDownload;
+  activeDownload = null;
+  if (download) {
+    clearTimeout(download.startTimer);
+    try { await download.writer.abort(); } catch { }
+  }
+
+  const channel = dataChannel;
+  dataChannel = null;
+  if (channel) { try { channel.close(); } catch { } }
+
+  const connection = peer;
+  peer = null;
+  if (connection) { try { connection.close(); } catch { } }
+
+  const sessionRef = activeSessionRef;
+  activeSessionRef = null;
   activeDevice = null;
+  activeUpload = false;
+  activeUploadSize = 0;
+  uploadBytesSent = 0;
+  uploadAckBytes = 0;
+  currentPath = "";
   hideTransfer();
+
+  if (sessionRef) { try { await remove(sessionRef); } catch { } }
+  await endingCall;
+}
+
+async function disconnectRemote() {
+  remoteSessionEpoch.next();
+  await teardownRemoteResources();
 }
