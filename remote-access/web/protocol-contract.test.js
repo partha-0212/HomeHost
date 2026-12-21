@@ -55,7 +55,7 @@ function enumOperations(operations) {
 }
 
 function workerNumericConstant(source, name) {
-  const expression = new RegExp("^const\\s+" + name + "\\s*=\\s*([0-9_]+)\\s*;", "m");
+  const expression = new RegExp("^const\s+" + name + "\s*=\s*([0-9_]+)\s*;", "m");
   const match = expression.exec(source);
   assert.ok(match, "Worker constant not found: " + name);
   return Number(match[1].replaceAll("_", ""));
@@ -85,13 +85,13 @@ assert.deepEqual(REMOTE_COMMAND_CAPABILITIES, list(properties, "command.capabili
 assert.deepEqual(REMOTE_COMMAND_OPERATIONS, list(properties, "command.operationEnums"),
   "browser operation allow-list must match protocol-v1 fixture");
 
-assert.match(javaEnvelope, /MAX_SAFE_INTEGER\\s*=\\s*9_007_199_254_740_991L/,
+assert.match(javaEnvelope, /MAX_SAFE_INTEGER\s*=\s*9_007_199_254_740_991L/,
   "Java must reject values JavaScript Number cannot represent exactly");
-assert.match(javaEnvelope, /MAX_STRING_BYTES\\s*=\\s*256/,
+assert.match(javaEnvelope, /MAX_STRING_BYTES\s*=\s*256/,
   "Java string encoder must use the fixture's UTF-8 string bound");
-assert.match(javaEnvelope, /MAX_PAYLOAD_BYTES\\s*=\\s*64 \\* 1024/,
+assert.match(javaEnvelope, /MAX_PAYLOAD_BYTES\s*=\s*64 \* 1024/,
   "Java payload limit must match the signed command contract");
-assert.match(javaEnvelope, /MAX_COMMAND_LIFETIME_MS\\s*=\\s*120_000L/,
+assert.match(javaEnvelope, /MAX_COMMAND_LIFETIME_MS\s*=\s*120_000L/,
   "Java command lifetime must match the signed command contract");
 
 // The lowercase capability catalogue is the canonical product vocabulary.
