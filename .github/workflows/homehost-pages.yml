@@ -7,6 +7,7 @@ on:
     paths:
       - 'web/**'
       - 'config/firebase-web.template.js'
+      - 'config/firebase-rules-tests/**'
       - 'firebase.json'
       - 'database.rules.json'
       - '.github/workflows/homehost-pages.yml'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'web/**'
       - 'config/firebase-web.template.js'
+      - 'config/firebase-rules-tests/**'
       - 'firebase.json'
       - 'database.rules.json'
       - '.github/workflows/homehost-pages.yml'
@@ -51,6 +53,29 @@ jobs:
 
       - name: Run browser portal unit tests
         run: node --test web/*.test.mjs
+
+      - name: Set up Java for Firebase Emulator Suite
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Node.js for Firebase Emulator Suite
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+
+      - name: Install pinned Firebase rules-test dependencies
+        run: npm install --prefix config/firebase-rules-tests --ignore-scripts --no-package-lock
+
+      - name: Run Realtime Database Security Rules Emulator tests
+        run: |
+          set -euo pipefail
+          config/firebase-rules-tests/node_modules/.bin/firebase emulators:exec \
+            --only database \
+            --project demo-homehost-rules \
+            --config firebase.json \
+            "node --test config/firebase-rules-tests/database.rules.test.mjs"
 
       - name: Validate HTML, local assets, Firebase config and database rules
         run: |
