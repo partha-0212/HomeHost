@@ -1,14 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <queries>
-        <package android:name="com.homehost.nerdsonly.plugin" />
-    </queries>
-
-    <permission
-        android:name="com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS"
-        android:protectionLevel="signature" />
-
     <application
         android:name=".MainApplication"
         android:allowBackup="false"
@@ -41,13 +33,6 @@
             android:exported="false"
             android:label="Settings"
             android:windowSoftInputMode="adjustResize" />
-
-        <provider
-            android:name=".NerdsOnlyBridgeProvider"
-            android:authorities="com.homehost.redmipad.nerdsonly.bridge"
-            android:exported="true"
-            android:grantUriPermissions="false"
-            android:readPermission="com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" />
 
     </application>
 </manifest>
