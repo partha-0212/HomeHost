@@ -474,7 +474,7 @@ class ValidateGameAssetsTests(unittest.TestCase):
         manifest = self.load_json(validator.RUNTIME_MANIFEST_PATH)
         manifest["sharedUi"][0]["file"] = manifest["sharedUi"][1]["file"]
         self.save_json(validator.RUNTIME_MANIFEST_PATH, manifest)
-        self.assert_validation_fails("runtime audio manifest effect inventory")
+        self.assert_validation_fails("runtime audio manifest shared UI inventory")
 
     def test_invalid_music_signature_is_rejected(self) -> None:
         manifest = self.load_json(validator.MUSIC_MANIFEST_PATH)
