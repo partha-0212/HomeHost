@@ -160,7 +160,7 @@ public final class SettingsCatalog {
             case "support":
                 return Arrays.asList(
                         info("about", "About Mochi Hub", "A small, standalone game-first arcade.",
-                                "Mochi Hub is a six-game arcade. Optional companion software is installed separately and is not required to play."),
+                                "Mochi Hub is a six-game arcade. Nerds Only is an optional signed in-app extension and is not required to play."),
                         info("credits", "Credits", "Original Mochi mascot and icon artwork; selected music and sound creators are documented.",
                                 "Mochi, the mascot and the six arcade icon illustrations are original project artwork. Music and sound creators, source links and license notes are recorded in docs/audio/SOUND-ASSET-REGISTER.md. Third-party credits are shown in-app when a distributable asset is actually included."),
                         info("updates", "Updates", "Installed version information and Android update guidance.",
