@@ -22,36 +22,71 @@ final class MochiCompanionBrain {
 
     private MochiCompanionBrain() { }
 
+    /** Immutable content selection with a stable key for the future voice-clip bank. */
+    static final class DialogueSelection {
+        final String id;
+        final String text;
+        final MochiCharacterCast.State characterState;
+
+        DialogueSelection(String id, String text, MochiCharacterCast.State characterState) {
+            this.id = id;
+            this.text = text;
+            this.characterState = characterState;
+        }
+    }
+
     static String chooseLine(Game game, Event event, long value, Random random, String previous) {
         return chooseLine(game,event,value,random,previous,true);
     }
 
     static String chooseLine(Game game, Event event, long value, Random random,
                              String previous, boolean invited) {
-        String[] choices;
-        if (event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE) {
-            choices = entranceLines(game,event);
-        } else if (isOutcomeEvent(event)) {
-            choices = outcomeLines(game,event,invited);
-        } else {
-            choices = linesFor(game,event);
-        }
+        return chooseDialogue(game,event,value,random,previous,invited,null).text;
+    }
+
+    static DialogueSelection chooseDialogue(Game game, Event event, long value, Random random,
+                                             String previous, boolean invited,
+                                             MochiCharacterCast.Accessory previousAccessory) {
+        String[] choices = optionsFor(game,event,invited);
         Random source = random == null ? new Random() : random;
         int selected = source.nextInt(choices.length);
         if (choices.length > 1 && choices[selected].equals(previous)) {
             selected = (selected + 1 + source.nextInt(choices.length - 1)) % choices.length;
         }
-        return choices[selected].replace("{value}", Long.toString(value));
+        String text = choices[selected].replace("{value}", Long.toString(value));
+        String gameId = game == null ? "unknown" : game.name().toLowerCase(java.util.Locale.ROOT);
+        String eventId = event == null ? "unknown" : event.name().toLowerCase(java.util.Locale.ROOT);
+        String tone = (event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE
+                || isOutcomeEvent(event)) ? (invited ? "invited" : "uninvited") : "shared";
+        String lineId = "game." + gameId + "." + eventId + "." + tone + "."
+                + String.format(java.util.Locale.ROOT, "%02d", selected + 1);
+        MochiCharacterCast.State state =
+                MochiCharacterCast.choose(game,event,invited,source,previousAccessory);
+        return new DialogueSelection(lineId,text,state);
+    }
+
+    private static String[] optionsFor(Game game, Event event, boolean invited) {
+        String[] base;
+        if (event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE) {
+            base = entranceLines(game,event);
+        } else if (isOutcomeEvent(event)) {
+            base = outcomeLines(game,event,invited);
+        } else {
+            base = linesFor(game,event);
+        }
+        String[] extra = MochiCharacterDialogueExpansion.extraLinesFor(game,event,invited);
+        String[] combined = new String[base.length + extra.length];
+        System.arraycopy(base,0,combined,0,base.length);
+        System.arraycopy(extra,0,combined,base.length,extra.length);
+        return combined;
     }
 
     static String[] linesForTest(Game game, Event event) {
-        return linesFor(game,event).clone();
+        return optionsFor(game,event,true).clone();
     }
 
     static String[] linesForTest(Game game, Event event, boolean invited) {
-        if(event==Event.INVITED_ENTRANCE||event==Event.UNINVITED_ENTRANCE) return entranceLines(game,event).clone();
-        if(isOutcomeEvent(event)) return outcomeLines(game,event,invited).clone();
-        return linesFor(game,event).clone();
+        return optionsFor(game,event,invited).clone();
     }
 
     private static boolean isOutcomeEvent(Event event) {
