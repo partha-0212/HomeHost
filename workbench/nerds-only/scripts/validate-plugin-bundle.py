@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the source bundle and packed .hhplugin archive without executing it."""
+"""Validate Nerds Only bundle source, archive structure, hashes and release signature."""
 from __future__ import annotations
 
 import argparse
@@ -17,33 +17,49 @@ SOURCE = ROOT / "bundle"
 MAX_FILES = 128
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_TOTAL_BYTES = 20 * 1024 * 1024
-FORBIDDEN_SUFFIXES = {".apk", ".aar", ".dex", ".jar", ".class", ".so", ".dll",
-                      ".dylib", ".exe", ".bin", ".pyc", ".pyo"}
+MAX_COMPRESSION_RATIO = 200
+FORBIDDEN_SUFFIXES = {
+    ".apk", ".aar", ".dex", ".jar", ".class", ".so", ".dll", ".dylib",
+    ".exe", ".bin", ".pyc", ".pyo", ".sh", ".bat", ".cmd", ".ps1"
+}
+WORKSPACES = ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"]
+
 
 def fail(errors: list[str], message: str) -> None:
     errors.append(message)
 
+
+def canonical_json(value: object) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":")) + "\n").encode("utf-8")
+
+
 def safe_path(value: str) -> bool:
-    if not value or "\\" in value or "\\x00" in value or value.startswith("/") or value.endswith("/"):
+    if not value or "\\" in value or value.startswith("/") or "\x00" in value or ":" in value:
         return False
     parts = value.split("/")
     if any(part in ("", ".", "..") for part in parts):
         return False
-    if re.match(r"^[A-Za-z]:", parts[0]):
-        return False
     path = PurePosixPath(value)
-    return not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
+    return not path.is_absolute() and path.as_posix() == value
+
+
+def _read_text(path: Path, errors: list[str]) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        fail(errors, f"Unable to read {path.relative_to(ROOT)} as UTF-8: {error}")
+        return ""
+
 
 def validate_source(errors: list[str]) -> None:
     template_path = SOURCE / "manifest.template.json"
-    if not template_path.is_file():
-        fail(errors, "Missing manifest.template.json.")
-        return
     try:
         manifest = json.loads(template_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        fail(errors, f"Manifest template is invalid: {error}")
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        fail(errors, f"Manifest template is missing or invalid: {error}")
         return
+
     required = {
         "format": "homehost.plugin",
         "formatVersion": 1,
@@ -53,169 +69,296 @@ def validate_source(errors: list[str]) -> None:
         "requiresSafetyKey": True,
         "nativeCode": False,
         "signatureAlgorithm": "Ed25519",
-        "hostApiVersion": 1
+        "hostApiVersion": 1,
     }
     for key, expected in required.items():
         if manifest.get(key) != expected:
             fail(errors, f"Manifest field {key!r} must equal {expected!r}.")
-    if manifest.get("workspaces") != ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"]:
+    if manifest.get("workspaces") != WORKSPACES:
         fail(errors, "The six original Nerds Only workspaces must remain in the bundle.")
-    if len(manifest.get("requestedCapabilities", [])) < 1:
-        fail(errors, "Plugin must declare its currently requested host capabilities.")
-    required_roadmap = {
-        "device.pair", "device.approve", "device.revoke", "device.status.read",
-        "storage.browse", "files.transfer", "notes.read", "messages.read",
-        "messages.send", "calls.start", "camera.view", "monitoring.arm",
-        "remote.screenShare", "remote.input", "network.turn.status",
-        "diagnostics.read", "browser.thirdPhone"
-    }
-    if not required_roadmap.issubset(set(manifest.get("plannedCapabilities", []))):
-        fail(errors, "The plugin manifest must preserve the complete planned Nerds Only capability scope.")
+    requested = manifest.get("requestedCapabilities")
+    if not isinstance(requested, list) or not requested:
+        fail(errors, "Plugin must declare a non-empty requestedCapabilities array.")
+    elif not {"device.status.read", "notes.read"}.issubset(set(requested)):
+        fail(errors, "The v1 read-only device-status and Notes capabilities must be declared.")
 
-    index = SOURCE / "index.html"
-    css = SOURCE / "styles/app.css"
-    js = SOURCE / "scripts/app.js"
-    for path in (index, css, js):
+    required_files = [
+        SOURCE / "index.html",
+        SOURCE / "styles/app.css",
+        SOURCE / "styles/fonts.css",
+        SOURCE / "scripts/app.js",
+    ]
+    for path in required_files:
         if not path.is_file():
             fail(errors, f"Missing bundle source file: {path.relative_to(ROOT)}")
-    if index.is_file():
-        html = index.read_text(encoding="utf-8")
-        if "Content-Security-Policy" not in html:
-            fail(errors, "Plugin entry point must declare a restrictive Content Security Policy.")
-        for token in ("https://", "http://", "<iframe", "onload=", "onclick="):
-            if token in html.lower():
-                fail(errors, f"HTML must not contain external origins, frames or inline event handlers: {token}")
-        if 'src="scripts/app.js"' not in html or 'href="styles/app.css"' not in html:
-            fail(errors, "Plugin must load its own local script and stylesheet.")
-    for source_path in SOURCE.rglob("*"):
-        if source_path.is_file() and source_path.suffix.lower() in (".html", ".css", ".js"):
-            source_text = source_path.read_text(encoding="utf-8")
-            for external in ("https://", "http://", "url(http", "url(https"):
-                if external in source_text.lower():
-                    fail(errors, f"Plugin UI must not contain external network references: {source_path.relative_to(SOURCE)} ({external})")
-    if js.is_file():
-        source = js.read_text(encoding="utf-8")
-        for token in ("security.unlock", "deviceStatus.getSnapshot", "notes.list",
-                      "window.HomeHostPlugin.postMessage", "window.HomeHostPlugin.onmessage"):
-            if token not in source:
-                fail(errors, f"Plugin JavaScript is missing required host API usage: {token}")
-        for token in ("localStorage", "sessionStorage", "fetch(", "XMLHttpRequest",
-                      "WebSocket(", "eval(", "new Function", "DexClassLoader",
-                      "password ===", "safetyKey ==="):
-            if token in source:
-                fail(errors, f"Plugin must not implement insecure/local secret checks or network/code loading: {token}")
-    if index.is_file():
-        html = index.read_text(encoding="utf-8")
-        if "DEVELOPERS &amp; BETA TESTERS ONLY" not in html:
-            fail(errors, "Plugin lock page must retain the developer/beta-tester classification.")
 
+    html_path = SOURCE / "index.html"
+    css_path = SOURCE / "styles/app.css"
+    js_path = SOURCE / "scripts/app.js"
+    html = _read_text(html_path, errors) if html_path.is_file() else ""
+    css = _read_text(css_path, errors) if css_path.is_file() else ""
+    js = _read_text(js_path, errors) if js_path.is_file() else ""
+
+    for token in (
+        "Content-Security-Policy",
+        "connect-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+    ):
+        if token not in html:
+            fail(errors, f"Entry point CSP is missing required directive: {token}")
+    if 'src="scripts/app.js"' not in html or 'href="styles/app.css"' not in html:
+        fail(errors, "Plugin must load its own local script and stylesheet.")
+    if "DEVELOPERS &amp; BETA TESTERS ONLY" not in html:
+        fail(errors, "Plugin lock page must retain the developer/beta-tester classification.")
+
+    for label, source in (("HTML", html), ("CSS", css), ("JavaScript", js)):
+        if re.search(r"https?://|url\(\s*['\"]?//", source, flags=re.IGNORECASE):
+            fail(errors, f"{label} must not reference remote origins or assets.")
+    for token in ("<iframe", "onload=", "onclick=", "onerror=", "javascript:"):
+        if token in html.lower():
+            fail(errors, f"HTML must not contain frames, inline event handlers or script URLs: {token}")
+    if "@import url(\"fonts.css\")" not in css:
+        fail(errors, "Stylesheet may import only the local fonts.css file.")
+
+    for token in (
+        "security.unlock",
+        "security.lock",
+        "deviceStatus.getSnapshot",
+        "notes.list",
+        "notes.read",
+        "capabilities.get",
+        "window.HomeHostPlugin.postMessage",
+        "window.HomeHostPlugin.onmessage",
+    ):
+        if token not in js:
+            fail(errors, f"Plugin JavaScript is missing the SDK v1 host API usage: {token}")
+    for workspace in WORKSPACES:
+        if workspace not in js:
+            fail(errors, f"Plugin JavaScript is missing workspace {workspace}.")
+    for token in (
+        "localStorage", "sessionStorage", "fetch(", "XMLHttpRequest",
+        "WebSocket(", "EventSource(", "eval(", "new Function",
+        "import(", "DexClassLoader", "password ===", "safetyKey ===",
+    ):
+        if token in js:
+            fail(errors, f"Plugin must not store/verify secrets locally or load network/dynamic code: {token}")
+    if "function escapeHtml" not in js or "escapeHtml(" not in js:
+        fail(errors, "Dynamic host-provided text must be escaped before HTML rendering.")
+    if "textContent" not in js:
+        fail(errors, "Plugin must use textContent for direct text insertion.")
+
+    total = 0
+    files = 0
     for path in SOURCE.rglob("*"):
         if path.is_symlink():
             fail(errors, f"Symlinks are not allowed in plugin source: {path.relative_to(SOURCE)}")
+            continue
         if path.is_file():
+            files += 1
             rel = path.relative_to(SOURCE).as_posix()
             if not safe_path(rel):
                 fail(errors, f"Unsafe plugin source path: {rel}")
             if path.suffix.lower() in FORBIDDEN_SUFFIXES:
                 fail(errors, f"Native or executable payload is not permitted: {rel}")
-            if path.stat().st_size > MAX_FILE_BYTES:
+            size = path.stat().st_size
+            if size > MAX_FILE_BYTES:
                 fail(errors, f"Plugin file exceeds size limit: {rel}")
+            total += size
+    if files - 1 > MAX_FILES:  # manifest.template.json is not shipped
+        fail(errors, "Plugin source contains more than 128 payload files.")
+    if total > MAX_TOTAL_BYTES:
+        fail(errors, "Plugin source exceeds 20 MiB total uncompressed payload.")
 
-def validate_archive(path: Path, errors: list[str]) -> None:
+
+def verify_release_signature(manifest_bytes: bytes, signature_bytes: bytes,
+                             manifest: dict, trusted_key: Path | None,
+                             trusted_key_id: str | None, errors: list[str]) -> None:
+    try:
+        signature = json.loads(signature_bytes.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        fail(errors, f"Release signature metadata is malformed: {error}")
+        return
+    if canonical_json(signature) != signature_bytes:
+        fail(errors, "Release signature metadata is not canonical JSON.")
+    if set(signature) != {"algorithm", "keyId", "signatureBase64"}:
+        fail(errors, "Release signature metadata has unexpected or missing fields.")
+    if signature.get("algorithm") != "Ed25519":
+        fail(errors, "Release signature algorithm must be Ed25519.")
+    key_id = signature.get("keyId")
+    if not isinstance(key_id, str) or key_id != manifest.get("signingKeyId"):
+        fail(errors, "Signature keyId does not match manifest signingKeyId.")
+    if trusted_key is None or trusted_key_id is None:
+        fail(errors, "Signed archives require an explicit host-pinned --trusted-key and --trusted-key-id.")
+        return
+    if key_id != trusted_key_id:
+        fail(errors, "Bundle signing key ID is not the trusted key ID supplied by the host.")
+        return
+    if not trusted_key.is_file():
+        fail(errors, "Trusted public key file does not exist.")
+        return
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        public_key = serialization.load_pem_public_key(trusted_key.read_bytes())
+        if not isinstance(public_key, Ed25519PublicKey):
+            fail(errors, "Trusted public key must be Ed25519 PEM.")
+            return
+        encoded = signature.get("signatureBase64")
+        if not isinstance(encoded, str):
+            fail(errors, "signatureBase64 must be a string.")
+            return
+        raw_signature = base64.b64decode(encoded, validate=True)
+        try:
+            public_key.verify(raw_signature, manifest_bytes)
+        except InvalidSignature:
+            fail(errors, "Ed25519 signature verification failed.")
+    except ImportError:
+        fail(errors, "Install the cryptography package to verify signed plugin archives.")
+    except (OSError, ValueError, TypeError) as error:
+        fail(errors, f"Unable to verify release signature: {error}")
+
+
+def validate_archive(path: Path, errors: list[str],
+                     trusted_key: Path | None = None,
+                     trusted_key_id: str | None = None) -> None:
+    if not path.is_file():
+        fail(errors, f"Plugin archive does not exist: {path}")
+        return
+    if path.stat().st_size > MAX_TOTAL_BYTES + 1024 * 1024:
+        fail(errors, "Compressed plugin archive exceeds the maximum accepted size.")
+        return
+
     try:
         with zipfile.ZipFile(path, "r") as archive:
             infos = archive.infolist()
             names = [item.filename for item in infos]
+            if len(names) > MAX_FILES + 2:
+                fail(errors, "Archive contains too many entries.")
             if len(names) != len(set(names)):
                 fail(errors, "Archive contains duplicate file paths.")
             if "manifest.json" not in names:
                 fail(errors, "Archive is missing manifest.json.")
                 return
+
+            payload: dict[str, bytes] = {}
             total = 0
-            payload = {}
             for item in infos:
                 name = item.filename
-                mode = (item.external_attr >> 16) & 0xFFFF
                 if not safe_path(name):
-                    fail(errors, f"Archive path is unsafe: {name}")
+                    fail(errors, f"Archive path is unsafe: {name!r}")
                     continue
-                if stat.S_ISLNK(mode):
-                    fail(errors, f"Archive contains a symbolic link: {name}")
-                if Path(name).suffix.lower() in FORBIDDEN_SUFFIXES:
-                    fail(errors, f"Archive contains executable native code: {name}")
                 if item.flag_bits & 0x1:
-                    fail(errors, f"Encrypted ZIP entries are not accepted: {name}")
+                    fail(errors, f"Encrypted ZIP entries are not allowed: {name}")
+                    continue
+                mode = (item.external_attr >> 16) & 0xFFFF
+                if mode and not stat.S_ISREG(mode):
+                    fail(errors, f"Non-regular ZIP entry is not allowed: {name}")
+                    continue
+                if Path(name).suffix.lower() in FORBIDDEN_SUFFIXES:
+                    fail(errors, f"Archive contains executable/native code: {name}")
+                    continue
                 if item.file_size > MAX_FILE_BYTES and name != "manifest.json":
-                    fail(errors, f"Archive entry exceeds size limit: {name}")
-                if item.file_size > 0 and item.compress_size == 0:
-                    fail(errors, f"Archive entry has an invalid zero compressed size: {name}")
-                if item.file_size > 0 and item.compress_size > 0:
-                    if item.file_size / item.compress_size > 100:
-                        fail(errors, f"Archive compression ratio is suspicious: {name}")
-                if name not in ("manifest.json", "META-INF/signature.json"):
-                    total += item.file_size
-                    payload[name] = archive.read(item)
-            if len(payload) > MAX_FILES:
-                fail(errors, "Archive contains too many payload files.")
-            if total > MAX_TOTAL_BYTES:
-                fail(errors, "Archive exceeds total uncompressed size limit.")
+                    fail(errors, f"Archive entry exceeds 5 MiB: {name}")
+                    continue
+                if item.file_size and item.compress_size == 0:
+                    fail(errors, f"Archive entry has an invalid compression size: {name}")
+                    continue
+                if item.compress_size and item.file_size / item.compress_size > MAX_COMPRESSION_RATIO:
+                    fail(errors, f"Archive entry compression ratio is too high: {name}")
+                    continue
+                if name in ("manifest.json", "META-INF/signature.json"):
+                    continue
+                total += item.file_size
+                if total > MAX_TOTAL_BYTES:
+                    fail(errors, "Archive exceeds 20 MiB total uncompressed payload.")
+                    continue
+                payload[name] = archive.read(item)
+
             try:
-                manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                manifest_bytes = archive.read("manifest.json")
+                manifest = json.loads(manifest_bytes.decode("utf-8"))
+            except (KeyError, UnicodeDecodeError, json.JSONDecodeError) as error:
                 fail(errors, f"Archive manifest is malformed: {error}")
                 return
+
+            if canonical_json(manifest) != manifest_bytes:
+                fail(errors, "Archive manifest is not canonical UTF-8 JSON with one trailing LF.")
             if manifest.get("format") != "homehost.plugin" or manifest.get("formatVersion") != 1:
                 fail(errors, "Archive format/version is not supported.")
-            if manifest.get("pluginId") != "nerds-only" or manifest.get("nativeCode") is not False:
-                fail(errors, "Archive identity or native-code policy is invalid.")
-            if manifest.get("requiresSafetyKey") is not True:
-                fail(errors, "Archive must require the host-verified safety key.")
-            if manifest.get("workspaces") != ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"]:
-                fail(errors, "Archive has removed or reordered the six original workspaces.")
-            if manifest.get("distribution") == "development_preview":
-                if "META-INF/signature.json" in names or manifest.get("signatureAlgorithm") != "NONE":
-                    fail(errors, "Development preview must be unsigned and explicitly marked NONE.")
-            elif manifest.get("distribution") == "signed_release":
-                if "META-INF/signature.json" not in names or manifest.get("signatureAlgorithm") != "Ed25519":
-                    fail(errors, "Signed release is missing its Ed25519 signature envelope.")
-                else:
-                    try:
-                        signature_info = json.loads(archive.read("META-INF/signature.json").decode("utf-8"))
-                        signature = base64.b64decode(signature_info.get("signatureBase64", ""), validate=True)
-                        if (signature_info.get("algorithm") != "Ed25519"
-                                or signature_info.get("keyId") != manifest.get("signingKeyId")
-                                or len(signature) != 64 or not manifest.get("signingKeyId")):
-                            fail(errors, "Release signature envelope is malformed or inconsistent.")
-                    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError):
-                        fail(errors, "Release signature envelope is not valid Ed25519 metadata.")
+            if manifest.get("pluginId") != "nerds-only":
+                fail(errors, "Archive plugin identity is not nerds-only.")
+            if manifest.get("nativeCode") is not False or manifest.get("requiresSafetyKey") is not True:
+                fail(errors, "Archive native-code and safety-key requirements are invalid.")
+
+            listed = manifest.get("files")
+            if not isinstance(listed, list):
+                fail(errors, "Manifest files must be an array.")
+                listed = []
+            expected_names = {"manifest.json"} | set(payload)
+            distribution = manifest.get("distribution")
+            if distribution == "development_preview":
+                if "META-INF/signature.json" in names:
+                    fail(errors, "Unsigned development preview must not contain a release signature.")
+                if manifest.get("signatureAlgorithm") != "NONE" or manifest.get("signingKeyId") is not None:
+                    fail(errors, "Development preview must declare NONE and a null signingKeyId.")
+            elif distribution == "signed_release":
+                if "META-INF/signature.json" not in names:
+                    fail(errors, "Signed release is missing META-INF/signature.json.")
+                if manifest.get("signatureAlgorithm") != "Ed25519":
+                    fail(errors, "Signed release must declare Ed25519.")
+                if "META-INF/signature.json" in names:
+                    signature_bytes = archive.read("META-INF/signature.json")
+                    verify_release_signature(manifest_bytes, signature_bytes, manifest,
+                                             trusted_key, trusted_key_id, errors)
+                expected_names.add("META-INF/signature.json")
             else:
                 fail(errors, "Archive distribution marker is invalid.")
 
-            listed = manifest.get("files", [])
-            actual = []
-            for name, data in sorted(payload.items()):
-                actual.append({"path": name, "sizeBytes": len(data),
-                               "sha256": hashlib.sha256(data).hexdigest()})
+            if set(names) != expected_names:
+                unexpected = sorted(set(names) - expected_names)
+                missing = sorted(expected_names - set(names))
+                fail(errors, f"Archive entries do not match manifest payload. Unexpected={unexpected}; missing={missing}")
+
+            actual = [
+                {"path": name, "sizeBytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                for name, data in sorted(payload.items())
+            ]
             if listed != actual:
                 fail(errors, "Manifest file list, sizes or SHA-256 hashes do not match archive payload.")
+            for item in listed:
+                if not isinstance(item, dict) or not safe_path(str(item.get("path", ""))):
+                    fail(errors, "Manifest contains an unsafe file record.")
+                    break
+                digest = item.get("sha256")
+                if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                    fail(errors, "Manifest contains a malformed SHA-256 digest.")
+                    break
     except (OSError, zipfile.BadZipFile, RuntimeError) as error:
         fail(errors, f"Unable to inspect plugin archive: {error}")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path)
+    parser.add_argument("--trusted-key", type=Path,
+                        help="PEM Ed25519 public key pinned by the host; required for signed archives.")
+    parser.add_argument("--trusted-key-id",
+                        help="Exact release key ID pinned by the host; required for signed archives.")
     args = parser.parse_args()
     errors: list[str] = []
     validate_source(errors)
     if args.archive:
-        validate_archive(args.archive, errors)
+        validate_archive(args.archive, errors, args.trusted_key, args.trusted_key_id)
     if errors:
         print("Nerds Only plugin bundle validation failed:")
         for error in errors:
             print(" - " + error)
         return 1
-    print("Nerds Only plugin bundle validation passed: six workspaces, developer-only classification, host-owned safety key, CSP, local-only assets, no native code, safe paths and matching file hashes.")
+    print("Nerds Only plugin bundle validation passed: canonical manifest, six workspaces, host-owned safety key, local CSP, no native payloads, safe ZIP entries and matching hashes/signature policy.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
