@@ -294,7 +294,8 @@ export default function App() {
             </Text>
             <Text style={styles.voiceFoot}>
               Gesture-driven food and toys, the full animation rig and Talkback remain later
-              work. Home and all six games stay native Android screens.
+              work. This remains the Little World integration shell, not the finished pet room.
+              Home, Settings and all six games remain native Android screens.
             </Text>
           </View>
         </View>
