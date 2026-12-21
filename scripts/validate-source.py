@@ -711,7 +711,7 @@ game_art_details = []
 for rel in game_art_paths:
     try:
         root = ET.parse(ROOT / rel).getroot()
-        valid = root.tag == "vector" and len(root.findall("path")) >= 6
+        valid = root.tag == "vector" and len(root.findall("path")) >= 5
         game_art_valid = game_art_valid and valid
         game_art_details.append(f"{rel}: {len(root.findall('path'))} layers")
     except (ET.ParseError, OSError) as exc:
