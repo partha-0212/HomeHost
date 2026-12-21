@@ -81,6 +81,10 @@ final class MochiCompanionBrain {
         return combined;
     }
 
+    static boolean isOutcomeForVoiceExport(Event event) {
+        return isOutcomeEvent(event);
+    }
+
     static String[] linesForTest(Game game, Event event) {
         return optionsFor(game,event,true).clone();
     }
