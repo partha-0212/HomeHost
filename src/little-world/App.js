@@ -14,6 +14,12 @@ import {
   chooseNextLine,
   getMoodPalette,
 } from './characterCast';
+import {
+  ACTIONS,
+  applyPetAction,
+  createPetState,
+  getPetMood,
+} from './petState';
 
 export default function App() {
   const [selectedId, setSelectedId] = useState('mochi');
@@ -26,6 +32,10 @@ export default function App() {
       chooseAccessory(character, null),
     ])),
   );
+  const [petStates, setPetStates] = useState(() =>
+    Object.fromEntries(CHARACTERS.map(character => [character.id, createPetState()])),
+  );
+  const [reactions, setReactions] = useState({});
 
   const selectedCharacter = useMemo(
     () => CHARACTERS.find(character => character.id === selectedId) || CHARACTERS[0],
@@ -34,12 +44,25 @@ export default function App() {
   const selectedLine = selectedCharacter.lines.find(
     line => line.id === lineIds[selectedId],
   ) || selectedCharacter.lines[0];
-  const mood = getMoodPalette(selectedLine.mood);
+  const petState = petStates[selectedId] || createPetState();
+  const activeReaction = reactions[selectedId];
+  const mood = getMoodPalette(activeReaction?.mood || getPetMood(petState));
 
   function showNextThought() {
     const next = chooseNextLine(selectedCharacter, lineIds[selectedId]);
     if (!next) return;
     setLineIds(previous => ({...previous, [selectedId]: next.id}));
+  }
+  
+  function performPetAction(actionId) {
+    const result = applyPetAction(petState, actionId);
+    if (result.accepted) {
+      setPetStates(previous => ({...previous, [selectedId]: result.state}));
+    }
+    setReactions(previous => ({
+      ...previous,
+      [selectedId]: {message: result.message, mood: result.reaction},
+    }));
   }
 
   function shuffleAccessories() {
@@ -113,7 +136,7 @@ export default function App() {
               borderColor: mood.border,
             }]}>
               <Text style={[styles.speechText, {color: mood.ink}]}>
-                {selectedLine.text}
+                {activeReaction?.message || selectedLine.text}
               </Text>
               <Text style={[styles.speechMeta, {color: mood.ink}]}>
                 {selectedCharacter.name.toUpperCase()}  ·  {mood.label.toUpperCase()}
