@@ -593,7 +593,7 @@ try:
               all(token in plugin_store for token in (
                   '"nerds-only-plugin"', '"staging"', '"versions"',
                   "Files.move(", "StandardCopyOption.ATOMIC_MOVE",
-                  "setReadOnly()", "rollback()", "markActiveHealthy()")))
+                  "setReadOnly()", "rollback()", "markActiveHealthy()", "healthy-version")))
         check("archive tests cover signed install, fail-closed trust, tamper, signature, path and rollback",
               all(token in plugin_tests for token in (
                   "validSignedBundlePassesWithInjectedTestTrustAnchor",
