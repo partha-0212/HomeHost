@@ -165,6 +165,18 @@ final class MochiCompanionBrain {
         }
     }
 
+    /** A wink is reserved for greetings and celebratory beats, never a loss or setback. */
+    static boolean shouldWink(Event event) {
+        return event == Event.INVITED_ENTRANCE
+                || event == Event.UNINVITED_ENTRANCE
+                || event == Event.WIN
+                || event == Event.EXIT_REACHED
+                || event == Event.SOLVED
+                || event == Event.CLEARED
+                || event == Event.FOUR_LINE_CLEAR
+                || event == Event.LEVEL_UP;
+    }
+
     static boolean isHighPriority(Event event) {
         return event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE
                 || event == Event.WIN || event == Event.GAME_OVER
