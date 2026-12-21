@@ -81,6 +81,8 @@ dependencies {
     // Patched pure-Java Ed25519 verifier keeps signed plugin import compatible with API 26+.
     implementation("com.bloxbean.cardano:net-i2p-crypto-eddsa:0.3.1")
     testImplementation("junit:junit:4.13.2")
+    // Use the real JSON implementation in local JVM tests instead of Android mock stubs.
+    testImplementation("org.json:json:20261213")
 
     // React Native is mounted only by LittleWorldActivity; native arcade/game screens stay Java.
     implementation("com.facebook.react:react-android")
