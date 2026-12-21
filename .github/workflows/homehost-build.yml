@@ -132,6 +132,7 @@ jobs:
             --root "${GITHUB_WORKSPACE}"
 
       - name: Instrument the real Nerds Only host WebView
+        if: always()
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
