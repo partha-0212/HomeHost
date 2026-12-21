@@ -1577,3 +1577,39 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - Continue retaining #28 alternate audio, #39 residual Lab/Kiki changes and #43 post-#41 RN Kiki voice code until focused licence/content review.
 - Preserve #54 as historical QA evidence, and #58 only until its current test output is recorded; #58 is not product code.
 - No branch merge, deletion, force-push or history rewrite was performed. Physical acceptance is still outstanding.
+
+---
+
+## 2026-12-21 — Agent 5: final current-head preservation refresh (69 branches / 60 PRs)
+
+**Branch:** `docs/nerds-only-bundle-direction`  
+**Base:** `main` = `b540d092ff689cc877a6120f72238e9239523a39`  
+**Status:** Exact branch census, PR state, newly stacked RC-LAB-02 PR, current temporary QA and current CI metadata recorded. No merge or cleanup performed.
+
+### Current repository census
+
+- **69 branch refs / 60 PRs** at the refresh. Main remains `b540d092ff689cc877a6120f72238e9239523a39`.
+- **14 open PRs**: two ready for review (#47 and #57); 12 Draft. GitHub reports 37 merged and nine closed-unmerged.
+- Branch comparisons: **53 ahead**, **15 behind-only**, **1 identical**; 16 ahead-only and 37 diverged. These are ancestry counts, not unique-file counts.
+- Agent 8's RC-LAB-02 work now has Draft PR #59 stacked on #56. It remains data-only WebRTC probing, not full screen control. No physical P2P/TURN acceptance is claimed.
+- Temporary PR #60 replaces intermediate QA PRs #54/#58 for current combined source validation. Its pinned static contract job passed **230/230** with the three negative controls rejected as expected. Its Android and bundle CI were still queued.
+
+### Current CI and project handoff
+
+- #45 current Android CI failed the legacy Mochi Notes assertion (194/195); its bundle workflow passed.
+- #46 Android CI remains in progress; earlier rollback failures must not be treated as fixed until current run completes.
+- #47's current head Android CI remains in progress; prior head passed.
+- #51 current native pet-storage adapter selection is in its JS code and exact-head Android CI passed. Physical process restart/restore is NOT RUN.
+- #52's latest remote-access Foundation and Android runs are queued on the latest checked head.
+- #53 latest Pages and Android checks are still in progress.
+- #57 exact-head resource/spec and Android CI both passed; physical device QA remains NOT RUN.
+- #59 Android CI is in progress; live STUN-only/TURN-only two-phone trials are NOT RUN.
+- #60 static contract passed 230/230; bundle and Android workflows remain queued.
+
+### Updated content dispositions
+
+Previous checks still hold: CC0 source ZIP and four selected icon vectors are identical blobs on main; DurableCommunicationStore is retained as an unintegrated prototype; current remote-access primitives have substantial overlap with main; and current six-game source should not be rolled back to old draft branches.
+
+Remaining alternatives (#28 audio, #39 Lab/Kiki diffs, #43 post-#41 RN Kiki) remain preserved for focused review. Agent 8's #59 is still Draft and does not authorize another lab goal without explicit owner GO.
+
+No branches were deleted, no code was merged, no history was rewritten and no physical-device acceptance was performed by Agent 5.
