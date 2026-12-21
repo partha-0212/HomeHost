@@ -1329,3 +1329,46 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Owner reviews on Samsung Galaxy M06 5G and original Redmi Pad.
 
 **Acceptance boundary:** The source implementation is present. Goal 26 remains in progress until CI and physical-device acceptance complete.
+
+
+---
+
+## Mochi cast and contextual dialogue expansion (draft; review pending)
+
+**Date:** 2026-12-21  
+**Branch:** \`feature/mochi-character-cast-dialogue\`  
+**Base:** \`feature/goal-26-mochi-game-invasions\`  
+**Status:** Source and test updates committed to the isolated branch. Not merged or owner-accepted. The work is additive to the Goal 26 game-invasion branch.
+
+### Delivered in this slice
+
+- Defined seven distinct characters and individual jobs: Mochi (lead/host), Pip (scout and messenger), Nori (caretaker), Sunny (celebration spark), Miso (quiet planner), Berry (playmaker/comic relief) and Matcha (puzzle scout).
+- Added a reusable native Canvas renderer for the seven character silhouettes and their facial expressions. Mochi remains the initial avatar; another character becomes visible when its line is selected.
+- Added event-led emotion states and matching speech/halo palettes. Character base colours remain stable so the emotion treatment does not erase identity.
+- Added constrained random accessories for each character and avoided immediately repeating the previous accessory where alternatives exist.
+- Expanded the home comment bank from 50 to 100 lines. Home lines have stable \`home.mochi.NNN\` IDs, speaker and emotion metadata; the existing string-returning API remains compatible.
+- Added approximately 250 cast-aware contextual line variants to the six-game bank, taking the authored event pools from roughly 250 to roughly 500 options. Original lines remain first in each pool.
+- Added an additive \`chooseDialogue(...)\` result carrying a stable \`game.<game>.<event>.<context>.<NN>\` ID, text and character state. Existing \`chooseLine(...)\` callers still receive a String.
+- Added cast, palette, accessory, dialogue and home-bank tests, plus a static CI validator.
+
+### Voice boundary
+
+- No TTS runtime, model, audio controller, audio manifest, sound effect, speech recogniser or audio asset was changed.
+- Mochi retains the selected Kiki identity. Supporting characters are speaker-tagged but stay \`voice-pending\`; none are silently assigned Mochi's voice.
+- The stable line IDs are available for the parallel voice work to bind clips later. This branch only supplies text and presentation metadata.
+- The cold-start bank of 280 welcome phrases was intentionally left unchanged; the requested expansion was applied to contextual home/game lines instead.
+
+### Verification still required
+
+- [ ] Run the new cast validator, existing source checks, game-resource validation, all JVM tests and debug APK assembly in CI.
+- [ ] Inspect the companion at phone and tablet sizes; check the avatar remains within the lower dock and never overlaps a board or steals input.
+- [ ] Check expression/palette contrast, TalkBack labels and accessory rendering on the Samsung Galaxy M06 5G and original Redmi Pad.
+- [ ] Review event-to-character choices and the expanded lines for repetition and tone.
+- [ ] Owner acceptance and merge of the upstream Goal 26 branch remain separate gates.
+
+### Explicit exclusions / remaining work
+
+- The thought-versus-spoken scheduler and pre-generated Kiki clip bank are not implemented here.
+- No supporting-character voice profiles or audio clips are generated in this branch.
+- The complete React Native Little World room and its pet interactions/model stack remain separate queued work; this branch changes the native game companion, not the React Native host preview.
+- Goal 24 and Goal 26 remain in progress until their own CI and real-device acceptance gates pass. This cast/dialogue draft does not mark those goals complete.
