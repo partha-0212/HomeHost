@@ -36,6 +36,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.List;
 
 /** Full-display mirror controller: the screen itself receives touch, with only Back/Disconnect below. */
 public final class RemoteControlActivity extends Activity {
@@ -158,12 +159,25 @@ public final class RemoteControlActivity extends Activity {
             };
             sessionRef.child("state").addValueEventListener(stateListener);
 
+            setStatus("Fetching temporary TURN relay credentials…", false);
+            TurnConfig.load(this, (iceServers, relayStatus) -> {
+                if (isFinishing() || isDestroyed()) return;
+                setStatus(relayStatus + " · preparing connection…", false);
+                startPeerConnection(iceServers);
+            });
+        } catch (Exception error) {
+            setStatus("Connection setup failed: " + error.getMessage(), false);
+        }
+    }
+
+    private void startPeerConnection(List<PeerConnection.IceServer> iceServers) {
+        try {
             initialiseRtc();
             videoView.init(eglBase.getEglBaseContext(), null);
             videoView.setEnableHardwareScaler(true);
             videoView.setScalingType(org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FIT);
 
-            PeerConnection.RTCConfiguration config = new PeerConnection.RTCConfiguration(iceServers());
+            PeerConnection.RTCConfiguration config = new PeerConnection.RTCConfiguration(iceServers);
             config.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
             config.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY;
             peer = factory.createPeerConnection(config, observer());
@@ -217,19 +231,16 @@ public final class RemoteControlActivity extends Activity {
                 .createPeerConnectionFactory();
     }
 
-    private List<PeerConnection.IceServer> iceServers() {
-        return Arrays.asList(
-                PeerConnection.IceServer.builder("stun:stun.cloudflare.com:3478").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer(),
-                PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer());
-    }
-
     private PeerConnection.Observer observer() {
         return new PeerConnection.Observer() {
             @Override public void onSignalingChange(PeerConnection.SignalingState state) { }
             @Override public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
-                runOnUiThread(() -> setStatus("ICE: " + state, state == PeerConnection.IceConnectionState.CONNECTED ||
-                        state == PeerConnection.IceConnectionState.COMPLETED));
+                String detail = state == PeerConnection.IceConnectionState.FAILED
+                        ? "ICE FAILED · check TURN setup on both phones, API quota and network access"
+                        : "ICE: " + state;
+                boolean connected = state == PeerConnection.IceConnectionState.CONNECTED ||
+                        state == PeerConnection.IceConnectionState.COMPLETED;
+                runOnUiThread(() -> setStatus(detail, connected));
             }
             @Override public void onStandardizedIceConnectionChange(PeerConnection.IceConnectionState state) { }
             @Override public void onConnectionChange(PeerConnection.PeerConnectionState state) {
