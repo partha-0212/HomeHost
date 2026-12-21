@@ -1,0 +1,163 @@
+{
+  "contract": "HomeHost Nerds Only plugin host API v1",
+  "sdkPath": "workbench/nerds-only/PLUGIN-SDK.md",
+  "sdkBlobSha": "e9f1a03f5bcc38ca24a2b860b5defb107d7af0c2",
+  "note": "Illustrative contract fixtures for host integration tests. These values are synthetic and must not be displayed as live device or account state.",
+  "requestEnvelope": {
+    "apiVersion": 1,
+    "requestId": "nerds-fixture-001",
+    "method": "security.unlock",
+    "payload": {
+      "safetyKey": "<test-only-key>"
+    }
+  },
+  "successResponses": [
+    {
+      "requestId": "nerds-unlock-001",
+      "ok": true,
+      "data": {
+        "unlocked": true
+      }
+    },
+    {
+      "requestId": "nerds-lock-001",
+      "ok": true,
+      "data": {
+        "locked": true
+      }
+    },
+    {
+      "requestId": "nerds-device-001",
+      "ok": true,
+      "data": {
+        "availability": "CURRENT",
+        "devices": {
+          "availability": "CURRENT",
+          "source": "fixture-device-status",
+          "observed_at_ms": 1797854400000,
+          "value": []
+        }
+      }
+    },
+    {
+      "requestId": "nerds-notes-list-001",
+      "ok": true,
+      "data": {
+        "notes": {
+          "availability": "CURRENT",
+          "source": "fixture-owner-granted-folder",
+          "observed_at_ms": 1797854400000,
+          "value": [
+            {
+              "id": "opaque-note-fixture-001",
+              "title": "Fixture note",
+              "mime_type": "text/plain",
+              "size_bytes": 24,
+              "modified_at_ms": 1797854300000,
+              "source_label": "Owner-approved folder"
+            }
+          ]
+        },
+        "selected_source_count": {
+          "availability": "CURRENT",
+          "source": "fixture-owner-granted-folder",
+          "observed_at_ms": 1797854400000,
+          "value": 1
+        }
+      }
+    },
+    {
+      "requestId": "nerds-notes-read-001",
+      "ok": true,
+      "data": {
+        "noteId": "opaque-note-fixture-001",
+        "title": "Fixture note",
+        "availability": "CURRENT",
+        "text": "Synthetic fixture content."
+      }
+    },
+    {
+      "requestId": "nerds-capabilities-001",
+      "ok": true,
+      "data": {
+        "capabilities": [
+          {
+            "id": "device.status.read",
+            "label": "Device status",
+            "availability": "CURRENT",
+            "source": "fixture-device-status",
+            "detail": "Synthetic fixture only."
+          },
+          {
+            "id": "camera.view",
+            "label": "Camera view",
+            "availability": "UNAVAILABLE",
+            "source": "host-capability-registry",
+            "detail": "Not exposed by SDK v1."
+          }
+        ]
+      }
+    }
+  ],
+  "nonCurrentReports": [
+    {
+      "availability": "STALE",
+      "source": "fixture-non-current-report",
+      "detail": "Synthetic non-current state.",
+      "observed_at_ms": 1797854300000,
+      "value": [],
+      "expectedHasValue": true
+    },
+    {
+      "availability": "UNAVAILABLE",
+      "source": "fixture-non-current-report",
+      "detail": "Synthetic non-current state.",
+      "expectedHasValue": false
+    },
+    {
+      "availability": "NOT_AUTHORIZED",
+      "source": "fixture-non-current-report",
+      "detail": "Synthetic non-current state.",
+      "expectedHasValue": false
+    },
+    {
+      "availability": "UNKNOWN",
+      "source": "fixture-non-current-report",
+      "detail": "Synthetic non-current state.",
+      "expectedHasValue": false
+    },
+    {
+      "availability": "ERROR",
+      "source": "fixture-non-current-report",
+      "detail": "Synthetic non-current state.",
+      "expectedHasValue": false
+    }
+  ],
+  "nonCurrentNoteRead": {
+    "requestId": "nerds-notes-read-002",
+    "ok": true,
+    "data": {
+      "noteId": "opaque-note-fixture-001",
+      "availability": "NOT_AUTHORIZED",
+      "detail": "The owner-approved folder grant is no longer available."
+    }
+  },
+  "errorResponse": {
+    "requestId": "nerds-notes-read-003",
+    "ok": false,
+    "code": "NOT_AUTHORIZED",
+    "message": "HomeHost could not authorize this request."
+  },
+  "rejectedCases": [
+    "response event.data is not a JSON string",
+    "malformed JSON response",
+    "unknown or mismatched requestId",
+    "extra or missing response-envelope fields",
+    "success body does not match the called method",
+    "notes.read returns a different noteId",
+    "notes.read includes text unless availability is CURRENT",
+    "non-current Report includes value",
+    "unsupported availability alias",
+    "unknown method or payload shape"
+  ]
+}
