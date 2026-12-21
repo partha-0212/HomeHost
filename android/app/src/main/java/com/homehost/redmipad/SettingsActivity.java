@@ -28,7 +28,10 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Toast;
 
-
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +45,7 @@ public final class SettingsActivity extends Activity {
     private static final String STATE_SEARCH = "settings.search";
     private static final String STATE_SCROLL_KEYS = "settings.scroll.keys";
     private static final String STATE_SCROLL_VALUES = "settings.scroll.values";
+    private static final int REQUEST_IMPORT_NERDS_PLUGIN = 4206;
 
     private FrameLayout contentHost;
     private SettingsNavigator navigator;
@@ -652,16 +656,18 @@ public final class SettingsActivity extends Activity {
         downloadParams.topMargin = dp(10);
         panel.addView(download, downloadParams);
 
-        Button importBundle = button("Import .hhplugin");
-        importBundle.setEnabled(false);
-        importBundle.setAlpha(0.58f);
+        Button importBundle = button("Choose .hhplugin");
+        importBundle.setOnClickListener(view -> {
+            SettingsStore.performTapHaptic(view);
+            openPluginDocumentPicker();
+        });
         LinearLayout.LayoutParams importParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
         importParams.topMargin = dp(9);
         panel.addView(importBundle, importParams);
 
         TextView unavailable = text(
-                "Secure import is not available in this build yet. Download and import stay disabled until the signed-bundle verifier and restricted WebView host are implemented and tested.",
+                "No signed release is published. You can select a local .hhplugin for verification, but installation remains fail-closed until HomeHost has a pinned release public key and the restricted in-app WebView host.",
                 12, false, R.color.arcade_ink_muted);
         unavailable.setLineSpacing(dp(4), 1f);
         LinearLayout.LayoutParams unavailableParams = matchWrap();
@@ -676,6 +682,141 @@ public final class SettingsActivity extends Activity {
         reassuranceParams.topMargin = dp(18);
         page.addView(reassurance, reassuranceParams);
         return scroll;
+    }
+
+    private void openPluginDocumentPicker() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.putExtra(Intent.EXTRA_MIME_TYPES,
+                new String[]{"application/zip", "application/octet-stream"});
+        picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(picker, REQUEST_IMPORT_NERDS_PLUGIN);
+        } catch (RuntimeException unavailable) {
+            new AlertDialog.Builder(this)
+                    .setTitle("File picker unavailable")
+                    .setMessage("Android could not open the document picker. No plugin file was changed.")
+                    .setPositiveButton("CLOSE", null)
+                    .show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_NERDS_PLUGIN || resultCode != RESULT_OK
+                || data == null || data.getData() == null) {
+            return; // User cancellation is an ordinary no-op.
+        }
+        Uri selected = data.getData();
+        Toast.makeText(this, "Checking selected plugin…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> verifySelectedPlugin(selected), "HomeHostPluginImport").start();
+    }
+
+    private void verifySelectedPlugin(Uri selected) {
+        File temporary = null;
+        String resultTitle;
+        String resultMessage;
+        try {
+            temporary = File.createTempFile("nerds-only-import-", ".hhplugin", getCacheDir());
+            copySelectedPluginBounded(selected, temporary);
+
+            int hostVersionCode;
+            try {
+                hostVersionCode = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception packageError) {
+                throw new IOException("HomeHost could not determine its current version.", packageError);
+            }
+            PluginArchiveVerifier verifier = new PluginArchiveVerifier(hostVersionCode);
+            PluginArchiveVerifier.VerifiedPlugin verified = verifier.verify(
+                    temporary, PluginArchiveVerifier.productionTrustAnchor());
+
+            // The trust anchor is deliberately unconfigured in this development build.
+            // This guard also prevents activation until the restricted WebView host ships.
+            if (!PluginArchiveVerifier.isProductionTrustConfigured()) {
+                throw new PluginArchiveVerifier.VerificationException(
+                        PluginArchiveVerifier.Rejection.RELEASE_KEY_NOT_CONFIGURED,
+                        "The production Nerds Only release key is not pinned in this build.");
+            }
+            new PluginBundleStore(getFilesDir()).installVerified(verified);
+            resultTitle = "Plugin verified and imported";
+            resultMessage = "The signed bundle was installed into HomeHost private storage. The in-app workspace is not enabled in this development build yet.";
+        } catch (PluginArchiveVerifier.VerificationException rejected) {
+            resultTitle = "Plugin not installed";
+            resultMessage = pluginRejectionMessage(rejected.getRejection());
+        } catch (IOException | SecurityException failure) {
+            resultTitle = "Plugin import failed";
+            resultMessage = "HomeHost could not safely read or stage this file. Your current games and settings are unchanged.";
+        } catch (RuntimeException failure) {
+            resultTitle = "Plugin import failed";
+            resultMessage = "HomeHost rejected the selected file because it could not be safely processed. Your current games and settings are unchanged.";
+        } finally {
+            if (temporary != null && temporary.exists()) temporary.delete();
+        }
+
+        final String title = resultTitle;
+        final String message = resultMessage;
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            new AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setMessage(message)
+                    .setPositiveButton("GOT IT", null)
+                    .show();
+        });
+    }
+
+    private void copySelectedPluginBounded(Uri selected, File destination) throws IOException {
+        InputStream input = getContentResolver().openInputStream(selected);
+        if (input == null) throw new IOException("The selected file could not be opened.");
+        long total = 0L;
+        try (InputStream source = input; FileOutputStream output = new FileOutputStream(destination, false)) {
+            byte[] buffer = new byte[16 * 1024];
+            int read;
+            while ((read = source.read(buffer)) != -1) {
+                total += read;
+                if (total > PluginArchiveVerifier.MAX_COMPRESSED_ARCHIVE_BYTES) {
+                    throw new IOException("The selected archive exceeds the compressed size limit.");
+                }
+                output.write(buffer, 0, read);
+            }
+            output.flush();
+            output.getFD().sync();
+        }
+        if (total <= 0L || destination.length() != total) {
+            throw new IOException("The selected archive was empty or incomplete.");
+        }
+    }
+
+    private String pluginRejectionMessage(PluginArchiveVerifier.Rejection rejection) {
+        switch (rejection) {
+            case RELEASE_KEY_NOT_CONFIGURED:
+            case UNTRUSTED_KEY:
+                return "HomeHost has no pinned production Nerds Only release public key yet. The file was not installed.";
+            case UNSIGNED_PREVIEW:
+            case MISSING_SIGNATURE:
+                return "Unsigned development previews cannot be installed. Choose a signed release bundle.";
+            case BAD_SIGNATURE:
+            case INVALID_SIGNATURE_METADATA:
+                return "The bundle's release signature is invalid. The file was not installed.";
+            case ARCHIVE_TOO_LARGE:
+            case ENTRY_TOO_LARGE:
+            case TOTAL_TOO_LARGE:
+            case COMPRESSION_RATIO_TOO_HIGH:
+            case TOO_MANY_ENTRIES:
+                return "The bundle exceeds HomeHost's safe archive limits. The file was not installed.";
+            case UNSAFE_PATH:
+            case DUPLICATE_PATH:
+            case NON_REGULAR_ENTRY:
+            case ENCRYPTED_ENTRY:
+            case FORBIDDEN_PAYLOAD:
+                return "The bundle contains an unsafe archive entry. The file was not installed.";
+            case INCOMPATIBLE_HOST:
+                return "This bundle requires a different HomeHost version.";
+            default:
+                return "The selected file is not a compatible, verifiable Nerds Only release. The file was not installed.";
+        }
     }
 
     private View buildTopBar(String title, String subtitle, boolean home) {
