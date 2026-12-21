@@ -1,126 +1,94 @@
-# Nerds Only integration — production wiring
+# HomeHost ↔ Nerds Only plugin integration
 
-The Nerds Only gate and both theme libraries are now integrated into the production HomeHost Android application. The disposable workbench preview remains separate and is not packaged into the production APK.
+## Architecture
 
-## Production module graph
+Nerds Only is a separately installable Android companion app. The repository keeps the visual themes and shared read-only status model reusable, but the plugin has its own application ID and APK:
 
 ```text
-android/app
-├── :nerds-only-access     local passcode, theme chooser, theme-specific entry transitions
-├── :nerds-only-jarvis     J.A.R.V.I.S. presentation and six workspaces
-├── :nerds-only-mochi      Mochi presentation and the same six workspaces
-└── :device-status         immutable shared telemetry and read-only Notes contracts
+HomeHost games app                         HomeHost Nerds Only plugin
+com.homehost.redmipad                       com.homehost.nerdsonly.plugin
+        |                                               |
+        |  optional Settings tile                       |  launcher Activity
+        |  PackageManager launch Intent --------------> |  local passcode gate
+        |                                               |  theme chooser
+        |                                               |  J.A.R.V.I.S. / Mochi dashboard
+        |                                               |
+        +---- signature-protected, read-only provider -+
+                 com.homehost.redmipad.nerdsonly.bridge
 ```
 
-The production project includes the reusable libraries from the workbench:
+The plugin package depends on the reusable modules in this workbench. The production HomeHost app must not depend on the plugin application module or the theme modules. Removing its legacy direct dependency is a separate core-app change and is intentionally outside this workbench branch.
 
-```kotlin
-include(":app", ":device-status", ":nerds-only-access", ":nerds-only-jarvis", ":nerds-only-mochi")
-project(":device-status").projectDir = file("../workbench/nerds-only/device-status")
-project(":nerds-only-access").projectDir = file("../workbench/nerds-only/feature")
-project(":nerds-only-jarvis").projectDir = file("../workbench/nerds-only/jarvis-theme")
-project(":nerds-only-mochi").projectDir = file("../workbench/nerds-only/cute-theme")
+## Workbench modules
+
+- `:plugin` — installable sidecar app (not a dynamic feature and not bundled into the games APK).
+- `:feature` — passcode/access gate and theme chooser.
+- `:jarvis-theme` — J.A.R.V.I.S. dashboard Activity and presentation.
+- `:cute-theme` — Mochi dashboard Activity and presentation.
+- `:device-status` — immutable status and read-only Notes interfaces/registries.
+- `:preview` — disposable visual harness only.
+
+The plugin has no host-service runtime and requests no camera, microphone, notification listener, all-files, boot or foreground-service permissions. Its only cross-package permission is the host-defined signature permission for reading status.
+
+## Launch contract
+
+The HomeHost game app should use the plugin's package identity rather than a private class name:
+
+```java
+Intent pluginLaunch = getPackageManager()
+        .getLaunchIntentForPackage("com.homehost.nerdsonly.plugin");
+if (pluginLaunch != null) {
+    startActivity(pluginLaunch);
+} else {
+    // Show the trusted plugin installation path; do not silently download or install.
+}
 ```
 
-The app depends on all four modules. The preview module is intentionally excluded.
+The plugin can open the host game app using its launcher package identity. It does not try to invoke HomeHost's non-exported setup Activity.
 
-## Entry and access flow
+## Versioned, read-only host bridge (protocol v1)
 
-The last row in ordinary Settings invokes `NerdsOnlyAccess.bindToSettingsRow(...)`. It does not navigate to a placeholder page.
+Authority:
 
-1. First use: create and confirm a local six-digit numeric passcode.
-2. Later use: verify the same passcode. Five consecutive failures trigger a 30-second local cooldown.
-3. After successful verification, choose **J.A.R.V.I.S.** or **Mochi Mode**.
-4. The selected theme is stored in its own device-private preference file.
-5. J.A.R.V.I.S. plays its restrained power-core boot visual; Mochi plays its own warm animated sparkle entrance.
-6. The corresponding non-exported dashboard Activity opens.
+`com.homehost.redmipad.nerdsonly.bridge`
 
-There is no in-app reset or recovery path. Clearing app data or reinstalling resets this local convenience gate; it does not recover an old passcode. The selected theme and gate preferences do not touch ordinary game saves, Firebase credentials or device identity.
+Host permission:
 
-### Passcode security boundary
+`com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS`
 
-The passcode verifier uses PBKDF2-HMAC-SHA256 with a random 16-byte salt and 210,000 iterations. Plaintext is not stored. This is a **local convenience gate, not strong authentication**. It is not the security boundary for remote actions, camera, microphone, files, calls or account data. Each sensitive capability must still enforce Firebase account authorization, host-side policy, current Android permissions and service state.
+The host defines the permission with `android:protectionLevel="signature"` and exposes the provider with `android:exported="true"` and that permission as its `readPermission`. Provider writes must be rejected. Both release packages must be signed with the same trusted release certificate. CI debug signing is intentionally not sufficient for this cross-app boundary.
 
-## Shared route and theme contract
-
-Both dashboard Activities expose the same six workspaces in the same order:
-
-| Route | J.A.R.V.I.S. | Mochi Mode |
+| Endpoint | Query result | Meaning |
 |---|---|---|
-| CORE | Fleet overview, live readiness and shortcuts | Friendly fleet overview and workspace shortcuts |
-| NODES | Device identity, freshness and session topology | The same device inventory and reported identity |
-| DATA | Measured storage, actual transfer state and boundaries | Shared shelf with measured storage and actual transfer state |
-| NOTES | Owner-selected, read-only text notes | The same Notes source, metadata and on-demand reader |
-| COMMS | Call/permission/session readiness; messaging boundary | The same call/permission/session readiness |
-| SYSTEMS | Diagnostics and capability matrix | Diagnostics, privacy boundary and capability matrix |
+| `/v1/capabilities` | One row: `protocol_version`, `account_state`, `status_state`, `notes_state` | Confirms provider and account/availability state |
+| `/v1/status` | One row: `protocol_version`, `captured_at_ms`, `payload_json` | Immutable JSON representation of `DeviceStatusSnapshot` |
+| `/v1/notes` | One row: `protocol_version`, `captured_at_ms`, `payload_json` | Read-only note metadata representation; no note bodies |
+| `/v1/notes/{noteId}` | Read-only text response | On-demand content for a host-approved note ID |
 
-The themes only change presentation. They do not have separate telemetry stores, Firebase subscriptions, permission decisions or invented operational state. The same page names and order are kept in both navigation bars.
+The JSON payloads must preserve the source model's explicit availability values: `CURRENT`, `STALE`, `UNAVAILABLE`, `NOT_AUTHORIZED`, `UNKNOWN` and `ERROR`. Missing values must not be converted to zero or empty success. The provider must scope every query to the currently authenticated HomeHost account, return Not Authorized after sign-out, and expose no cross-account identifiers or data.
 
-## Live device status
+The plugin currently checks whether the expected host package/provider/permission and protocol are available. The source registries deliberately remain unavailable until a plugin-side adapter safely maps provider payloads into `DeviceStatusSource` and `NotesSource`. This is a visible integration gate, not a claimed completed live feed.
 
-The plain-Java `:device-status` module is the single source of truth. The host-side `FirebaseDeviceStatusSource` observes only:
+## Security and privacy
 
-```
-/users/{authenticatedUid}/deviceStatus/{deviceId}
-```
+- The local passcode is a convenience gate only; it does not authorize remote device actions.
+- The host enforces Firebase authentication, device policy and all device-local Android permissions.
+- The plugin never asks for camera, microphone, notification-listener or broad-storage access.
+- Notes are read-only and remain subject to the user's selected host-side document grants.
+- Provider access is limited by a signature permission; no unauthenticated exported endpoint is allowed.
+- No implicit installation, permission escalation, root, sandbox bypass or hidden sensor capture.
 
-It does not subscribe to the large WebRTC signalling/session subtree. Auth state changes replace the source for the new UID; sign-out clears the device and Notes registries. `ArcadeActivity` starts the process-scoped runtime on launch and resume.
-
-The report contract preserves the difference between:
-
-- current report;
-- stale report;
-- unknown or missing value;
-- not-authorized;
-- unavailable;
-- error.
-
-A stale device is not displayed as live. A missing field is not converted to zero. The themes do not claim successful file transfer, current connection, full messaging, screen sharing or remote input unless the host reports/implements it.
-
-## Read-only Notes
-
-Both Android themes and the existing third-device J.A.R.V.I.S. dashboard consume the same process-scoped `NotesAccessRegistry` and host-side `SafNotesSource`.
-
-The owner explicitly selects document folders through Android's Storage Access Framework. Persisted **read** permission is used only for those selected trees. The index supports exposed text documents (plain text, Markdown, CSV, RTF and listed text extensions); metadata is indexed and note content is read on demand, with a 256 KB read cap. The Android dashboard and web portal do not write, edit or delete notes.
-
-This does **not** mean universal access to arbitrary Notes apps. A built-in or third-party Notes app is supported only if it exports or exposes readable documents. Android app-private databases, encrypted note stores and protected Android/data or Android/obb locations remain inaccessible. No root, sandbox bypass or decryption is attempted.
-
-## Theme visual and interaction standards
-
-- J.A.R.V.I.S. keeps the original midnight-blue, cyan/ice and restrained amber instrumentation, Orbitron type, animated core and thin HUD reticles.
-- Mochi keeps the warm cream, rose, mint and lilac palette, Fredoka/Nunito typography and original Mochi/Pip art.
-- Both have the same six routes, clear empty/stale/error states, 48 dp navigation/action targets and selectable read-only note content.
-- Theme entry motion is independent: power-core sequence for J.A.R.V.I.S.; warm sparkle sequence for Mochi. Both respect the reduced-motion preference.
-- The visual preview is not authenticated and must show unavailable/unknown telemetry. A drawn dashboard is not proof of a paired or reachable device.
-
-## Build and verify
-
-From the repo root:
-
-```bash
-python3 scripts/validate-source.py
-python3 scripts/validate-game-assets.py
-gradle -p android --no-daemon \
-  :device-status:test \
-  :nerds-only-access:testDebugUnitTest \
-  :app:testDebugUnitTest \
-  :app:assembleDebug
-```
-
-The separate workbench CI also verifies the access gate and both theme libraries:
+## Build
 
 ```bash
 gradle -p workbench/nerds-only --no-daemon \
   :device-status:test \
   :feature:testDebugUnitTest \
-  :feature:assembleDebug \
   :cute-theme:assembleDebug \
   :jarvis-theme:assembleDebug \
+  :plugin:testDebugUnitTest \
+  :plugin:assembleDebug \
   :preview:assembleDebug
 ```
 
-## Explicitly outside Goals 12–14
-
-These workspaces report or label capability readiness; their existence does not implement the later services. Symmetric device pairing/approval, durable messaging, screen sharing, remote input, fully resumable transfer, home monitoring and complete third-phone control remain later roadmap work. Full messaging, screen sharing and remote input are visibly marked **NOT IMPLEMENTED**.
-
-Theme sound packs are also a separate external-asset gate. The approved full J.A.R.V.I.S. and Mochi packs are paid and were not purchased or added to the repository. Do not bundle sample downloads until each acquired file has its source, licence and checksum recorded in the asset register. The visual transitions are implemented; theme-specific sound playback is not yet claimed complete.
+See [README.md](README.md) for APK output paths and the full module inventory.
