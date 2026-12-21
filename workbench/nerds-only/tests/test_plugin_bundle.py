@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import stat
@@ -186,6 +187,70 @@ class PluginBundleTests(unittest.TestCase):
                 self.assertNotIn("availability", case["response"])
                 if case["expected_availability"] == "UNAVAILABLE":
                     self.assertNotIn("value", report)
+
+    def test_theme_contrast_focus_touch_targets_and_motion_preferences(self) -> None:
+        css = (ROOT / "bundle" / "styles" / "app.css").read_text(encoding="utf-8")
+        root_match = re.search(r":root\\s*\\{(.*?)\\}", css, flags=re.DOTALL)
+        mochi_match = re.search(
+            r'body\\[data-theme="mochi"\\]\\s*\\{(.*?)\\}',
+            css,
+            flags=re.DOTALL,
+        )
+        self.assertIsNotNone(root_match)
+        self.assertIsNotNone(mochi_match)
+
+        def variables(block: str) -> dict[str, str]:
+            return dict(re.findall(r"(--[a-z0-9-]+):\\s*(#[0-9a-fA-F]{6})", block))
+
+        colors = variables(root_match.group(1))
+        colors.update(variables(mochi_match.group(1)))
+
+        def relative_luminance(hex_color: str) -> float:
+            channels = [
+                int(hex_color[index:index + 2], 16) / 255.0
+                for index in (1, 3, 5)
+            ]
+            linear = [
+                channel / 12.92 if channel <= 0.04045
+                else ((channel + 0.055) / 1.055) ** 2.4
+                for channel in channels
+            ]
+            return sum(channel * weight for channel, weight in zip(
+                linear, (0.2126, 0.7152, 0.0722)
+            ))
+
+        def contrast(foreground: str, background: str) -> float:
+            first, second = sorted(
+                (relative_luminance(foreground), relative_luminance(background)),
+                reverse=True,
+            )
+            return (first + 0.05) / (second + 0.05)
+
+        for token in ("--muted", "--accent", "--accent-2"):
+            with self.subTest(color=token):
+                ratio = contrast(colors[token], colors["--bg"])
+                self.assertGreaterEqual(ratio, 4.5, f"{token} contrast is only {ratio:.2f}:1")
+
+        for selector, requirement in (
+            (".theme-switch button {", "min-height: 44px"),
+            (".lock-now {", "min-height: 44px"),
+            (".eye-button {", "min-width: 44px"),
+            (".eye-button {", "height: 44px"),
+            (".action-button {", "min-height: 44px"),
+        ):
+            start = css.find(selector)
+            self.assertGreaterEqual(start, 0, f"Missing CSS selector {selector}")
+            end = css.find("}", start)
+            self.assertIn(requirement, css[start:end + 1])
+
+        for required in (
+            "button:focus-visible",
+            ".key-wrap input:focus-visible",
+            "@media (prefers-reduced-motion: reduce)",
+            "@media (prefers-contrast: more)",
+            "@media (forced-colors: active)",
+        ):
+            self.assertIn(required, css)
 
     def test_sdk_v1_method_response_vectors_match_frozen_contract(self) -> None:
         fixture = json.loads(SDK_V1_FIXTURE.read_text(encoding="utf-8"))
