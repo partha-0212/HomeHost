@@ -55,7 +55,7 @@ function enumOperations(operations) {
 }
 
 function workerNumericConstant(source, name) {
-  const expression = new RegExp("^const\s+" + name + "\s*=\s*([0-9_]+)\s*;", "m");
+  const expression = new RegExp("^const\\s+" + name + "\\s*=\\s*([0-9_]+)\\s*;", "m");
   const match = expression.exec(source);
   assert.ok(match, "Worker constant not found: " + name);
   return Number(match[1].replaceAll("_", ""));
