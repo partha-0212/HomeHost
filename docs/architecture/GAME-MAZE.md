@@ -60,7 +60,7 @@ The original procedural files `assets/audio/games/maze/maze_step.wav` and `maze_
 
 Runtime effects use the curated PlinkFX OGG set in `assets/audio/runtime-sfx/manifest.json`: `maze_step.ogg` and `maze_goal_reached.ogg`, with the shared `ui_invalid_soft.ogg` routed through the game-effects bus for a blocked-arrow action. The Maze screen calls the corresponding `MochiAudioController` event methods from the actual blocked, clear and goal paths. *Moonwell Glade* is the Maze soundtrack, mapped in `assets/audio/music/manifest.json` and `assets/audio/runtime-manifest.json`.
 
-Playback is game-route-only, loops through the shared music player, fades on entry/exit and pauses for app backgrounding or audio-focus interruption. Global mute, global game-music/effects levels and Maze-specific volume controls apply. Device-speaker/headphone audition and loop-seam acceptance remain pending owner review.
+Audio playback is integrated for Goal 07. Playback is game-route-only, loops through the shared music player, fades on entry/exit and pauses for app backgrounding or audio-focus interruption. Global mute, global game-music/effects levels and Maze-specific volume controls apply. Device-speaker/headphone audition and loop-seam acceptance remain pending owner review.
 
 ## Open-source review and licensing decision
 
