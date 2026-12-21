@@ -10,7 +10,7 @@ Cloudflare's current Realtime TURN instructions explicitly require the permanent
 
 1. Create a Cloudflare Realtime TURN key in the Cloudflare dashboard. Prefer a newly created key whose secret begins with k1.
 2. Copy worker/wrangler.toml.example to wrangler.toml and set Firebase project ID, the exact owner Firebase UID, Cloudflare account ID and exact deployed web origin. The Worker refuses every other valid Firebase account.
-3. Install the worker dependencies from this directory and run the typecheck.
+3. Install the worker dependencies from this directory, run `npm test` for the mocked unit suite, and run `npm run typecheck`.
 4. Set these values as Wrangler secrets. OWNER_UID is an ordinary Worker variable in wrangler.toml; it is an account allowlist, not a credential:
    - TURN_KEY_ID: TURN key UID
    - TURN_KEY_API_TOKEN: TURN key secret
@@ -36,3 +36,11 @@ Success response contains iceServers, ttlSeconds (600 seconds), expiresAt and sa
 ## Budget caveat
 
 Cloudflare's published free allowance is 1,000 GB per month and subsequent TURN egress is $0.05/GB. This Worker stops issuing new TURN credentials at 200 GB to leave a substantial reserve. It cannot terminate an already active TURN allocation at the instant the analytics threshold is crossed; active sessions and analytics publication delay still exist. Set account-level billing alerts and do not promise a hard spend cap.
+
+## Automated tests and validation
+
+`npm test` compiles the Worker TypeScript source into the ignored `.test-dist/` directory and runs Node's built-in test runner. The tests use a real RS256 Firebase test JWT and a mocked Google Secure Token JWKS response, plus mocked Cloudflare Analytics and TURN endpoints. They do not require production Firebase credentials, Cloudflare secrets, a deployed Worker or live provider requests.
+
+The suite covers issuer/audience/signature/expiry and required-claim validation, exact-origin CORS, owner UID allowlisting, the bodyless endpoint contract, missing/malformed deployment configuration, the 200 GB issuance stop, analytics truncation/errors/invalid values, authenticated TURN response validation, cache headers and sanitized provider failures. `npm run typecheck` remains a separate strict TypeScript check.
+
+Local-only `wrangler.toml`, `.dev.vars`, `node_modules/`, `.wrangler/` and `.test-dist/` are ignored. Never place live TURN/Analytics secrets in the example config or repository.
