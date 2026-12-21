@@ -18,6 +18,7 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 
 import org.json.JSONObject;
 import org.webrtc.DataChannel;
@@ -57,8 +58,9 @@ public final class ScreenShareService extends Service {
     private volatile boolean running;
     private volatile boolean destroyed;
     private String uid, deviceId;
-    private DatabaseReference deviceRef, sessionsRef;
+    private DatabaseReference deviceRef, sessionsRef, connectedRef;
     private ChildEventListener sessionsListener;
+    private ValueEventListener connectedListener;
     private PeerConnectionFactory factory;
     private EglBase eglBase;
     private ScreenCapturerAndroid capturer;
@@ -103,6 +105,8 @@ public final class ScreenShareService extends Service {
                     registerPresence();
                     listenForControllers();
                     running = true;
+                    attachPresenceConnectionListener();
+                    publishServicePresence();
                     if (deviceRef != null) deviceRef.child("networkStatus").setValue(relayStatus);
                     android.util.Log.i(TAG, relayStatus);
                 } catch (Exception error) {
@@ -197,6 +201,44 @@ public final class ScreenShareService extends Service {
         data.put("sharingStartedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
         deviceRef.updateChildren(data);
         deviceRef.onDisconnect().updateChildren(disconnectedPresence());
+    }
+
+    private void attachPresenceConnectionListener() {
+        if (connectedListener != null) return;
+        connectedRef = RemoteLabFirebase.database(this).getReference(".info/connected");
+        connectedListener = new ValueEventListener() {
+            @Override public void onDataChange(DataSnapshot snapshot) {
+                if (Boolean.TRUE.equals(snapshot.getValue(Boolean.class))) {
+                    publishServicePresence();
+                }
+            }
+
+            @Override public void onCancelled(DatabaseError error) {
+                android.util.Log.w(TAG, "Presence connection listener cancelled: " + error.getMessage());
+            }
+        };
+        connectedRef.addValueEventListener(connectedListener);
+    }
+
+    private void publishServicePresence() {
+        DatabaseReference currentDevice = deviceRef;
+        if (currentDevice == null || uid == null || deviceId == null) return;
+        currentDevice.onDisconnect().updateChildren(disconnectedPresence());
+        Map<String, Object> presence = new HashMap<>();
+        presence.put("online", true);
+        presence.put("sharing", running);
+        presence.put("screenWidth", screenWidth);
+        presence.put("screenHeight", screenHeight);
+        presence.put("updatedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
+        currentDevice.updateChildren(presence);
+    }
+
+    private void detachPresenceConnectionListener() {
+        if (connectedRef != null && connectedListener != null) {
+            connectedRef.removeEventListener(connectedListener);
+        }
+        connectedRef = null;
+        connectedListener = null;
     }
 
     private Map<String, Object> disconnectedPresence() {
@@ -461,6 +503,7 @@ public final class ScreenShareService extends Service {
     @Override public void onDestroy() {
         destroyed = true;
         running = false;
+        detachPresenceConnectionListener();
         if (sessionsRef != null && sessionsListener != null) sessionsRef.removeEventListener(sessionsListener);
         for (HostPeer peer : new ArrayList<>(peers.values())) peer.close();
         peers.clear();
