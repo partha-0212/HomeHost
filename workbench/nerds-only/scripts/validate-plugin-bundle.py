@@ -259,8 +259,9 @@ def validate_archive(path: Path, errors: list[str],
                 if Path(name).suffix.lower() in FORBIDDEN_SUFFIXES:
                     fail(errors, f"Archive contains executable/native code: {name}")
                     continue
-                if item.file_size > MAX_FILE_BYTES and name != "manifest.json":
-                    fail(errors, f"Archive entry exceeds 5 MiB: {name}")
+                entry_limit = 256 * 1024 if name == "manifest.json" else MAX_FILE_BYTES
+                if item.file_size > entry_limit:
+                    fail(errors, f"Archive entry exceeds its size limit: {name}")
                     continue
                 if item.file_size and item.compress_size == 0:
                     fail(errors, f"Archive entry has an invalid compression size: {name}")
