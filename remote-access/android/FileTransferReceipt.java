@@ -174,7 +174,7 @@ public final class FileTransferReceipt {
         if (".".equals(name) || "..".equals(name)) throw new IllegalArgumentException("Receipt filename is invalid.");
         for (int i = 0; i < name.length(); i++) {
             char c = name.charAt(i);
-            if (c == '/' || c == '\\\\' || Character.isISOControl(c)) {
+            if (c == '/' || c == '\\' || Character.isISOControl(c)) {
                 throw new IllegalArgumentException("Receipt filename is invalid.");
             }
         }
