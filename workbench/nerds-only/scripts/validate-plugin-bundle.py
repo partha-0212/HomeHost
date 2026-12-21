@@ -54,7 +54,16 @@ def validate_source(errors: list[str]) -> None:
     if manifest.get("workspaces") != ["CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"]:
         fail(errors, "The six original Nerds Only workspaces must remain in the bundle.")
     if len(manifest.get("requestedCapabilities", [])) < 1:
-        fail(errors, "Plugin must declare its requested host capabilities.")
+        fail(errors, "Plugin must declare its currently requested host capabilities.")
+    required_roadmap = {
+        "device.pair", "device.approve", "device.revoke", "device.status.read",
+        "storage.browse", "files.transfer", "notes.read", "messages.read",
+        "messages.send", "calls.start", "camera.view", "monitoring.arm",
+        "remote.screenShare", "remote.input", "network.turn.status",
+        "diagnostics.read", "browser.thirdPhone"
+    }
+    if not required_roadmap.issubset(set(manifest.get("plannedCapabilities", []))):
+        fail(errors, "The plugin manifest must preserve the complete planned Nerds Only capability scope.")
 
     index = SOURCE / "index.html"
     css = SOURCE / "styles/app.css"
@@ -121,8 +130,13 @@ def validate_archive(path: Path, errors: list[str]) -> None:
                     fail(errors, f"Archive contains a symbolic link: {name}")
                 if Path(name).suffix.lower() in FORBIDDEN_SUFFIXES:
                     fail(errors, f"Archive contains executable native code: {name}")
+                if item.flag_bits & 0x1:
+                    fail(errors, f"Encrypted ZIP entries are not accepted: {name}")
                 if item.file_size > MAX_FILE_BYTES and name != "manifest.json":
                     fail(errors, f"Archive entry exceeds size limit: {name}")
+                if item.file_size > 0 and item.compress_size > 0:
+                    if item.file_size / item.compress_size > 100:
+                        fail(errors, f"Archive compression ratio is suspicious: {name}")
                 if name not in ("manifest.json", "META-INF/signature.json"):
                     total += item.file_size
                     payload[name] = archive.read(item)
