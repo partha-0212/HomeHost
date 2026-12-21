@@ -143,3 +143,15 @@ Transfer completion is not established by a UI percentage or an unsigned DataCha
 - completion timestamp.
 
 The receiver signs the fixed-order, domain-separated binary receipt with its P-256 device key. Sender verifies it against the registered receiver device public key and expected account, device, session, transfer ID, size and SHA-256. The sender outbox journal is removed only after the receipt becomes a verified immutable result and matches its source manifest. A receipt for another session, device, transfer, hash or expired time window is rejected.
+
+## 11. Shared protocol-v1 conformance contract
+
+`shared/protocol-v1-contract.properties` is the machine-readable source for limits and cross-language mappings used by the Java receiver, browser signer and TURN Worker/client adapters. A change to a capability ID, operation, signed-envelope field bound, TURN endpoint, response field, TTL, usage cutoff or size limit must update this fixture and all corresponding implementations in the same reviewed change.
+
+The command contract pins protocol version 1, domain `MOCHI-HUB-REMOTE-COMMAND-V1`, a 64 KiB payload maximum, 120-second maximum command lifetime, 256-byte UTF-8 field maximum, 32-byte nonce, 64-byte P1363 signature and the JavaScript safe-integer maximum (`9007199254740991`). Java rejects sequence and timestamp values above that safe-integer boundary rather than accepting values that the browser cannot represent exactly. The lowercase dotted IDs and operation arrays in `shared/capabilities.json` map one-to-one to the uppercase Java/JavaScript enum names; the contract test exercises every capability/operation combination against the Java default-deny policy.
+
+The TURN Worker contract is `POST /turn-credentials` with a zero-byte request body and Firebase bearer token. Success is no-store and includes `iceServers`, `ttlSeconds=600`, `expiresAt`, and relay usage metadata. It pins the Cloudflare provider identity, 200 GB issuance cutoff, 64 KiB maximum response, maximum ICE server/URL counts, URL length and credential-field lengths. Clients reject malformed, overlong or inconsistent responses and continue to use direct STUN when relay issuance is unavailable. The endpoint returns only temporary credentials; permanent TURN and Analytics secrets remain Worker-side.
+
+The bodyless request is important: the Worker rejects any request body. Both native and browser adapters must therefore send POST with the Firebase bearer token and no JSON body or `Content-Type` header. This is covered by a pure-Java request test and browser fetch-contract tests.
+
+CI runs `web/protocol-contract.test.js` and `RemoteAccessContractTest` alongside the browser command boundary tests, Java policy suite and mocked Worker tests. These checks prove that the staged protocol modules agree with the fixture; they do not imply that the production Android host/browser portal have integrated the adapters or that the Worker is deployed.
