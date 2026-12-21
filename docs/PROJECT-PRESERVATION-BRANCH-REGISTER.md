@@ -11,14 +11,14 @@
 
 | # | Branch | Exact head SHA | A/B | PR / disposition |
 |---:|---|---|---:|---|
-| 1 | `agent3/nerds-only-integration-qa` | `826159c0f14d0075a62296d80573f7a99331c154` | 42/0 | #47 open / ready |
+| 1 | `agent3/nerds-only-integration-qa` | `fc359cf652605286c61b60ef375febc1d514402a` | 43/0 | #47 open / draft |
 | 2 | `agent8/rc-lab-00-encoder-feasibility` | `b94bcfd8446b58852661195369aaa9fef3f04c9a` | 11/0 | #55 open / draft; base #50 |
 | 3 | `agent8/rc-lab-01-host-controller-discovery` | `f93d16ed2cb973b809470fb84759b45dbe76b2ee` | 27/0 | #56 open / draft; base #55 |
 | 4 | `agent8/rc-lab-02-data-only-webrtc` | `abfb0c888c311928f171fe5ab7f38a96686ae834` | 44/0 | #59 open / draft; base #56; no owner GO recorded |
 | 5 | `agent8/remote-control-lab-session-lifecycle` | `ea1392a94b670404ff1a3a562965ff21aeb06cbe` | 4/0 | #50 open / draft |
 | 6 | `agent-6-game-resource-qa` | `9da805fb510f9a341b2ceed421a195de4f7f126d` | 25/0 | #57 open / ready |
 | 7 | `agent-7/goal-25-pet-interactions` | `cdf959bde29d5edeeecbfeb0aff5f556e5a37cef` | 32/0 | #51 open / draft |
-| 8 | `agent-9/remote-access-foundation` | `73cb4fa2f19b82a282ec84408619e3e8e59ee704` | 94/0 | #52 open / draft; latest CI queued |
+| 8 | `agent-9/remote-access-foundation` | `ad99244f62f6db29682e91a6d90a3fae7b12b448` | 101/0 | #52 open / draft; Foundation CI in progress / Android queued |
 | 9 | `audio-integration-through-goal07` | `ff101b7b4623ddd5f481db0f23b3aaf96df16ad6` | 0/320 | #20 merged |
 | 10 | `chore/community-audio-refresh` | `1c1b43e019df95208c52061c53bfee2e9383d9d6` | 4/212 | #28 closed / unmerged; alternate audio pending review |
 | 11 | `chore/consolidate-all-workstreams` | `ead0c41076ddc5f77f8da2779e816b9f41a03e3a` | 0/2 | #44 merged |
@@ -74,11 +74,11 @@
 | 61 | `goal-08-tetris-progressive-audio` | `1119be2f007d66298b7c9faa4ed36c3e05ef6ed9` | 1/319 | No PR; validator change |
 | 62 | `goal-10-11-sudoku-minesweeper-drafts` | `b075b70b6493879fbe58362fe8fbe7d65f66cc3a` | 32/314 | No direct PR; same historical head as arcade draft |
 | 63 | `main` | `b540d092ff689cc877a6120f72238e9239523a39` | 0/0 | Current base |
-| 64 | `merger/agent-1-control-plane` | `2a1fdfc7476edbfc0860f976ee442332b17459df` | 22/0 | #49 open / draft |
+| 64 | `merger/agent-1-control-plane` | `44a79c904180491d18ce86aed34fdd97eb7c8c27` | 23/0 | #49 open / draft |
 | 65 | `mochi-hub-foundation` | `dcba06f6566d9b65bddeab0ce2714f32fc423f2c` | 10/368 | #1 merged |
 | 66 | `prototype/remote-control-lab` | `59130f949e246264d0003250bbd4559b2ff1775a` | 1/122 | No PR; historical lab README |
 | 67 | `qa/nerds-only-combined-validation` | `a6a3c055eb216956bfa1fe45c8dd2f7ad7010d74` | 1/0 | #58 closed / unmerged; temporary QA snapshot |
-| 68 | `qa/nerds-only-current-heads` | `bf6bd956fb03bacfef657bd8ebb9576583aea722` | 2/0 | #60 open / draft; temporary current-head QA |
+| 68 | `qa/nerds-only-current-heads` | `bf6bd956fb03bacfef657bd8ebb9576583aea722` | 2/0 | #60 closed / unmerged; temporary current-head QA |
 | 69 | `research/nerds-only-theme-resource-reserve` | `479fe7e8ca69a761bc6484ca83663e5cbeb67143` | 0/311 | #24 merged |
 
 ## Compare roll-up
@@ -86,18 +86,18 @@
 - **53 branches ahead** of `main`: 16 ahead-only, 37 diverged.
 - **15 behind-only** branches (no commits ahead).
 - **1 identical ref:** `main`.
-- Aggregate ahead counts across branch refs: 1087; aggregate behind counts: 12975. These values overlap across refs and are not counts of unique commits.
+- Aggregate ahead counts across branch refs: 1096; aggregate behind counts: 12975. These values overlap across refs and are not counts of unique commits.
 - The current main base remains `b540d092ff689cc877a6120f72238e9239523a39`.
 
 ## Current PR census
 
-GitHub returned **60 PRs**: **14 open**, **37 merged**, and **9 closed-unmerged**.
+GitHub returned **60 PRs**: **13 open**, **37 merged**, and **10 closed-unmerged**.
 
 | PR | Workstream | State | Base / dependency |
 |---:|---|---|---|
 | #45 | Agent 3 — signed in-app Nerds Only bundle | Open / Draft | `main` |
 | #46 | Agent 2 — games-only core and plugin host | Open / Draft | `main` |
-| #47 | Agent 4 — Nerds Only integration QA | Open / ready for review | `main` |
+| #47 | Agent 4 — Nerds Only integration QA | Open / Draft | `main` |
 | #48 | Agent 5 — product records and preservation | Open / Draft | `main` |
 | #49 | Agent 1 — README / merger control plane | Open / Draft | `main` |
 | #50 | Agent 8 — RC-LAB session teardown | Open / Draft | `main` |
@@ -108,9 +108,8 @@ GitHub returned **60 PRs**: **14 open**, **37 merged**, and **9 closed-unmerged*
 | #56 | Agent 8 — RC-LAB-01 host/controller discovery | Open / Draft | #55 |
 | #57 | Agent 6 — six-game resource/audio QA | Open / ready for review | `main` |
 | #59 | Agent 8 — RC-LAB-02 data-only WebRTC probe | Open / Draft | #56 |
-| #60 | Temporary Agent 4 — exact-head combined contract and negative controls | Open / Draft; temporary | `main` |
 
-PR #54 and #58 are both closed-unmerged temporary QA snapshots. #54 is the older 183/183 contract run; #58 is the intermediate combined QA run. PR #60 is the latest current-head harness and has passed its static contract/negative-control job; its bundle and Android CI are still queued.
+PR #54, #58 and #60 are closed-unmerged temporary QA snapshots. #54 is the older 183/183 contract run; #58 is an intermediate combined QA run. #60 passed its static contract and negative controls at 230/230, its Bundle CI passed, and its Android CI was still running when it closed. None is product implementation work.
 
 ## Interpretation rules
 
