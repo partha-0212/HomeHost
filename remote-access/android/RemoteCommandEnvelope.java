@@ -135,10 +135,24 @@ public final class RemoteCommandEnvelope {
     }
 
     private static void writeString(DataOutputStream out, String value) throws IOException {
+        if (!isWellFormedUtf16(value)) throw new IllegalArgumentException("Command string field is invalid.");
         byte[] utf8 = value.getBytes(StandardCharsets.UTF_8);
         if (utf8.length == 0 || utf8.length > MAX_STRING_BYTES) throw new IllegalArgumentException("Command string field is invalid.");
         out.writeInt(utf8.length);
         out.write(utf8);
+    }
+
+    private static boolean isWellFormedUtf16(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (Character.isHighSurrogate(current)) {
+                if (i + 1 >= value.length() || !Character.isLowSurrogate(value.charAt(i + 1))) return false;
+                i++;
+            } else if (Character.isLowSurrogate(current)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String required(String value, int max, String label) {
