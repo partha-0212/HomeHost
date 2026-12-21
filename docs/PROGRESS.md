@@ -1329,3 +1329,36 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Only after the host preview is stable, proceed to the separate model/voice feasibility checks. No model/device acceptance is inferred from CI.
 
 **Acceptance boundary:** This is the brownfield entry/host foundation only. Goal 23 remains in progress until the selected local inference/STT/TTS stack and physical-device feasibility gates are measured; Goal 25 remains the complete Little World feature build.
+
+
+---
+
+## Mochi Little World character cast preview (draft; review pending)
+
+**Date:** 2026-12-21  
+**Branch:** \`feature/mochi-little-world-cast-preview\`  
+**Base:** \`feature/goal-23-rn-little-world-host\`  
+**Status:** Implemented in the isolated React Native preview branch; CI and owner review pending.
+
+### Delivered in this slice
+
+- Replaced the flower placeholder with a selectable seven-character Little World roster.
+- Assigned distinct roles: Mochi (lead/host), Pip (scout/messenger), Nori (caretaker), Sunny (celebration spark), Miso (quiet planner), Berry (playmaker/comic relief) and Matcha (puzzle scout).
+- Added lightweight React Native avatar silhouettes for the cat-like Mochi, chick Pip, hamster Nori and four coloured blob friends.
+- Added mood-tagged written thoughts with coordinated bubble/halo colours.
+- Added random per-character accessory picks and a shuffle action that avoids immediate repeats.
+- Added stable preview line IDs using \`littleworld.<speaker>.<NNN>\`.
+- Added a static validator for seven roles, unique lines, mood-palette coverage and the text-only voice boundary.
+
+### Voice boundary
+
+- No speech or audio code was added or changed.
+- Mochi retains the selected Kiki identity; supporting cast members remain \`voice-pending\`.
+- The preview does not trigger TTS and does not consume or rewrite the parallel voice-generation pipeline.
+
+### Remaining work
+
+- [ ] Run RN-host validation, cast validator and debug APK assembly in CI.
+- [ ] Review layout/scrolling and avatar sizes on phone and tablet form factors.
+- [ ] Integrate the completed pet-room state/interaction model and later connect stable speaker/line IDs to the separately developed voice system.
+- [ ] Owner acceptance and merge remain separate gates.
