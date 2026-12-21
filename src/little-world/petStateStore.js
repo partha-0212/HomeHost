@@ -1,24 +1,39 @@
 /**
- * Versioned, device-local persistence for Little World pet needs.
+ * Versioned pet-state repository with an injectable string key/value adapter.
  *
- * The payload contains harmless game state only, not personal data,
- * transcripts or audio. Unsupported future versions and corrupt saves are
- * never silently overwritten; an explicit user reset is required.
+ * React Native does not expose a built-in durable storage API. The current
+ * host has no bridged storage module, so the default adapter is explicitly
+ * memory-only. Agent 2 can provide the same three-method interface through a
+ * narrow app-private Android bridge; no native or root dependency is added
+ * from the Little World workstream.
  */
-import {createAsyncStorage} from '@react-native-async-storage/async-storage';
 import {createPetState, normalisePetState} from './petState';
 
-const storage = createAsyncStorage('mochi_little_world');
-const PET_STATE_KEY = 'pet-state';
-const RECOVERY_KEY = 'pet-state-recovery';
 export const PET_STATE_SCHEMA_VERSION = 1;
+export const PET_STATE_KEY = 'pet-state';
+export const PET_STATE_RECOVERY_KEY = 'pet-state-recovery';
 
-let writeQueue = Promise.resolve();
+export function createMemoryPetStateAdapter(initialValues = {}) {
+  const values = new Map(Object.entries(initialValues));
+  return {
+    isPersistent: false,
+    async getItem(key) {
+      return values.has(key) ? values.get(key) : null;
+    },
+    async setItem(key, value) {
+      values.set(key, String(value));
+    },
+    async removeItem(key) {
+      values.delete(key);
+    },
+  };
+}
 
-function serialiseWrite(operation) {
-  const result = writeQueue.catch(() => undefined).then(operation);
-  writeQueue = result.catch(() => undefined);
-  return result;
+function isStorageAdapter(value) {
+  return value
+    && typeof value.getItem === 'function'
+    && typeof value.setItem === 'function'
+    && typeof value.removeItem === 'function';
 }
 
 function normalisePetStates(value, characterIds) {
@@ -33,7 +48,7 @@ function normalisePetStates(value, characterIds) {
   );
 }
 
-function freshSnapshot(characterIds, now, status, canPersist, notice = '') {
+function freshSnapshot(characterIds, now, status, canPersist, durable, notice = '') {
   return {
     petStates: Object.fromEntries(
       characterIds.map(characterId => [characterId, createPetState()]),
@@ -41,6 +56,7 @@ function freshSnapshot(characterIds, now, status, canPersist, notice = '') {
     lastUpdatedAt: now,
     status,
     canPersist,
+    durable,
     notice,
   };
 }
@@ -55,8 +71,8 @@ function legacyPetStates(record, characterIds) {
     return normalisePetStates(candidate, characterIds);
   }
 
-  // Very early experiments held a single pet at the record root. Preserve
-  // that state as Mochi instead of dropping it during migration.
+  // Very early experiments held one pet at the record root. Preserve that
+  // state as Mochi rather than dropping it during schema migration.
   const looksLikeSinglePet = ['hunger', 'energy', 'comfort', 'playfulness']
     .some(key => Object.prototype.hasOwnProperty.call(record, key));
   if (looksLikeSinglePet && characterIds.length > 0) {
@@ -70,150 +86,201 @@ function legacyPetStates(record, characterIds) {
   return normalisePetStates({}, characterIds);
 }
 
-async function protectCorruptSave(raw) {
-  await writeQueue.catch(() => undefined);
-  const existingBackup = await storage.getItem(RECOVERY_KEY);
-  if (!existingBackup) {
-    await serialiseWrite(() => storage.setItem(RECOVERY_KEY, raw));
-  }
-}
+export function createPetStateStore(adapter) {
+  const storage = isStorageAdapter(adapter) ? adapter : createMemoryPetStateAdapter();
+  const durable = storage.isPersistent === true;
+  let writeQueue = Promise.resolve();
 
-export async function loadPetStateSnapshot(characterIds, now = Date.now()) {
-  await writeQueue.catch(() => undefined);
-  const raw = await storage.getItem(PET_STATE_KEY);
-  if (raw === null) {
-    return freshSnapshot(characterIds, now, 'new', true);
+  function serialiseWrite(operation) {
+    const result = writeQueue.catch(() => undefined).then(operation);
+    writeQueue = result.catch(() => undefined);
+    return result;
   }
 
-  let record;
-  try {
-    record = JSON.parse(raw);
-  } catch (_) {
-    try {
-      await protectCorruptSave(raw);
-      return freshSnapshot(
-        characterIds,
-        now,
-        'recovered',
-        false,
-        'The saved pet data could not be read. It has been preserved; reset only to start a fresh save.',
-      );
-    } catch (_) {
-      return freshSnapshot(
-        characterIds,
-        now,
-        'recovery-failed',
-        false,
-        'The saved pet data is unreadable and could not be backed up. It has not been overwritten.',
-      );
+  async function protectCorruptSave(raw) {
+    await writeQueue.catch(() => undefined);
+    const existingBackup = await storage.getItem(PET_STATE_RECOVERY_KEY);
+    if (!existingBackup) {
+      await serialiseWrite(() => storage.setItem(PET_STATE_RECOVERY_KEY, raw));
     }
   }
 
-  if (!record || typeof record !== 'object' || Array.isArray(record)) {
-    try {
-      await protectCorruptSave(raw);
-    } catch (_) {
-      // Keep the malformed original untouched even when backup fails.
+  async function loadPetStateSnapshot(characterIds, now = Date.now()) {
+    await writeQueue.catch(() => undefined);
+    const raw = await storage.getItem(PET_STATE_KEY);
+    if (raw === null) {
+      return freshSnapshot(
+        characterIds,
+        now,
+        'new',
+        true,
+        durable,
+        durable
+          ? ''
+          : 'Temporary memory only: durable app-private storage is waiting for the approved Android bridge.',
+      );
     }
-    return freshSnapshot(
-      characterIds,
-      now,
-      'recovered',
-      false,
-      'The saved pet data has an invalid format. It has been preserved; reset only to start a fresh save.',
-    );
-  }
 
-  const hasVersion = Object.prototype.hasOwnProperty.call(record, 'schemaVersion');
-  if (hasVersion && !Number.isInteger(record.schemaVersion)) {
-    return freshSnapshot(
-      characterIds,
-      now,
-      'invalid-version',
-      false,
-      'The Little World save has an invalid version marker. It has been preserved and will not be overwritten.',
-    );
-  }
-  const version = hasVersion ? record.schemaVersion : 0;
+    let record;
+    try {
+      record = JSON.parse(raw);
+    } catch (_) {
+      try {
+        await protectCorruptSave(raw);
+        return freshSnapshot(
+          characterIds,
+          now,
+          'recovered',
+          false,
+          durable,
+          'The saved pet data could not be read. It has been preserved; reset only to start a fresh save.',
+        );
+      } catch (_) {
+        return freshSnapshot(
+          characterIds,
+          now,
+          'recovery-failed',
+          false,
+          durable,
+          'The saved pet data is unreadable and could not be backed up. It has not been overwritten.',
+        );
+      }
+    }
 
-  if (version > PET_STATE_SCHEMA_VERSION) {
-    return freshSnapshot(
-      characterIds,
-      now,
-      'future-version',
-      false,
-      'A newer Little World save was found. It is protected from overwrite; reset only if you want a fresh save.',
-    );
-  }
-
-  if (version < 0) {
-    return freshSnapshot(
-      characterIds,
-      now,
-      'unsupported-version',
-      false,
-      'The Little World save version is invalid. It has been preserved and will not be overwritten.',
-    );
-  }
-
-  if (version === PET_STATE_SCHEMA_VERSION) {
-    if (!record.pets || typeof record.pets !== 'object' || Array.isArray(record.pets)) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
       try {
         await protectCorruptSave(raw);
       } catch (_) {
-        // Preserve the original record when recovery storage is unavailable.
+        // Preserve the malformed original when recovery storage is unavailable.
       }
       return freshSnapshot(
         characterIds,
         now,
         'recovered',
         false,
-        'The saved Little World pet list is invalid. It has been preserved; reset only to start a fresh save.',
+        durable,
+        'The saved pet data has an invalid format. It has been preserved; reset only to start a fresh save.',
       );
     }
-    const storedTime = isTimestamp(record.lastUpdatedAt)
-      ? Math.min(record.lastUpdatedAt, now)
-      : now;
+
+    const hasVersion = Object.prototype.hasOwnProperty.call(record, 'schemaVersion');
+    if (hasVersion && !Number.isInteger(record.schemaVersion)) {
+      return freshSnapshot(
+        characterIds,
+        now,
+        'invalid-version',
+        false,
+        durable,
+        'The Little World save has an invalid version marker. It has been preserved and will not be overwritten.',
+      );
+    }
+    const version = hasVersion ? record.schemaVersion : 0;
+
+    if (version > PET_STATE_SCHEMA_VERSION) {
+      return freshSnapshot(
+        characterIds,
+        now,
+        'future-version',
+        false,
+        durable,
+        'A newer Little World save was found. It is protected from overwrite; reset only if you want a fresh save.',
+      );
+    }
+
+    if (version < 0) {
+      return freshSnapshot(
+        characterIds,
+        now,
+        'unsupported-version',
+        false,
+        durable,
+        'The Little World save version is invalid. It has been preserved and will not be overwritten.',
+      );
+    }
+
+    if (version === PET_STATE_SCHEMA_VERSION) {
+      if (!record.pets || typeof record.pets !== 'object' || Array.isArray(record.pets)) {
+        try {
+          await protectCorruptSave(raw);
+        } catch (_) {
+          // Preserve the original record when recovery storage is unavailable.
+        }
+        return freshSnapshot(
+          characterIds,
+          now,
+          'recovered',
+          false,
+          durable,
+          'The saved Little World pet list is invalid. It has been preserved; reset only to start a fresh save.',
+        );
+      }
+      const storedTime = isTimestamp(record.lastUpdatedAt)
+        ? Math.min(record.lastUpdatedAt, now)
+        : now;
+      return {
+        petStates: normalisePetStates(record.pets, characterIds),
+        lastUpdatedAt: storedTime,
+        status: 'loaded',
+        canPersist: true,
+        durable,
+        notice: durable
+          ? ''
+          : 'Temporary memory only: state is not written to device storage yet.',
+      };
+    }
+
+    // Schema 0 (or the pre-versioned prototype) is migrated in memory. The
+    // next save writes schema 1 after hydration and user consent to reset
+    // have succeeded.
     return {
-      petStates: normalisePetStates(record.pets, characterIds),
-      lastUpdatedAt: storedTime,
-      status: 'loaded',
+      petStates: legacyPetStates(record, characterIds),
+      lastUpdatedAt: isTimestamp(record.lastUpdatedAt)
+        ? Math.min(record.lastUpdatedAt, now)
+        : now,
+      status: 'migrated',
       canPersist: true,
-      notice: '',
+      durable,
+      notice: durable
+        ? ''
+        : 'Temporary memory only: durable app-private storage is waiting for the approved Android bridge.',
     };
   }
 
-  // Schema 0 (or the pre-versioned prototype) is migrated in memory. The
-  // normal save effect writes schema 1 only after hydration succeeds.
-  return {
-    petStates: legacyPetStates(record, characterIds),
-    lastUpdatedAt: isTimestamp(record.lastUpdatedAt)
-      ? Math.min(record.lastUpdatedAt, now)
-      : now,
-    status: 'migrated',
-    canPersist: true,
-    notice: '',
-  };
+  function savePetStateSnapshot(petStates, lastUpdatedAt, characterIds) {
+    const now = Date.now();
+    const snapshot = {
+      schemaVersion: PET_STATE_SCHEMA_VERSION,
+      lastUpdatedAt: isTimestamp(lastUpdatedAt) ? Math.min(lastUpdatedAt, now) : now,
+      savedAt: now,
+      pets: normalisePetStates(petStates, characterIds),
+    };
+    return serialiseWrite(() =>
+      storage.setItem(PET_STATE_KEY, JSON.stringify(snapshot)),
+    );
+  }
+
+  async function resetPetStateSnapshot(characterIds, now = Date.now()) {
+    const defaults = Object.fromEntries(
+      characterIds.map(characterId => [characterId, createPetState()]),
+    );
+    await savePetStateSnapshot(defaults, now, characterIds);
+    await serialiseWrite(() => storage.removeItem(PET_STATE_RECOVERY_KEY));
+    return defaults;
+  }
+
+  return Object.freeze({
+    durable,
+    loadPetStateSnapshot,
+    savePetStateSnapshot,
+    resetPetStateSnapshot,
+  });
 }
 
-export function savePetStateSnapshot(petStates, lastUpdatedAt, characterIds) {
-  const now = Date.now();
-  const snapshot = {
-    schemaVersion: PET_STATE_SCHEMA_VERSION,
-    lastUpdatedAt: isTimestamp(lastUpdatedAt) ? Math.min(lastUpdatedAt, now) : now,
-    savedAt: now,
-    pets: normalisePetStates(petStates, characterIds),
-  };
-  return serialiseWrite(() =>
-    storage.setItem(PET_STATE_KEY, JSON.stringify(snapshot)),
-  );
-}
+const defaultPetStateStore = createPetStateStore(createMemoryPetStateAdapter());
 
-export async function resetPetStateSnapshot(characterIds, now = Date.now()) {
-  const defaults = Object.fromEntries(
-    characterIds.map(characterId => [characterId, createPetState()]),
-  );
-  await savePetStateSnapshot(defaults, now, characterIds);
-  await serialiseWrite(() => storage.removeItem(RECOVERY_KEY));
-  return defaults;
-}
+export const loadPetStateSnapshot = (...args) =>
+  defaultPetStateStore.loadPetStateSnapshot(...args);
+export const savePetStateSnapshot = (...args) =>
+  defaultPetStateStore.savePetStateSnapshot(...args);
+export const resetPetStateSnapshot = (...args) =>
+  defaultPetStateStore.resetPetStateSnapshot(...args);
