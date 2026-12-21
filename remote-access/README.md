@@ -57,6 +57,8 @@ Firebase Authentication and Realtime Database remain the identity/signalling bas
 - android/RemoteCommandAuthorizer.java and RemoteCommandReplayGuard.java — fail-closed receiver pipeline with account/target/controller/session binding, session-expiry clamp, signature and payload checks, capability policy, bounded sequence/nonce/operation-ID replay state.
 - android/RemoteDeviceKeyStore.java — Android Keystore P-256 signing identity.
 - android/P256SignatureCodec.java and P256SignatureCodecTest.java — strict DER/P1363 adapter and malformed/non-canonical encoding tests.
+- android/ResumableFileReceiver.java and ResumableFileSender.java — isolated durable transfer primitives with per-transfer OS locks, atomic checkpoints/manifests, crash-tail truncation, canonical chunk layout, source/manifest verification and collision-safe finalization.
+- android/ResumableFileReceiverTest.java and ResumableFileSenderTest.java — process-halt crash tests, unacknowledged-tail recovery, duplicate/concurrent transfer lock tests, failed-checkpoint rollback, destination collision races and final receipt recovery before/after atomic rename.
 - android/P256InteroperabilityTest.java plus web/p256-interoperability.test.js — shared protocol-v1 browser/Java signature vector; test-only fixture is under tests/fixtures/.
 - PairingTranscript.java and PairingQrPayload.java — isolated experimental QR/pairing primitives retained in the foundation folder only; they are not used by the product flow.
 - PairingTranscriptTest.java and PairingQrPayloadTest.java — tests for those isolated experimental primitives, not product-flow acceptance tests.
@@ -79,7 +81,7 @@ Run from repository root:
 
 The optional two-way P-256 CI step also runs the browser/Java protocol vector. CI prepares a WebCrypto P1363 signature, Java verifies it and signs the same exact transcript, and WebCrypto verifies Java's signature. The fixed private key in that vector is test-only public fixture material.
 
-The command-authorizer suite exercises binding, signature, payload, clock, active-session expiry, capability/permission/service/hardware denials, sequence rollback, duplicate nonce/operation ID and stop-after-readiness-loss behavior. These isolated tests do not prove production Android/WebRTC integration. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
+The command-authorizer suite exercises binding, signature, payload, clock, active-session expiry, capability/permission/service/hardware denials, sequence rollback, duplicate nonce/operation ID and stop-after-readiness-loss behavior. Transfer tests also launch child JVMs that terminate with `Runtime.halt()` to verify process-death recovery rather than merely orderly close/reopen. Receiver finalization markers are retained until the adapter successfully delivers the signed final receipt and calls `acknowledgeReceiptDelivered()`. Directory fsync is best-effort on Android storage providers; individual files are synced before atomic replacement. These isolated tests do not prove production Android/WebRTC integration. Real-device acceptance remains mandatory for NAT traversal, forced TURN, file resume, camera lifecycle and browser compatibility.
 
 
 ## Consolidated repository status
