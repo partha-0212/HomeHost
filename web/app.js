@@ -615,6 +615,10 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
       chunk = event.data instanceof Blob ? await event.data.arrayBuffer() : event.data;
     } catch {
       download.failure = new Error("The received file chunk could not be read.");
+      clearTimeout(download.startTimer);
+      activeDownload = null;
+      try { await download.writer.abort(); } catch { }
+      if (isCurrent()) $("transferDetail").textContent = download.failure.message;
       return;
     }
     if (!isCurrent() || activeDownload !== download) return;
@@ -624,7 +628,7 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
         ? new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength)
         : null;
     if (!bytes || bytes.byteLength === 0 || bytes.byteLength > 1_048_576
-        || download.written + bytes.byteLength > download.expected) {
+        || download.received + bytes.byteLength > download.expected) {
       download.failure = new Error("The device sent an invalid, oversized or excess file chunk.");
       clearTimeout(download.startTimer);
       activeDownload = null;
@@ -633,6 +637,7 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
       try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
       return;
     }
+    download.received += bytes.byteLength;
     download.queue = download.queue.then(async () => {
       if (!isCurrent() || activeDownload !== download) return;
       await download.writer.write(bytes);
@@ -643,9 +648,15 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
         channel.send(JSON.stringify({ type: "downloadAck", bytes: download.written }));
         download.lastAck = download.written;
       }
-    }).catch(error => {
+    }).catch(async error => {
       download.failure = error;
-      try { if (isCurrent() && channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
+      if (isCurrent() && activeDownload === download) {
+        activeDownload = null;
+        clearTimeout(download.startTimer);
+        try { await download.writer.abort(); } catch { }
+        $("transferDetail").textContent = "Transfer failed: " + boundedText(error?.message, 220, "write failed");
+        try { if (channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
+      }
     });
     return;
   }
@@ -660,12 +671,12 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
     const fullSize = finiteNonNegative(msg.size);
     const offset = msg.offset === undefined ? 0 : finiteNonNegative(msg.offset);
     if (fullSize === null || offset === null || !Number.isSafeInteger(fullSize)
-        || !Number.isSafeInteger(offset) || offset !== 0) {
+        || !Number.isSafeInteger(offset) || offset !== 0 || fullSize !== activeDownload.expected) {
       const download = activeDownload;
       activeDownload = null;
       clearTimeout(download.startTimer);
       try { await download.writer.abort(); } catch { }
-      if (isCurrent()) $("transferDetail").textContent = "The device returned invalid file-size or unsupported resume metadata. Download aborted.";
+      if (isCurrent()) $("transferDetail").textContent = "The device returned invalid size or unsupported resume metadata. Download aborted.";
       try { if (isCurrent() && channel.readyState === "open") channel.send(JSON.stringify({ type: "cancelTransfer" })); } catch { }
       return;
     }
@@ -681,7 +692,7 @@ async function handleDataMessage(event, channel, generation, uid, deviceId) {
       await download.queue;
       if (!isCurrent() || activeDownload !== download) return;
       if (download.failure) throw download.failure;
-      if (download.written !== download.expected) {
+      if (download.received !== download.expected || download.written !== download.expected) {
         throw new Error("Size mismatch: received " + download.written + " bytes, expected " + download.expected + ".");
       }
       await download.writer.close();
@@ -1187,6 +1198,7 @@ async function downloadFile(item) {
     download = {
       writer,
       written: 0,
+      received: 0,
       expected: item.size,
       queue: Promise.resolve(),
       lastAck: 0,
