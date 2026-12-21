@@ -14,7 +14,7 @@ Install the same APK on both phones. Use the same one-time test login on each ph
 6. On first approval after the screen-capture service is stopped, Android also shows its own full-screen capture consent prompt. The device owner must approve this system prompt. The app then starts screen capture and the controller view connects automatically.
 7. The live screen appears inside the controller phone's Remote Control Lab viewer. Tap the picture to tap the other phone; swipe and press-and-hold to send gestures. Use **BACK** to send Android Back, or **DISCONNECT** to end the session.
 
-Each remote-control session requires the target owner to approve it. The app may keep the screen-capture foreground service active after the first approval so later sessions can start without asking Android for a new capture token; each later session still gets a fresh in-app Allow/Decline prompt. The target can stop the active capture at any time using **Stop sharing** in Android's persistent Remote Control Lab notification.
+Each remote-control session requires the target owner to approve it. When the last controller disconnects (or the active peer fails), Remote Control Lab stops the screen-capture foreground service and releases its projection and encoder resources. A later reconnect therefore requires a fresh Android full-display screen-capture approval as well as the in-app Allow/Decline decision. The target can stop an active capture earlier using **Stop sharing** in Android's persistent Remote Control Lab notification.
 
 ### Availability note
 
