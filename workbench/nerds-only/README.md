@@ -1,89 +1,60 @@
-# Nerds Only access-gate workbench
+# Nerds Only — standalone companion plugin
 
-This is a self-contained Android workbench for the first slice of the future Nerds Only area. It is deliberately separate from the production HomeHost Android project so it can be reviewed, tested, changed, and later merged without repeatedly disturbing the arcade or ordinary Settings.
+Nerds Only is being separated from the HomeHost games app and packaged as an **independently installable Android companion**. The public HomeHost app remains the game-first product; this plugin owns the optional protected control-room experience.
 
-## Current scope
+## Deliverables
 
-1. An ordinary-looking **Nerds Only** row at the bottom of a representative Settings screen.
-2. A centered six-digit passcode dialog. The normal Settings screen remains visible behind a translucent dim layer.
-3. On first use, the user creates a six-digit passcode and confirms it in the same dialog.
-4. On every later use, the dialog asks for the saved passcode. It does not offer a reset or recovery route.
-5. A successful passcode opens the theme chooser.
-6. The selected theme is saved locally, then receives its own entry sequence: J.A.R.V.I.S. power-core boot or Mochi's warm sparkle animation.
-7. The production app launches the matching non-exported dashboard Activity. The disposable preview app remains a visual harness only.
-8. Both themes expose the same six workspaces and consume one shared, read-only device-status snapshot and Notes source.
+- `plugin/` — installable app, package `com.homehost.nerdsonly.plugin`, labelled **HomeHost Nerds Only**.
+- `feature/` — six-digit local passcode gate, attempt limiter and J.A.R.V.I.S./Mochi theme chooser.
+- `jarvis-theme/` — J.A.R.V.I.S. presentation and six workspaces.
+- `cute-theme/` — Mochi presentation and the same six workspaces.
+- `device-status/` — immutable read-only status and Notes contracts used by both themes.
+- `preview/` — disposable Settings-like visual harness. It is not the installable product.
+  
+The plugin app has its own launcher icon, application ID, version, UI entry point and installation lifecycle. It contains no camera, microphone, notification-listener, broad-storage, boot receiver or foreground host-service permission. The six-digit passcode is a local convenience lock, not strong authentication.
 
-**The visual dashboards are data-driven, not mock dashboards.** They display only reported device, permission, connection, storage, browser-session, TURN and transfer state. They are read-only; file browsing, messages, camera and call actions still require their respective live service flows and authorization.
+## Host integration boundary
 
-## Folder layout
+The plugin is a separate Android package. It does not link against or reach into HomeHost private Activities. The **HomeHost core** is responsible for:
+1. Showing an optional-plugin row or tile in ordinary Settings.
+2. Checking whether package `com.homehost.nerdsonly.plugin` is installed and launching its public launcher Intent when present.
+3. Offering the plugin installation route when it is absent.
+4. Publishing only explicitly permitted status/Notes metadata through the versioned, read-only provider described in [PLUGIN-CONTRACT.md](PLUGIN-CONTRACT.md).
 
-    workbench/nerds-only/
-    ├── settings.gradle.kts
-    ├── build.gradle.kts
-    ├── gradle.properties
-    ├── feature/                         # reusable Android library module
-    │   ├── build.gradle.kts
-    │   └── src/
-    │       ├── main/java/com/homehost/nerdsonly/
-    │       │   ├── NerdsOnlyAccess.java
-    │       │   ├── AccessCodeDialog.java
-    │       │   ├── PasscodeStore.java
-    │       │   ├── PinVerifier.java
-    │       │   ├── PinAttemptLimiter.java
-    │       │   ├── WarpDriveDialog.java
-    │       │   ├── WarpDriveView.java
-    │       │   ├── ThemeChoiceDialog.java
-    │       │   ├── NerdsOnlyTheme.java
-    │       │   └── ThemePreferenceStore.java
-    │       └── test/java/.../PinVerifierTest.java
-    ├── preview/                         # disposable Settings-like preview app
-    │   └── src/main/java/.../WorkbenchActivity.java
+Until the host provider is implemented and signed compatibly, the plugin displays that the bridge is unavailable and its dashboards retain Unknown/Unavailable states. It never fabricates telemetry. The host-side integration belongs in the separate HomeHost core workstream, not in this project.
 
-The reusable feature is in feature/; preview/ is only a harness for reviewing the screen flow. The workbench has its own Gradle settings. Production Android now includes `:nerds-only-access`, `:nerds-only-jarvis`, `:nerds-only-mochi` and `:device-status` from these source folders. The preview app is excluded from production.
+## Build and test
 
-## First-use passcode
+Requirements: JDK 17, Gradle 8.11.1, Android SDK Platform 35 and Build Tools 35.0.0.
 
-The first time the user taps Nerds Only, the translucent dialog asks them to create a six-digit numeric passcode, then confirm it. Only after both entries match is the passcode saved. The app stores a per-install random salt and PBKDF2-HMAC-SHA256 verifier (210,000 iterations) in app-private preferences; it never stores the plaintext passcode.
+```bash
+gradle -p workbench/nerds-only --no-daemon \
+  :device-status:test \
+  :feature:testDebugUnitTest \
+  :feature:assembleDebug \
+  :cute-theme:assembleDebug \
+  :jarvis-theme:assembleDebug \
+  :plugin:testDebugUnitTest \
+  :plugin:assembleDebug \
+  :preview:assembleDebug
+```
 
-Every later entry shows a normal passcode prompt. Five consecutive incorrect attempts trigger a 30-second local cooldown. There is no forgot-passcode, recovery, or in-app reset option. If the passcode is forgotten, the protected area stays locked; clearing app data or reinstalling erases local app data and starts first-use setup again, rather than recovering the old passcode.
+Installable plugin APK:
 
-## Build and test the workbench
+`workbench/nerds-only/plugin/build/outputs/apk/debug/plugin-debug.apk`
 
-The repo CI uses Gradle 8.11.1, JDK 17, Android SDK Platform 35 and Build Tools 35.0.0.
+Visual preview APK:
 
-    gradle -p workbench/nerds-only --no-daemon \
-      :device-status:test \
-      :feature:testDebugUnitTest \
-      :feature:assembleDebug \
-      :cute-theme:assembleDebug \
-      :jarvis-theme:assembleDebug \
-      :preview:assembleDebug
+`workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk`
 
-To install the isolated preview on a device:
+CI uploads these as separate artifacts. Do not distribute the debug-signed plugin for a production host connection: the signature-protected bridge requires the plugin and HomeHost to be signed by the same trusted release certificate.
 
-    gradle -p workbench/nerds-only --no-daemon :preview:assembleDebug
+## Local access gate
 
-Preview APK output:
-workbench/nerds-only/preview/build/outputs/apk/debug/preview-debug.apk
+First use asks the user to create and confirm a six-digit numeric passcode. The app stores a random salt and PBKDF2-HMAC-SHA256 verifier (210,000 iterations) in app-private preferences; it never stores plaintext. Five consecutive failures trigger a 30-second local cooldown. There is no reset/recovery route. Clearing app data or reinstalling resets this local convenience gate.
 
-CI also uploads this isolated preview APK as the short-lived artifact
-nerds-only-visual-workbench-preview. It is only a visual harness with the
-passcode gate and unavailable-state theme dashboards, not the merged HomeHost production APK.
+## Privacy and capability boundaries
 
-The preview APK is a disposable UI harness, **not** the merged HomeHost release APK. The separate release/build workflow requested for the eventual combined project is intentionally deferred until the workbench feature is integrated and the rest of the app is ready.
+The plugin does not grant permissions to HomeHost, bypass Android app sandboxes, start the host service, control sensors, or perform camera/call/file-transfer actions by itself. Account authentication, device identity, Android permissions and operational services remain the host app's responsibility. The shared dashboard modules render only explicit reports. A missing host bridge means Unavailable/Unknown, not zero devices, online devices or a successful connection.
 
-## Access model and limitations
-
-This is a **developer/beta convenience gate**, not strong authentication. A six-digit local passcode can be attacked by someone with control of the device or extracted app data. Do not treat this screen as the security boundary for camera, microphone, storage, messages, file transfer, calls, or remote-device actions. Every future sensitive capability must also enforce account authorization, device-side checks, and real Android permission/service state. Wider beta or production distribution should use a server-backed tester entitlement or authenticated allowlist.
-
-## Theme name
-
-The cute option is named **Mochi Mode**. It is original to this product's existing Mochi mascot identity rather than reusing the Bubu & Dudu characters or their brand.
-
-## Production integration status
-
-The reusable access gate, J.A.R.V.I.S. theme, Mochi theme and shared device-status module are wired into `android/`. The ordinary Settings row launches the local access flow and selected theme. The isolated preview module remains excluded from production.
-
-See [INTEGRATION.md](INTEGRATION.md) for the exact module graph, security boundary, Notes access limitations and build/verification commands.
-
-**Remaining acceptance:** physical review on the Samsung Galaxy M06 5G and Redmi Pad, plus owner acquisition/provenance approval for the two separately licensed theme sound packs. No real-device result or paid-asset acquisition is claimed.
+Read [PLUGIN-CONTRACT.md](PLUGIN-CONTRACT.md) for package identity, launch behaviour, signature permission, provider endpoints and versioning.
