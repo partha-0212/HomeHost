@@ -22,7 +22,7 @@ The lab's existing CI successfully resolved this dependency and assembled the la
 
 ### 1. Stock WebRTC hardware encoder path is capped at 30 FPS
 
-In the pinned `HardwareVideoEncoder.java`, `MAX_VIDEO_FRAMERATE` is 30. Its `setRateAllocation(..., framerate)` method clamps any requested frame rate above that value before configuring the bitrate adjuster. Therefore the current stock hardware encoder path cannot satisfy the roadmap's 60-FPS ceiling/aspiration by merely asking WebRTC for 60.
+In the pinned `HardwareVideoEncoder.java`, `MAX_VIDEO_FRAMERATE` is 30. Its `setRateAllocation(..., framerate)` method clamps a negotiated/requested rate above that value before configuring the bitrate adjuster. Therefore the current stock hardware rate-allocation path must be treated as 30-FPS-capped; a 60-FPS target is not achieved by merely asking WebRTC for 60.
 
 The same implementation bounds its encoder output queue at two frames and drops new frames when that queue is full. That is a useful latency-preserving behaviour, but it does not prove a particular end-to-end latency.
 
