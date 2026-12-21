@@ -16,6 +16,8 @@ public final class SettingsStore {
     public static final String UI_VOLUME = "ui_volume";
     public static final String GAME_MUSIC = "game_music";
     public static final String GAME_EFFECTS = "game_effects";
+    public static final String MOCHI_VOICE_ENABLED = "mochi_voice_enabled";
+    public static final String MOCHI_VOICE_VOLUME = "mochi_voice_volume";
     public static final String NERDS_FEEDBACK = "nerds_feedback";
     public static final String OFFLINE_PLAY = "offline_play";
     public static final String AUTO_SAVE = "auto_save";
