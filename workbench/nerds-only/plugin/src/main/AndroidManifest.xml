@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries>
+        <package android:name="com.homehost.redmipad" />
+        <provider android:authorities="com.homehost.redmipad.nerdsonly.bridge" />
+    </queries>
+
+    <uses-permission android:name="com.homehost.redmipad.permission.READ_NERDS_ONLY_STATUS" />
+
+    <application
+        android:allowBackup="false"
+        android:label="HomeHost Nerds Only"
+        android:icon="@drawable/ic_nerds_only_plugin"
+        android:roundIcon="@drawable/ic_nerds_only_plugin"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <activity
+            android:name=".NerdsOnlyPluginActivity"
+            android:exported="true"
+            android:screenOrientation="unspecified">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
