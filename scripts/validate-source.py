@@ -525,12 +525,13 @@ try:
           all(f"Page.{name}" in mochi for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS"))
           and "addNavItem(Page.CORE" in mochi
           and "addNavItem(Page.SYSTEMS" in mochi)
-    check("Mochi Notes are folder-granted, read-only and on-demand",
-          "ACTION_OPEN_DOCUMENT_TREE" in mochi
-          and "NotesAccessRegistry.addFolderGrant" in mochi
+    check("Mochi Notes are host-granted, read-only and on-demand",
+          "Folder access is granted by the HomeHost games app" in mochi
           and "NotesAccessRegistry.readNote" in mochi
           and "setTextIsSelectable(true)" in mochi
-          and "no create, edit or delete path" in mochi.lower())
+          and "no create, edit or delete path" in mochi.lower()
+          and "ACTION_OPEN_DOCUMENT_TREE" not in mochi
+          and "NotesAccessRegistry.addFolderGrant" not in mochi)
     check("Mochi diagnostics explicitly distinguish unavailable features",
           "buildSystems" in mochi
           and "Full messaging" in mochi
