@@ -41,7 +41,6 @@ import java.util.Collections;
 
 /** Full-screen remote video with a separate, non-overlapping control dock beneath it. */
 public final class RemoteControlActivity extends Activity {
-    private static boolean factoryInitialised;
     private static final String TAG = "RemoteLabController";
 
     private String uid, targetDeviceId, targetName, accessCode;
@@ -191,15 +190,7 @@ public final class RemoteControlActivity extends Activity {
     }
 
     private void initialiseRtc() {
-        if (!factoryInitialised) {
-            synchronized (RemoteControlActivity.class) {
-                if (!factoryInitialised) {
-                    PeerConnectionFactory.initialize(
-                            PeerConnectionFactory.InitializationOptions.builder(getApplicationContext()).createInitializationOptions());
-                    factoryInitialised = true;
-                }
-            }
-        }
+        RemoteLabRtcRuntime.initialize(getApplicationContext());
         eglBase = EglBase.create();
         factory = PeerConnectionFactory.builder()
                 .setVideoDecoderFactory(new DefaultVideoDecoderFactory(eglBase.getEglBaseContext()))

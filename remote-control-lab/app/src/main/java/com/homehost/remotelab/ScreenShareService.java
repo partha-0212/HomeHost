@@ -54,7 +54,6 @@ public final class ScreenShareService extends Service {
     private static final String CHANNEL_ID = "remote_control_lab_screen_share";
     private static final int NOTIFICATION_ID = 7201;
     private static final String TAG = "RemoteLabHost";
-    private static boolean factoryInitialised;
 
     private volatile boolean running;
     private String uid, deviceId, accessCode;
@@ -155,15 +154,7 @@ public final class ScreenShareService extends Service {
     private int even(int value) { return Math.max(2, value & ~1); }
 
     private void initialiseRtc() {
-        if (!factoryInitialised) {
-            synchronized (ScreenShareService.class) {
-                if (!factoryInitialised) {
-                    PeerConnectionFactory.initialize(
-                            PeerConnectionFactory.InitializationOptions.builder(getApplicationContext()).createInitializationOptions());
-                    factoryInitialised = true;
-                }
-            }
-        }
+        RemoteLabRtcRuntime.initialize(getApplicationContext());
         eglBase = EglBase.create();
         PeerConnectionFactory.Options options = new PeerConnectionFactory.Options();
         factory = PeerConnectionFactory.builder()
