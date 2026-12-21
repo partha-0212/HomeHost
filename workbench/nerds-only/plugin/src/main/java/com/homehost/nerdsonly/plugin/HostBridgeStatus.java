@@ -3,6 +3,7 @@ package com.homehost.nerdsonly.plugin;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
+import android.content.pm.PermissionInfo;
 import android.database.Cursor;
 import android.os.Build;
 
@@ -13,6 +14,7 @@ public final class HostBridgeStatus {
         PROVIDER_NOT_AVAILABLE,
         PROVIDER_NOT_EXPORTED,
         PERMISSION_NOT_GRANTED,
+        UNTRUSTED_PERMISSION,
         PROVIDER_UNREACHABLE,
         PROTOCOL_MISMATCH,
         AVAILABLE
@@ -69,6 +71,22 @@ public final class HostBridgeStatus {
                     "HomeHost bridge contract mismatch",
                     "The installed host provider does not require the expected signature permission.");
         }
+        try {
+            @SuppressWarnings("deprecation")
+            PermissionInfo permission = manager.getPermissionInfo(
+                    PluginContract.HOST_READ_PERMISSION, 0);
+            int baseProtection = permission.protectionLevel & PermissionInfo.PROTECTION_MASK_BASE;
+            if (baseProtection != PermissionInfo.PROTECTION_SIGNATURE) {
+                return new Result(State.UNTRUSTED_PERMISSION,
+                        "HomeHost bridge permission is not signature protected",
+                        "The provider permission must use protectionLevel=signature. The plugin will not accept a weaker cross-app permission.");
+            }
+        } catch (PackageManager.NameNotFoundException missingPermission) {
+            return new Result(State.PROVIDER_NOT_AVAILABLE,
+                    "HomeHost bridge permission is missing",
+                    "The host has not declared the expected signature permission.");
+        }
+
         if (context.checkPermission(PluginContract.HOST_READ_PERMISSION,
                 android.os.Process.myPid(), android.os.Process.myUid())
                 != PackageManager.PERMISSION_GRANTED) {
