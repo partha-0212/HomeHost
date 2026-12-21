@@ -113,6 +113,13 @@ public class PluginArchiveVerifierTest {
         assertEquals(secondInstall.getDirectory(), store.activeBundleDirectory());
         assertFalse(firstInstall.getVersionId().equals(secondInstall.getVersionId()));
 
+        // A second update is imported before the first update has passed its page handshake.
+        PluginArchiveVerifier.VerifiedPlugin third = verifier.verify(
+                signedArchive(pair, false, false, false, "1.0.0-three"), trust);
+        PluginBundleStore.InstallResult thirdInstall = store.installVerified(third);
+        assertEquals(thirdInstall.getDirectory(), store.activeBundleDirectory());
+        assertFalse(firstInstall.getVersionId().equals(thirdInstall.getVersionId()));
+
         assertTrue(store.rollback());
         assertEquals(firstInstall.getDirectory(), store.activeBundleDirectory());
         assertFalse(store.rollback());
