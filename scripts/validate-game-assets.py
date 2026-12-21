@@ -586,7 +586,10 @@ def validate_runtime_manifest(
                 fail(f"{game}: runtime effect is not OGG: {file_name}")
             runtime_names.append(PurePosixPath(file_name).stem)
             runtime_names_for_game.append(PurePosixPath(file_name).stem)
-        expected = EXPECTED_GAME_RESOURCE_NAMES[normalized]
+        expected = set(EXPECTED_GAME_RESOURCE_NAMES[normalized])
+        if normalized == "maze":
+            # Maze intentionally reuses the shared UI invalid cue for blocked arrows.
+            expected.add("ui_invalid_soft")
         if set(runtime_names_for_game) != expected or len(runtime_names_for_game) != len(expected):
             fail(f"{game}: runtime audio manifest effect list does not match expected named assets")
         music_entry = _mapping(game_entry.get("music"), f"{game}: runtime music")
@@ -609,8 +612,14 @@ def validate_runtime_manifest(
         name for name, effect in runtime_sfx.items() if effect["game"] != "ui"
     }
     observed_all = set(runtime_names)
-    if observed_all != expected_ui | runtime_game_effects or len(runtime_names) != len(observed_all):
-        fail("runtime audio manifest effect inventory has missing or duplicate references")
+    if observed_all != expected_ui | runtime_game_effects:
+        fail("runtime audio manifest effect inventory has missing references")
+    expected_reference_counts = Counter({name: 1 for name in runtime_sfx})
+    # The shared invalid-action OGG is intentionally listed in the shared UI
+    # pool and again as Maze's blocked-arrow event.
+    expected_reference_counts["ui_invalid_soft"] = 2
+    if Counter(runtime_names) != expected_reference_counts:
+        fail("runtime audio manifest effect inventory has unexpected duplicate references")
 
     if len(game_entries) != len(EXPECTED_GAMES):
         fail("runtime audio manifest must contain exactly six game entries")
