@@ -29,7 +29,7 @@ import android.graphics.drawable.Drawable;
  * The six public games and ordinary Settings destinations are routed through this
  * Activity. It contains no account, camera, storage, messaging or remote-device
  * controls; those capabilities remain outside the public arcade and belong behind
- * the separately gated Nerds Only area.
+ * the separately installed Nerds Only companion plugin when present.
  */
 public final class ArcadeActivity extends android.app.Activity {
     private static final String STATE_HOME_SCROLL = "arcade.home.scroll";
