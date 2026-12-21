@@ -1,11 +1,10 @@
 /**
  * Versioned pet-state repository with an injectable string key/value adapter.
  *
- * React Native does not expose a built-in durable storage API. The current
- * host has no bridged storage module, so the default adapter is explicitly
- * memory-only. Agent 2 can provide the same three-method interface through a
- * narrow app-private Android bridge; no native or root dependency is added
- * from the Little World workstream.
+ * The approved Android host exposes a narrow app-private NativeModule. When
+ * that module is present, the default store uses it for durable persistence.
+ * Draft builds that do not yet include the host bridge deliberately fall back
+ * to memory-only storage and disclose that limitation in the UI.
  *
  * Adapter contract:
  *   getItem(key: string): Promise<string|null>
@@ -13,6 +12,7 @@
  *   removeItem(key: string): Promise<void>
  *   isPersistent?: boolean
  */
+import {NativeModules} from 'react-native';
 import {createPetState, normalisePetState} from './petState';
 
 export const PET_STATE_SCHEMA_VERSION = 1;
@@ -40,6 +40,32 @@ function isStorageAdapter(value) {
     && typeof value.getItem === 'function'
     && typeof value.setItem === 'function'
     && typeof value.removeItem === 'function';
+}
+
+export function createNativePetStateAdapter(nativeModule) {
+  if (!nativeModule
+    || nativeModule.isPersistent !== true
+    || typeof nativeModule.getItem !== 'function'
+    || typeof nativeModule.setItem !== 'function'
+    || typeof nativeModule.removeItem !== 'function') {
+    return null;
+  }
+
+  // Keep calls on the native module object so React Native's exported
+  // method wrappers retain their receiver. Promise rejections intentionally
+  // propagate to the store/UI rather than being mistaken for successful saves.
+  return Object.freeze({
+    isPersistent: true,
+    getItem(key) {
+      return nativeModule.getItem(key);
+    },
+    setItem(key, value) {
+      return nativeModule.setItem(key, value);
+    },
+    removeItem(key) {
+      return nativeModule.removeItem(key);
+    },
+  });
 }
 
 function normalisePetStates(value, characterIds) {
@@ -282,7 +308,12 @@ export function createPetStateStore(adapter) {
   });
 }
 
-const defaultPetStateStore = createPetStateStore(createMemoryPetStateAdapter());
+const nativePetStateAdapter = createNativePetStateAdapter(
+  NativeModules && NativeModules.HomeHostPetStorage,
+);
+const defaultPetStateStore = createPetStateStore(
+  nativePetStateAdapter || createMemoryPetStateAdapter(),
+);
 
 export const loadPetStateSnapshot = (...args) =>
   defaultPetStateStore.loadPetStateSnapshot(...args);
