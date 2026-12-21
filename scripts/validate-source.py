@@ -514,6 +514,39 @@ try:
           not (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeProvider.java").exists()
           and not (ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyBridgeContract.java").exists()
           and not (ROOT / "android/app/src/test/java/com/homehost/redmipad/NerdsOnlyBridgeContractTest.java").exists())
+    plugin_verifier_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/PluginArchiveVerifier.java"
+    plugin_store_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/PluginBundleStore.java"
+    plugin_verifier_tests = ROOT / "android/app/src/test/java/com/homehost/redmipad/PluginArchiveVerifierTest.java"
+    check("signed .hhplugin verifier and regression tests are present",
+          plugin_verifier_path.is_file() and plugin_store_path.is_file() and plugin_verifier_tests.is_file())
+    if plugin_verifier_path.is_file() and plugin_store_path.is_file() and plugin_verifier_tests.is_file():
+        plugin_verifier = plugin_verifier_path.read_text()
+        plugin_store = plugin_store_path.read_text()
+        plugin_tests = plugin_verifier_tests.read_text()
+        check("production plugin trust remains fail-closed until a pinned release key is supplied",
+              'RELEASE_KEY_ID = ""' in plugin_verifier
+              and 'RELEASE_PUBLIC_KEY_X509_BASE64 = ""' in plugin_verifier
+              and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
+              and "UNSIGNED_PREVIEW" in plugin_verifier)
+        check("archive verifier enforces Ed25519, canonical JSON, SHA-256 and hostile ZIP limits",
+              all(token in plugin_verifier for token in (
+                  'Signature.getInstance("Ed25519")', "canonicalJson(", "SHA-256",
+                  "MAX_PAYLOAD_FILES = 128", "MAX_FILE_BYTES = 5L * 1024L * 1024L",
+                  "MAX_TOTAL_BYTES = 20L * 1024L * 1024L", "MAX_COMPRESSION_RATIO = 200",
+                  "isUnixSymlink()", "usesEncryption()", "isSafePath(")))
+        check("verified plugin storage uses private staging, read-only files and atomic version pointers",
+              all(token in plugin_store for token in (
+                  '"nerds-only-plugin"', '"staging"', '"versions"',
+                  "Files.move(", "StandardCopyOption.ATOMIC_MOVE",
+                  "setReadOnly()", "rollback()", "markActiveHealthy()")))
+        check("archive tests cover signed install, fail-closed trust, tamper, signature, path and rollback",
+              all(token in plugin_tests for token in (
+                  "validSignedBundlePassesWithInjectedTestTrustAnchor",
+                  "productionImportFailsClosedUntilReleaseKeyIsPinned",
+                  "tamperedPayloadFailsItsManifestSha256Check",
+                  "invalidEd25519SignatureIsRejected",
+                  "unsafeZipPathIsRejectedBeforeExtraction",
+                  "storeActivatesNewVersionAndCanRestoreLastKnownGoodBundle")))
     check("passcode verifier uses salted PBKDF2-HMAC-SHA256 with a constant-time compare",
           "PBKDF2WithHmacSHA256" in pin and "PBKDF2_ITERATIONS = 210_000" in pin
           and "MessageDigest.isEqual" in pin and "SALT_LENGTH_BYTES = 16" in pin)
