@@ -1369,3 +1369,59 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Owner reviews on Samsung Galaxy M06 5G and original Redmi Pad.
 
 **Acceptance boundary:** The source implementation is present. Goal 26 remains in progress until CI and physical-device acceptance complete.
+
+
+---
+
+## Mochi seven-character cast and dialogue integration
+
+**Date:** 2026-12-21  
+**Branch:** feature/mochi-character-cast-integration  
+**Base:** feature/goal-28-kiki-voice-on-rn-plus-invasions (home presence, RN host and game sessions integrated)  
+**Status:** Native companion and Little World cast code integrated into one voice-free branch. Combined CI and target-device visual acceptance are the remaining gates.
+
+### Cast and roles
+
+- **Mochi:** lead companion and host; retains the selected Kiki voice identity.
+- **Pip:** scout and messenger; handles invitations and brings back route observations.
+- **Nori:** caretaker and comfort keeper; offers gentle support and rest cues.
+- **Sunny:** celebration spark; reacts to milestones and wins.
+- **Miso:** quiet planner; notices patterns and encourages patient thinking.
+- **Berry:** playmaker and comic relief; provides harmless mischief and jokes.
+- **Matcha:** puzzle scout and clue spotter; notices clues without revealing puzzle answers.
+
+### Native companion and home/game dialogue
+
+- Added a reusable native Canvas mascot renderer for the seven silhouettes, expressions and accessories.
+- Added event-led emotion states with coordinated speech bubble/halo palettes while keeping each character's base identity stable.
+- Added constrained random accessories; the previous accessory is avoided where the character has alternatives.
+- Expanded home comments from 50 to **100** unique lines and added stable home.mochi.NNN IDs with speaker and emotion metadata.
+- Added approximately 250 cast-aware variants across the existing six-game event banks, taking the contextual bank from roughly 250 to **roughly 500** available variants.
+- Added chooseDialogue() as an additive API returning stable game line ID, text and character presentation state. Existing chooseLine() callers still receive a String.
+- The 280-line cold-start welcome bank is unchanged.
+
+### React Native Little World cast preview
+
+- Replaced the flower placeholder with a selectable seven-character roster and a featured-character card.
+- Added a lightweight React Native avatar system for Mochi (cat-like), Pip (chick), Nori (hamster) and the four coloured blob friends.
+- Added **28** authored preview thoughts (four per character), stable littleworld.SPEAKER.NNN IDs, mood tags, coordinated colours and per-character accessories.
+- Added controls to cycle the selected character's thoughts and shuffle the crew's accessories.
+- This remains a cast preview and RN host integration shell, not the complete virtual pet room. Pet needs/state, all room interactions and conversational memory remain separate work.
+
+### Voice boundary
+
+- No TTS runtime, voice model, generated audio clip, audio controller, audio manifest, microphone/STT path or voice scheduler is added by this change.
+- Mochi retains Kiki. Supporting characters remain voice-pending; no one is silently assigned Mochi's voice.
+- Stable speaker and line identifiers are available for the existing separate voice work to bind audio later.
+- The 35–40% spoken / 60–65% thought cadence remains a future scheduler requirement; this branch does not implement it.
+
+### Validation and remaining acceptance
+
+- [x] Original native cast PR passed source validation, cast/game/resource validators, JVM tests and debug APK assembly in run 50720773214.
+- [x] Little World cast PR passed source, game-resource, RN-host and cast validators plus debug APK assembly in run 50721811588.
+- [ ] Run the combined integration branch's source, game-invasion, resource, RN-host, native-cast and Little World-cast validators, JVM tests and debug APK assembly.
+- [ ] Inspect expression contrast, accessory placement, TalkBack labels, lower-dock layout and touch clearance on Samsung Galaxy M06 5G and original Redmi Pad.
+- [ ] Review the character-specific line tone, repetition and emotion mapping.
+- [ ] Keep the Kiki voice implementation as a separate follow-on change.
+
+**Acceptance boundary:** The complete seven-character written/visual cast is prepared in both native game companion and RN preview. Voice generation, pet-room behaviour and physical-device acceptance are not claimed complete.
