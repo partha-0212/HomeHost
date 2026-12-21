@@ -40,6 +40,7 @@ It does **not** request camera, microphone, storage, contacts, SMS, notification
 ### Android consent and lifecycle
 
 - Android's screen-capture approval is requested on the target phone, in the foreground, each time a new share session starts. Choose the whole-display option when prompted. Do not cache/reuse the projection result.
+- The share-session code remains valid until the owner stops sharing or Android stops projection. If only the controller disconnects, it can reconnect using the same code while the sharing session remains active.
 - The capture service is promoted to the `mediaProjection` foreground-service type before the WebRTC screen capturer obtains the projection.
 - The user can stop sharing from the app or the persistent notification.
 - Closing the controller does not stop the target phone's foreground screen-sharing service.

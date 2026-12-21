@@ -125,7 +125,7 @@ public final class MainActivity extends Activity {
         root.addView(stopButton);
         shareStatus = label("Not sharing.", 13, 0xffaebed1, false);
         root.addView(shareStatus, margins(0, 6, 0, 3));
-        shareCodeView = label("One-time connection code: —", 22, 0xffffc66d, true);
+        shareCodeView = label("Session code (valid while sharing): —", 22, 0xffffc66d, true);
         root.addView(shareCodeView, margins(0, 4, 0, 8));
 
         section("5 · Control another phone");
@@ -319,7 +319,7 @@ public final class MainActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
             else startService(service);
             shareStatus.setText("Starting screen capture and waiting for a controller…");
-            shareCodeView.setText("One-time connection code: " + code);
+            shareCodeView.setText("Session code (valid while sharing): " + code);
         }
     }
 
@@ -329,7 +329,7 @@ public final class MainActivity extends Activity {
             ownDeviceRef.updateChildren(RemoteLabFirebase.devicePresence(this, true, false, null));
         }
         shareStatus.setText("Screen sharing stopped.");
-        shareCodeView.setText("One-time connection code: —");
+        shareCodeView.setText("Session code (valid while sharing): —");
     }
 
     private void signOut() {
