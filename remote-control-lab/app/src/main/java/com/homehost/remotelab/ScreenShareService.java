@@ -439,6 +439,11 @@ public final class ScreenShareService extends Service {
             // session will go through the owner's fresh Android screen-capture consent flow.
             if (!destroyed && peers.isEmpty()) {
                 android.util.Log.i(TAG, "Last controller disconnected; stopping screen capture.");
+                if (deviceRef != null) {
+                    deviceRef.child("sharing").setValue(false);
+                    deviceRef.child("updatedAt").setValue(
+                            com.google.firebase.database.ServerValue.TIMESTAMP);
+                }
                 stopSelf();
             }
         }
