@@ -66,7 +66,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        DeviceStatusRuntime.startIfAuthenticated(this);
+        if (!BuildConfig.MOCHI_CUTENESS_LAB) DeviceStatusRuntime.startIfAuthenticated(this);
         applySystemChrome();
 
         contentHost = new FrameLayout(this);
@@ -99,7 +99,7 @@ public final class ArcadeActivity extends android.app.Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        DeviceStatusRuntime.startIfAuthenticated(this);
+        if (!BuildConfig.MOCHI_CUTENESS_LAB) DeviceStatusRuntime.startIfAuthenticated(this);
         // Rebuild the home after returning from Settings so text-size and motion
         // preferences changed there are reflected immediately.
         if (hasResumedOnce && navigator != null
@@ -118,6 +118,7 @@ public final class ArcadeActivity extends android.app.Activity {
 
     @Override
     protected void onPause() {
+        MochiVoicePlayer.cancel();
         if (tetrisGameScreen != null) tetrisGameScreen.pauseForLifecycle();
         if (snakeGameScreen != null) snakeGameScreen.pauseForLifecycle();
         if (sudokuGameScreen != null) sudokuGameScreen.pauseForLifecycle();
@@ -128,6 +129,7 @@ public final class ArcadeActivity extends android.app.Activity {
 
     @Override
     protected void onDestroy() {
+        MochiVoicePlayer.cancel();
         if (tetrisGameScreen != null) tetrisGameScreen.shutdown();
         if (snakeGameScreen != null) snakeGameScreen.shutdown();
         if (sudokuGameScreen != null) sudokuGameScreen.shutdown();
@@ -698,12 +700,15 @@ public final class ArcadeActivity extends android.app.Activity {
         copyParams.rightMargin = dp(8);
         card.addView(copy, copyParams);
 
-        TextView eyebrow = text("MOCHI'S THOUGHT", 9, true,
+        MochiHomeContent.HomeLine homeLine = MochiHomeContent.nextLine(this);
+        boolean homeCanSpeak = MochiVoicePlayer.hasClip(this, homeLine.id);
+        boolean speakHome = MochiVoiceScheduler.shouldSpeakHome(this, homeLine.id, homeCanSpeak);
+        TextView eyebrow = text(speakHome ? "MOCHI SAYS" : "MOCHI'S THOUGHT", 9, true,
                 R.color.arcade_accent_secondary);
         eyebrow.setLetterSpacing(0.11f);
         copy.addView(eyebrow, matchWrap());
 
-        TextView thought = text(MochiHomeContent.nextComment(this),
+        TextView thought = text(homeLine.text,
                 Math.round(14 * SettingsStore.textScale(this)), true, R.color.arcade_ink);
         thought.setMaxLines(2);
         thought.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -715,6 +720,14 @@ public final class ArcadeActivity extends android.app.Activity {
 
         FrameLayout bell = buildMochiInviteBell();
         card.addView(bell, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        if (speakHome) {
+            card.postDelayed(() -> {
+                if (!isFinishing() && card.isAttachedToWindow()) {
+                    MochiVoicePlayer.play(this, homeLine.id,
+                            SettingsStore.getVolume(this, SettingsStore.MOCHI_VOICE_VOLUME, 55), null);
+                }
+            }, 480L);
+        }
         return card;
     }
 
