@@ -679,6 +679,7 @@ public final class RemoteLabDataProbeActivity extends Activity {
     }
 
     private void closePeer() {
+        handler.removeCallbacks(timeoutRunnable);
         handler.removeCallbacks(pingRunnable);
         if (channel != null) {
             try { channel.unregisterObserver(); channel.close(); channel.dispose(); } catch (Exception ignored) { }
