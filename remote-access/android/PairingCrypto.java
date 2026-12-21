@@ -23,9 +23,13 @@ public final class PairingCrypto {
         if (!P256KeyValidator.isP256(key) || domainSeparatedMessage == null
                 || domainSeparatedMessage.length == 0 || domainSeparatedMessage.length > 16 * 1024
                 || signatureP1363 == null || signatureP1363.length != 64) return false;
-        Signature verifier = Signature.getInstance("SHA256withECDSA");
-        verifier.initVerify(key);
-        verifier.update(domainSeparatedMessage);
-        return verifier.verify(P256SignatureCodec.p1363ToDer(signatureP1363));
+        try {
+            Signature verifier = Signature.getInstance("SHA256withECDSA");
+            verifier.initVerify(key);
+            verifier.update(domainSeparatedMessage);
+            return verifier.verify(P256SignatureCodec.p1363ToDer(signatureP1363));
+        } catch (IllegalArgumentException malformedP1363) {
+            return false;
+        }
     }
 }
