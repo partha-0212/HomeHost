@@ -17,7 +17,26 @@
 
   const state = { unlocked: false, theme: "jarvis", page: "CORE", snapshot: null, notes: null, capabilities: null };
   const pending = new Map();
+  const METHOD_ALLOWLIST = Object.freeze([
+    "security.unlock",
+    "security.lock",
+    "deviceStatus.getSnapshot",
+    "notes.list",
+    "notes.read",
+    "capabilities.get"
+  ]);
+  const METHOD_SET = new Set(METHOD_ALLOWLIST);
+  const AVAILABILITIES = new Set([
+    "CURRENT", "STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"
+  ]);
+  const MAX_REQUEST_CHARS = 16384;
+  const MAX_RESPONSE_CHARS = 65536;
+  const MAX_PENDING_REQUESTS = 16;
+  const MAX_REQUEST_ID_CHARS = 64;
+  const MAX_NOTE_ID_CHARS = 256;
+  const REQUEST_TIMEOUT_MS = 12000;
   let requestSequence = 0;
+  let sessionGeneration = 0;
 
   const $ = (id) => document.getElementById(id);
   const text = (value) => String(value == null ? "" : value);
@@ -27,6 +46,105 @@
     })[character]);
   }
 
+  function isPlainObject(value) {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+  }
+
+  function hasExactKeys(value, keys) {
+    if (!isPlainObject(value)) return false;
+    const actual = Object.keys(value).sort();
+    const expected = keys.slice().sort();
+    return actual.length === expected.length &&
+      actual.every((key, index) => key === expected[index]);
+  }
+
+  function validatePayload(method, payload) {
+    if (!METHOD_SET.has(method) || !isPlainObject(payload)) return false;
+    if (method === "security.unlock") {
+      return hasExactKeys(payload, ["safetyKey"]) &&
+        typeof payload.safetyKey === "string" &&
+        payload.safetyKey.trim().length > 0 &&
+        payload.safetyKey.length <= 1024;
+    }
+    if (method === "notes.read") {
+      return hasExactKeys(payload, ["noteId"]) &&
+        typeof payload.noteId === "string" &&
+        payload.noteId.trim().length > 0 &&
+        payload.noteId.length <= MAX_NOTE_ID_CHARS;
+    }
+    return hasExactKeys(payload, []);
+  }
+
+  function validReport(report, expectedValueType) {
+    if (!isPlainObject(report) || !AVAILABILITIES.has(report.availability) ||
+        typeof report.source !== "string" || report.source.length > 128) return false;
+    const hasValue = Object.prototype.hasOwnProperty.call(report, "value");
+    if (report.availability === "CURRENT" || report.availability === "STALE") {
+      if (!hasValue || !Number.isFinite(report.observed_at_ms)) return false;
+      if (expectedValueType === "array" && !Array.isArray(report.value)) return false;
+      if (expectedValueType === "number" &&
+          (typeof report.value !== "number" || !Number.isFinite(report.value))) return false;
+    } else if (hasValue) {
+      return false;
+    }
+    return true;
+  }
+
+  function validateMethodResult(method, data, noteId) {
+    if (!isPlainObject(data)) return false;
+    if (method === "security.unlock") {
+      return hasExactKeys(data, ["unlocked"]) && data.unlocked === true;
+    }
+    if (method === "security.lock") {
+      return hasExactKeys(data, ["locked"]) && data.locked === true;
+    }
+    if (method === "deviceStatus.getSnapshot") {
+      return AVAILABILITIES.has(data.availability) &&
+        validReport(data.devices, "array");
+    }
+    if (method === "notes.list") {
+      return hasExactKeys(data, ["notes", "selected_source_count"]) &&
+        validReport(data.notes, "array") &&
+        validReport(data.selected_source_count, "number");
+    }
+    if (method === "notes.read") {
+      if (data.noteId !== noteId || !AVAILABILITIES.has(data.availability)) return false;
+      if (data.availability === "CURRENT") return typeof data.text === "string";
+      return !Object.prototype.hasOwnProperty.call(data, "text");
+    }
+    if (method === "capabilities.get") {
+      return hasExactKeys(data, ["capabilities"]) &&
+        Array.isArray(data.capabilities) &&
+        data.capabilities.every(item =>
+          isPlainObject(item) &&
+          typeof item.id === "string" &&
+          typeof item.label === "string" &&
+          typeof item.source === "string" &&
+          AVAILABILITIES.has(item.availability)
+        );
+    }
+    return false;
+  }
+
+  function settlePending(id, callback) {
+    const item = pending.get(id);
+    if (!item) return false;
+    pending.delete(id);
+    window.clearTimeout(item.timer);
+    callback(item);
+    return true;
+  }
+
+  function clearPendingRequests(reason) {
+    for (const [id, item] of pending.entries()) {
+      pending.delete(id);
+      window.clearTimeout(item.timer);
+      item.reject(new Error(reason));
+    }
+  }
+
   function hostAvailable() {
     return !!(window.HomeHostPlugin &&
       typeof window.HomeHostPlugin.postMessage === "function");
@@ -34,42 +152,95 @@
 
   function request(method, payload) {
     return new Promise((resolve, reject) => {
+      if (!METHOD_SET.has(method) || !validatePayload(method, payload)) {
+        reject(new Error("HomeHost request is not part of the supported SDK v1 contract."));
+        return;
+      }
+      if (method !== "security.unlock" && method !== "security.lock" && !state.unlocked) {
+        reject(new Error("Unlock Nerds Only before requesting host data."));
+        return;
+      }
       if (!hostAvailable()) {
         reject(new Error("HomeHost plugin runtime is unavailable in this preview."));
         return;
       }
-      const id = "nerds-" + (++requestSequence);
-      pending.set(id, { resolve, reject });
-      try {
-        window.HomeHostPlugin.postMessage(JSON.stringify({
-          apiVersion: 1, requestId: id, method: method, payload: payload || {}
-        }));
-      } catch (error) {
-        pending.delete(id);
-        reject(error);
+      if (pending.size >= MAX_PENDING_REQUESTS) {
+        reject(new Error("HomeHost request limit reached. Try again."));
+        return;
       }
-      window.setTimeout(() => {
-        if (pending.has(id)) {
-          pending.delete(id);
-          reject(new Error("HomeHost did not respond to this request."));
-        }
-      }, 12000);
+
+      const id = "nerds-" + (++requestSequence);
+      if (id.length > MAX_REQUEST_ID_CHARS) {
+        reject(new Error("HomeHost request ID limit reached."));
+        return;
+      }
+      const message = JSON.stringify({
+        apiVersion: 1, requestId: id, method: method, payload: payload
+      });
+      if (message.length > MAX_REQUEST_CHARS) {
+        reject(new Error("HomeHost request exceeds the SDK v1 message limit."));
+        return;
+      }
+
+      const generation = sessionGeneration;
+      const expectedNoteId = method === "notes.read" ? payload.noteId : null;
+      const timer = window.setTimeout(() => {
+        settlePending(id, item => item.reject(new Error("HomeHost did not respond to this request.")));
+      }, REQUEST_TIMEOUT_MS);
+      pending.set(id, { resolve, reject, timer, generation, method, expectedNoteId });
+      try {
+        window.HomeHostPlugin.postMessage(message);
+      } catch (_) {
+        settlePending(id, item => item.reject(new Error("HomeHost could not receive this request.")));
+      }
     });
   }
 
   if (window.HomeHostPlugin) {
     window.HomeHostPlugin.onmessage = function (event) {
-      let response = event && event.data;
-      if (typeof response === "string") {
-        try { response = JSON.parse(response); }
-        catch (_) { return; }
-      }
-      if (!response || !response.requestId) return;
+      const serialized = event && event.data;
+      if (typeof serialized !== "string" || serialized.length > MAX_RESPONSE_CHARS) return;
+      let response;
+      try { response = JSON.parse(serialized); }
+      catch (_) { return; }
+      if (!isPlainObject(response) ||
+          typeof response.requestId !== "string" ||
+          response.requestId.length === 0 ||
+          response.requestId.length > MAX_REQUEST_ID_CHARS) return;
+
       const item = pending.get(response.requestId);
       if (!item) return;
-      pending.delete(response.requestId);
-      if (response.ok) item.resolve(response.data || {});
-      else item.reject(new Error(response.message || "HomeHost rejected the request."));
+      if (item.generation !== sessionGeneration) {
+        settlePending(response.requestId, pendingItem =>
+          pendingItem.reject(new Error("Workspace session changed before the response arrived.")));
+        return;
+      }
+
+      if (response.ok === true) {
+        if (!hasExactKeys(response, ["requestId", "ok", "data"]) ||
+            !validateMethodResult(item.method, response.data, item.expectedNoteId)) {
+          settlePending(response.requestId, pendingItem =>
+            pendingItem.reject(new Error("HomeHost returned an invalid SDK v1 response.")));
+          return;
+        }
+        settlePending(response.requestId, pendingItem => pendingItem.resolve(response.data));
+        return;
+      }
+
+      if (response.ok === false &&
+          hasExactKeys(response, ["requestId", "ok", "code", "message"]) &&
+          typeof response.code === "string" &&
+          /^[A-Z0-9_]{1,64}$/.test(response.code) &&
+          typeof response.message === "string" &&
+          response.message.length > 0 &&
+          response.message.length <= 512) {
+        settlePending(response.requestId, pendingItem =>
+          pendingItem.reject(new Error(response.message)));
+        return;
+      }
+
+      settlePending(response.requestId, pendingItem =>
+        pendingItem.reject(new Error("HomeHost returned an invalid SDK v1 response.")));
     };
   }
 
@@ -82,36 +253,39 @@
   async function unlock(event) {
     event.preventDefault();
     const input = $("safety-key");
-    let key = input.value;
+    const key = input.value;
     if (!key.trim()) {
       setMessage("Enter the safety key to continue.", "error");
       return;
     }
     input.value = "";
     setMessage("Verifying safety key with HomeHost…");
+    const generation = sessionGeneration;
     try {
-      const verification = request("security.unlock", { safetyKey: key });
-      key = "";
-      const result = await verification;
+      const result = await request("security.unlock", { safetyKey: key });
+      if (generation !== sessionGeneration) return;
       if (result.unlocked !== true) throw new Error("The safety key was not accepted.");
       state.unlocked = true;
-      input.value = "";
       $("lock-screen").classList.add("hidden");
       $("workspace").classList.remove("hidden");
-      await loadHostData();
-      render();
+      await loadHostData(generation);
+      if (generation === sessionGeneration && state.unlocked) render();
     } catch (error) {
-      setMessage(error.message || "Could not verify the safety key.", "error");
+      if (generation === sessionGeneration) {
+        setMessage(error.message || "Could not verify the safety key.", "error");
+      }
     }
   }
 
   function lock() {
-    // Lock the UI immediately; ask the host to clear its session asynchronously.
-    request("security.lock", {}).catch(() => {});
+    // Invalidate in-flight responses and clear the UI before asking the host to lock.
+    sessionGeneration += 1;
     state.unlocked = false;
     state.snapshot = null;
     state.notes = null;
     state.capabilities = null;
+    clearPendingRequests("Workspace locked.");
+    request("security.lock", {}).catch(() => {});
     if ($("note-dialog").open) $("note-dialog").close();
     $("workspace").classList.add("hidden");
     $("lock-screen").classList.remove("hidden");
@@ -119,25 +293,42 @@
     setMessage("Workspace locked. The next entry requires the safety key.", "");
   }
 
-  async function loadHostData() {
+  async function loadHostData(generation) {
+    const isActive = () => generation === sessionGeneration && state.unlocked;
     try {
-      state.snapshot = await request("deviceStatus.getSnapshot", {});
+      const snapshot = await request("deviceStatus.getSnapshot", {});
+      if (!isActive()) return;
+      state.snapshot = snapshot;
     } catch (error) {
-      state.snapshot = { availability: "UNAVAILABLE", detail: error.message, devices: [] };
-    }
-    try {
-      state.notes = await request("notes.list", {});
-    } catch (error) {
-      state.notes = {
-        notes: { availability: "UNAVAILABLE", detail: error.message },
-        selected_source_count: { availability: "UNAVAILABLE", detail: error.message }
+      if (!isActive()) return;
+      state.snapshot = {
+        availability: "UNAVAILABLE",
+        devices: { availability: "UNAVAILABLE", source: "host", detail: error.message },
+        detail: error.message
       };
     }
+    if (!isActive()) return;
     try {
-      state.capabilities = await request("capabilities.get", {});
+      const notes = await request("notes.list", {});
+      if (!isActive()) return;
+      state.notes = notes;
     } catch (error) {
+      if (!isActive()) return;
+      state.notes = {
+        notes: { availability: "UNAVAILABLE", source: "host", detail: error.message },
+        selected_source_count: { availability: "UNAVAILABLE", source: "host", detail: error.message }
+      };
+    }
+    if (!isActive()) return;
+    try {
+      const capabilities = await request("capabilities.get", {});
+      if (!isActive()) return;
+      state.capabilities = capabilities;
+    } catch (error) {
+      if (!isActive()) return;
       state.capabilities = { availability: "UNAVAILABLE", detail: error.message, capabilities: [] };
     }
+    if (!isActive()) return;
     const available = state.snapshot && state.snapshot.availability === "CURRENT";
     $("host-state").textContent = available ? "HOST REPORTS CURRENT" : "HOST DATA UNAVAILABLE";
     $("host-dot").style.background = available ? "var(--success)" : "var(--accent-2)";
