@@ -88,6 +88,7 @@ for required in (
 for required in (
     "PROVIDER_NOT_AVAILABLE",
     "PERMISSION_NOT_GRANTED",
+    "UNTRUSTED_PERMISSION",
     "PROTOCOL_MISMATCH",
     "PROVIDER_UNREACHABLE",
     "protocol_version",
