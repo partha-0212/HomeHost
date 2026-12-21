@@ -5,7 +5,7 @@ if (!globalThis.crypto?.subtle) Object.defineProperty(globalThis, "crypto", { va
 
 const { createEphemeralControllerIdentity, signControllerSession, verifyControllerSession } =
   await import("./controller-session-crypto.js");
-const { refreshRelayCredentialsForActivePeer } = await import("./turn-credentials.js");
+const { fetchTurnCredentials, refreshRelayCredentialsForActivePeer } = await import("./turn-credentials.js");
 
 const identity = await createEphemeralControllerIdentity();
 assert.equal(identity.privateKey.extractable, false, "private key must not be exportable");
@@ -28,6 +28,19 @@ const tampered = new Uint8Array(signed.transcript);
 tampered[tampered.length - 1] ^= 1;
 assert.equal(await verifyControllerSession(identity.publicJwk, tampered, signed.signature), false);
 const previousFetch = globalThis.fetch;
+let mockTurnResponse = {
+  iceServers: [
+    { urls: ["stun:stun.cloudflare.com:3478"] },
+    { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "short-lived-user", credential: "short-lived-password" }
+  ],
+  ttlSeconds: 600,
+  expiresAt: Date.now() + 600_000,
+  relay: {
+    provider: "cloudflare-realtime-turn",
+    monthEgressBytes: 12_345,
+    issuanceStopBytes: 200_000_000_000
+  }
+};
 globalThis.fetch = async (_url, init = {}) => {
   assert.equal(init.method, "POST", "TURN credential request uses POST");
   assert.equal(init.body, undefined, "TURN credential request must not send a request body");
@@ -35,16 +48,8 @@ globalThis.fetch = async (_url, init = {}) => {
     "bodyless TURN credential request does not advertise JSON content");
   assert.equal(init.cache, "no-store", "TURN credential request disables caching");
   assert.equal(init.credentials, "omit", "Firebase bearer token is sent without ambient cookies");
-  return {
-    ok: true,
-    json: async () => ({
-      iceServers: [
-        { urls: ["stun:stun.cloudflare.com:3478"] },
-        { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "short-lived-user", credential: "short-lived-password" }
-      ],
-      expiresAt: Date.now() + 600_000
-    })
-  };
+  assert.equal(init.redirect, "error", "TURN credential redirects are rejected");
+  return { ok: true, text: async () => JSON.stringify(mockTurnResponse) };
 };
 const candidateStats = new Map([
   ["pair", { id: "pair", type: "candidate-pair", state: "succeeded", nominated: true, localCandidateId: "local", remoteCandidateId: "remote" }],
@@ -85,5 +90,32 @@ const directResult = await refreshRelayCredentialsForActivePeer(
 assert.equal(directResult.refreshed, false, "direct P2P sessions must not be restarted for TURN renewal");
 assert.equal(directPeer.restarted, false, "direct route stays unchanged");
 
+// Both adapters must reject responses that disagree with the Worker contract.
+mockTurnResponse = { ...mockTurnResponse, ttlSeconds: 300 };
+await assert.rejects(() => fetchTurnCredentials(
+  "https://example.workers.dev/turn-credentials", firebaseUser), /credential lifetime/);
+mockTurnResponse = { ...mockTurnResponse, ttlSeconds: 600, expiresAt: Date.now() + 3_600_000 };
+await assert.rejects(() => fetchTurnCredentials(
+  "https://example.workers.dev/turn-credentials", firebaseUser), /overlong credentials/);
+mockTurnResponse = {
+  ...mockTurnResponse,
+  expiresAt: Date.now() + 600_000,
+  iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }]
+};
+await assert.rejects(() => fetchTurnCredentials(
+  "https://example.workers.dev/turn-credentials", firebaseUser), /authenticated TURN server/);
+mockTurnResponse = { ...mockTurnResponse, iceServers: [
+  { urls: "turn:turn.cloudflare.com:3478", username: "u", credential: "p" }
+], relay: { provider: "other", monthEgressBytes: 1, issuanceStopBytes: 200_000_000_000 } };
+await assert.rejects(() => fetchTurnCredentials(
+  "https://example.workers.dev/turn-credentials", firebaseUser), /budget metadata/);
+mockTurnResponse = { ...mockTurnResponse, relay: {
+  provider: "cloudflare-realtime-turn", monthEgressBytes: 12_345, issuanceStopBytes: 200_000_000_000
+}, padding: "x".repeat(65_537) };
+await assert.rejects(() => fetchTurnCredentials(
+  "https://example.workers.dev/turn-credentials", firebaseUser), /response exceeded/);
+await assert.rejects(() => fetchTurnCredentials(
+  "http://example.workers.dev/turn-credentials", firebaseUser), /exact HTTPS/);
+
 globalThis.fetch = previousFetch;
-console.log("controller-session-crypto: 15 assertions passed");
+console.log("controller-session-crypto: controller and TURN contract checks passed");
