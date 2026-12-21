@@ -1,4 +1,4 @@
-name: QA - current-head Nerds Only combined contract and negative controls
+name: QA - exact-current Nerds Only combined contract and negative controls
 
 on:
   pull_request:
