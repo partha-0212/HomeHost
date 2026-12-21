@@ -23,6 +23,9 @@ javac -d "$TMP" \
   "$ROOT/remote-access/android/RemoteCommandReplayGuard.java" \
   "$ROOT/remote-access/android/RemoteCommandAuthorizer.java" \
   "$ROOT/remote-access/android/RemoteCommandEnvelopeTest.java" \
+  "$ROOT/remote-access/android/RemoteAccessContractTest.java" \
+  "$ROOT/remote-access/android/TurnWorkerHttpRequest.java" \
+  "$ROOT/remote-access/android/TurnWorkerHttpRequestTest.java" \
   "$ROOT/remote-access/android/RemoteCommandAuthorizerTest.java" \
   "$ROOT/remote-access/android/FileTransferChunkCodec.java" \
   "$ROOT/remote-access/android/ResumableFileReceiver.java" \
@@ -40,6 +43,9 @@ java -cp "$TMP" com.mochihub.remote.PairingQrPayloadTest
 java -cp "$TMP" com.mochihub.remote.MutualPairingHandshakeTest
 java -cp "$TMP" com.mochihub.remote.RemoteCapabilityPolicyTest
 java -cp "$TMP" com.mochihub.remote.RemoteCommandEnvelopeTest
+java -cp "$TMP" com.mochihub.remote.RemoteAccessContractTest \
+  "$ROOT/remote-access/shared/protocol-v1-contract.properties"
+java -cp "$TMP" com.mochihub.remote.TurnWorkerHttpRequestTest
 java -cp "$TMP" com.mochihub.remote.RemoteCommandAuthorizerTest
 java -cp "$TMP" com.mochihub.remote.FileTransferChunkCodecTest
 java -cp "$TMP" com.mochihub.remote.ResumableFileReceiverTest
