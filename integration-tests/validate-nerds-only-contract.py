@@ -351,11 +351,20 @@ check("Python bundle test suite actually runs the JavaScript client regression t
 for test_name in (
     "testStringResponseAndRequestCorrelation",
     "testNoteIdBindingHostileTextAndThemeSwitching",
+    "testSuccessfulNoteContentIsClearedOnLock",
     "testLockCancelsPendingRequestsAndIgnoresLateReply",
     "testInvalidSuccessEnvelopeFailsClosed",
+    "testInvalidOkValuesFailClosedAndClearPending",
     "testTimeoutAndHostErrorAreHandled",
 ):
     check("JavaScript client test exists: " + test_name, test_name in client_test_text)
+check("bundle clears rendered note body/title on lock",
+      '$("note-dialog-title").textContent = "";' in js
+      and '$("note-dialog-body").textContent = "";' in js
+      and "function lock()" in js)
+check("bundle clears note text on navigation away from Notes",
+      'clearPendingRequests("Workspace view changed."' in js
+      and '$("note-dialog").close()' in js)
 for test_name in (
     "test_signed_release_verifies_with_pinned_key",
     "test_signed_release_fails_closed_without_trust_anchor",
@@ -509,6 +518,44 @@ check("core locks the session when the plugin Activity leaves foreground",
 check("core rolls back if plugin startup health validation fails",
       "failAndRollback()" in core_text and "store.rollback()" in core_text
       and "markActiveHealthy()" in core_text)
+
+HOST_INSTRUMENTED_TESTS = (
+    ROOT / "android/app/src/androidTest/java/com/homehost/redmipad/"
+    "NerdsOnlyPluginActivityInstrumentedTest.java"
+)
+HOST_GRADLE = ROOT / "android/app/build.gradle.kts"
+HOST_WORKFLOW = ROOT / ".github/workflows/homehost-build.yml"
+instrumented_text = read(HOST_INSTRUMENTED_TESTS)
+gradle_text = read(HOST_GRADLE)
+workflow_text = read(HOST_WORKFLOW)
+check("real-host Android WebView instrumentation test exists",
+      HOST_INSTRUMENTED_TESTS.is_file())
+check("host instrumentation test launches the production plugin Activity",
+      "ActivityScenario.launch(NerdsOnlyPluginActivity.class)" in instrumented_text
+      and "restrictedWebViewAndMainFrameStringBridgeWorkTogether" in instrumented_text)
+check("host instrumentation test asserts restricted WebView settings",
+      all(token in instrumented_text for token in (
+          "getAllowFileAccess()", "getAllowContentAccess()",
+          "getAllowFileAccessFromFileURLs()", "getAllowUniversalAccessFromFileURLs()",
+          "getDomStorageEnabled()", "getDatabaseEnabled()",
+          "getJavaScriptCanOpenWindowsAutomatically()", "supportMultipleWindows()",
+          "getMixedContentMode()", "getBlockNetworkLoads()"
+      )))
+check("host instrumentation test checks serialized string bridge replies",
+      "window.HomeHostPlugin.onmessage" in instrumented_text
+      and "typeof event.data==='string'" in instrumented_text
+      and "response.contains(\"requestId\")" in instrumented_text)
+check("host instrumentation test rejects external and unlisted local navigation",
+      "https://example.com/" in instrumented_text
+      and "/plugins/nerds-only/not-listed.html" in instrumented_text
+      and "assertEquals(ENTRY_URL, currentUrl(view))" in instrumented_text)
+check("Android app config declares the instrumentation runner and test libraries",
+      "androidx.test.runner.AndroidJUnitRunner" in gradle_text
+      and "androidx.test:runner" in gradle_text
+      and "androidx.test.ext:junit" in gradle_text)
+check("Android CI runs the host WebView test on an emulator",
+      "reactivecircus/android-emulator-runner@v2" in workflow_text
+      and ":app:connectedStandardDebugAndroidTest" in workflow_text)
 check("core has no broad addJavascriptInterface",
       "addJavascriptInterface" not in core_text)
 for method in METHODS:
