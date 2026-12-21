@@ -161,7 +161,8 @@ function isValidWebOrigin(value: string): boolean {
 
 function isConfigured(env: Env): boolean {
   return typeof env.FIREBASE_PROJECT_ID === "string" && env.FIREBASE_PROJECT_ID.trim().length > 0
-    && typeof env.OWNER_UID === "string" && env.OWNER_UID.length > 0 && env.OWNER_UID.length <= 128\n    && env.OWNER_UID.trim() === env.OWNER_UID && !/\\s/.test(env.OWNER_UID)
+    && typeof env.OWNER_UID === "string" && env.OWNER_UID.length > 0 && env.OWNER_UID.length <= 128
+    && !Array.from(env.OWNER_UID).some((character) => character.trim().length === 0)
     && /^[A-Fa-f0-9]{32}$/.test(env.CF_ACCOUNT_ID || "")
     && isValidWebOrigin(env.ALLOWED_WEB_ORIGIN || "")
     && /^[A-Za-z0-9_-]{10,80}$/.test(env.TURN_KEY_ID || "")
