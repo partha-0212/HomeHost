@@ -31,7 +31,7 @@ def output_name(line_id: str) -> str:
 def run_export() -> None:
     gradle = shutil.which("gradle")
     if not gradle:
-        raise RuntimeError("Gradle 8.11.1 must be installed and available on PATH.")
+        raise RuntimeError("Gradle 9.4.1 must be installed and available on PATH.")
     subprocess.run(
         [gradle, "-p", str(ROOT / "android"), "--no-daemon",
          ":app:testMochiLabDebugUnitTest", "--tests",
