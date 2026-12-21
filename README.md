@@ -1,10 +1,12 @@
 # HomeHost
 
-**HomeHost is becoming a simple, game-first Android app.** The core product is the arcade: six self-contained games, a clean launcher and ordinary game settings. Device-control, messaging, storage, monitoring and the former **Nerds Only** workspace are not part of the intended core app. Nerds Only is reserved for a separately installable plugin in a later phase.
+**HomeHost (the app branded as Mochi Hub) is a game-first Android app with an optional protected Nerds Only extension.** The core product is the arcade: six self-contained games, a clean launcher and ordinary game settings. Device-control, messaging, storage, monitoring and advanced device utilities stay outside the core game runtime. Nerds Only is delivered as a signed `.hhplugin` bundle that the user downloads and imports into HomeHost; it runs inside the existing app and is **not** a second Android app or APK.
 
-This repository is a consolidation of the active HomeHost drafts. It includes integrated app code, optional test applications, and unfinished security/remote-access foundations. A source file, passing unit test or successful APK build does not by itself mean a feature is production-ready.
+This repository is the source of truth for the whole project: the Android arcade, Mochi companion and Little World, Kiki voice experiment, Nerds Only themes and capabilities, browser portal, remote-control prototype, and secure remote-access foundations. A feature appearing in a branch, UI, source file, static validator, unit test or CI artifact does not by itself mean the end-user capability is finished.
 
-> **Important migration note:** the merged source snapshot still contains legacy Nerds Only modules and related settings/theme code. They have not yet been extracted into an installable plugin. The new product boundary is games-only; do not treat the legacy modules as permission to expand the core app. Plugin extraction is a separate follow-up task.
+> **Merger baseline (21 December 2026):** the audited `main` tree at `b540d092ff689cc877a6120f72238e9239523a39` contained 441 tracked files. PR #44 had consolidated a major group of drafts. PRs #45–#48 were still open drafts during this audit. The current `main` source still contains the older embedded Nerds Only modules and broad device permissions; the new games-only core and imported-plugin architecture are not complete until the implementation PRs are reconciled, tested together and merged.
+
+> **Migration status:** the current `main` snapshot still contains legacy embedded Nerds Only modules and settings/theme code. Draft PR [#45](https://github.com/partha-0212/HomeHost/pull/45) builds the signed-bundle workbench; draft PR [#46](https://github.com/partha-0212/HomeHost/pull/46) is responsible for the core Settings destination, download/import flow, verification, private installation, WebView runtime and in-process host API. Neither draft alone proves that the end-to-end importer works. Until both are updated, integrated and accepted, treat the imported-plugin experience as **in progress**, not shipped. Do not reintroduce a standalone plugin package, launcher, APK, external ContentProvider or cross-app signature permission.
 
 ## Product direction
 
@@ -16,9 +18,13 @@ This repository is a consolidation of the active HomeHost drafts. It includes in
 - Do not put remote-device controls, camera/microphone access, messaging, file management or monitoring in the core app.
 - Keep the game engines and their resources independent of experimental companion and remote-access code.
 
-### Later, separate plugin
+### Optional in-app Nerds Only extension
 
-The former Nerds Only workspace is intended to become a separately installable add-on. It must not be a dependency of the base games app. Its capabilities, permissions, services, browser portal and themes must be isolated behind an explicit install/enable boundary. The extraction has not yet been completed in this source snapshot.
+Nerds Only remains the final, clearly gated destination in Settings, below ordinary game settings. Before import, it opens a polished **Developer & Beta Tester Access** page explaining that both a verified plugin and a safety key are required. The page provides a configurable trusted direct-download action and an import action; until a production-signed release is published and its trust key is pinned by the host, the download action must show a truthful unavailable/not-published state.
+
+The user imports one signed `.hhplugin` ZIP bundle into HomeHost. The host validates its signature, manifest, hashes, compatibility, archive paths and size limits; stages it in app-private storage; and activates it atomically. The verified local UI then runs inside a restricted in-app WebView using a narrow, versioned, origin-scoped host bridge. Updates to a compatible bundle must not require a HomeHost APK update.
+
+There is no second Android package, launcher icon, separately installed APK, external ContentProvider or inter-app signature permission. The host retains control of Android permissions and privileged operations. The plugin owns the safety-key screen, but native host code performs verification and rate limiting; no usable key is embedded in the public bundle. The two complete Nerds Only themes and the six-workspace capability plan remain in scope. The packaging change does not remove or declassify any planned feature.
 
 ### Optional Mochi experiments
 
@@ -36,7 +42,7 @@ Mochi's character, dialogue and voice work is retained as an experimental compan
 | Kiki voice playback | Integrated in separate Cuteness Lab flavour | Pre-generated offline clips only |
 | Remote Control Lab | Separate Android test app | Prototype; not production remote control |
 | Remote Access Foundation | Staged source and isolated tests | Not wired into production runtime |
-| Legacy Nerds Only/J.A.R.V.I.S./Cute Mode workspace | Still present in merged source | Scheduled for extraction; not part of the new core product boundary |
+| Legacy Nerds Only/J.A.R.V.I.S./Cute Mode source | Still present in the current `main` snapshot; bundle work is active in PR #45 | Being ported into an optional signed `.hhplugin`; host import/runtime is owned by PR #46; not a second app |
 
 ## Arcade
 
@@ -181,7 +187,7 @@ APK outputs:
 - Standard: 'android/app/build/outputs/apk/standard/debug/app-standard-debug.apk'
 - Mochi Cuteness Lab: 'android/app/build/outputs/apk/mochiLab/debug/app-mochiLab-debug.apk'
 
-The legacy Nerds Only module is still part of this build snapshot pending the separately scoped extraction. The command above is the current repository build, not proof that the future games-only packaging boundary is complete.
+This command describes the **current `main` snapshot**, which still builds the legacy embedded Nerds Only module. The games-only core and imported-bundle architecture are being implemented in draft PRs #45 and #46. The command above is therefore a transitional repository build, not proof that plugin download, verification, import, WebView execution or update acceptance is complete. After the PRs merge, update these commands and artifact paths to match the verified core build; the `.hhplugin` preview/release artifact is separate from the HomeHost APK.
 
 ### Source validators
 
@@ -233,7 +239,9 @@ CI passing means the configured automated checks passed for that commit. It does
 - Keep remote input limited to explicitly authorised target-side actions.
 - Do not treat a local six-digit UI gate as a network authentication credential.
 - Do not claim that a prototype security primitive protects production traffic until it is integrated and tested end-to-end.
-- The future games-only core must not inherit remote-access permissions, services or dependencies from the optional Nerds Only plugin.
+- The games-only core must not inherit the Nerds Only plugin's services or broad permissions. The optional bundle runs in a restricted local WebView and receives only explicit, versioned host capabilities; Android permissions remain controlled by HomeHost.
+- Never execute DEX/JAR/APK/native code from a downloaded bundle. Verify the pinned signing identity, manifest, hashes, compatibility, archive paths and size limits before atomic activation in app-private storage.
+- Keep the Nerds Only safety key out of public bundle code and validate/rate-limit it in trusted native host code.
 
 ## Acceptance still required
 
@@ -246,25 +254,93 @@ The consolidated source has automated CI coverage, but these real-device checks 
 5. Launch Little World, navigate back, background/foreground the app and check Activity lifecycle.
 6. Test the Remote Control Lab independently on two physical phones, including consent, disconnect/reconnect and target-side stop.
 7. Complete a security review and production-runtime migration before describing the remote-access foundation as a working product capability.
-8. Extract Nerds Only into a separately installable plugin and verify that the base games app builds and runs without that module or its permissions.
+8. Complete the signed `.hhplugin` bundle and host importer together: direct trusted download configuration, signature/manifest/hash/compatibility/path/size checks, safe app-private staging and atomic activation, restricted local WebView, origin-scoped in-process bridge, native safety-key verification and regression tests. Verify the six-game app remains usable without an imported bundle. No second APK or standalone plugin app is part of acceptance.
 
 No physical-device acceptance is claimed by this README.
 
-## Project structure
+## Repository map
 
-~~~text
-HomeHost/
-├── android/                 Main Android project and current app flavours
-├── device-status/           Shared device-status contract
-├── nerds-only-access/       Legacy module; future plugin extraction target
-├── remote-control-lab/      Standalone two-phone test application
-├── remote-access/           Staged security/protocol foundation
-├── scripts/                 Source validators and Kiki voice-bank generator
-├── docs/                    Product, progress, architecture and audio notes
-├── web/                     Existing browser portal/controller
-└── .github/workflows/        CI and manual developer workflows
-~~~
+| Path | Purpose and boundary |
+|---|---|
+| `.github/workflows/` | Android, game-layer, Pages, voice-lab, Nerds Only workbench, Remote Access Foundation and Remote Control Lab automation. |
+| `android/` | Main Android/Gradle project: arcade launcher, six games, ordinary Settings, native Mochi companion and build flavours. On audited `main`, it still includes legacy Nerds Only modules and host/device permissions; PR #46 is intended to remove that coupling. |
+| `assets/audio/` | Runtime audio manifests, CC0 source library, game SFX/music, theme-audio provenance and notices. Source archives are not automatically runtime assets. |
+| `assets/games/` | Game resource handoff and manifest; a resource shelf is not a game implementation. |
+| `assets/themes/` | Font, icon and visual-source provenance reserve; only adopted, licensed and used files belong in runtime APKs. |
+| `config/`, `firebase.json`, `database.rules.json` | Public Firebase client configuration template, hosting setup and database rules. Never place service-account credentials or private keys here. |
+| `docs/` | Product charter, progress history, launch/setup notes, architecture, game, audio and companion specifications. |
+| `remote-access/` | Staged security, identity, capability, pairing, crypto, transfer and Cloudflare Worker foundation. Its new primitives are not the production remote-access runtime. |
+| `remote-control-lab/` | Separate Android two-phone remote-control test application. It is a prototype, not the HomeHost production app. |
+| `scripts/` | Source/resource validators and the manual Kiki voice-bank generator. |
+| `src/little-world/` | React Native Little World preview and character-cast UI. |
+| `web/` | Existing browser portal/controller and its Firebase-facing client. It is retained as a compatibility baseline; the full future third-device/NEXUS experience is not complete. |
+| `workbench/nerds-only/` | Legacy native access/theme/device-status reference modules plus the in-progress importable plugin bundle, SDK and preview tooling on the plugin workstream. |
+| Root JS/build files | React Native entry point, Metro/Babel configuration and dependency manifest. |
 
-## Working rule
+The Gradle project names `:device-status`, `:nerds-only-access`, `:nerds-only-jarvis` and `:nerds-only-mochi` are mapped under `workbench/nerds-only/`; they are not separate top-level directories.
 
-Keep the base app simple. Prefer one coherent implementation over parallel drafts. When implementations overlap, preserve stable interfaces, tests and the more complete verified behaviour; combine complementary work rather than duplicating it. Keep experimental systems isolated until their integration and acceptance criteria are met. Update this README and the relevant architecture/progress document whenever the implementation boundary changes.
+## Ten-agent merger protocol
+
+The owner communicates project-wide decisions to **Agent 1**, the merger lead. Agent 1 records accepted decisions here and routes bounded tasks to the rest of the swarm. Every agent identifies itself in GitHub coordination messages as **Agent 2**, **Agent 3**, … **Agent 10**. Do not invent a different identity or assume a PR author name identifies the working agent.
+
+### Agent ownership and path boundaries
+
+| Agent | Responsibility | Primary owned paths |
+|---|---|---|
+| **Agent 1 — merger lead** | Owner liaison, final conflict decisions, integration order, branch preservation/cleanup, merger README and coordination PR. | `README.md`; merger coordination branch/PR. No silent edits to another agent's implementation paths. |
+| **Agent 2 — Android core** | Six-game app integration, ordinary Settings, games-only packaging, Nerds Only access destination, importer, signature/archive checks, WebView runtime and native host bridge. | PR #46; `android/**`, `scripts/validate-source.py`, `.github/workflows/homehost-build.yml`. |
+| **Agent 3 — plugin bundle** | `.hhplugin` manifest/content/build, J.A.R.V.I.S. and Mochi plugin UIs, plugin safety-key screen contract, SDK and bundle CI. | PR #45; `workbench/nerds-only/**`, `.github/workflows/nerds-only-workbench-ci.yml`. |
+| **Agent 4 — integration QA** | Cross-PR contract audit, static checks, hostile-input/security test plan and joint acceptance matrix. | PR #47; `integration-tests/**`, `docs/NERDS-ONLY-INTEGRATION-ACCEPTANCE.md`. Must not modify Agent 2/3 implementation or CI paths. |
+| **Agent 5 — preservation and project records** | Full-tree/branch inventory, reconcile historical goals with actual implementation, preserve unfinished scope and maintain project records. | `docs/PROJECT-PRESERVATION-INVENTORY.md`, `docs/PRODUCT-CHARTER.md`, `docs/PROGRESS.md`. |
+| **Agent 6 — arcade resources and audio QA** | Review game/resource completeness, asset provenance/licences, sound mapping and physical game/audio acceptance gaps. | `assets/**`, `docs/architecture/GAME-*.md`, `docs/audio/**`, `scripts/validate-game-assets.py`, `.github/workflows/game-layer-validation.yml`. Does not edit Android game source without an Agent 1 handoff. |
+| **Agent 7 — Mochi, Little World and Kiki** | Audit character/dialogue continuity, React Native preview, stable voice IDs, offline voice generation and companion acceptance. | `src/little-world/**`, `scripts/generate-mochi-voice-bank.py`, `scripts/validate-mochi-*.py`, `scripts/validate-little-world-cast.py`, `scripts/validate-rn-integration.py`, `docs/architecture/MOCHI-*.md`. Native Android source changes route through Agent 2. |
+| **Agent 8 — Remote Control Lab** | Keep the two-phone test bench isolated; verify login, target consent, capture, gesture mapping and reconnect behaviour. | `remote-control-lab/**`, `.github/workflows/remote-control-lab.yml`. |
+| **Agent 9 — Remote Access Foundation** | Review capability policy, identity/crypto, signed commands, replay protection, transfer protocol, Worker and threat-model progression. | `remote-access/**`, `.github/workflows/remote-access-foundation.yml`. |
+| **Agent 10 — web portal, Firebase and delivery** | Reconcile the third-phone browser experience, Firebase client/rules, Pages deployment and top-level JS/build delivery. | `web/**`, `config/**`, `firebase.json`, `database.rules.json`, `index.js`, `package.json`, `babel.config.js`, `metro.config.js`, `.github/workflows/homehost-pages.yml`. |
+
+A path owner may delegate a smaller task, but the owner remains accountable for review and a complete handoff. If two workstreams need the same file, stop and ask Agent 1 to coordinate one agreed edit; do not resolve the collision by overwriting the other branch.
+
+### Required agent handoff format
+
+Every agent posts in the merger coordination PR using this structure:
+
+1. **Identity:** `Agent N — workstream`.
+2. **Source:** branch name and exact base/head commit SHA.
+3. **Changed paths:** exact file list; clearly mark read-only audit paths.
+4. **What exists:** implementation behaviour and entry points verified in source, not just intended behaviour.
+5. **Decisions:** important choices, rejected alternatives and unresolved conflicts.
+6. **Verification:** exact commands, CI run links, commit SHA and pass/fail results.
+7. **Gaps:** unfinished, untested, device-dependent, security-sensitive or externally blocked work.
+8. **Handoff:** the next bounded task and the dependency/agent that must receive it.
+
+Every statement must be labelled accurately as implemented, staged, prototype, planned or unverified. A test that was not run must be marked **NOT RUN**; a UI without a working service must be marked **UI ONLY**. Do not claim completion based only on a successful compile.
+
+### Task routing for additional agents
+
+When helper agents become available (Agent 6 onward, or bot11, bot12 and later), Agent 1 gives each one **one bounded task** with: a clear objective, one non-overlapping path set, a known base branch/SHA, a deliverable, and an acceptance command or review criterion. The new agent must first read this README, the charter, the progress log, the preservation inventory and the relevant owning PR; then post its identity and plan before editing.
+
+An agent must not broaden its task, change another agent's path, merge its own work into `main`, delete branches or mark an item complete without review. New findings and owner decisions are reported to Agent 1 for the authoritative documentation update.
+
+### Conflict resolution and merge rules
+
+1. **Owner decisions outrank branch assumptions.** New user instructions go to Agent 1 and are recorded in the coordination thread and this README when accepted.
+2. **Preserve, then improve.** Compare competing implementations. Keep the more complete, secure and tested version; combine complementary behaviour. Never choose a newer branch merely because its timestamp or commit count is larger.
+3. **Prove compatibility.** Check changed-file ownership, public interfaces, Android manifest/Gradle dependencies, plugin SDK/host contracts, data formats, tests and CI together.
+4. **No false green.** Unit/static/CI success is not physical-device, WebView-security, production-signing or network acceptance.
+5. **Merge in dependency order.** Host/plugin work must agree on the same contract. Do not mark either implementation complete until joint acceptance is green.
+6. **Preserve every unique contribution.** Before retiring a branch, compare it with the intended merge base and record or port every useful unique commit/file. Closing or deleting a branch is not permission to discard work.
+7. **Clean up last.** Remove obsolete branches only after the preservation inventory confirms their useful changes are merged, superseded or deliberately rejected with a reason. Never delete the only copy of unfinished work.
+8. **Keep one source of truth.** Update this README for product/architecture and swarm rules; update the charter for requirements; append to the progress log for dated events and verification; use the acceptance document for test gates.
+
+### Documentation and coordination links
+
+- [Product charter](docs/PRODUCT-CHARTER.md) — authoritative requirements and product boundaries.
+- [Progress log](docs/PROGRESS.md) — chronological decisions, goal state, test evidence and next work.
+- [Documentation index](docs/README.md) — architecture, six game specs, companion and audio documents.
+- [Nerds Only SDK and integration work](https://github.com/partha-0212/HomeHost/pull/45) — detailed plugin bundle and API contract while the draft remains under review.
+- [Cross-PR acceptance and QA plan](https://github.com/partha-0212/HomeHost/pull/47) — integration matrix and security checks while the draft remains under review.
+- **Project preservation inventory:** Agent 5 must add `docs/PROJECT-PRESERVATION-INVENTORY.md` and link it here before branch cleanup begins.
+
+---
+
+**Working rule:** finish the whole project without silently shrinking it. Prefer one coherent, tested implementation over parallel drafts, preserve the most advanced verified work, keep experimental systems isolated until their acceptance gates pass, and record every important owner decision and handoff through Agent 1.
