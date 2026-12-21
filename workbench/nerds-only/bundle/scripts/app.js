@@ -57,7 +57,11 @@
 
   if (window.HomeHostPlugin) {
     window.HomeHostPlugin.onmessage = function (event) {
-      const response = event && event.data;
+      let response = event && event.data;
+      if (typeof response === "string") {
+        try { response = JSON.parse(response); }
+        catch (_) { return; }
+      }
       if (!response || !response.requestId) return;
       const item = pending.get(response.requestId);
       if (!item) return;
@@ -96,8 +100,9 @@
     }
   }
 
-  async function lock() {
-    try { await request("security.lock", {}); } catch (_) { /* local UI still locks immediately */ }
+  function lock() {
+    // Lock the UI immediately; ask the host to clear its session asynchronously.
+    request("security.lock", {}).catch(() => {});
     state.unlocked = false;
     state.snapshot = null;
     state.notes = null;
