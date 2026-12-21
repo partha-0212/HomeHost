@@ -60,7 +60,7 @@ There are **13 open PRs**: one marked ready for review (#57) and 12 marked Draft
 - **#43 Goal 28:** one post-#41 commit with RN Kiki controller/cadence/tests/docs/build script not verified on main; keep.
 - **#26 remote-access review:** README/receipt differ; #52 is the newer active hardening line.
 - **#54 and #58:** older temporary QA branches, closed/unmerged. #54's static check was 183/183; #58 was intermediate combined QA.
- - **#60:** closed-unmerged temporary QA; 230/230 on its pinned sources. Bundle CI passed; Android CI remained in progress at closure. Retain the result as audit evidence only.
+- **#60:** closed-unmerged temporary QA; 230/230 on its pinned sources. Bundle CI passed; Android CI remained in progress at closure. Retain the result as audit evidence only.
 
 ## 5. Closed-unmerged PRs
 
@@ -81,14 +81,14 @@ There are **13 open PRs**: one marked ready for review (#57) and 12 marked Draft
 
 - **#45:** exact head #50783819900 Android CI FAILED on the legacy Mochi Notes assertion (194/195); bundle CI #50783819935 SUCCESS.
 - **#46:** Android CI #50782638905 IN PROGRESS at last check.
- - **#47:** exact latest head #50784697609 IN PROGRESS; preceding head #50783545074 SUCCESS.
+- **#47:** exact latest head #50784697609 IN PROGRESS; preceding head #50783545074 SUCCESS.
 - **#51:** exact-head Android CI #50782400254 SUCCESS; physical restart/restore NOT RUN.
- - **#52:** exact latest head `ad99244...` Foundation CI #50784817530 IN PROGRESS and Android CI #50784817202 QUEUED.
+- **#52:** exact latest head `ad99244...` Foundation CI #50784817530 IN PROGRESS and Android CI #50784817202 QUEUED.
 - **#53:** exact latest head `58add732...` Pages #50784250817 and Android #50784250829 IN PROGRESS.
 - **#55/#56:** dedicated lab CI passed; real device codec inventory and two-phone acceptance NOT RUN.
 - **#57:** resource/spec #50782110878 and Android #50782110566 SUCCESS; physical QA NOT RUN.
- - **#59:** lab Android CI #50784247898 SUCCESS; direct P2P/TURN trial on devices NOT RUN.
- - **#60:** static validator #50784302916 SUCCESS with 230/230 checks and three expected negative-control rejections; bundle #50784302479 SUCCESS; Android #50784302569 remained IN PROGRESS when the temporary PR closed.
+- **#59:** lab Android CI #50784247898 SUCCESS; direct P2P/TURN trial on devices NOT RUN.
+- **#60:** static validator #50784302916 SUCCESS with 230/230 checks and three expected negative-control rejections; bundle #50784302479 SUCCESS; Android #50784302569 remained IN PROGRESS when the temporary PR closed.
 - **Physical devices:** Galaxy M06 5G and original Redmi Pad acceptance remains NOT RUN. No production Worker/Pages deployment, Firebase rules deployment or release signing is claimed.
 
 ## 7. Before merge or cleanup
