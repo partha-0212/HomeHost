@@ -529,6 +529,53 @@ try:
               and "RELEASE_KEY_NOT_CONFIGURED" in plugin_verifier
               and "UNSIGNED_PREVIEW" in plugin_verifier)
         app_gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+        host_activity_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyPluginActivity.java"
+        host_api_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/NerdsOnlyHostApi.java"
+        safety_key_path = ROOT / "android/app/src/main/java/com/homehost/redmipad/PluginSafetyKeyVerifier.java"
+        host_api_tests = ROOT / "android/app/src/test/java/com/homehost/redmipad/NerdsOnlyHostApiTest.java"
+        check("restricted WebView host, native SDK bridge, safety-key verifier and API tests are present",
+              host_activity_path.is_file() and host_api_path.is_file()
+              and safety_key_path.is_file() and host_api_tests.is_file())
+        if host_activity_path.is_file() and host_api_path.is_file() and safety_key_path.is_file() and host_api_tests.is_file():
+            host_activity = host_activity_path.read_text()
+            host_api = host_api_path.read_text()
+            safety_key = safety_key_path.read_text()
+            host_tests = host_api_tests.read_text()
+            check("plugin WebView uses exact appassets origin, WebViewAssetLoader and main-frame WebMessageListener",
+                  all(token in host_activity for token in (
+                      '"https://appassets.androidplatform.net"',
+                      '"/plugins/nerds-only/"', "WebViewAssetLoader", "WebViewCompat.addWebMessageListener",
+                      "isMainFrame", "sourceOrigin.toString()", "JavaScriptReplyProxy",
+                      "WebViewFeature.WEB_MESSAGE_LISTENER")))
+            check("plugin WebView blocks file/content access, mixed content, popups, network and external navigation",
+                  all(token in host_activity for token in (
+                      "setAllowFileAccess(false)", "setAllowContentAccess(false)",
+                      "setAllowFileAccessFromFileURLs(false)", "setAllowUniversalAccessFromFileURLs(false)",
+                      "MIXED_CONTENT_NEVER_ALLOW", "setSupportMultipleWindows(false)",
+                      "setBlockNetworkLoads(true)", "isTrustedEntryNavigation", "request.deny()")))
+            check("host bridge contains exactly the six SDK v1 methods and no generic command path",
+                  all(('case "' + method + '"') in host_api for method in (
+                      "security.unlock", "security.lock", "deviceStatus.getSnapshot",
+                      "notes.list", "notes.read", "capabilities.get"))
+                  and "METHOD_NOT_ALLOWED" in host_api
+                  and "remote.input" not in host_api and "DexClassLoader" not in host_api
+                  and "addJavascriptInterface" not in host_activity)
+            check("safety-key verifier is native-only, fail-closed, encrypted and rate-limited",
+                  all(token in safety_key for token in (
+                      '"AndroidKeyStore"', '"AES/GCM/NoPadding"',
+                      '"PBKDF2WithHmacSHA256"', "MessageDigest.isEqual",
+                      "MAX_FAILURES = 5", "LOCKOUT_MS = 30_000L",
+                      "provisionForOwnerSetup(char[] ownerKey)"))
+                  and "security.unlock" not in safety_key)
+            check("host bridge tests cover lock state, key rejection, method allow-list and unavailable reports",
+                  all(token in host_tests for token in (
+                      "dataMethodsAreLockedUntilNativeSafetyKeyVerificationSucceeds",
+                      "wrongSafetyKeyIsRejectedWithoutVerifierHints",
+                      "securityLockClearsSessionAndBlocksDataAgain",
+                      "unknownMethodsAreDeniedAndMalformedRequestsFailClosed",
+                      "deviceAndCapabilityReportsAreExplicitlyUnavailableNotFabricated")))
+        check("host uses a stable AndroidX WebKit dependency",
+              'implementation("androidx.webkit:webkit:1.18.0")' in app_gradle)
         check("verifier JVM tests use real org.json without adding it to the runtime APK",
               'testImplementation("org.json:json:20261213")' in app_gradle
               and 'implementation("org.json:json:20261213")' not in app_gradle)
@@ -575,6 +622,10 @@ try:
     check("both theme Activities are non-exported",
           'android:exported="false"' in jarvis_manifest
           and 'android:exported="false"' in mochi_manifest)
+    host_manifest = (ROOT / "android/app/src/main/AndroidManifest.xml").read_text()
+    check("Nerds Only host Activity is registered as non-exported",
+          'android:name=".NerdsOnlyPluginActivity"' in host_manifest
+          and 'android:name=".NerdsOnlyPluginActivity"\\n            android:exported="false"' in host_manifest)
     check("J.A.R.V.I.S. provides the same six workspaces",
           all(f"Page.{name}" in jarvis for name in ("CORE", "NODES", "DATA", "NOTES", "COMMS", "SYSTEMS")))
     check("Mochi provides the same six workspaces in the same route order",
