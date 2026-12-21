@@ -142,10 +142,10 @@ public final class RemoteCommandEnvelope {
     }
 
     private static String required(String value, int max, String label) {
-        if (value == null || value.trim().isEmpty() || value.length() > max) {
+        if (value == null || value.isEmpty() || value.length() > max || !value.equals(value.trim())) {
             throw new IllegalArgumentException("Invalid " + label + ".");
         }
-        return value.trim();
+        return value;
     }
 
     private static String deviceId(String value) {
