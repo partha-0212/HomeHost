@@ -61,6 +61,46 @@ export function getPetMood(value) {
   return 'curious';
 }
 
+
+const HOUR_MS = 60 * 60 * 1000;
+
+// Need progression is intentionally gentle. Comfort never decays because
+// affection is not a reward for keeping the app open.
+export const PET_PROGRESSION = Object.freeze({
+  maxElapsedMs: 8 * HOUR_MS,
+  hungerPerHour: 1.5,
+  energyLossPerHour: 1,
+  playfulnessLossPerHour: 1.25,
+});
+
+export function advancePetState(value, elapsedMs) {
+  const state = normalisePetState(value);
+  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return state;
+
+  // Cap catch-up after long absences and clock jumps. Missing a day must
+  // never leave a pet in a punitive zeroed-out state.
+  const hours = Math.min(elapsedMs, PET_PROGRESSION.maxElapsedMs) / HOUR_MS;
+  return {
+    ...state,
+    hunger: clamp(state.hunger + PET_PROGRESSION.hungerPerHour * hours),
+    energy: clamp(state.energy - PET_PROGRESSION.energyLossPerHour * hours),
+    comfort: state.comfort,
+    playfulness: clamp(
+      state.playfulness - PET_PROGRESSION.playfulnessLossPerHour * hours,
+    ),
+  };
+}
+
+export function advancePetStates(value, elapsedMs) {
+  const source = value && typeof value === 'object' ? value : {};
+  return Object.fromEntries(
+    Object.entries(source).map(([characterId, state]) => [
+      characterId,
+      advancePetState(state, elapsedMs),
+    ]),
+  );
+}
+
 const EFFECTS = {
   feed: {
     hunger: -34, energy: 4, comfort: 3, playfulness: 1,
