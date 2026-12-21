@@ -121,6 +121,32 @@ class PluginBundleTests(unittest.TestCase):
         self.assertTrue(central_found, f"central directory entry not found: {member_name}")
         archive_path.write_bytes(raw)
 
+    def write_resigned_manifest_variant(self, target: Path, mutation) -> None:
+        """Create a correctly signed test archive after changing manifest semantics."""
+        rows = self.archive_rows(self.release_archive)
+        updated_rows: list[tuple[zipfile.ZipInfo, bytes]] = []
+        manifest_bytes = b""
+        for info, data in rows:
+            if info.filename == "manifest.json":
+                manifest = json.loads(data.decode("utf-8"))
+                mutation(manifest)
+                manifest_bytes = (
+                    json.dumps(manifest, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":")) + "\n"
+                ).encode("utf-8")
+                data = manifest_bytes
+            elif info.filename == "META-INF/signature.json":
+                signature = self.private_key.sign(manifest_bytes)
+                data = (
+                    json.dumps({
+                        "algorithm": "Ed25519",
+                        "keyId": "test-release-key",
+                        "signatureBase64": base64.b64encode(signature).decode("ascii"),
+                    }, sort_keys=True, separators=(",", ":")) + "\n"
+                ).encode("utf-8")
+            updated_rows.append((info, data))
+        self.write_archive(target, updated_rows)
+
     def build_release(self) -> None:
         result = self.run_command(
             str(BUILDER),
@@ -539,6 +565,28 @@ class PluginBundleTests(unittest.TestCase):
         result = self.validate_release(target, self.public_key_path)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("archive payload inventory does not match manifest", result.stdout.lower())
+
+    def test_signed_release_rejects_missing_payload_file(self) -> None:
+        self.build_release()
+        target = self.work / "missing-payload-file.hhplugin"
+        rows = [
+            (info, data) for info, data in self.archive_rows(self.release_archive)
+            if info.filename != "styles/fonts.css"
+        ]
+        self.write_archive(target, rows)
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing=['styles/fonts.css']", result.stdout.lower())
+
+    def test_signed_release_rejects_unsupported_host_api_version(self) -> None:
+        self.build_release()
+        target = self.work / "unsupported-host-api.hhplugin"
+        self.write_resigned_manifest_variant(
+            target, lambda manifest: manifest.update({"hostApiVersion": 2})
+        )
+        result = self.validate_release(target, self.public_key_path)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("archive host api version must be 1", result.stdout.lower())
 
     def test_signed_release_rejects_non_object_manifest(self) -> None:
         self.build_release()
