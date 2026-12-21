@@ -36,7 +36,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.List;
 
 /** Full-display mirror controller: the screen itself receives touch, with only Back/Disconnect below. */
 public final class RemoteControlActivity extends Activity {
