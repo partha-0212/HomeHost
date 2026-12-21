@@ -56,8 +56,7 @@ final class MochiCompanionBrain {
         String text = choices[selected].replace("{value}", Long.toString(value));
         String gameId = game == null ? "unknown" : game.name().toLowerCase(java.util.Locale.ROOT);
         String eventId = event == null ? "unknown" : event.name().toLowerCase(java.util.Locale.ROOT);
-        String tone = (event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE
-                || isOutcomeEvent(event)) ? (invited ? "invited" : "uninvited") : "shared";
+        String tone = toneForVoiceExport(game, event, invited);
         String lineId = "game." + gameId + "." + eventId + "." + tone + "."
                 + String.format(java.util.Locale.ROOT, "%02d", selected + 1);
         MochiCharacterCast.State state =
@@ -83,6 +82,15 @@ final class MochiCompanionBrain {
 
     static boolean isOutcomeForVoiceExport(Event event) {
         return isOutcomeEvent(event);
+    }
+
+    /** Stable clip namespace for events whose authored text changes with invitation state. */
+    static String toneForVoiceExport(Game game, Event event, boolean invited) {
+        boolean contextual = event == Event.INVITED_ENTRANCE
+                || event == Event.UNINVITED_ENTRANCE || isOutcomeEvent(event)
+                || !java.util.Arrays.equals(optionsFor(game, event, true),
+                                            optionsFor(game, event, false));
+        return contextual ? (invited ? "invited" : "uninvited") : "shared";
     }
 
     static String[] linesForTest(Game game, Event event) {
