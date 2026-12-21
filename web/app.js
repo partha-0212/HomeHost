@@ -200,12 +200,14 @@ function loadDevices() {
   deviceOverviewUnsubscribers.push(onValue(
     ref(db, `users/${uid}/devices`),
     snapshot => {
+      if (currentUser?.uid !== uid) return;
       deviceInventory = snapshot.exists() && snapshot.val() && typeof snapshot.val() === "object"
         ? snapshot.val() : {};
       inventoryLoaded = true;
       renderDevices();
     },
     error => {
+      if (currentUser?.uid !== uid) return;
       inventoryLoaded = true;
       inventoryError = error?.message || "Device inventory could not be read.";
       renderDevices();
@@ -214,6 +216,7 @@ function loadDevices() {
   deviceOverviewUnsubscribers.push(onValue(
     ref(db, `users/${uid}/deviceStatus`),
     snapshot => {
+      if (currentUser?.uid !== uid) return;
       deviceTelemetry = snapshot.exists() && snapshot.val() && typeof snapshot.val() === "object"
         ? snapshot.val() : {};
       telemetryLoaded = true;
@@ -221,6 +224,7 @@ function loadDevices() {
       renderDevices();
     },
     error => {
+      if (currentUser?.uid !== uid) return;
       telemetryLoaded = true;
       deviceTelemetry = {};
       telemetryError = error?.message || "Live status could not be read.";
