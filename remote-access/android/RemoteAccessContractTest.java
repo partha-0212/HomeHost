@@ -21,8 +21,8 @@ public final class RemoteAccessContractTest {
                 "maximum payload bytes match Java envelope");
         check(number(contract, "command.maxLifetimeMs") == RemoteCommandEnvelope.MAX_COMMAND_LIFETIME_MS,
                 "maximum command lifetime matches Java envelope");
-        check(number(contract, "command.maxStringBytes") == 256L,
-                "maximum UTF-8 string size is pinned");
+        check(number(contract, "command.maxStringBytes") == RemoteCommandEnvelope.MAX_STRING_BYTES,
+                "maximum UTF-8 string size matches Java envelope");
         check(number(contract, "command.maxSafeInteger") == RemoteCommandEnvelope.MAX_SAFE_INTEGER,
                 "cross-runtime safe integer bound matches Java envelope");
         check(number(contract, "command.nonceBytes") == 32L, "nonce is 256 bits");
@@ -57,8 +57,25 @@ public final class RemoteAccessContractTest {
         check(required(contract, "turn.method").equals("POST"), "TURN method is pinned");
         check(required(contract, "turn.path").equals("/turn-credentials"), "TURN path is pinned");
         check(number(contract, "turn.requestBodyBytes") == 0L, "TURN request is bodyless");
-        check(number(contract, "turn.ttlSeconds") == 600L, "TURN credential TTL is pinned");
-        check(number(contract, "turn.maxResponseBytes") == 65_536L, "TURN response byte cap is pinned");
+        check(required(contract, "turn.method").equals(TurnWorkerContract.METHOD), "native TURN HTTP method matches");
+        check(required(contract, "turn.path").equals(TurnWorkerContract.PATH), "native TURN path matches");
+        check(number(contract, "turn.requestBodyBytes") == TurnWorkerContract.REQUEST_BODY_BYTES,
+                "native TURN request body is disabled");
+        check(number(contract, "turn.ttlSeconds") == TurnWorkerContract.TTL_SECONDS, "TURN credential TTL matches");
+        check(number(contract, "turn.expiryClockSkewMs") == TurnWorkerContract.EXPIRY_CLOCK_SKEW_MS,
+                "TURN expiry clock-skew allowance matches");
+        check(number(contract, "turn.issuanceStopBytes") == TurnWorkerContract.ISSUANCE_STOP_BYTES,
+                "TURN issuance cutoff matches");
+        check(number(contract, "turn.maxResponseBytes") == TurnWorkerContract.MAX_RESPONSE_BYTES,
+                "TURN response byte cap matches");
+        check(number(contract, "turn.maxIceServers") == TurnWorkerContract.MAX_ICE_SERVERS,
+                "TURN server count cap matches");
+        check(number(contract, "turn.maxUrlsPerServer") == TurnWorkerContract.MAX_URLS_PER_SERVER,
+                "TURN URL count cap matches");
+        check(number(contract, "turn.maxIceUrlChars") == TurnWorkerContract.MAX_ICE_URL_CHARS,
+                "TURN URL length cap matches");
+        check(number(contract, "turn.maxCredentialFieldChars") == TurnWorkerContract.MAX_CREDENTIAL_FIELD_CHARS,
+                "TURN credential field cap matches");
 
         System.out.println("RemoteAccessContractTest: shared protocol-v1 mappings and limits passed (" + mappings + " capabilities).");
     }
