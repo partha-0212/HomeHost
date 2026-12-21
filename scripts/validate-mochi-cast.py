@@ -50,6 +50,8 @@ def main() -> int:
         errors.append("Stable home line IDs or home metadata are missing.")
     if "MochiCompanionMascotView" not in companion or "applyPalette" not in companion:
         errors.append("The native companion is not using the cast renderer and mood palette.")
+    if "shouldWink(event)" not in companion or "static boolean shouldWink" not in brain:
+        errors.append("Supportive setbacks must not be animated with a celebratory wink.")
     if "Canvas" not in renderer or "setState(" not in renderer:
         errors.append("The low-overhead Canvas character renderer is missing.")
 
