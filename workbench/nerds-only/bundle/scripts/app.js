@@ -21,9 +21,11 @@
 
   const $ = (id) => document.getElementById(id);
   const text = (value) => String(value == null ? "" : value);
-  const escapeHtml = (value) => text(value).replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[c]);
+  function escapeHtml(value) {
+    return text(value).replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+  }
 
   function hostAvailable() {
     return !!(window.HomeHostPlugin &&
