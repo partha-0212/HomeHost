@@ -867,8 +867,12 @@ try:
           "chooseLine(" in companion_brain
           and "new Random()" in companion_brain
           and "linesFor(" in companion_brain)
-    check("Mochi companion enters after one second and throttles ordinary speech",
-          "ENTRY_DELAY_MS = 1000L" in companion_view
+    check("Mochi uses the shared invited/uninvited session and throttles ordinary speech",
+          "gameSession.onGameOpened()" in companion_view
+          and "void onAcceptedMove()" in companion_view
+          and "INVITED_ENTRANCE" in companion_view
+          and "UNINVITED_ENTRANCE" in companion_view
+          and "ENTRY_DELAY_MS" not in companion_view
           and "MESSAGE_COOLDOWN_MS = 1900L" in companion_view
           and "isHighPriority(event)" in companion_view)
     check("Mochi avatar is one quarter of the board with bounded responsive sizing",

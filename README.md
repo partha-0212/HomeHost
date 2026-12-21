@@ -154,7 +154,7 @@ Only the current goal is worked on. Later goals remain queued; they are not sile
 | 23 | Brownfield React Native Little World/model feasibility — RN host, SmolLM2, official Kitten Kiki SDK, Whisper fallback and device acceptance | **In progress — isolated RN 0.89.1 Activity/preview scaffold; CI and debug APK passed; models and device feasibility still pending** |
 | 24 | Redesign Mochi's character and home presence; remove the play-break card and add comments/one-use bell | **In progress — compact home panel, 50-line bank, persistent invite toggle and RN preview entry on stacked feature branches; character/voice acceptance pending** |
 | 25 | Build all of Mochi's Little World as a complete React Native feature: virtual pet, interactions, needs, moods, sounds and Talkback shell | Queued |
-| 26 | Add shared invitation/session controller and 18 safe game entrance animations across all six games | Queued |
+| 26 | Add shared invitation/session controller and 18 safe game entrance animations across all six games | **In progress — both invitation paths, 18 entrances, accepted-action hooks and tone-aware outcomes implemented on feature branch; CI/device acceptance pending** |
 | 27 | Add prewritten home/game dialogue, thought/spoken scheduler and pre-generated Kiki voice-clip bank | Queued |
 | 28 | Add push-to-talk capture and offline Android/Whisper speech recognition inside React Native Little World only | Queued |
 | 29 | Add SmolLM2 character replies, intent routing, anti-repetition and local running-joke memory inside Little World only | Queued |

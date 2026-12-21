@@ -1329,3 +1329,43 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [ ] Only after the host preview is stable, proceed to the separate model/voice feasibility checks. No model/device acceptance is inferred from CI.
 
 **Acceptance boundary:** This is the brownfield entry/host foundation only. Goal 23 remains in progress until the selected local inference/STT/TTS stack and physical-device feasibility gates are measured; Goal 25 remains the complete Little World feature build.
+
+
+---
+
+## Goal 26 — Mochi game invasions: invited and uninvited entry (in progress)
+
+**Date:** 2026-12-21  
+**Branch:** `feature/goal-26-mochi-game-invasions`  
+**Base:** `feature/goal-24-mochi-home-presence`  
+**Status:** Shared session/controller, eighteen entrance profiles, six accepted-action hooks and invitation-tone outcome dialogue implemented in source; CI and physical-device acceptance pending.
+
+### Delivered in this slice
+
+- Added one shared `MochiGameSessionController` that consumes the existing home invitation exactly once for a newly opened game session.
+- **Invited:** Mochi enters as soon as the game route opens with excited entrance dialogue and one of nine excited entrance animations.
+- **Not invited:** Mochi remains hidden and inaccessible until the game engine accepts the first state-changing player action. Invalid/no-op inputs do not trigger her; the entrance is mock-offended and uses one of nine reluctant animations.
+- Added eighteen distinct motion profiles and kept the companion in the existing lower dock beneath each board.
+- Added invitation-tone-specific success/failure reactions for each game, keeping the session's tone for the whole round.
+- Saved/restored the session's invitation tone, animation variation and entry progress with the active game route across Activity recreation.
+- Connected hooks to 4096 changed moves, Maze arrow clears, accepted Tetris controls, Snake direction input, Sudoku digit/erase/hint changes and Minesweeper flag/reveal changes.
+- Added JVM tests for both entry paths, one-time behaviour, serialisation, all eighteen profiles and tone-specific dialogue. Added a dedicated static validator and CI step.
+
+### Boundaries
+
+- No game rules, scoring, board geometry, input controls, save formats or audio resources were modified.
+- A new board/reset within an open game screen does not create another invitation session. Leaving the route ends that session; the next game route consumes the next invitation.
+- Little World models, microphone, STT, live TTS and the React Native pet room are outside this goal.
+- Physical-device layout, touch and accessibility acceptance remains separate from CI.
+
+### Verification gates
+
+- [ ] New validator, existing source checks, game-resource validation, JVM tests and debug APK assembly pass in CI.
+- [ ] Ring the bell and verify immediate entrance on all six games; verify the bell resets after exactly one game launch.
+- [ ] Without ringing, verify Mochi stays hidden through rejected/no-op input and enters once after the first accepted move.
+- [ ] Verify all eighteen entrances remain in the lower dock, never overlap the board or steal input, and obey Reduced Motion.
+- [ ] Verify invited/uninvited success and failure reactions in applicable games.
+- [ ] Verify Activity recreation, route exit/re-entry and new-board/reset behaviour.
+- [ ] Owner reviews on Samsung Galaxy M06 5G and original Redmi Pad.
+
+**Acceptance boundary:** The source implementation is present. Goal 26 remains in progress until CI and physical-device acceptance complete.

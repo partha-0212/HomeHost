@@ -40,6 +40,7 @@ public final class Game4096Screen extends ScrollView {
     private TextView difficultyValue;
     private TextView undoButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
     private int movesSinceCompanionLine;
 
     private float touchStartX;
@@ -50,10 +51,11 @@ public final class Game4096Screen extends ScrollView {
     private static final int ACCESSIBILITY_MOVE_RIGHT = 0x00F40964;
     private final View.OnTouchListener swipeListener = this::handleSwipe;
 
-    public Game4096Screen(Activity activity, Runnable onBack, String restoredState) {
+    public Game4096Screen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
 
         int chance = currentFourTileChance();
         if (restoredState != null && !restoredState.isEmpty()) {
@@ -128,7 +130,7 @@ public final class Game4096Screen extends ScrollView {
                 MochiCompanionBrain.Game.NUMBER_GARDEN,
                 boardSizeDp,
                 MochiCompanionView.Placement.LOWER_DOCK,
-                animationsEnabled());
+                animationsEnabled(), gameSession);
 
         LinearLayout.LayoutParams boardParams = new LinearLayout.LayoutParams(
                 dp(boardSizeDp), dp(boardSizeDp));
@@ -489,6 +491,7 @@ public final class Game4096Screen extends ScrollView {
             return false;
         }
 
+        if(companion!=null)companion.onAcceptedMove();
         SettingsStore.performHapticOnly(boardFrame);
         if (engine.hasWon() && !engine.isKeepingPlaying()) {
             MochiAudioController.play4096Victory(activity);

@@ -53,16 +53,18 @@ public final class TetrisGameScreen extends ScrollView {
     private TextView pauseButton;
     private TextView holdButton;
     private MochiCompanionView companion;
+    private final MochiGameSessionController gameSession;
 
     private float touchStartX;
     private float touchStartY;
     private boolean tickScheduled;
     private boolean shuttingDown;
 
-    public TetrisGameScreen(Activity activity, Runnable onBack, String restoredState) {
+    public TetrisGameScreen(Activity activity, Runnable onBack, String restoredState, MochiGameSessionController gameSession) {
         super(activity);
         this.activity = activity;
         this.onBack = onBack;
+        this.gameSession = gameSession;
         engine = restoreState(restoredState);
         if (engine == null) engine = TetrisStore.loadSavedGame(activity);
         if (engine == null) engine = new TetrisEngine(currentDifficulty(), new Random().nextLong());
@@ -174,7 +176,7 @@ public final class TetrisGameScreen extends ScrollView {
 
         page.addView(buildPreviews(), topMargin(matchWrap(), 10));
         companion = new MochiCompanionView(activity, MochiCompanionBrain.Game.TETRIS,
-                boardWidthDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled());
+                boardWidthDp, MochiCompanionView.Placement.LOWER_DOCK, animationsEnabled(), gameSession);
         LinearLayout.LayoutParams companionParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         companionParams.topMargin = dp(4);
@@ -420,6 +422,7 @@ public final class TetrisGameScreen extends ScrollView {
         if (engine.isPaused() || engine.isGameOver()) return;
         boolean changed = action.run();
         if (!changed) return;
+        if(companion!=null)companion.onAcceptedMove();
         SettingsStore.performHapticOnly(boardView);
         processGameplaySignals();
         refreshUi();
@@ -496,6 +499,7 @@ public final class TetrisGameScreen extends ScrollView {
     }
 
     private void afterDirectMovement() {
+        if(companion!=null)companion.onAcceptedMove();
         SettingsStore.performHapticOnly(boardView);
         refreshUi();
         scheduleGravity();

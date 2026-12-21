@@ -1,5 +1,6 @@
 package com.homehost.redmipad;
 
+import android.animation.AnimatorSet;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -21,11 +22,12 @@ import java.util.Random;
 final class MochiCompanionView extends FrameLayout {
     enum Placement { LOWER_DOCK, SIDE_RAIL }
 
-    private static final long ENTRY_DELAY_MS = 1000L;
+    private static final long ENTRY_FOLLOWUP_DELAY_MS = 220L;
     private static final long MESSAGE_COOLDOWN_MS = 1900L;
     private static final long WINK_HOLD_MS = 720L;
 
     private final MochiCompanionBrain.Game game;
+    private final MochiGameSessionController gameSession;
     private final boolean animationsEnabled;
     private final int avatarSizeDp;
     private final MochiTypewriter typewriter = new MochiTypewriter();
@@ -35,6 +37,7 @@ final class MochiCompanionView extends FrameLayout {
     private final FrameLayout mascotDisc;
 
     private boolean entryScheduled;
+    private AnimatorSet entranceAnimator;
     private boolean entered;
     private boolean typing;
     private long nextAllowedAt;
@@ -44,9 +47,14 @@ final class MochiCompanionView extends FrameLayout {
     private Runnable restoreEyes;
 
     MochiCompanionView(Context context, MochiCompanionBrain.Game game,
-                       int boardShortSideDp, Placement placement, boolean animationsEnabled) {
+                       int boardShortSideDp, Placement placement, boolean animationsEnabled,
+                       MochiGameSessionController gameSession) {
         super(context);
         this.game = game;
+        if (gameSession == null || gameSession.game() != game) {
+            throw new IllegalArgumentException("Mochi game session must match the screen");
+        }
+        this.gameSession = gameSession;
         this.animationsEnabled = animationsEnabled;
         this.avatarSizeDp = MochiCompanionSizing.avatarSizeDp(boardShortSideDp);
         setClipChildren(false);
@@ -89,53 +97,77 @@ final class MochiCompanionView extends FrameLayout {
         return avatarSizeDp;
     }
 
+    /** Invited sessions enter on route open; uninvited sessions wait for accepted input. */
     void start(MochiCompanionBrain.Event openingEvent) {
-        if (entryScheduled || entered) return;
-        entryScheduled = true;
-        postDelayed(() -> {
-            if (!isAttachedToWindow()) return;
-            entered = true;
-            setVisibility(View.VISIBLE);
-            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-            if (animationsEnabled) {
-                setAlpha(0f);
-                setTranslationX(dp(getContext(), 26));
-                setTranslationY(dp(getContext(), 5));
-                animate().alpha(1f).translationX(0f).translationY(0f)
-                        .setDuration(420)
-                        .setInterpolator(new DecelerateInterpolator()).start();
-                mascotDisc.setScaleX(0.92f);
-                mascotDisc.setScaleY(0.92f);
-                mascotDisc.animate().scaleX(1f).scaleY(1f).setDuration(440)
-                        .setInterpolator(new OvershootInterpolator(0.7f)).start();
-            } else {
-                setAlpha(1f);
-            }
+        if (entryScheduled) return;
+        MochiGameSessionController.OpenResult result = gameSession.onGameOpened();
+        if (result == MochiGameSessionController.OpenResult.ENTER_INVITED) {
+            if (MochiCompanionBrain.isHighPriority(openingEvent)) pendingEvent = openingEvent;
+            beginEntrance(MochiCompanionBrain.Event.INVITED_ENTRANCE);
+        } else if (result == MochiGameSessionController.OpenResult.SHOW_RESTORED) {
+            showRestoredCompanion();
+            if (MochiCompanionBrain.isHighPriority(openingEvent)) speak(openingEvent,0L,true);
+        }
+        // WAIT_FOR_FIRST_MOVE intentionally leaves Mochi invisible.
+    }
 
-            MochiCompanionBrain.Event first = pendingEvent == null ? openingEvent : pendingEvent;
-            long value = pendingEvent == null ? 0L : pendingValue;
-            pendingEvent = null;
-            speak(first, value, true);
-        }, ENTRY_DELAY_MS);
+    /** Called only after an engine accepts a state-changing player action. */
+    void onAcceptedMove() {
+        if (entryScheduled || entered) return;
+        if (gameSession.onFirstAcceptedMove()) beginEntrance(MochiCompanionBrain.Event.UNINVITED_ENTRANCE);
     }
 
     void say(MochiCompanionBrain.Event event, long value) {
         if (event == null) return;
         if (!entered) {
-            pendingEvent = event;
-            pendingValue = value;
+            if (entryScheduled && MochiCompanionBrain.isHighPriority(event)) {
+                pendingEvent=event; pendingValue=value;
+            }
             return;
         }
-        speak(event, value, MochiCompanionBrain.isHighPriority(event));
+        speak(event,value,MochiCompanionBrain.isHighPriority(event));
     }
 
-    private void speak(MochiCompanionBrain.Event event, long value, boolean priority) {
+    private void beginEntrance(MochiCompanionBrain.Event entranceEvent) {
+        if(entryScheduled||entered)return;
+        entryScheduled=true;
+        setVisibility(View.VISIBLE);
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        speech.setContentDescription(gameSession.invited()
+                ? "Mochi arrived because you invited her."
+                : "Mochi joined after your first accepted move.");
+        entranceAnimator=MochiEntranceMotion.play(getContext(),this,mascotDisc,
+                gameSession.entranceStyle(),animationsEnabled,()->{
+            entranceAnimator=null;entryScheduled=false;entered=true;
+            speak(entranceEvent,0L,true,()->{
+                if(pendingEvent==null||!isAttachedToWindow())return;
+                MochiCompanionBrain.Event queued=pendingEvent;long queuedValue=pendingValue;
+                pendingEvent=null;pendingValue=0L;
+                postDelayed(()->{if(isAttachedToWindow())speak(queued,queuedValue,true);},
+                        ENTRY_FOLLOWUP_DELAY_MS);
+            });
+        });
+    }
+
+    private void showRestoredCompanion() {
+        if(entered||entryScheduled)return;
+        entered=true;setVisibility(View.VISIBLE);
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        setAlpha(1f);setTranslationX(0f);setTranslationY(0f);
+        mascotDisc.setScaleX(1f);mascotDisc.setScaleY(1f);mascotDisc.setRotation(0f);
+    }
+
+    private void speak(MochiCompanionBrain.Event event,long value,boolean priority) {
+        speak(event,value,priority,null);
+    }
+
+    private void speak(MochiCompanionBrain.Event event,long value,boolean priority,Runnable afterComplete) {
         long now = SystemClock.uptimeMillis();
         if (typing && !priority) return;
         if (!priority && now < nextAllowedAt) return;
         if (typing) typewriter.cancel();
 
-        String line = MochiCompanionBrain.chooseLine(game, event, value, random, previousLine);
+        String line = MochiCompanionBrain.chooseLine(game,event,value,random,previousLine,gameSession.invited());
         previousLine = line;
         typing = true;
         nextAllowedAt = now + MESSAGE_COOLDOWN_MS;
@@ -148,6 +180,7 @@ final class MochiCompanionView extends FrameLayout {
                 restoreEyes = () -> mascot.setImageResource(R.drawable.ic_mochi_mascot);
                 mascot.postDelayed(restoreEyes, WINK_HOLD_MS);
             }
+            if(afterComplete!=null)afterComplete.run();
         });
     }
 
@@ -257,6 +290,7 @@ final class MochiCompanionView extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         typewriter.cancel();
+        if(entranceAnimator!=null)entranceAnimator.cancel();
         if (restoreEyes != null) mascot.removeCallbacks(restoreEyes);
         super.onDetachedFromWindow();
     }

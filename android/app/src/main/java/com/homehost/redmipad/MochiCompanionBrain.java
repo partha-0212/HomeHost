@@ -10,6 +10,7 @@ final class MochiCompanionBrain {
     enum Game { NUMBER_GARDEN, MAZE, TETRIS, SNAKE, SUDOKU, MINESWEEPER }
 
     enum Event {
+        INVITED_ENTRANCE, UNINVITED_ENTRANCE,
         GAME_START, PROGRESS, SPAWN_TWO, SPAWN_FOUR, MERGE_SMALL, MERGE_LARGE,
         HIGH_TILE, BOARD_CROWDED, UNDO, NEW_BOARD, WIN, GAME_OVER, CONTINUE,
         PATH_FOUND, DEAD_END, NEAR_EXIT, EXIT_REACHED, ARROW_CLEARED, ARROW_BLOCKED, BOARD_OPENING,
@@ -22,7 +23,19 @@ final class MochiCompanionBrain {
     private MochiCompanionBrain() { }
 
     static String chooseLine(Game game, Event event, long value, Random random, String previous) {
-        String[] choices = linesFor(game, event);
+        return chooseLine(game,event,value,random,previous,true);
+    }
+
+    static String chooseLine(Game game, Event event, long value, Random random,
+                             String previous, boolean invited) {
+        String[] choices;
+        if (event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE) {
+            choices = entranceLines(game,event);
+        } else if (isOutcomeEvent(event)) {
+            choices = outcomeLines(game,event,invited);
+        } else {
+            choices = linesFor(game,event);
+        }
         Random source = random == null ? new Random() : random;
         int selected = source.nextInt(choices.length);
         if (choices.length > 1 && choices[selected].equals(previous)) {
@@ -32,11 +45,94 @@ final class MochiCompanionBrain {
     }
 
     static String[] linesForTest(Game game, Event event) {
-        return linesFor(game, event).clone();
+        return linesFor(game,event).clone();
+    }
+
+    static String[] linesForTest(Game game, Event event, boolean invited) {
+        if(event==Event.INVITED_ENTRANCE||event==Event.UNINVITED_ENTRANCE) return entranceLines(game,event).clone();
+        if(isOutcomeEvent(event)) return outcomeLines(game,event,invited).clone();
+        return linesFor(game,event).clone();
+    }
+
+    private static boolean isOutcomeEvent(Event event) {
+        return event==Event.WIN||event==Event.GAME_OVER||event==Event.EXIT_REACHED
+                ||event==Event.SOLVED||event==Event.CLEARED||event==Event.MINE_HIT;
+    }
+
+    private static String[] entranceLines(Game game, Event event) {
+        boolean invited=event==Event.INVITED_ENTRANCE;
+        switch(game) {
+            case NUMBER_GARDEN: return invited
+                    ? new String[]{"You rang? I was already halfway here!","An invitation! My favourite kind of mission.","I came as fast as my little paws could carry me."}
+                    : new String[]{"Oh, so now you make a move. Fine. I'll supervise.","I was minding my own business. But I suppose I'll stay.","Hmph. You finally noticed your tiny co-player."};
+            case MAZE: return invited
+                    ? new String[]{"A maze? A mystery? And you invited me? Brilliant!","I brought my best exploring paws. Lead on!","Ooh, a little adventure. I am absolutely in."}
+                    : new String[]{"I heard a move. I suppose I should inspect this route.","You started without me? Rude. I am coming anyway.","Fine. I'll help. But I reserve the right to look unimpressed."};
+            case TETRIS: return invited
+                    ? new String[]{"You saved me a spot? Let's stack up some fun!","An official invitation! I shall arrive dramatically.","Blocks, music and me? Excellent planning."}
+                    : new String[]{"A stack already? I see I was not consulted.","I was not waiting by the door. Obviously.","Fine, I'll watch your blocks. Try not to be too impressed."};
+            case SNAKE: return invited
+                    ? new String[]{"You called? I brought my fastest little paws!","A noodle run with a friend. This is perfect.","I heard adventure and arrived at top speed!"}
+                    : new String[]{"You started slithering without me? Unbelievable.","I shall join. I was definitely not waiting.","Hmph. Keep moving. I'll be right here."};
+            case SUDOKU: return invited
+                    ? new String[]{"A puzzle date! I brought my thinking face.","You invited me to use my brain? Bold. I love it.","Let's give these little squares some company."}
+                    : new String[]{"Numbers already? You could have asked nicely.","I see you made a start. I'll allow it.","Fine. I'll keep an eye on those digits."};
+            case MINESWEEPER: return invited
+                    ? new String[]{"A mystery board! I was born for tiny investigations.","You rang the bell. I brought my detective paws.","Let's uncover something wonderful. Carefully."}
+                    : new String[]{"Mines? And you began without a spotter?","I shall supervise. Try not to make me gasp.","Well, I heard a click. I suppose I'm involved now."};
+            default: return new String[]{"I'm here. Let's make something lovely."};
+        }
+    }
+
+    private static String[] outcomeLines(Game game, Event event, boolean invited) {
+        boolean won=event==Event.WIN||event==Event.EXIT_REACHED||event==Event.SOLVED||event==Event.CLEARED;
+        switch(game) {
+            case NUMBER_GARDEN:
+                if(won) return invited
+                    ? new String[]{"We grew that garden together! What a glorious bloom.","I came for one game and got a 4096 victory. Worth every pawstep.","I knew we'd make a brilliant team!"}
+                    : new String[]{"Fine. That was impressive. I may have been rooting for you.","Well... you have earned a tiny round of applause.","I suppose I picked the right human after all."};
+                return invited
+                    ? new String[]{"That board won this round, but I'm staying for the rematch.","A tricky garden. We can grow a better one together.","No worries. I'm still on your team."}
+                    : new String[]{"Hmph. The tiles were being difficult. Rematch?","I was only pretending to supervise. That board was rude.","I'm not sulking. The numbers are."};
+            case MAZE:
+                return invited
+                    ? new String[]{"We found the way out! High-paw five!","That was a lovely little adventure together.","You led, I supervised. Perfect teamwork."}
+                    : new String[]{"Fine. You found the way. I noticed.","I was going to be annoyed, but that was clever.","Well, that exit was rather satisfying."};
+            case TETRIS:
+                if(won) return invited
+                    ? new String[]{"That stack was magnificent. We did it!","A perfect stack of teamwork. More?","I am doing a tiny victory dance for us."}
+                    : new String[]{"Fine. That was a very good stack. I admit it.","I was not cheering. That was an approving noise.","You may have impressed your tiny supervisor."};
+                return invited
+                    ? new String[]{"That stack got away from us. I'll stay for another round.","A wobbly round, not a bad team. Rematch?","We can stack up a better plan together."}
+                    : new String[]{"Well, that tower certainly had opinions.","I looked away for one second. What happened?","Hmph. I shall pretend that was a practice round."};
+            case SNAKE:
+                if(won) return invited
+                    ? new String[]{"We guided that noodle like champions!","A delicious victory. We make a great team.","Look at us go! I am very proud."}
+                    : new String[]{"Fine. Your noodle skills are better than I expected.","I may have enjoyed that. A little.","That was a clean run. Don't let it go to your head."};
+                return invited
+                    ? new String[]{"We hit a rough turn. I'm still here for the next run.","No shame in a bump. We can try again together.","Even noodles need a fresh start sometimes."}
+                    : new String[]{"That was a rather abrupt noodle ending.","Hmph. I shall blame the corners this time.","I was not worried. The wall was simply rude."};
+            case SUDOKU:
+                if(won) return invited
+                    ? new String[]{"Every square solved. We make a brilliant little team.","A perfect grid! I knew you had it.","That solution deserves a celebratory cuddle."}
+                    : new String[]{"Well, look at that. You solved it without my help.","Fine. I am impressed. Just a little.","That grid never stood a chance."};
+                return invited
+                    ? new String[]{"A puzzle can wait. We'll keep thinking together.","A few tricky squares are not the end of the story.","Let's take another look when you're ready."}
+                    : new String[]{"Those numbers are being stubborn. I noticed.","I could offer help, but I shall remain mysterious.","Hmph. The grid is not finished with us."};
+            case MINESWEEPER:
+                if(won) return invited
+                    ? new String[]{"Every safe square found. Magnificent teamwork!","We made it through the minefield together!","That was a sparkling clear. High-paw!"}
+                    : new String[]{"Fine. You cleared it. I shall revise my opinion slightly.","Well played. I was only pretending not to be impressed.","That was careful work. I approve."};
+                return invited
+                    ? new String[]{"A mine got us. I'll stay for the next careful attempt.","That was a surprise. We'll map a safer route together.","No worries. Every reveal teaches us something."}
+                    : new String[]{"I blinked and there was a mine. Hmph.","Well, that was explosive. I was not startled.","Perhaps next time we consult the tiny supervisor first."};
+            default:return new String[]{"That was quite a round. Shall we try again?"};
+        }
     }
 
     static boolean isHighPriority(Event event) {
-        return event == Event.WIN || event == Event.GAME_OVER
+        return event == Event.INVITED_ENTRANCE || event == Event.UNINVITED_ENTRANCE
+                || event == Event.WIN || event == Event.GAME_OVER
                 || event == Event.MERGE_LARGE || event == Event.HIGH_TILE
                 || event == Event.EXIT_REACHED || event == Event.FOUR_LINE_CLEAR
                 || event == Event.LEVEL_UP || event == Event.SOLVED

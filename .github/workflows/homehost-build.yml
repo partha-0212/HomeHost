@@ -77,6 +77,9 @@ jobs:
       - name: Validate source tree
         run: python3 scripts/validate-source.py
 
+      - name: Validate Mochi game invasions
+        run: python3 scripts/validate-mochi-invasions.py
+
       - name: Validate staged game resources
         run: python3 scripts/validate-game-assets.py
 
