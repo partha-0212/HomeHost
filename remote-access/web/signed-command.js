@@ -42,7 +42,7 @@ function concat(parts) {
 
 function encodeString(value) {
   const bytes = new TextEncoder().encode(String(value));
-  if (bytes.length < 1 || bytes.length > 256) throw new Error("Invalid command string field.");
+  if (bytes.length < 1 || bytes.length > REMOTE_COMMAND_CONTRACT.maxStringBytes) throw new Error("Invalid command string field.");
   const length = new Uint8Array(4);
   new DataView(length.buffer).setUint32(0, bytes.length, false);
   return concat([length, bytes]);
