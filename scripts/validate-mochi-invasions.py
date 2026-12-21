@@ -26,9 +26,9 @@ check("invited enters on route open; uninvited waits for accepted player input",
 check("eighteen separate invitation-tone entrance styles exist",
       "INVITED_BOUNCE_POP" in motion and "INVITED_WIGGLE" in motion
       and "UNINVITED_SULK_SLIDE" in motion and "UNINVITED_TURN_AWAY" in motion)
-check("entrances honour reduced motion and keep companion in lower dock",
-      "animationsEnabled" in motion and "buildLowerDock(context)" in view
-      and "LOWER_DOCK" in view)
+check("entrances honour the game animation setting and keep companion in lower dock",
+      "if (!enabled)" in motion and "animationsEnabled" in view
+      and "buildLowerDock(context)" in view and "LOWER_DOCK" in view)
 check("entrance and outcome dialogue preserve invitation tone",
       "outcomeLines" in brain and "gameSession.invited()" in view)
 games={
