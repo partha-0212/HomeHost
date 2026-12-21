@@ -1,10 +1,20 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("com.facebook.react")
+}
+
+react {
+    // Bundle JS into the debug APK so the preview opens without Metro.
+    debuggableVariants = emptyList()
+    autolinkLibrariesWithApp()
 }
 
 android {
     namespace = "com.homehost.redmipad"
-    compileSdk = 35
+    compileSdk = 37
+    buildToolsVersion = "37.0.0"
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "com.homehost.redmipad"
@@ -20,7 +30,7 @@ android {
     }
 
     buildFeatures {
-        buildConfig = false
+        buildConfig = true
     }
 }
 
@@ -37,4 +47,8 @@ dependencies {
     implementation("com.google.firebase:firebase-database")
 
     implementation("io.github.webrtc-sdk:android:150.7871.10")
+
+    // React Native is mounted only by LittleWorldActivity; native arcade/game screens stay Java.
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
 }

@@ -1275,7 +1275,7 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 
 ### Still required before Goal 24 can be accepted
 
-- Mount the eventual React Native Little World route and make the home Mochi character a real, accessible entry point. Until then the mascot artwork is display-only; no fake destination has been added.
+- The stacked Goal 23 branch now adds the brownfield React Native host and connects the home Mochi mascot to its clearly labelled preview Activity. This is only the route/host scaffold; it is not the finished Little World pet room.
 - Add the thought-versus-spoken scheduler and matching pre-generated Kiki line clips once the fixed home/game audio bank is built. At this stage the home comment panel is thought-only; no spoken Kiki behaviour is claimed.
 - Connect the one-game invitation flag to the shared cross-game session controller in its own companion integration goal so the invitation is consumed exactly once at game launch.
 - Run source validation, JVM tests, Android debug build and CI; then inspect on Samsung Galaxy M06 5G and original Redmi Pad.
@@ -1285,7 +1285,47 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - [x] 50-line no-repeat home comment selector and persistent invitation toggle added.
 - [x] Promotional card replaced in the home Activity source.
 - [x] New unit tests and static validator checks added.
-- [ ] Source validator/JVM/Android build not yet run; local container could not reach GitHub to obtain the checkout. CI is the verification route for this branch.
-- [ ] React Native entry route, Kiki clip bank and thought/spoken scheduling not yet implemented.
+- [x] Source validation, JVM tests, Android debug APK assembly and artifact upload passed in CI run [50704938032](https://github.com/partha-0212/HomeHost/actions/runs/50704938032).
+- [ ] Full Little World React Native pet experience, model/voice runtime, Kiki clip bank and thought/spoken scheduling are not yet implemented; the Goal 23 preview branch is tracked separately.
 - [ ] Physical-device visual/touch/accessibility review pending.
 
+
+
+---
+
+## Goal 23 — Brownfield React Native Little World host scaffold (in progress)
+
+**Date:** 2026-12-21  
+**Branch:** `feature/goal-23-rn-little-world-host`  
+**Base:** `feature/goal-24-mochi-home-presence` (stacked on the home-presence foundation)  
+**Status:** Single-screen React Native host and home-entry integration implemented in source; CI and device acceptance pending.
+
+### Delivered in this slice
+
+- Pinned React Native **0.89.1**, React **19.3.0**, the matching React Native Gradle plugin/Babel/Metro tooling and Node 22.
+- Added the Android brownfield host bootstrap (`MainApplication`) and one non-exported `LittleWorldActivity`. It registers the `MochiLittleWorld` React component and uses the standard ReactActivity Back delegate.
+- Added a deliberately labelled Little World preview screen. It explicitly says it is an integration shell, not the finished pet room.
+- Connected the home Mochi mascot art to that native-hosted RN Activity with a separate accessible click target, ripple, haptic feedback and a return-to-home preservation flag. The invitation bell remains its own independent control.
+- Kept ArcadeActivity, the six game screens, Settings and Nerds Only as native Android. The RN JavaScript bundle is launched only through LittleWorldActivity.
+- Updated AGP/Gradle/Kotlin/SDK/NDK settings to the pinned RN 0.89.1 template requirements while preserving app minSdk 26 and targetSdk 34.
+- Limited Metro's HTTP cleartext allowance to the debug manifest; the production manifest retains `usesCleartextTraffic=false`.
+- Configured the debug APK to bundle the JavaScript entry so it can open without a running Metro server.
+- Added a dedicated offline static validator and wired npm dependency installation, Android SDK setup, source/resource checks, JVM tests and APK assembly into CI.
+
+### Explicitly not part of this slice
+
+- No SmolLM2/llama.cpp model, Kitten Kiki TTS, Whisper model or STT dependency is integrated.
+- No microphone permission request, audio capture, AI reply engine, pet needs/mood persistence or complete Little World interactions are present.
+- No generated Kiki home/game clip bank or thought/spoken scheduler is included.
+- No game engine or shared game-session controller changes are included.
+- A physical Galaxy M06 5G or original Redmi Pad has not been used for runtime, offline, latency, memory or visual acceptance in this pass.
+
+### Verification gates
+
+- [ ] RN static validator, original source validator, game-resource validator, JVM tests and debug APK assembly pass in CI on this branch.
+- [ ] Install and open the RN preview from the home mascot on both target devices.
+- [ ] Verify system Back returns to the existing arcade without resetting the home comment unnecessarily; verify Android Activity recreation and process/lifecycle handling.
+- [ ] Measure the standalone APK size, RN cold start, Java heap/native RSS and idle/background behaviour on both target devices.
+- [ ] Only after the host preview is stable, proceed to the separate model/voice feasibility checks. No model/device acceptance is inferred from CI.
+
+**Acceptance boundary:** This is the brownfield entry/host foundation only. Goal 23 remains in progress until the selected local inference/STT/TTS stack and physical-device feasibility gates are measured; Goal 25 remains the complete Little World feature build.

@@ -47,6 +47,7 @@ public final class ArcadeActivity extends android.app.Activity {
     private ScrollView homeScroll;
     private int homeScrollPosition;
     private boolean hasResumedOnce;
+    private boolean preserveHomeOnNextResume;
     private Game4096Screen game4096Screen;
     private String restored4096State;
     private MazeGameScreen mazeGameScreen;
@@ -98,7 +99,9 @@ public final class ArcadeActivity extends android.app.Activity {
         DeviceStatusRuntime.startIfAuthenticated(this);
         // Rebuild the home after returning from Settings so text-size and motion
         // preferences changed there are reflected immediately.
-        if (hasResumedOnce && navigator != null
+        boolean preserveCurrentHome = preserveHomeOnNextResume;
+        preserveHomeOnNextResume = false;
+        if (hasResumedOnce && !preserveCurrentHome && navigator != null
                 && navigator.current().destination() == ArcadeNavigator.Destination.HOME) {
             renderRoute(ArcadeNavigator.Route.home());
         }
@@ -655,8 +658,18 @@ public final class ArcadeActivity extends android.app.Activity {
         mascotDisc.setBackground(ArcadeComponents.roundedSurface(this,
                 color(R.color.arcade_tile_4096_background),
                 color(R.color.arcade_surface), 30, 1));
-        mascotDisc.setContentDescription("Mochi, your arcade companion");
+        mascotDisc.setContentDescription("Open Mochi's Little World");
         mascotDisc.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        mascotDisc.setClickable(true);
+        mascotDisc.setFocusable(true);
+        mascotDisc.setForeground(ArcadeComponents.ripple(this,
+                ColorStateList.valueOf(0x22684A91), 30));
+        ArcadeComponents.installPressMotion(mascotDisc, this);
+        mascotDisc.setOnClickListener(view -> {
+            SettingsStore.performTapHaptic(view);
+            preserveHomeOnNextResume = true;
+            startActivity(new Intent(this, LittleWorldActivity.class));
+        });
         ImageView mascot = new ImageView(this);
         mascot.setImageResource(R.drawable.ic_mochi_mascot);
         mascot.setScaleType(ImageView.ScaleType.FIT_CENTER);

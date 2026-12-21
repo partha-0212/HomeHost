@@ -1,0 +1,25 @@
+{
+  "name": "mochi-hub-little-world",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "react-native start",
+    "android": "react-native run-android"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-native": "0.89.1"
+  },
+  "devDependencies": {
+    "@babel/core": "7.25.2",
+    "@babel/preset-env": "7.25.3",
+    "@babel/runtime": "7.25.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native/community-cli-plugin": "0.89.1",
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/metro-config": "0.89.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
