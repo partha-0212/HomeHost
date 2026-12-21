@@ -1,9 +1,9 @@
 /**
- * Small, local-only Little World pet state.
+ * Deterministic, local Little World pet-state transitions.
  *
- * Values are playful cues, not punishments. This first slice is held in
- * React state only; persistence and gentle elapsed-time updates are a later
- * part of Goal 25.
+ * Needs are bounded play cues rather than punishments. Time progression takes
+ * an explicit elapsed duration so it can be tested without real timers.
+ * Persistence is handled separately by petStateStore.js.
  */
 export const ACTIONS = [
   {id: 'feed', label: 'Feed', emoji: '🍓', caption: 'A little snack'},
