@@ -641,7 +641,7 @@ public final class ArcadeActivity extends android.app.Activity {
 
     /**
      * Compact home companion presence. This replaces the old promotional
-     * "A little play break?" card with a real, rotating Mochi thought and invite bell.
+     * promotional home tile with a real, rotating Mochi thought and invite bell.
      */
     private View buildMochiHomePresence() {
         LinearLayout card = new LinearLayout(this);
