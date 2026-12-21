@@ -6,7 +6,6 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -50,14 +49,18 @@ public final class NerdsOnlyHostApi {
                 return failure(requestId, "INVALID_REQUEST", "The request could not be processed.");
             }
             JSONObject request = (JSONObject) parsed;
-            requestId = request.optString("requestId", "");
-            if (!REQUEST_ID.matcher(requestId).matches() || request.length() != 4
-                    || request.optInt("apiVersion", -1) != API_VERSION
-                    || !request.has("method") || !request.has("payload")) {
+            Object requestIdValue = request.opt("requestId");
+            Object apiVersionValue = request.opt("apiVersion");
+            Object methodValue = request.opt("method");
+            requestId = requestIdValue instanceof String ? (String) requestIdValue : "";
+            if (!(requestIdValue instanceof String) || !REQUEST_ID.matcher(requestId).matches()
+                    || request.length() != 4 || !(apiVersionValue instanceof Number)
+                    || ((Number) apiVersionValue).doubleValue() != API_VERSION
+                    || !(methodValue instanceof String) || !request.has("payload")) {
                 return failure(requestId, "INVALID_REQUEST", "The request could not be processed.");
             }
 
-            String method = request.optString("method", "");
+            String method = (String) methodValue;
             JSONObject payload = request.optJSONObject("payload");
             if (payload == null) {
                 return failure(requestId, "INVALID_REQUEST", "The request could not be processed.");
@@ -70,15 +73,18 @@ public final class NerdsOnlyHostApi {
                     unlocked = false;
                     return success(requestId, new JSONObject().put("locked", true));
                 case "deviceStatus.getSnapshot":
+                    if (payload.length() != 0) return invalidPayload(requestId);
                     if (!unlocked) return locked(requestId);
                     return success(requestId, deviceStatusSnapshot());
                 case "notes.list":
+                    if (payload.length() != 0) return invalidPayload(requestId);
                     if (!unlocked) return locked(requestId);
                     return success(requestId, notesList());
                 case "notes.read":
                     if (!unlocked) return locked(requestId);
                     return success(requestId, readNoteUnavailable(payload));
                 case "capabilities.get":
+                    if (payload.length() != 0) return invalidPayload(requestId);
                     if (!unlocked) return locked(requestId);
                     return success(requestId, capabilities());
                 default:
@@ -99,7 +105,11 @@ public final class NerdsOnlyHostApi {
     }
 
     private String unlock(String requestId, JSONObject payload) throws JSONException {
-        String input = payload.optString("safetyKey", "");
+        Object keyValue = payload.opt("safetyKey");
+        if (payload.length() != 1 || !(keyValue instanceof String)) {
+            return invalidPayload(requestId);
+        }
+        String input = (String) keyValue;
         if (input.isEmpty() || input.length() > 256 || safetyKeyChecker == null) {
             unlocked = false;
             return failure(requestId, "NOT_AUTHORIZED",
@@ -133,13 +143,17 @@ public final class NerdsOnlyHostApi {
 
     private JSONObject notesList() throws JSONException {
         JSONObject data = new JSONObject();
-        data.put("notes", report("notes"));
-        data.put("selected_source_count", report("selected_source_count"));
+        data.put("notes", report());
+        data.put("selected_source_count", report());
         return data;
     }
 
     private JSONObject readNoteUnavailable(JSONObject payload) throws JSONException {
-        String noteId = payload.optString("noteId", "");
+        Object noteIdValue = payload.opt("noteId");
+        if (payload.length() != 1 || !(noteIdValue instanceof String)) {
+            throw new JSONException("The note identifier is invalid.");
+        }
+        String noteId = (String) noteIdValue;
         if (noteId.isEmpty() || noteId.length() > MAX_NOTE_ID_CHARS) {
             throw new JSONException("The note identifier is invalid.");
         }
@@ -172,11 +186,15 @@ public final class NerdsOnlyHostApi {
                 .put("detail", UNAVAILABLE_DETAIL));
     }
 
-    private static JSONObject report(String kind) throws JSONException {
+    private static JSONObject report() throws JSONException {
         return new JSONObject()
                 .put("availability", "UNAVAILABLE")
                 .put("source", SOURCE)
                 .put("detail", UNAVAILABLE_DETAIL);
+    }
+
+    private String invalidPayload(String requestId) {
+        return failure(requestId, "INVALID_REQUEST", "The request could not be processed.");
     }
 
     private String locked(String requestId) {
