@@ -1,5 +1,7 @@
-import React, {useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
+  Alert,
+  AppState,
   Pressable,
   ScrollView,
   StatusBar,
@@ -17,9 +19,23 @@ import {
 import {
   ACTIONS,
   applyPetAction,
+  advancePetStates,
   createPetState,
   getPetMood,
 } from './petState';
+import {
+  loadPetStateSnapshot,
+  resetPetStateSnapshot,
+  savePetStateSnapshot,
+} from './petStateStore';
+
+const CHARACTER_IDS = CHARACTERS.map(character => character.id);
+
+function createDefaultPetStates() {
+  return Object.fromEntries(
+    CHARACTERS.map(character => [character.id, createPetState()]),
+  );
+}
 
 function NeedMeter({label, value, color, caption}) {
   return (
@@ -52,10 +68,112 @@ export default function App() {
       chooseAccessory(character, null),
     ])),
   );
-  const [petStates, setPetStates] = useState(() =>
-    Object.fromEntries(CHARACTERS.map(character => [character.id, createPetState()])),
-  );
+  const [petStates, setPetStates] = useState(createDefaultPetStates);
+  const [petStateReady, setPetStateReady] = useState(false);
+  const [storageWritable, setStorageWritable] = useState(true);
+  const [storageNotice, setStorageNotice] = useState('');
+  const [saveStatus, setSaveStatus] = useState('loading');
+  const lastUpdatedAtRef = useRef(Date.now());
+  const hydratedRef = useRef(false);
   const [reactions, setReactions] = useState({});
+
+  useEffect(() => {
+    let mounted = true;
+    loadPetStateSnapshot(CHARACTER_IDS)
+      .then(snapshot => {
+        const now = Date.now();
+        const progressed = advancePetStates(
+          snapshot.petStates,
+          now - snapshot.lastUpdatedAt,
+        );
+        if (!mounted) return;
+        lastUpdatedAtRef.current = now;
+        hydratedRef.current = true;
+        setPetStates(progressed);
+        setStorageWritable(snapshot.canPersist);
+        setStorageNotice(snapshot.notice);
+        setSaveStatus(snapshot.canPersist ? 'saving' : 'read-only');
+        setPetStateReady(true);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        lastUpdatedAtRef.current = Date.now();
+        hydratedRef.current = true;
+        setPetStates(createDefaultPetStates());
+        setStorageWritable(false);
+        setStorageNotice(
+          'Saved pet data could not be opened. Current changes stay in memory; reset only if you want a fresh save.',
+        );
+        setSaveStatus('unavailable');
+        setPetStateReady(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!petStateReady || !storageWritable) return undefined;
+    let mounted = true;
+    setSaveStatus('saving');
+    savePetStateSnapshot(petStates, lastUpdatedAtRef.current, CHARACTER_IDS)
+      .then(() => {
+        if (!mounted) return;
+        setSaveStatus('saved');
+        setStorageNotice('');
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setStorageWritable(false);
+        setSaveStatus('error');
+        setStorageNotice(
+          'Could not save pet needs on this device. Changes remain available for this visit.',
+        );
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [petStates, petStateReady, storageWritable]);
+
+  const advanceClock = useCallback(() => {
+    if (!hydratedRef.current) return;
+    const now = Date.now();
+    const elapsed = now - lastUpdatedAtRef.current;
+    if (elapsed < 30_000) return;
+    lastUpdatedAtRef.current = now;
+    setPetStates(current => advancePetStates(current, elapsed));
+  }, []);
+
+  useEffect(() => {
+    if (!petStateReady) return undefined;
+    let timer = null;
+    const startClock = () => {
+      if (timer === null) {
+        timer = setInterval(advanceClock, 60_000);
+      }
+    };
+    const stopClock = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+      advanceClock();
+    };
+
+    if (AppState.currentState === 'active') startClock();
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'active') {
+        advanceClock();
+        startClock();
+      } else {
+        stopClock();
+      }
+    });
+    return () => {
+      if (timer !== null) clearInterval(timer);
+      subscription.remove();
+    };
+  }, [petStateReady, advanceClock]);
 
   const selectedCharacter = useMemo(
     () => CHARACTERS.find(character => character.id === selectedId) || CHARACTERS[0],
@@ -77,6 +195,7 @@ export default function App() {
   }
   
   function performPetAction(actionId) {
+    if (!petStateReady) return;
     const result = applyPetAction(petState, actionId, selectedCharacter.name);
     if (result.accepted) {
       setPetStates(previous => ({...previous, [selectedId]: result.state}));
@@ -85,6 +204,40 @@ export default function App() {
       ...previous,
       [selectedId]: {message: result.message, mood: result.reaction},
     }));
+  }
+
+  function confirmPetReset() {
+    Alert.alert(
+      'Reset Little World pet needs?',
+      'All seven friends return to their fresh starting needs. This cannot be undone.',
+      [
+        {text: 'Keep current state', style: 'cancel'},
+        {
+          text: 'Reset pet needs',
+          style: 'destructive',
+          onPress: async () => {
+            const now = Date.now();
+            lastUpdatedAtRef.current = now;
+            setPetStates(createDefaultPetStates());
+            setReactions({});
+            setStorageNotice('');
+            setStorageWritable(true);
+            setSaveStatus('saving');
+            try {
+              await resetPetStateSnapshot(CHARACTER_IDS, now);
+              setSaveStatus('saved');
+              setStorageNotice('');
+            } catch (_) {
+              setStorageWritable(false);
+              setSaveStatus('error');
+              setStorageNotice(
+                'The reset could not be saved. The fresh state is available for this visit only.',
+              );
+            }
+          },
+        },
+      ],
+    );
   }
 
   function shuffleAccessories() {
@@ -215,11 +368,16 @@ export default function App() {
               {ACTIONS.map(action => (
                 <Pressable
                   key={action.id}
+                  disabled={!petStateReady}
                   accessibilityRole="button"
                   accessibilityLabel={action.label + ' with ' + selectedCharacter.name}
                   accessibilityHint={action.caption}
                   onPress={() => performPetAction(action.id)}
-                  style={({pressed}) => [styles.careAction, pressed && styles.pressed]}
+                  style={({pressed}) => [
+                    styles.careAction,
+                    !petStateReady && styles.disabledCareAction,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text style={styles.careActionEmoji}>{action.emoji}</Text>
                   <Text style={styles.careActionTitle}>{action.label}</Text>
@@ -227,7 +385,36 @@ export default function App() {
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.careFootnote}>This first room slice keeps needs in memory for this visit. Saving, gentle time-based changes, sound and full-body animations are still to come.</Text>
+            <View style={styles.persistenceRow}>
+              <View style={styles.persistenceCopy}>
+                <Text style={styles.persistenceStatus}>
+                  {!petStateReady
+                    ? 'Loading your saved little world…'
+                    : storageNotice || (saveStatus === 'saving'
+                      ? 'Saving on this device…'
+                      : saveStatus === 'saved'
+                        ? 'Saved on this device'
+                        : 'Changes are only available for this visit')}
+                </Text>
+                <Text style={styles.persistenceHint}>
+                  Needs change slowly while active and after time away. Offline catch-up is capped at eight hours.
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Reset pet needs for all seven friends"
+                accessibilityHint="Restores fresh starting values after confirmation."
+                disabled={!petStateReady}
+                onPress={confirmPetReset}
+                style={({pressed}) => [
+                  styles.resetButton,
+                  !petStateReady && styles.disabledCareAction,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.resetButtonText}>Reset</Text>
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.castHeader}>
@@ -289,8 +476,8 @@ export default function App() {
               keeps the established Kiki voice pipeline separate and does not start speech.
             </Text>
             <Text style={styles.voiceFoot}>
-              State resets when this screen session ends; persistence and gentle time-based
-              changes have not been wired yet.
+              Pet needs are saved locally on this device. Time-away changes are gentle and
+              capped; comfort never decays while you are away.
             </Text>
             <Text style={styles.voiceFoot}>
               Gesture-driven food and toys, the full animation rig and Talkback remain later
@@ -558,6 +745,171 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '900',
+  },
+  needGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  needMeter: {
+    width: '48.5%',
+    marginBottom: 13,
+  },
+  needMeterTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  needLabel: {
+    color: '#6D544D',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  needValue: {
+    color: '#8E786F',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  needTrack: {
+    height: 8,
+    overflow: 'hidden',
+    borderRadius: 5,
+    backgroundColor: '#EFE7DF',
+  },
+  needFill: {
+    height: '100%',
+    borderRadius: 5,
+  },
+  needCaption: {
+    color: '#A28E83',
+    fontSize: 9,
+    marginTop: 4,
+  },
+  careCard: {
+    marginTop: 14,
+    padding: 15,
+    borderRadius: 23,
+    borderWidth: 1,
+    borderColor: '#E8DACE',
+    backgroundColor: '#FFFCF8',
+  },
+  careHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 13,
+  },
+  careHeaderCopy: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  careTitle: {
+    color: '#4F3935',
+    fontSize: 19,
+    fontWeight: '900',
+    marginTop: 5,
+  },
+  careSubtitle: {
+    color: '#92796D',
+    fontSize: 10,
+    marginTop: 4,
+  },
+  careSpark: {
+    width: 42,
+    height: 42,
+    borderRadius: 16,
+    backgroundColor: '#F8E8EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  careSparkText: {
+    color: '#B86F8C',
+    fontSize: 23,
+  },
+  actionsEyebrow: {
+    color: '#92796D',
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 1,
+    marginTop: 2,
+    marginBottom: 9,
+  },
+  careActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  careAction: {
+    width: '31.6%',
+    minHeight: 88,
+    marginBottom: 8,
+    paddingHorizontal: 5,
+    paddingVertical: 9,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: '#EDE1D7',
+    backgroundColor: '#FFF8F1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  careActionEmoji: {
+    fontSize: 19,
+    marginBottom: 4,
+  },
+  careActionTitle: {
+    color: '#624B45',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  careActionCaption: {
+    color: '#9A8478',
+    fontSize: 8,
+    textAlign: 'center',
+    marginTop: 3,
+  },
+  persistenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#F0E6DE',
+    paddingTop: 10,
+    marginTop: 2,
+  },
+  persistenceCopy: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  persistenceStatus: {
+    color: '#705A51',
+    fontSize: 9,
+    fontWeight: '800',
+    lineHeight: 14,
+  },
+  persistenceHint: {
+    color: '#A28E83',
+    fontSize: 8,
+    lineHeight: 12,
+    marginTop: 3,
+  },
+  resetButton: {
+    borderWidth: 1,
+    borderColor: '#D7C8BA',
+    borderRadius: 12,
+    backgroundColor: '#FFFDF9',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minWidth: 54,
+    alignItems: 'center',
+  },
+  resetButtonText: {
+    color: '#735A58',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  disabledCareAction: {
+    opacity: 0.48,
   },
   voiceNote: {
     marginTop: 12,
