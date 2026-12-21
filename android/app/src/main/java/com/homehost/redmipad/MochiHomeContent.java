@@ -149,8 +149,15 @@ final class MochiHomeContent {
             editor.putInt("recent_" + i, recent[i - 1]);
         }
         editor.putInt("recent_0", chosen).apply();
-        String id = "home.mochi." + String.format(java.util.Locale.ROOT, "%03d", chosen + 1);
-        return new HomeLine(id, COMMENTS[chosen], "mochi", emotionFor(COMMENTS[chosen]));
+        return lineForTest(chosen);
+    }
+
+    static HomeLine lineForTest(int index) {
+        if (index < 0 || index >= COMMENTS.length) {
+            throw new IllegalArgumentException("Home line index is out of range");
+        }
+        String id = "home.mochi." + String.format(java.util.Locale.ROOT, "%03d", index + 1);
+        return new HomeLine(id, COMMENTS[index], "mochi", emotionFor(COMMENTS[index]));
     }
 
     private static MochiCharacterCast.Emotion emotionFor(String line) {
