@@ -1338,7 +1338,7 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 **Date:** 2026-12-21  
 **Branch:** \`feature/mochi-character-cast-dialogue\`  
 **Base:** \`feature/goal-26-mochi-game-invasions\`  
-**Status:** Source and test updates committed to the isolated branch. Not merged or owner-accepted. The work is additive to the Goal 26 game-invasion branch.
+**Status:** Source and test updates committed to the isolated branch. CI passed; not merged or owner-accepted. The work is additive to the Goal 26 game-invasion branch.
 
 ### Delivered in this slice
 
@@ -1360,7 +1360,7 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 
 ### Verification still required
 
-- [ ] Run the new cast validator, existing source checks, game-resource validation, all JVM tests and debug APK assembly in CI.
+- [x] CI passed: source checks, Mochi invasion validator, cast/dialogue validator, game-resource validator, JVM unit tests and debug APK assembly. [Run 50720773214](https://github.com/partha-0212/HomeHost/actions/runs/50720773214); the debug APK artifact uploaded successfully.
 - [ ] Inspect the companion at phone and tablet sizes; check the avatar remains within the lower dock and never overlaps a board or steals input.
 - [ ] Check expression/palette contrast, TalkBack labels and accessory rendering on the Samsung Galaxy M06 5G and original Redmi Pad.
 - [ ] Review event-to-character choices and the expanded lines for repetition and tone.
