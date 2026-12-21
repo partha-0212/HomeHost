@@ -4,13 +4,16 @@ This file is the chronological project record. Add a new dated entry after each 
 
 ## Current control
 
-- **Current milestone:** Step 1 — six-game public arcade implementation and runtime polish. The six games are integrated; automated build acceptance has passed. Physical-device acceptance remains owner-pending.
-- **Current state:** All six games have native engines/screens, typed arcade navigation, per-game Settings, device-local saves/records, accessibility actions, Mochi event reactions, six distinct CC0 soundtracks and event-specific effects. The runtime uses 33 selected PlinkFX CC0 OGG effects across shared UI and all six games; the original Mochi startup puff remains separate. Renderer hardening avoids per-cell `RectF` allocations in Tetris/Snake, reuses Maze arrow geometry, runs Sudoku generation on a cancellable worker, and isolates Minesweeper's software-rendering compatibility fallback to its board view.
-- **Final verification:** [Android CI run #237](https://github.com/partha-0212/HomeHost/actions/runs/50606080608) passed **158/158 source checks**, game-asset source/runtime hash and media-signature validation, `testDebugUnitTest`, Java compilation and `assembleDebug` (`BUILD SUCCESSFUL`). Fresh debug APK: [HomeHost-debug-APK #17357134324](https://github.com/partha-0212/HomeHost/actions/runs/50606080608/artifacts/17357134324). The run tested Step 1 close-out commit `a4bf322f74e02cf739beb33bd17544c0d5c14a1c` in PR #31.
-- **Nerds Only Goals 12–14:** The protected Settings gate, both six-workspace themes, shared live-status contract and read-only Notes integration are merged into `main`. Post-merge Android CI [50607146274](https://github.com/partha-0212/HomeHost/actions/runs/50607146274) and Nerds Only module CI [50607146315](https://github.com/partha-0212/HomeHost/actions/runs/50607146315) passed on 2026-12-20. Physical review and theme-specific sound-pack acquisition/playback remain owner acceptance items.
-- **Remaining physical acceptance:** Touch latency/accuracy, board layout, TalkBack/focus, save/resume and process recreation, reduced motion, thermal/battery behaviour, audio focus and real speaker/headphone playback still need to be checked on the Galaxy M06 5G and original Redmi Pad. CI does not claim measurements on either physical device.
-- **Execution rule:** one goal per job. Finish, verify and record the current goal, then wait for the owner's explicit **Go** before beginning another.
-- **No background work:** the roadmap is checked at the beginning/end of each active session; no unseen or asynchronous implementation is implied.
+- **Current milestone:** First-run account/device setup and launch-path integration, built on top of the merged arcade and Nerds Only foundations.
+- **Current product state:** All six arcade games, both six-workspace Nerds Only themes, the protected local gate, shared live device status, read-only selected-folder Notes and the separate J.A.R.V.I.S./Cute theme sound packs are integrated on `main`. The owner has confirmed the theme sounds play correctly.
+- **Merged audio integration:** [PR #32](https://github.com/partha-0212/HomeHost/pull/32) was merged as [commit 38816e2](https://github.com/partha-0212/HomeHost/commit/38816e2544a5f5ad7c29e900499961d633cb829f). Its Android and Nerds Only module CI runs passed before merge.
+- **Existing connected backend:** Firebase Email/Password authentication and Realtime Database, unique per-install device IDs, the Android foreground host, WebRTC file browse/upload/download, browser notification-history retrieval, browser-to-host calls when local call standby is enabled, and read-only notes from folders explicitly granted on the host.
+- **First-run integration:** [PR #34](https://github.com/partha-0212/HomeHost/pull/34) exposes the existing account/device setup screen from the protected Systems page in both themes. After sign-in, it starts hosting when required shared-storage access is already granted; otherwise it resumes the host-start flow after the owner grants that Android permission. Notification permission and other sensitive capabilities remain explicit.
+- **Not a complete release yet:** mutual device approval/revocation, durable messaging, resumable interrupted transfers, transparent home monitoring, screen sharing, remote input, a fully device-neutral/mobile-first J.A.R.V.I.S. web portal, and several two-phone synchronisation requirements remain unfinished. The exact current boundary is recorded in [docs/LAUNCH-SETUP.md](LAUNCH-SETUP.md).
+- **Physical acceptance:** Permission return behaviour, foreground-service persistence, Xiaomi Auto-start/battery restrictions, overnight screen-off reliability, phone-to-phone transfer/call paths, accessibility and real-device performance must be tested on the target hardware. CI does not claim these tests have passed.
+- **Execution rule:** Keep each implementation and validation slice bounded. Do not mark a product capability complete merely because its UI or APK compiles.
+- **No background work:** work is performed during active sessions only; no later delivery is implied.
+
 ## Status legend
 
 - `QUEUED` — not started.
@@ -1182,3 +1185,37 @@ CI source/resource checks and the production APK build are required for this pas
 - [x] Existing game-engine, six-game, save-format and board-placement invariants retained in the new specification.
 - [ ] SmolLM2, Kitten Kiki and Whisper fallback not yet integrated or benchmarked.
 - [ ] No physical-device acceptance, APK build or runtime test is claimed for this documentation-only update.
+
+
+---
+
+## Mochi implementation-boundary refinement — React Native Little World and mixed comment speech
+
+**Date:** 2026-12-21  
+**Status:** Requirements refinement recorded; documentation only. No React Native runtime, model, TTS assets, speech capture or app code has been added.
+
+### Owner's clarified interaction boundary
+
+- **Little World is a complete React Native feature**, mounted inside the existing native Java Android app using the brownfield/single-screen integration model. All Little World UI, character interactions, needs/moods, microphone capture, STT, response generation, running-joke memory, live Kiki TTS, settings and animations belong to that React Native feature.
+- The arcade home, all six games, Settings and Nerds Only remain native Android. Do not convert the whole application to React Native.
+- The user can speak to Mochi **only inside Little World**. No microphone, speech recognition, LLM or generated conversation runs on home/game screens.
+- Home and game comments are all prewritten. Some appear as silent thought bubbles (“Mochi is thinking but not saying it”); some are spoken using a pre-generated Kiki voice clip. Kiki's live TTS model remains inside Little World only.
+- Home/game voice clips are generated from the same selected Kitten TTS Mini 0.8 Kiki voice during content preparation, then compressed and shipped as a fixed audio bank. Native screens only choose and play the matching clip; they do not load Kitten TTS at runtime.
+- Cadence target: approximately 35–40% spoken, 60–65% thought-only over eligible home/game comments; ordinarily no more than two thoughts in a row and never two ordinary spoken lines consecutively. Home is limited to at most one spoken comment per fresh visit; active gameplay has an initial 12–18-second ordinary speech gap. Important events may override when voice is enabled. These are tuning targets to validate by listening on both devices.
+- The Little World TTS path now prefers the official Kitten React Native SDK (local ONNX, Android support, Kiki voice, developer-preview status) instead of requiring a Rust bridge as the first choice.
+
+### Documentation updated
+
+- Refined [Mochi virtual companion expansion](architecture/MOCHI-VIRTUAL-COMPANION-EXPANSION.md) with the React Native-only Little World boundary, home/game pre-generated voice bank, thought/spoken scheduling, model split and updated implementation gates.
+- Updated the README so the feature split, voice cadence, model sizes and Goals 23–31 agree.
+- Updated the Goal 03 mascot/home handoff to supersede its earlier “home never speaks” direction.
+- Added official references for [React Native brownfield integration](https://reactnative.dev/docs/integration-with-existing-apps/) and the [Kitten React Native SDK](https://docs.kittenml.com/sdks/react-native).
+
+### Verification boundary
+
+- [x] Architecture and roadmap text updated on main.
+- [x] Native/React Native responsibility boundaries recorded.
+- [x] Existing six game engines and board-safe companion requirements remain unchanged.
+- [ ] React Native host integration, Kiki SDK, model inference and STT are not implemented or benchmarked.
+- [ ] Pre-generated Kiki line audio bank does not exist yet; size must be measured after asset generation.
+- [ ] No APK build or physical-device acceptance is claimed.

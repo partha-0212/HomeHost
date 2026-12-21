@@ -902,6 +902,23 @@ public final class MochiDashboardActivity extends Activity {
         addPageHeading(content, "Systems & privacy",
                 "A clear view of what your devices have actually reported, and which capabilities are still unavailable.");
         addPartialFeedWarning(content);
+        LinearLayout setupCard = MochiComponents.card(this, MochiPalette.SURFACE_ROSE, 21, 15);
+        setupCard.addView(MochiComponents.displayText(this, "Set up this device", 18, MochiPalette.INK),
+                MochiComponents.matchWrap());
+        TextView setupCopy = MochiComponents.bodyText(this,
+                "Connect this phone or tablet to your HomeHost account. Enter the Firebase Android app details once, sign in with the same account used on your other devices, then approve the Android permissions you choose. Hosting starts after shared-storage access is granted.",
+                12, MochiPalette.MUTED);
+        setupCopy.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams setupCopyParams = MochiComponents.matchWrap();
+        setupCopyParams.topMargin = dp(5);
+        setupCard.addView(setupCopy, setupCopyParams);
+        TextView openSetup = actionButton("SET UP THIS DEVICE", true);
+        openSetup.setOnClickListener(v -> openDeviceSetup());
+        LinearLayout.LayoutParams openSetupParams = MochiComponents.matchWrap();
+        openSetupParams.topMargin = dp(10);
+        setupCard.addView(openSetup, openSetupParams);
+        content.addView(setupCard, MochiComponents.matchWrap());
+        content.addView(MochiComponents.gap(this, 10));
         if (!snapshot.getDevices().hasValue() || deviceListIncomplete()) {
             content.addView(statusPanel("Device diagnostics unavailable",
                     availabilityDetail(snapshot.getDevices())), MochiComponents.matchWrap());
@@ -962,6 +979,20 @@ public final class MochiDashboardActivity extends Activity {
         content.addView(statusPanel("Account boundary",
                 "Device telemetry is scoped to the signed-in HomeHost account. Signing out clears the active shared status and Notes feeds."),
                 MochiComponents.matchWrap());
+    }
+
+    private void openDeviceSetup() {
+        playThemeTap();
+        try {
+            Intent intent = new Intent().setClassName(this, "com.homehost.redmipad.MainActivity");
+            startActivity(intent);
+        } catch (Exception error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Setup isn't available yet")
+                    .setMessage("HomeHost couldn't open device setup. Return to the app and try again.")
+                    .setPositiveButton("CLOSE", null)
+                    .show();
+        }
     }
 
     private String capabilityForSharedStorage() {

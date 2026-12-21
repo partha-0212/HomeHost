@@ -2,6 +2,7 @@ package com.homehost.redmipad;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -22,11 +23,13 @@ import com.google.firebase.auth.FirebaseAuth;
 public class MainActivity extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 42;
     private static final int REQUEST_CALL_PERMISSIONS = 43;
+    private static final String SETUP_PREFS = "homehost_device_setup";
+    private static final String KEY_AUTO_START_AFTER_STORAGE = "auto_start_after_storage";
 
     private EditText apiKeyField, projectIdField, databaseUrlField, androidAppIdField;
     private EditText emailField, passwordField;
     private EditText cfAccountField, cfKeyIdField, cfKeySecretField, cfAnalyticsTokenField;
-    private TextView statusView, folderView, notificationAccessView, callStandbyView;
+    private TextView statusView, folderView, notificationAccessView, callStandbyView, accountView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +37,7 @@ public class MainActivity extends Activity {
         buildScreen();
         loadSavedValues();
         updateFolderLabel();
+        refreshAccountStatus();
     }
 
     private void buildScreen() {
@@ -45,7 +49,7 @@ public class MainActivity extends Activity {
 
         TextView title = text("HomeHost", 30, true);
         root.addView(title);
-        TextView subtitle = text("Your private tablet server", 15, false);
+        TextView subtitle = text("Connect this device to your private HomeHost account.", 15, false);
         subtitle.setPadding(0, dp(4), 0, dp(20));
         root.addView(subtitle);
 
@@ -66,11 +70,13 @@ public class MainActivity extends Activity {
         signIn.setOnClickListener(v -> authenticate(false)); root.addView(signIn);
         Button create = button("Create my account");
         create.setOnClickListener(v -> authenticate(true)); root.addView(create);
+        accountView = text("Account: signed out", 13, true);
+        accountView.setPadding(0, dp(7), 0, dp(8)); root.addView(accountView);
 
-        root.addView(section("3 · Tablet storage"));
+        root.addView(section("3 · Shared storage"));
         root.addView(text("Grant HomeHost access to shared internal storage so you can browse files across folders without copying them into one place. Android still blocks protected app-private folders such as Android/data and Android/obb.", 13, false));
-        Button allFiles = button("Grant access to all shared storage");
-        allFiles.setOnClickListener(v -> openAllFilesAccessSettings()); root.addView(allFiles);
+        Button allFiles = button("Grant access to shared storage");
+        allFiles.setOnClickListener(v -> requestStorageAccessAndContinue()); root.addView(allFiles);
         folderView = text("All-files access: not enabled", 13, false);
         folderView.setPadding(0, dp(7), 0, dp(8)); root.addView(folderView);
 
@@ -91,7 +97,7 @@ public class MainActivity extends Activity {
         disableCalls.setOnClickListener(v -> disableCallStandby()); root.addView(disableCalls);
 
         root.addView(section("6 · Optional Cloudflare TURN relay"));
-        root.addView(text("Direct WebRTC is tried first. TURN is used only when networks prevent a direct path. Enter a dedicated Cloudflare TURN key and a read-only Account Analytics token. The app checks account egress before enabling TURN and blocks it at 250 GB/month. Keep these values private; they are encrypted with Android Keystore on this tablet.", 13, false));
+        root.addView(text("Direct WebRTC is tried first. TURN is used only when networks prevent a direct path. Enter a dedicated Cloudflare TURN key and a read-only Account Analytics token. The app checks account egress before enabling TURN and blocks it at 250 GB/month. Keep these values private; they are encrypted with Android Keystore on this device.", 13, false));
         cfAccountField = field("Cloudflare account ID"); root.addView(cfAccountField);
         cfKeyIdField = field("Cloudflare TURN key ID"); root.addView(cfKeyIdField);
         cfKeySecretField = field("Cloudflare TURN key secret (k1…)"); cfKeySecretField.setInputType(129); root.addView(cfKeySecretField);
@@ -210,8 +216,65 @@ public class MainActivity extends Activity {
     private void onAuthenticated(String message) {
         DeviceStatusRuntime.startIfAuthenticated(this);
         passwordField.setText("");
-        setStatus(message + " Grant access to shared storage, then start hosting.");
+        refreshAccountStatus();
         toast(message);
+        if (FileTreeAccess.hasAccess(this)) {
+            setStatus(message + " Starting this device host.");
+            startHosting();
+            return;
+        }
+        setStatus(message + " One Android permission is needed before this device can host files.");
+        new AlertDialog.Builder(this)
+                .setTitle("Finish device setup")
+                .setMessage("To make this device's shared files available to your other signed-in devices, Android must grant HomeHost shared-storage access. You will approve this in Android Settings; HomeHost cannot grant it for you.")
+                .setPositiveButton("OPEN ANDROID SETTINGS", (dialog, which) -> requestStorageAccessAndContinue())
+                .setNegativeButton("LATER", (dialog, which) -> {
+                    getSharedPreferences(SETUP_PREFS, MODE_PRIVATE).edit()
+                            .putBoolean(KEY_AUTO_START_AFTER_STORAGE, false).apply();
+                    setStatus("Signed in. Hosting will start after shared-storage access is granted.");
+                })
+                .show();
+    }
+
+    private void refreshAccountStatus() {
+        if (accountView == null) return;
+        try {
+            FirebaseAuth auth = FirebaseAuth.getInstance(FirebaseRuntime.getApp(this));
+            if (auth.getCurrentUser() == null) {
+                accountView.setText("Account: signed out");
+            } else {
+                String email = auth.getCurrentUser().getEmail();
+                accountView.setText("Account: signed in" + (email == null || email.isEmpty() ? "" : " · " + email));
+            }
+        } catch (Exception ignored) {
+            accountView.setText("Account: Firebase setup required");
+        }
+    }
+
+    private void requestStorageAccessAndContinue() {
+        if (isSignedIn()) {
+            getSharedPreferences(SETUP_PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_AUTO_START_AFTER_STORAGE, true).apply();
+        }
+        openAllFilesAccessSettings();
+    }
+
+    private boolean isSignedIn() {
+        try {
+            return FirebaseAuth.getInstance(FirebaseRuntime.getApp(this)).getCurrentUser() != null;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void resumeHostSetupAfterPermission() {
+        boolean pending = getSharedPreferences(SETUP_PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_AUTO_START_AFTER_STORAGE, false);
+        if (!pending || !FileTreeAccess.hasAccess(this)) return;
+        getSharedPreferences(SETUP_PREFS, MODE_PRIVATE).edit()
+                .putBoolean(KEY_AUTO_START_AFTER_STORAGE, false).apply();
+        setStatus("Shared-storage access granted. Starting HomeHost on this device.");
+        startHosting();
     }
 
     private void openAllFilesAccessSettings() {
@@ -250,7 +313,7 @@ public class MainActivity extends Activity {
         FirebaseRuntime.setHostEnabled(this, true);
         Intent intent = new Intent(this, HostService.class).setAction(HostService.ACTION_START);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
-        setStatus("Starting HomeHost. Keep the persistent notification enabled.");
+        setStatus("Host start requested. Keep the persistent notification enabled.");
     }
 
     private void stopHosting() {
@@ -354,6 +417,8 @@ public class MainActivity extends Activity {
         super.onResume();
         updateFolderLabel();
         refreshAccessStatus();
+        refreshAccountStatus();
+        resumeHostSetupAfterPermission();
     }
 
     private void openBatterySettings() {
