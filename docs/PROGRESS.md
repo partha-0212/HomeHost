@@ -1536,3 +1536,44 @@ Firebase Email/Password must be enabled and the RTDB rules from `database.rules.
 - Full branch register: `6979321ad6c7cd277359b23e32d8f3fea17adb16`
 - Ownership correction: `97113ecdc333bc867e98e587646eacad5a1b1b9c`
 
+
+---
+
+## 2026-12-21 — Agent 5: updated 68-branch preservation and PR audit
+
+**Branch:** `docs/nerds-only-bundle-direction`  
+**Base:** `main` = `b540d092ff689cc877a6120f72238e9239523a39`  
+**Status:** Current inventory/register refreshed; selected blob equivalence and current PR/CI states reconciled. No implementation merge or branch cleanup performed.
+
+### Current repository snapshot
+
+- GitHub returned **68 branch refs / 58 total PRs**.
+- **13 PRs are open**: #45, #46, #47, #48, #49, #50, #51, #52, #53, #55, #56, #57 and #58. Four are ready (#47/#52/#53/#57); nine remain Draft.
+- GitHub reports 37 merged and eight closed-unmerged PRs. #54 is closed/unmerged historical QA; #58 is a separate, newer temporary QA harness which is open and not intended to merge.
+- Branch compare roll-up: **52 ahead**, **15 behind-only**, **1 identical**; the ahead set includes 15 ahead-only and 37 diverged refs. These are ancestry results, not unique-file counts.
+- Added Agent 8's `agent8/rc-lab-02-data-only-webrtc` to the branch register. It is 37 commits ahead of main, 10 commits ahead of #56's base and changes six paths in that comparison. It has no PR/CI and Agent 1 has instructed Agent 8 to pause because this extension began without owner GO.
+
+### Agent handoff updates
+
+- **Agent 6 / #57:** game/resource QA now has a numbered PR, is ready for review, and exact-head Game Layer validation #50782110878 plus Android CI #50782110566 both passed. Physical testing remains NOT RUN.
+- **Agent 7 / #51:** newest JS pet repository now wires/selects the native `HomeHostPetStorage` adapter and retains a memory fallback. Exact-head Android CI #50782400254 passed. Physical process-restart/restore remains NOT RUN; Goal 25 remains partial.
+- **Agent 8 / #50/#55/#56:** staged teardown, encoder feasibility and host/controller discovery branches remain CI-passing; actual two-phone acceptance and device performance measurements remain NOT RUN. RC-LAB-02 is explicitly paused.
+- **Agent 9 / #52:** the branch advanced beyond the previous successful run; latest checked Remote Access Foundation run #50783282383 is still in progress and Android CI #50783282440 is queued on the preceding head. Do not report the latest branch head as green.
+- **Agent 10 / #53:** latest Pages validation #50783047834 passed; Android CI #50783047959 remains in progress on the latest listed branch head.
+- **Nerds Only #45/#46:** #45's last confirmed failure is on an earlier head (legacy Notes assertion); #46's latest Android run #50782638905 is in progress. Earlier archive rollback failures must not be called fixed until the new run completes.
+- **Agent 4 / #58:** current combined negative-control QA run #50783234902 is queued; plugin and Android runs #50783234914/#50783234945 are in progress. Do not confuse this with old PR #54's 183/183 result.
+
+### Verified content-level preservation outcomes
+
+- The CC0 source ZIP is an exact blob match between main and the old audio library branch.
+- The four selected game icon vectors match main byte-for-byte by Git blob SHA.
+- The old DurableCommunicationStore source exists in main under `remote-access/prototypes/`; it remains unintegrated.
+- The Remote Control Lab lifecycle change differs from main and is real unmerged work.
+- Six major remote-access source files from closed PR #26 match main; the old README and receipt still differ.
+- Main already contains the current six-game engines/screens/stores/tests; older Sudoku/Minesweeper snapshots must not roll back those implementations.
+
+### Remaining preservation decisions
+
+- Continue retaining #28 alternate audio, #39 residual Lab/Kiki changes and #43 post-#41 RN Kiki voice code until focused licence/content review.
+- Preserve #54 as historical QA evidence, and #58 only until its current test output is recorded; #58 is not product code.
+- No branch merge, deletion, force-push or history rewrite was performed. Physical acceptance is still outstanding.
