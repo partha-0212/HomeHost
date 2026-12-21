@@ -37,7 +37,7 @@ This is the current ten-agent assignment, not the earlier five-agent draft mappi
 The earlier standalone-APK / external ContentProvider proposal is also superseded. The accepted target is one HomeHost app importing a signed `.hhplugin` bundle and rendering it in a restricted in-app WebView. This QA plan rejects the old package/provider/signature-permission architecture.
 
 **Reviewed source snapshot (2026-12-21):**
-- PR #47 QA branch before this update: `agent3/nerds-only-integration-qa` at `78aa5c41871f1a48e5b0c760169691337cfdfb5d`; this document's next commit is recorded in the PR conversation. Base `main`: `b540d092ff689cc877a6120f72238e9239523a39`.
+- PR #47 QA branch before this documentation update: `agent3/nerds-only-integration-qa` at `a2014628bed7ae52a8c6c3fc984d0d5ad2406dbb`. Base `main`: `b540d092ff689cc877a6120f72238e9239523a39`.
 - PR #45 plugin bundle: `feat/nerds-only-standalone-plugin` at `3fdb83335c98af7cbb2389444778acd393490ffa`.
 - PR #46 Android host/core: `feat/games-only-core` at `8bcee97d70f0782f94a7298bea515633fd350aea`.
 
@@ -47,8 +47,8 @@ These are the exact implementation revisions inspected during this pass. The imp
 
 - **Host / PR #46:** the old external provider declarations and bridge stub have been removed from the current changed-file set. The PR now includes `PluginArchiveVerifier.java`, but it does not yet include the importer/store or restricted WebView/bridge runtime required by this acceptance plan. The Settings page explicitly says secure import is unavailable in this build and keeps download/import disabled. The archive verifier's production release key ID and pinned public-key constants are empty, so no production release can yet be trusted by this source snapshot. These are source-review findings, not proof from a running APK.
 - **Bundle / PR #45:** `PLUGIN-SDK.md` defines the exact six-method v1 contract and per-method bodies. The current bundle handler still accepts a non-string `event.data` object rather than failing closed, and branches on truthiness of `response.ok` rather than validating the boolean envelope. The latest bundle source now preserves the `notes.list` error wrapper with nested `notes` and `selected_source_count` reports; this specific issue seen in the earlier head has been corrected. The happy-path Notes renderer and `notes.read` ID/CURRENT checks use the intended nesting.
-- **CI evidence:** PR #45's Plugin Bundle CI run [#50756131474](https://github.com/partha-0212/HomeHost/actions/runs/50756131474) completed successfully. Its log shows source validation, unsigned development bundle creation, packed-archive validation, signature/tamper regression tests and reference-module tests passed. This is bundle-side CI only; it does not validate the Android importer or runtime. PR #46's Android CI run [#50756621775](https://github.com/partha-0212/HomeHost/actions/runs/50756621775) was still in progress at the time checked: source/resource validators passed, while Gradle tests/build and artifact upload had not completed. No workflow run was returned for the current PR #47 QA commit, and the implementation workflow has not been changed to invoke this integration validator.
-- **Integration execution:** run `python3 integration-tests/validate-nerds-only-contract.py` from the repository root only after PR #45 and PR #46 code are present in the same checkout. The run has **NOT RUN** for an exact combined checkout in this QA pass. A green bundle or Android workflow is not evidence that this cross-PR validator ran. Record invocation only when logs or a reproducible combined checkout show the exact command and exit status.
+- **CI evidence:** PR #45's Plugin Bundle CI run [#50756131474](https://github.com/partha-0212/HomeHost/actions/runs/50756131474) completed successfully. Its log shows source validation, unsigned development bundle creation, packed-archive validation, signature/tamper regression tests and reference-module tests passed. This is bundle-side CI only; it does not validate the Android importer or runtime. PR #46's Android CI run [#50756621775](https://github.com/partha-0212/HomeHost/actions/runs/50756621775) completed with **failure** at `Test and build Standard and Mochi Cuteness Lab variants`; its earlier source/resource validators passed. The job metadata exposes the failed step, but not the underlying Gradle log, so the root cause is not established here. No workflow run was returned for the current PR #47 QA commit, and the implementation workflow has not been changed to invoke this integration validator.
+- **Integration execution:** `python3 integration-tests/validate-nerds-only-contract.py` from the repository root is the intended command once PR #45 and PR #46 are present in the same checkout. The command has **NOT RUN** against an exact combined checkout in this QA pass. No PR #47 workflow result demonstrates that the validator ran. A green bundle workflow or a failing Android Gradle job is not evidence that this cross-PR validator ran.
 
 Keep PR #45 and #46 draft until their changed-file boundaries remain disjoint and all integrated gates pass. If ownership changes, record the exact paths and acceptance criteria in the PR conversation before editing.
 
@@ -142,6 +142,25 @@ The UI must display `CURRENT`, `STALE`, `UNAVAILABLE`, `NOT_AUTHORIZED`, `UNKNOW
 4. Review the changed-file lists for accidental overlap and verify obsolete standalone-APK artifacts are no longer part of the shipped design: no plugin application ID, launcher Activity, external package query, inter-app ContentProvider or signature permission.
 5. Keep both PRs draft until all automated checks and end-to-end imported-bundle acceptance pass. A green build is necessary but not sufficient.
 6. Record physical-device results separately. Do not claim full Nerds Only capability completion from the plugin UI/packaging milestone.
+
+### Reproducible combined-tree procedure
+
+Use a clean clone and the recorded PR refs; do not run the integration validator against a mixed checkout assembled from unrecorded files.
+
+~~~bash
+git fetch origin refs/pull/45/head:refs/remotes/origin/pr-45
+git fetch origin refs/pull/46/head:refs/remotes/origin/pr-46
+git fetch origin refs/pull/47/head:refs/remotes/origin/pr-47
+git switch --detach b540d092ff689cc877a6120f72238e9239523a39
+git switch -c qa/nerds-only-combined
+git merge --no-ff --no-edit refs/remotes/origin/pr-45
+git merge --no-ff --no-edit refs/remotes/origin/pr-46
+git merge --no-ff --no-edit refs/remotes/origin/pr-47
+git rev-parse HEAD
+python3 integration-tests/validate-nerds-only-contract.py
+~~~
+
+Record the three fetched PR head SHAs and the final merge SHA with the output. Stop and report path conflicts instead of silently resolving ownership overlap. The current PR #46 snapshot is expected to fail the importer/WebView/bridge/pinned-key gates; do not call that an integration pass. Run separate branch-only checks using the script's `--root` option only when each branch is available as its own clean worktree. No branch-only or combined-tree run is claimed in this record.
 
 ## Current known integration risks
 
