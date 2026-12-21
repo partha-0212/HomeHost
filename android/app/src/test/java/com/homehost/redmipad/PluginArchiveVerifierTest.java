@@ -105,6 +105,7 @@ public class PluginArchiveVerifierTest {
         PluginBundleStore.InstallResult firstInstall = store.installVerified(first);
         assertEquals(firstInstall.getDirectory(), store.activeBundleDirectory());
         assertTrue(new File(firstInstall.getDirectory(), "index.html").isFile());
+        store.markActiveHealthy();
 
         PluginArchiveVerifier.VerifiedPlugin second = verifier.verify(
                 signedArchive(pair, false, false, false, "1.0.0-two"), trust);
