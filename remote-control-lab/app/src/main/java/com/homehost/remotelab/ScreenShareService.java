@@ -50,14 +50,13 @@ public final class ScreenShareService extends Service {
     public static final String EXTRA_RESULT_DATA = "projection_result_data";
     public static final String EXTRA_UID = "uid";
     public static final String EXTRA_DEVICE_ID = "device_id";
-    public static final String EXTRA_ACCESS_CODE = "access_code";
     private static final String CHANNEL_ID = "remote_control_lab_screen_share";
     private static final int NOTIFICATION_ID = 7201;
     private static final String TAG = "RemoteLabHost";
 
     private volatile boolean running;
     private volatile boolean destroyed;
-    private String uid, deviceId, accessCode;
+    private String uid, deviceId;
     private DatabaseReference deviceRef, sessionsRef;
     private ChildEventListener sessionsListener;
     private PeerConnectionFactory factory;
@@ -88,12 +87,11 @@ public final class ScreenShareService extends Service {
         try {
             uid = intent.getStringExtra(EXTRA_UID);
             deviceId = intent.getStringExtra(EXTRA_DEVICE_ID);
-            accessCode = intent.getStringExtra(EXTRA_ACCESS_CODE);
             int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
             Intent permissionData = Build.VERSION.SDK_INT >= 33
                     ? intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent.class)
                     : intent.getParcelableExtra(EXTRA_RESULT_DATA);
-            if (uid == null || deviceId == null || accessCode == null || permissionData == null) {
+            if (uid == null || deviceId == null || permissionData == null) {
                 throw new IllegalStateException("Screen-capture approval or device identity is missing.");
             }
             startForegroundNow();
@@ -192,7 +190,7 @@ public final class ScreenShareService extends Service {
         DatabaseReference base = RemoteLabFirebase.deviceRef(this, uid, deviceId).getParent();
         deviceRef = RemoteLabFirebase.deviceRef(this, uid, deviceId);
         sessionsRef = deviceRef.child("sessions");
-        Map<String, Object> data = RemoteLabFirebase.devicePresence(this, true, true, accessCode);
+        Map<String, Object> data = RemoteLabFirebase.devicePresence(this, true, true, null);
         data.put("screenWidth", screenWidth);
         data.put("screenHeight", screenHeight);
         data.put("sharingStartedAt", com.google.firebase.database.ServerValue.TIMESTAMP);
@@ -234,21 +232,19 @@ public final class ScreenShareService extends Service {
         if (sessionId == null || peers.containsKey(sessionId)) return;
         String sessionState = session.child("state").getValue(String.class);
         if ("closed".equalsIgnoreCase(sessionState) ||
-                "rejected".equalsIgnoreCase(sessionState) ||
+                "denied".equalsIgnoreCase(sessionState) ||
+                "expired".equalsIgnoreCase(sessionState) ||
                 "busy".equalsIgnoreCase(sessionState)) return;
         if (peers.size() >= 1) {
             session.getRef().child("state").setValue("busy");
             return;
         }
-        String suppliedCode = session.child("accessCode").getValue(String.class);
+        Boolean approved = session.child("approved").getValue(Boolean.class);
+        String requesterDeviceId = session.child("requesterDeviceId").getValue(String.class);
         String offerSdp = session.child("offer").child("sdp").getValue(String.class);
-        // A candidate or metadata write can create the session node before its offer.
-        // Wait for a later child change rather than rejecting an incomplete handshake.
-        if (suppliedCode == null || offerSdp == null) return;
-        if (!constantTimeEquals(accessCode, suppliedCode)) {
-            session.getRef().child("state").setValue("rejected");
-            return;
-        }
+        // The owner must explicitly approve this request in MainActivity before a peer
+        // connection can be created. Wait for the offer after approval.
+        if (!Boolean.TRUE.equals(approved) || requesterDeviceId == null || offerSdp == null) return;
         HostPeer hostPeer = new HostPeer(sessionId, session.getRef());
         peers.put(sessionId, hostPeer);
         hostPeer.start(offerSdp);
