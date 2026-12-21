@@ -364,11 +364,57 @@ check("core validates origin and main-frame status",
       "sourceOrigin" in core_text and "isMainFrame" in core_text)
 check("core replies through JavaScriptReplyProxy string messages",
       "JavaScriptReplyProxy" in core_text and "postMessage" in core_text)
+check("core serves only verified private plugin assets at the fixed appassets origin",
+      "https://appassets.androidplatform.net" in core_text
+      and "activeBundleDirectory()" in core_text
+      and "new PluginAssetPathHandler(activeDirectory)" in core_text)
+check("core WebView disables file/content access, DOM storage, mixed content and network loads",
+      "setAllowFileAccess(false)" in core_text
+      and "setAllowContentAccess(false)" in core_text
+      and "setDomStorageEnabled(false)" in core_text
+      and "MIXED_CONTENT_NEVER_ALLOW" in core_text
+      and "setBlockNetworkLoads(true)" in core_text)
+check("core blocks external navigation, popups, downloads and Android sensor permissions",
+      "isTrustedEntryNavigation" in core_text
+      and "onCreateWindow" in core_text
+      and "onPermissionRequest" in core_text
+      and "setDownloadListener" in core_text)
+check("core locks the session when the plugin Activity leaves foreground",
+      "protected void onStop()" in core_text and "hostApi.lock()" in core_text)
+check("core rolls back if plugin startup health validation fails",
+      "failAndRollback()" in core_text and "store.rollback()" in core_text
+      and "markActiveHealthy()" in core_text)
 check("core has no broad addJavascriptInterface",
       "addJavascriptInterface" not in core_text)
 for method in METHODS:
     check(f"core host implements v1 method {method}", method in core_text,
           "Host API must implement the exact SDK method name.")
+
+host_api_path = CORE / "java/com/homehost/redmipad/NerdsOnlyHostApi.java"
+host_api = read(host_api_path)
+check("host API v1 has explicit message, request-ID and note-ID bounds",
+      "MAX_MESSAGE_CHARS" in host_api and "MAX_REQUEST_ID_CHARS" in host_api
+      and "MAX_NOTE_ID_CHARS" in host_api)
+check("host API requires exactly four envelope fields and an object payload",
+      "request.length() != 4" in host_api
+      and 'request.optJSONObject("payload")' in host_api)
+check("host API validates exact API version and request ID format",
+      "API_VERSION = 1" in host_api and "REQUEST_ID" in host_api
+      and "REQUEST_ID.matcher(requestId).matches()" in host_api)
+check("host API denies methods outside the exact allow-list",
+      "if (!SUPPORTED_METHODS.contains(method))" in host_api
+      and "METHOD_NOT_ALLOWED" in host_api)
+check("host API replies as serialized JSON success/error envelopes",
+      '.put("requestId", requestId)' in host_api
+      and '.put("ok", true)' in host_api and '.put("data", data)' in host_api
+      and '.put("ok", false)' in host_api and '.put("code", code)' in host_api
+      and '.put("message", message)' in host_api and 'toString();' in host_api)
+check("host API returns the SDK v1 method-specific data bodies",
+      '.put("unlocked", true)' in host_api and '.put("locked", true)' in host_api
+      and 'data.put("notes", report())' in host_api
+      and 'data.put("selected_source_count", report())' in host_api
+      and '.put("noteId", noteId)' in host_api
+      and 'new JSONObject().put("capabilities", list)' in host_api)
 for state in ("CURRENT", "STALE", "UNAVAILABLE", "NOT_AUTHORIZED", "UNKNOWN", "ERROR"):
     check(f"core host emits capability/report state {state}", state in core_text)
 for field in ("apiVersion", "requestId", "ok", "data", "message"):
@@ -384,10 +430,14 @@ check("core has a plugin bundle store for staging and atomic activation",
       "PluginArchiveVerifier verifies bytes only; installation/rollback belongs to PluginBundleStore.")
 key_id_match = re.search(r'RELEASE_KEY_ID\s*=\s*"([^"]*)"', verifier_text)
 public_key_match = re.search(r'RELEASE_PUBLIC_KEY_X509_BASE64\s*=\s*"([^"]*)"', verifier_text)
-check("core has a non-empty pinned production release key ID",
-      key_id_match is not None and bool(key_id_match.group(1).strip()))
-check("core has a non-empty pinned production Ed25519 public key",
-      public_key_match is not None and bool(public_key_match.group(1).strip()))
+check("production signing configuration is either pinned or deliberately fail-closed",
+      key_id_match is not None and public_key_match is not None
+      and "RELEASE_KEY_NOT_CONFIGURED" in verifier_text
+      and "productionTrustAnchor()" in verifier_text)
+check("an absent production release key fails closed before signature acceptance",
+      re.search(r"if\s*\(\s*RELEASE_KEY_ID\.isEmpty\(\)\s*\|\|\s*RELEASE_PUBLIC_KEY_X509_BASE64\.isEmpty\(\)\s*\)\s*\{\s*return\s+null\s*;", verifier_text, re.DOTALL) is not None
+      and "assertNull(PluginArchiveVerifier.productionTrustAnchor())" in host_archive_tests
+      and "PluginArchiveVerifier.Rejection.RELEASE_KEY_NOT_CONFIGURED" in host_archive_tests)
 host_archive_tests = read(HOST_ARCHIVE_TESTS)
 check("core archive verifier regression tests exist", HOST_ARCHIVE_TESTS.is_file())
 check("host archive tests cover fail-closed signing and key rejection",
@@ -414,19 +464,31 @@ check("core exposes no arbitrary DEX/native class loader",
       "DexClassLoader" not in core_text and "PathClassLoader" not in core_text)
 
 # The base app must not retain the superseded second-package/provider contract.
-active_core_config = app_manifest + "\n" + app_gradle + "\n" + settings_gradle + "\n" + core_text
+active_core_config = android_manifest_text + "\n" + app_gradle + "\n" + settings_gradle + "\n" + core_text
 for identifier in LEGACY_IDENTIFIERS:
     check(f"core no longer references obsolete sidecar identifier {identifier}",
           identifier not in active_core_config)
 check("core Settings retains a Nerds Only destination", "Nerds Only" in core_text)
 check("core Settings shows the disabled official-download action", "Plugin not published yet" in core_text)
-check("core Settings provides an import action", "Import .hhplugin" in core_text)
+check("core Settings provides the enabled .hhplugin import picker",
+      "Choose .hhplugin" in core_text and "openPluginDocumentPicker()" in core_text)
+check("core Settings uses Android Storage Access Framework document selection",
+      "Intent.ACTION_OPEN_DOCUMENT" in core_text
+      and "Intent.CATEGORY_OPENABLE" in core_text)
+check("core copies selected archives to a bounded private temporary file",
+      "copySelectedPluginBounded" in core_text
+      and "File.createTempFile" in core_text and "getCacheDir()" in core_text)
+check("core verifies selected archive before private-store activation",
+      "verifier.verify(" in core_text and "store.installVerified(" in core_text)
 check("core Settings handles unpublished release state",
       "not published yet" in core_text.lower() or "not yet published" in core_text.lower())
 check("no-plugin Settings explicitly keeps all six games and ordinary Settings usable",
       "Your six games and ordinary Settings remain fully separate and usable without this extension." in core_text)
-check("download and import actions remain disabled until host import is implemented",
-      "download.setEnabled(false)" in core_text and "importBundle.setEnabled(false)" in core_text)
+check("official plugin download remains disabled until signed release publication",
+      "Plugin not published yet" in core_text and "download.setEnabled(false)" in core_text)
+check("plugin selection remains available while download is unpublished",
+      "importBundle.setOnClickListener" in core_text
+      and "importBundle.setEnabled(false)" not in core_text)
 check("core manifest does not request camera permission",
       "android.permission.CAMERA" not in android_manifest_text)
 check("core manifest does not request microphone permission",
@@ -452,7 +514,10 @@ check("no source-set manifest declares a sidecar signature permission",
 # Require a reviewable, explicit native API allow-list rather than six strings
 # scattered through comments, tests or unrelated code.
 allowlist_match = re.search(
-    r"(?:SUPPORTED_METHODS|ALLOWED_METHODS)\s*=\s*(?:Set\.of|setOf|listOf)\s*\((.*?)\)",
+    r"(?:SUPPORTED_METHODS|ALLOWED_METHODS)\s*=\s*"
+    r"(?:Collections\.unmodifiableSet\s*\(\s*)?"
+    r"(?:new\s+HashSet<>\s*\(\s*)?"
+    r"(?:Arrays\.asList|Set\.of|setOf|listOf)\s*\((.*?)\)",
     core_text,
     re.DOTALL,
 )
