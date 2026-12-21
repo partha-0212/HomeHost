@@ -83,6 +83,9 @@ public final class RemoteAccessContractTest {
         check(required(contract, "turn.path").equals(TurnWorkerContract.PATH), "native TURN path matches");
         check(number(contract, "turn.requestBodyBytes") == TurnWorkerContract.REQUEST_BODY_BYTES,
                 "native TURN request body is disabled");
+        check(required(contract, "turn.relayProvider").equals(TurnWorkerContract.PROVIDER), "TURN provider identity matches");
+        check(number(contract, "turn.successStatus") == TurnWorkerContract.MAX_SUCCESS_STATUS, "TURN success status matches");
+        check(number(contract, "turn.preflightStatus") == TurnWorkerContract.PREFLIGHT_STATUS, "TURN preflight status matches");
         check(number(contract, "turn.ttlSeconds") == TurnWorkerContract.TTL_SECONDS, "TURN credential TTL matches");
         check(number(contract, "turn.expiryClockSkewMs") == TurnWorkerContract.EXPIRY_CLOCK_SKEW_MS,
                 "TURN expiry clock-skew allowance matches");
