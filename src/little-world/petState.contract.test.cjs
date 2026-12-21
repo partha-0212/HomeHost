@@ -37,9 +37,10 @@ function loadTranspiled(relativePath, mocks = {}) {
   return module.exports;
 }
 
-function createStorageMock() {
-  const values = new Map();
-  const api = {
+function createStorageMock(initialValues = {}) {
+  const values = new Map(Object.entries(initialValues));
+  const adapter = {
+    isPersistent: true,
     async getItem(key) {
       return values.has(key) ? values.get(key) : null;
     },
@@ -50,14 +51,14 @@ function createStorageMock() {
       values.delete(key);
     },
   };
-  return {
-    values,
-    packageMock: {createAsyncStorage: () => api},
-  };
+  return {values, adapter};
 }
 
 async function main() {
   const pet = loadTranspiled('src/little-world/petState.js');
+  const storageModule = loadTranspiled('src/little-world/petStateStore.js', {
+    './petState': pet,
+  });
   const initial = pet.createPetState();
 
   assert.equal(pet.getPetMood(initial), 'curious');
@@ -72,6 +73,7 @@ async function main() {
   assert.equal(played.state.playfulness, 78);
   assert.equal(pet.getPetMood(played.state), 'playful');
 
+  // Progression is deterministic, gentle and independent of wall-clock timers.
   const oneHour = pet.advancePetState(initial, 60 * 60 * 1000);
   assert.equal(oneHour.hunger, 39.5);
   assert.equal(oneHour.energy, 75);
@@ -99,12 +101,32 @@ async function main() {
   assert.equal(clamped.energy, 0);
   assert.equal(clamped.playfulness, 0);
 
-  // Version-1 persistence, per-character hydration and timestamp round-trip.
+  // The default adapter is truthfully memory-only; it does not pretend to be durable.
+  const memoryAdapter = storageModule.createMemoryPetStateAdapter();
+  const memoryStore = storageModule.createPetStateStore(memoryAdapter);
+  assert.equal(memoryStore.durable, false);
+  const memoryFresh = await memoryStore.loadPetStateSnapshot(CHARACTER_IDS, 1_800_000_000_000);
+  assert.equal(memoryFresh.status, 'new');
+  assert.equal(memoryFresh.canPersist, true);
+  assert.equal(memoryFresh.durable, false);
+  memoryFresh.petStates.mochi = {...memoryFresh.petStates.mochi, hunger: 22};
+  await memoryStore.savePetStateSnapshot(
+    memoryFresh.petStates,
+    1_800_000_000_000,
+    CHARACTER_IDS,
+  );
+  const memoryReloaded = await memoryStore.loadPetStateSnapshot(
+    CHARACTER_IDS,
+    1_800_000_000_000,
+  );
+  assert.equal(memoryReloaded.petStates.mochi.hunger, 22);
+  assert.equal(memoryReloaded.durable, false);
+
+  // A native bridge adapter can implement this contract without changing
+  // the schema or tests; this fake declares persistence only for contract tests.
   const v1Storage = createStorageMock();
-  const store = loadTranspiled('src/little-world/petStateStore.js', {
-    './petState': pet,
-    '@react-native-async-storage/async-storage': v1Storage.packageMock,
-  });
+  const store = storageModule.createPetStateStore(v1Storage.adapter);
+  assert.equal(store.durable, true);
   const fresh = await store.loadPetStateSnapshot(CHARACTER_IDS, 1_800_000_000_000);
   assert.equal(fresh.status, 'new');
   assert.equal(fresh.canPersist, true);
@@ -120,26 +142,20 @@ async function main() {
   assert.equal(reloaded.petStates.pip.hunger, pet.createPetState().hunger);
 
   // Legacy schema-0 migration preserves the original single-pet prototype.
-  const legacyStorage = createStorageMock();
-  legacyStorage.values.set(STORAGE_KEY, JSON.stringify({
-    hunger: 81, energy: 47, comfort: 63, playfulness: 28,
-  }));
-  const legacyStore = loadTranspiled('src/little-world/petStateStore.js', {
-    './petState': pet,
-    '@react-native-async-storage/async-storage': legacyStorage.packageMock,
+  const legacyStorage = createStorageMock({
+    [STORAGE_KEY]: JSON.stringify({
+      hunger: 81, energy: 47, comfort: 63, playfulness: 28,
+    }),
   });
+  const legacyStore = storageModule.createPetStateStore(legacyStorage.adapter);
   const migrated = await legacyStore.loadPetStateSnapshot(CHARACTER_IDS, 1_800_000_000_000);
   assert.equal(migrated.status, 'migrated');
   assert.equal(migrated.petStates.mochi.hunger, 81);
   assert.equal(migrated.petStates.pip.hunger, pet.createPetState().hunger);
 
   // Corrupt and future-version records are protected from silent overwrite.
-  const corruptStorage = createStorageMock();
-  corruptStorage.values.set(STORAGE_KEY, '{broken');
-  const corruptStore = loadTranspiled('src/little-world/petStateStore.js', {
-    './petState': pet,
-    '@react-native-async-storage/async-storage': corruptStorage.packageMock,
-  });
+  const corruptStorage = createStorageMock({[STORAGE_KEY]: '{broken'});
+  const corruptStore = storageModule.createPetStateStore(corruptStorage.adapter);
   const corrupt = await corruptStore.loadPetStateSnapshot(CHARACTER_IDS, 1_800_000_000_000);
   assert.equal(corrupt.canPersist, false);
   assert.equal(corruptStorage.values.get(STORAGE_KEY), '{broken');
@@ -148,25 +164,17 @@ async function main() {
   assert.equal(JSON.parse(corruptStorage.values.get(STORAGE_KEY)).schemaVersion, 1);
   assert.equal(corruptStorage.values.has(RECOVERY_KEY), false);
 
-  const futureStorage = createStorageMock();
   const futureRaw = JSON.stringify({schemaVersion: 99, pets: {mochi: initial}});
-  futureStorage.values.set(STORAGE_KEY, futureRaw);
-  const futureStore = loadTranspiled('src/little-world/petStateStore.js', {
-    './petState': pet,
-    '@react-native-async-storage/async-storage': futureStorage.packageMock,
-  });
+  const futureStorage = createStorageMock({[STORAGE_KEY]: futureRaw});
+  const futureStore = storageModule.createPetStateStore(futureStorage.adapter);
   const future = await futureStore.loadPetStateSnapshot(CHARACTER_IDS, 1_800_000_000_000);
   assert.equal(future.status, 'future-version');
   assert.equal(future.canPersist, false);
   assert.equal(futureStorage.values.get(STORAGE_KEY), futureRaw);
 
-  const malformedVersionStorage = createStorageMock();
   const malformedVersionRaw = JSON.stringify({schemaVersion: '1', pets: {mochi: initial}});
-  malformedVersionStorage.values.set(STORAGE_KEY, malformedVersionRaw);
-  const malformedVersionStore = loadTranspiled('src/little-world/petStateStore.js', {
-    './petState': pet,
-    '@react-native-async-storage/async-storage': malformedVersionStorage.packageMock,
-  });
+  const malformedVersionStorage = createStorageMock({[STORAGE_KEY]: malformedVersionRaw});
+  const malformedVersionStore = storageModule.createPetStateStore(malformedVersionStorage.adapter);
   const malformedVersion = await malformedVersionStore.loadPetStateSnapshot(
     CHARACTER_IDS,
     1_800_000_000_000,
@@ -174,7 +182,7 @@ async function main() {
   assert.equal(malformedVersion.canPersist, false);
   assert.equal(malformedVersionStorage.values.get(STORAGE_KEY), malformedVersionRaw);
 
-  console.log('Little World pet-state tests passed: actions, mood, progression cap, schema migration, backup, reset and future-version safety.');
+  console.log('Little World pet-state tests passed: actions, mood, progression cap, memory-mode disclosure, schema migration, backup, reset and future-version safety.');
 }
 
 main().catch(error => {
