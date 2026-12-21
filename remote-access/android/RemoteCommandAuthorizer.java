@@ -51,9 +51,9 @@ public final class RemoteCommandAuthorizer {
                 localContext.sessionVerified, localContext.controllerApproved, localContext.sessionRevoked,
                 localContext.sessionExpiresAtMillis, lastSequence, localContext.storageScopeGranted,
                 localContext.notificationAccessGranted, localContext.cameraPermissionGranted,
-                localContext.microphonePermissionGranted, localContext.monitoringArmed,
+                localContext.microphonePermissionGranted,
                 localContext.cameraForegroundServiceActive, localContext.microphoneForegroundServiceActive,
-                localContext.cameraAvailable, localContext.microphoneAvailable, localContext.callStandbyEnabled,
+                localContext.cameraAvailable, localContext.microphoneAvailable,
                 localContext.explicitConfirmationSatisfied, localContext.grantedCapabilities);
         RemoteCapabilityPolicy.Request request = new RemoteCapabilityPolicy.Request(
                 envelope.ownerUid, envelope.targetDeviceId,
