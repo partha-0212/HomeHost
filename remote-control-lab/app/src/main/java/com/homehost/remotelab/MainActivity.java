@@ -380,6 +380,10 @@ public final class MainActivity extends Activity {
         }
         approvalRequestRef = null;
         approvalRequestId = null;
+        approvalRequestMode = null;
+        approvalRequesterDeviceId = null;
+        approvalRequesterName = null;
+        approvalForceRelay = false;
         waitingForAccessibilitySetup = false;
     }
 
@@ -1003,10 +1007,15 @@ public final class MainActivity extends Activity {
             String name = request.child("requesterName").getValue(String.class);
             Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(this, channelId) : new Notification.Builder(this);
+            boolean dataOnly = RemoteLabProbeProtocol.isDataOnlyMode(
+                    request.child("mode").getValue(String.class));
             builder.setSmallIcon(android.R.drawable.ic_menu_view)
-                    .setContentTitle("Remote access requested")
-                    .setContentText((name == null ? "A linked device" : name)
-                            + " wants to view this phone. Open to allow or decline.")
+                    .setContentTitle(dataOnly ? "Data-only connection test" : "Remote access requested")
+                    .setContentText(dataOnly
+                            ? (name == null ? "A linked device" : name)
+                                    + " wants to run a ping/pong connection test."
+                            : (name == null ? "A linked device" : name)
+                                    + " wants to view this phone. Open to allow or decline.")
                     .setContentIntent(pending)
                     .setAutoCancel(true)
                     .setPriority(Notification.PRIORITY_HIGH);
