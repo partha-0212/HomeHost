@@ -142,6 +142,16 @@ npm run typecheck
 
 Do not infer production readiness from these isolated tests.
 
+## Hardware research (tablet-only)
+
+The board-investigation track is separate from the shipped game app. **The Android tablet is the only local computer** for hardware research; do not assume a laptop or desktop is available. The confirmed working equipment is a multimeter, a USB data cable, the tablet, and the board with a safe power source. Do not assume soldering tools, scopes, logic analysers, USB-UART adapters or programmers.
+
+The preferred workflow is Android-native USB inspection and capture, Termux for tablet-side command-line work, and a proot Linux userland only when it provides a useful tool. A proot environment is not a separate PC and does not automatically provide kernel-level or raw USB access. Use GitHub Actions for reproducible cloud builds/tests before introducing a full cloud workstation. If remote compute is needed, capture board data at the tablet and transfer only the necessary, sanitised evidence; a cloud machine cannot automatically access a USB device plugged into the tablet.
+
+All experiments default to safe, read-only observation. Confirm board power/ground and USB port function before connecting it to the tablet. Use continuity/resistance mode only on unpowered circuits. Record evidence, measurement conditions, confidence and any temporary security changes; restore narrowly scoped changes immediately. Do not infer that the connector exposes data or that a USB cable can substitute for a verified UART/debug interface.
+
+The full procedure, Android USB utility requirements, cloud/relay rules, physical safety steps and investigation sequence are documented in [Hardware Research Workflow](docs/HARDWARE-RESEARCH-WORKFLOW.md). This workflow does not add USB, diagnostic or remote-access permissions to the HomeHost game app.
+
 ## Build environment
 
 The main Android project currently uses:
@@ -260,7 +270,7 @@ HomeHost/
 ├── remote-control-lab/      Standalone two-phone test application
 ├── remote-access/           Staged security/protocol foundation
 ├── scripts/                 Source validators and Kiki voice-bank generator
-├── docs/                    Product, progress, architecture and audio notes
+├── docs/                    Product, progress, architecture, audio and research notes\n│   └── HARDWARE-RESEARCH-WORKFLOW.md  Tablet-only board investigation workflow
 ├── web/                     Existing browser portal/controller
 └── .github/workflows/        CI and manual developer workflows
 ~~~
