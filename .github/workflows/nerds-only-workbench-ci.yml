@@ -48,6 +48,7 @@ jobs:
             :feature:testDebugUnitTest \
             :feature:assembleDebug \
             :cute-theme:assembleDebug \
+            :jarvis-theme:testDebugUnitTest \
             :jarvis-theme:assembleDebug \
             :preview:assembleDebug
 
