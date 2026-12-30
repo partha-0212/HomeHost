@@ -15,6 +15,8 @@ import java.util.Locale;
  * It only speaks about values available in the supplied read-only snapshot.
  */
 final class JarvisPersona {
+    private int variationCursor;
+
     static final class Reply {
         final String text;
         final String spoken;
@@ -49,7 +51,7 @@ final class JarvisPersona {
                     route, JarvisHologramView.Mode.CONFIRMING, JarvisPalette.CYAN_BRIGHT);
         }
 
-        if (isGreeting(command)) return greeting(command);
+        if (isGreeting(command)) return greeting(command, snapshot);
         if (containsAny(command, "what are you doing", "what are you working on")) {
             String answer = "Maintaining a clear picture of the reports supplied to this console, sir. I am not monitoring beyond the data the application actually provides. It is a rather important distinction.";
             return reply(answer, answer, null, JarvisHologramView.Mode.IDLE, JarvisPalette.CYAN);
@@ -163,26 +165,37 @@ final class JarvisPersona {
         return reply(fallback, fallback, null, JarvisHologramView.Mode.IDLE, JarvisPalette.MUTED);
     }
 
-    String welcomeBack() {
+    String welcomeBack(DeviceStatusSnapshot snapshot) {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String greeting = hour < 12 ? "Good morning"
                 : hour < 17 ? "Good afternoon" : "Good evening";
-        return greeting + ", sir. The console is ready, the projection is stable, and I am at your service. Shall we begin?";
+        String observation = inventoryOpening(snapshot);
+        return greeting + ", sir. The console is ready, the projection is stable. "
+                + observation + " Shall we begin?";
     }
 
-    private Reply greeting(String command) {
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String timeGreeting = hour < 12 ? "Good morning"
-                : hour < 17 ? "Good afternoon" : "Good evening";
+    private Reply greeting(String command, DeviceStatusSnapshot snapshot) {
         String[] lines = {
-                timeGreeting + ", sir. The console is ready. Where shall we begin?",
-                "Welcome back, sir. The projection is stable, and I am at your service.",
-                "A pleasure to have you back, sir. Shall we get to work?",
-                timeGreeting + ", sir. All quite ready on this side. What would you like to examine?"
+                "The console is ready, sir. " + inventoryOpening(snapshot) + " Where shall we begin?",
+                "A pleasure to have you back, sir. " + inventoryOpening(snapshot),
+                "At your service, sir. " + inventoryOpening(snapshot) + " What would you like to examine?",
+                "Welcome back, sir. The projection is stable. " + inventoryOpening(snapshot)
         };
-        String answer = choose(lines, command + Calendar.getInstance().get(Calendar.DAY_OF_YEAR));
+        String answer = choose(lines, command);
         return reply(answer, answer, null, JarvisHologramView.Mode.CONFIRMING,
                 JarvisPalette.CYAN_BRIGHT);
+    }
+
+    private String inventoryOpening(DeviceStatusSnapshot snapshot) {
+        DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Device>> report = snapshot.getDevices();
+        if (report.isCurrent()) {
+            return "The current account inventory contains " + report.getValue().size()
+                    + " registered " + plural(report.getValue().size(), "device") + ".";
+        }
+        if (report.isStale()) {
+            return "The last account inventory is stale; I will keep it clearly marked as such.";
+        }
+        return "The account inventory has not been verified in this session, so I will not assume connectivity.";
     }
 
     private Reply statusReport(DeviceStatusSnapshot snapshot) {
@@ -514,7 +527,7 @@ final class JarvisPersona {
     }
 
     private String choose(String[] options, String seed) {
-        int index = Math.floorMod(seed.hashCode(), options.length);
+        int index = Math.floorMod(seed.hashCode() + variationCursor++, options.length);
         return options[index];
     }
 
