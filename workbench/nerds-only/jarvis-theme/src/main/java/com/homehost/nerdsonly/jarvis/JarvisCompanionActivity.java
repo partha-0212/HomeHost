@@ -54,13 +54,15 @@ public final class JarvisCompanionActivity extends Activity
     private static final String VOICE_ENABLED = "jarvis_companion_voice_enabled";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Runnable greeting = () -> {
+    private final Runnable greeting = this::runGreeting;
+
+    private void runGreeting() {
         if (foreground && !hasGreeted && !isFinishing() && !isDestroyed() && !hasInteracted) {
             hasGreeted = true;
             setAssistantMessage("Welcome back, sir. Your HomeHost console is ready.");
             speak("Welcome back, sir.");
         }
-    };
+    }
 
     private JarvisHologramView hologram;
     private TextView stateLabel;
