@@ -308,6 +308,12 @@ public final class JarvisHologramView extends View {
         canvas.scale(0.94f, 0.94f + breath * 0.009f);
         canvas.rotate(headTurn * 24f, 0, -r * 0.72f);
 
+        // The envoy is reconstructed from the emitter upward, as a moving
+        // projection plane reveals successive sections of the wireframe.
+        canvas.save();
+        float revealTop = r * 0.96f - reveal * r * 1.90f;
+        canvas.clipRect(-r * 0.66f, revealTop, r * 0.66f, r * 1.02f);
+
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
@@ -427,6 +433,7 @@ public final class JarvisHologramView extends View {
         paint.setColor(withAlpha(0x669AF4FF, revealAlpha));
         canvas.drawLine(-r * 0.46f, -r * 0.15f, -r * 0.38f, r * 0.26f, paint);
         canvas.drawLine(r * 0.46f, -r * 0.15f, r * 0.38f, r * 0.26f, paint);
+        canvas.restore();
         canvas.restore();
 
         drawProjectionCrosshair(canvas, cx, cy, r, reveal, t);
