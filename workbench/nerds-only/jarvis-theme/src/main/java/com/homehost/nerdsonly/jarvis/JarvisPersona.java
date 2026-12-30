@@ -335,10 +335,14 @@ final class JarvisPersona {
             String answer = "No active browser sessions are currently reported, sir. That is a clean slate, not a failed connection.";
             return reply(answer, answer, null, JarvisHologramView.Mode.IDLE, JarvisPalette.CYAN);
         }
+        if (count == 0) {
+            String answer = "I cannot confirm an active-session total, sir. One or more session feeds are stale or unavailable. I would not present an old report as a live connection.";
+            return reply(answer, answer, null, JarvisHologramView.Mode.ALERT, JarvisPalette.AMBER);
+        }
         String answer = "I can verify " + count + " active "
                 + plural(count, "session") + ". "
                 + (details.length() == 0 ? "Session details are not available." : details)
-                + (complete ? "" : " Some device session feeds are unavailable, so this total is partial.");
+                + (complete ? "" : " Some device session feeds are stale or unavailable, so this total is partial.");
         return reply(answer, answer, null,
                 complete ? JarvisHologramView.Mode.CONFIRMING : JarvisHologramView.Mode.ALERT,
                 complete ? JarvisPalette.CYAN_BRIGHT : JarvisPalette.AMBER);
@@ -371,11 +375,13 @@ final class JarvisPersona {
         String answer;
         if (count == 0 && complete) {
             answer = "No active transfers are being reported, sir. I will not mistake an empty queue for a completed transfer.";
+        } else if (count == 0) {
+            answer = "I cannot confirm an active-transfer total, sir. One or more transfer feeds are stale or unavailable. No transfer should be assumed active or complete from an old report.";
         } else {
             answer = "There are " + count + " active "
-                    + plural(count, "transfer") + " in the available reports. "
+                    + plural(count, "transfer") + " in the available current reports. "
                     + (details.length() == 0 ? "Transfer details are not available." : details)
-                    + (complete ? "" : " Some transfer feeds are unavailable, so this is a partial picture.");
+                    + (complete ? "" : " Some device transfer feeds are stale or unavailable, so this is a partial picture.");
         }
         return reply(answer, answer, null,
                 complete ? JarvisHologramView.Mode.CONFIRMING : JarvisHologramView.Mode.ALERT,
