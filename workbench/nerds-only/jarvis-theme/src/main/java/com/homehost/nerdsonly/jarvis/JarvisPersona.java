@@ -485,8 +485,8 @@ final class JarvisPersona {
     }
 
     private String normalise(String raw) {
-        return raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9\\\\s]", " ")
-                .replaceAll("\\\\s+", " ").trim();
+        return raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9\\s]", " ")
+                .replaceAll("\\s+", " ").trim();
     }
 
     private String choose(String[] options, String seed) {
