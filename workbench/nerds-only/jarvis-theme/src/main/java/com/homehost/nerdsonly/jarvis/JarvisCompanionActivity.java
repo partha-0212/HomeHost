@@ -540,15 +540,17 @@ public final class JarvisCompanionActivity extends Activity
     private void stopListening(boolean showReady) {
         if (speechRecognizer != null) {
             try {
-                speechRecognizer.stopListening();
-                speechRecognizer.cancel();
+                if (showReady) speechRecognizer.stopListening();
+                else speechRecognizer.cancel();
             } catch (Exception ignored) { }
         }
-        listening = false;
-        if (listenButton != null) listenButton.setText("◉  LISTEN");
-        if (showReady && !destroyed) {
-            setState("READY / AWAITING REQUEST", JarvisPalette.CYAN,
+        if (showReady) {
+            listening = false;
+            if (listenButton != null) listenButton.setText("◉  LISTEN");
+            if (!destroyed) setState("READY / AWAITING REQUEST", JarvisPalette.CYAN,
                     JarvisHologramView.Mode.IDLE);
+        } else {
+            listening = false;
         }
     }
 
