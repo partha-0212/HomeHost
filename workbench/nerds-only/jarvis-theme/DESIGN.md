@@ -95,6 +95,19 @@ The standalone workbench preview has no signed-in host or SAF folder grants, so 
 - eadmin2/jarvis_ai is MIT-licensed and demonstrates a local voice/HUD control-centre composition, but it depends on a Hermes Agent, a Python service and optional ElevenLabs voice. It is not a suitable UI dependency for this mobile-only aesthetic slice. Source: https://github.com/eadmin2/jarvis_ai
 - Fan repositories without a verifiable license were not copied or bundled. No film-derived images, Marvel logos, Iron Man marks, voice lines or soundtrack assets are used.
 
+## Companion interface
+
+The Core dashboard now opens a dedicated J.A.R.V.I.S. companion surface inside the protected theme module.
+
+- An original schematic hologram assembles from cyan particles, resolves into a wireframe intelligence silhouette, and settles into rotating orbital rings, a luminous centre emitter, faint scan sweeps and restrained amber telemetry accents.
+- The hologram has distinct idle, listening, analysis and speaking motion states. The assembly sequence runs once per view attachment; continuous motion stops when the view detaches or Android disables animations.
+- The companion greets the owner with "Welcome back, sir." Spoken output uses Android TextToSpeech, preferring an available en-GB voice and a lower-pitch, measured cadence. It is a locally configured system voice, not a recording or clone of a film performer; exact timbre depends on the installed Android TTS engine and voice.
+- Voice input is push-to-talk only. The microphone is not opened until the user taps LISTEN and grants Android's RECORD_AUDIO permission. Android's configured speech-recognition service performs recognition; offline recognition depends on the installed engine. No wake-word listener or background microphone service is added.
+- Typed requests always remain available. The current local command set can report the shared device-status snapshot and navigate the six existing workspaces. It does not pretend to be a general AI model or issue remote device actions.
+- Spoken output respects the app-wide mute and Nerds Only feedback-volume preferences, and has an independent voice on/off control.
+
+The visual language is inspired by the supplied blue hologram / rotating-core reference, but its avatar and drawing are original project artwork. No video frames, film-derived suit artwork, recorded voice line, logos or soundtrack are bundled.
+
 ## Later integration contract
 
 The future J.A.R.V.I.S. workspace should pass actual feature state to these UI components. Examples:
