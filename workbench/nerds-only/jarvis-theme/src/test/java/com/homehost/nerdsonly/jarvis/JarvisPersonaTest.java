@@ -18,9 +18,10 @@ public final class JarvisPersonaTest {
 
     @Test
     public void returnsComposedWelcomeAndGreeting() {
-        String welcome = persona.welcomeBack();
+        String welcome = persona.welcomeBack(unavailable);
         assertTrue(welcome.contains("sir"));
         assertTrue(welcome.contains("console is ready"));
+        assertTrue(welcome.contains("inventory has not been verified"));
 
         JarvisPersona.Reply reply = persona.answer("hello Jarvis", unavailable, false);
         assertNull(reply.route);
