@@ -704,7 +704,7 @@ public final class JarvisCompanionActivity extends Activity
         if (conversation != null) {
             StringBuilder transcript = new StringBuilder();
             for (String line : dialogueHistory) {
-                if (transcript.length() > 0) transcript.append("\\n\\n");
+                if (transcript.length() > 0) transcript.append(System.lineSeparator()).append(System.lineSeparator());
                 transcript.append(line);
             }
             conversation.setText(transcript.toString());
