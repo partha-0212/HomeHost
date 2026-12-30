@@ -304,7 +304,7 @@ public final class JarvisCompanionActivity extends Activity
         TextView chip = JarvisComponents.chip(this, label, accent);
         chip.setClickable(true);
         chip.setFocusable(true);
-        chip.setMinHeight(dp(38));
+        chip.setMinHeight(dp(48));
         chip.setOnClickListener(v -> submitCommand(command));
         return chip;
     }
@@ -524,7 +524,7 @@ public final class JarvisCompanionActivity extends Activity
                     listenButton.setText("■  STOP");
                     setState("LISTENING / PUSH TO TALK", JarvisPalette.CYAN_BRIGHT,
                             JarvisHologramView.Mode.LISTENING);
-                    setAssistantMessage("I'm listening, sir.");
+                    appendDialogue("J.A.R.V.I.S.", "At your service, sir. I'm listening.");
                 }
 
                 @Override public void onBeginningOfSpeech() {
@@ -552,7 +552,7 @@ public final class JarvisCompanionActivity extends Activity
                     listenButton.setText("◉  LISTEN");
                     if (hologram != null) hologram.setVoiceLevel(0f);
                     String message = recognitionError(error);
-                    setAssistantMessage(message);
+                    appendDialogue("J.A.R.V.I.S.", message);
                     setState("READY / VOICE INPUT ENDED", JarvisPalette.AMBER,
                             JarvisHologramView.Mode.IDLE);
                 }
@@ -564,7 +564,7 @@ public final class JarvisCompanionActivity extends Activity
                             : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (hologram != null) hologram.setVoiceLevel(0f);
                     if (matches == null || matches.isEmpty() || matches.get(0).trim().isEmpty()) {
-                        setAssistantMessage("I didn't catch that, sir. Please try again or type your request.");
+                        appendDialogue("J.A.R.V.I.S.", "I didn't catch that, sir. Please try again or type your request.");
                         setState("READY / NO SPEECH MATCH", JarvisPalette.AMBER,
                                 JarvisHologramView.Mode.IDLE);
                     } else {
