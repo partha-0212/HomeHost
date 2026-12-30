@@ -55,7 +55,8 @@ public final class JarvisCompanionActivity extends Activity
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable greeting = () -> {
-        if (!isFinishing() && !isDestroyed() && !hasInteracted) {
+        if (foreground && !hasGreeted && !isFinishing() && !isDestroyed() && !hasInteracted) {
+            hasGreeted = true;
             setAssistantMessage("Welcome back, sir. Your HomeHost console is ready.");
             speak("Welcome back, sir.");
         }
@@ -76,6 +77,8 @@ public final class JarvisCompanionActivity extends Activity
     private boolean voiceEnabled = true;
     private boolean listening;
     private boolean hasInteracted;
+    private boolean hasGreeted;
+    private boolean foreground;
     private boolean destroyed;
 
     @Override
@@ -299,13 +302,17 @@ public final class JarvisCompanionActivity extends Activity
     @Override
     protected void onResume() {
         super.onResume();
+        foreground = true;
         if (hologram != null) {
             hologram.setMotionEnabled(android.animation.ValueAnimator.areAnimatorsEnabled());
         }
+        scheduleGreeting();
     }
 
     @Override
     protected void onPause() {
+        foreground = false;
+        mainHandler.removeCallbacks(greeting);
         stopListening(false);
         if (textToSpeech != null) textToSpeech.stop();
         if (hologram != null) hologram.setMotionEnabled(false);
@@ -381,13 +388,19 @@ public final class JarvisCompanionActivity extends Activity
                 }
             });
             ttsReady = true;
-            if (!hasInteracted) mainHandler.postDelayed(greeting, 1850L);
+            scheduleGreeting();
         } catch (Exception error) {
             ttsReady = false;
             setAssistantMessage("The text interface is ready, but the selected speech voice could not be prepared.");
             setState("TEXT MODE / VOICE UNAVAILABLE",
                     JarvisPalette.AMBER, JarvisHologramView.Mode.IDLE);
         }
+    }
+
+    private void scheduleGreeting() {
+        if (!ttsReady || !foreground || hasGreeted || hasInteracted || destroyed) return;
+        mainHandler.removeCallbacks(greeting);
+        mainHandler.postDelayed(greeting, 1850L);
     }
 
     private void selectBritishVoice() {
@@ -551,6 +564,7 @@ public final class JarvisCompanionActivity extends Activity
                     JarvisHologramView.Mode.IDLE);
         } else {
             listening = false;
+            if (listenButton != null) listenButton.setText("◉  LISTEN");
         }
     }
 
