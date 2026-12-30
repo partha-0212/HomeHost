@@ -37,6 +37,7 @@ import com.homehost.nerdsonly.status.DeviceStatusSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Private, interactive J.A.R.V.I.S. companion surface.
@@ -54,13 +55,18 @@ public final class JarvisCompanionActivity extends Activity
     private static final String VOICE_ENABLED = "jarvis_companion_voice_enabled";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final JarvisPersona persona = new JarvisPersona();
+    private final ArrayList<String> dialogueHistory = new ArrayList<>();
     private final Runnable greeting = this::runGreeting;
 
     private void runGreeting() {
         if (foreground && !hasGreeted && !isFinishing() && !isDestroyed() && !hasInteracted) {
             hasGreeted = true;
-            setAssistantMessage("Welcome back, sir. Your HomeHost console is ready.");
-            speak("Welcome back, sir.");
+            String welcome = persona.welcomeBack();
+            appendDialogue("J.A.R.V.I.S.", welcome);
+            setState("PRESENCE / ATTENTIVE", JarvisPalette.CYAN_BRIGHT,
+                    JarvisHologramView.Mode.CONFIRMING);
+            speak(welcome);
         }
     }
 
@@ -82,6 +88,9 @@ public final class JarvisCompanionActivity extends Activity
     private boolean hasGreeted;
     private boolean foreground;
     private boolean destroyed;
+    private JarvisHologramView.Mode settledMode = JarvisHologramView.Mode.IDLE;
+    private int settledAccent = JarvisPalette.CYAN;
+    private String settledState = "READY / AWAITING REQUEST";
 
     @Override
     protected void onCreate(Bundle state) {
@@ -115,7 +124,7 @@ public final class JarvisCompanionActivity extends Activity
         content.addView(overline, JarvisComponents.matchWrap());
 
         FrameLayout stage = new FrameLayout(this);
-        LinearLayout.LayoutParams stageParams = new LinearLayout.LayoutParams(-1, dp(274));
+        LinearLayout.LayoutParams stageParams = new LinearLayout.LayoutParams(-1, dp(316));
         stageParams.topMargin = dp(2);
         content.addView(stage, stageParams);
         hologram = new JarvisHologramView(this);
@@ -134,12 +143,20 @@ public final class JarvisCompanionActivity extends Activity
         stateParams.topMargin = dp(7);
         content.addView(stateLabel, stateParams);
 
+        TextView signature = JarvisComponents.monoText(
+                this, "COMPOSED  /  OBSERVANT  /  PRECISE", 7.3f, JarvisPalette.MUTED);
+        signature.setGravity(Gravity.CENTER);
+        signature.setLetterSpacing(0.12f);
+        LinearLayout.LayoutParams signatureParams = JarvisComponents.matchWrap();
+        signatureParams.topMargin = dp(5);
+        content.addView(signature, signatureParams);
+
         content.addView(JarvisComponents.gap(this, 13));
         HudPanel messagePanel = JarvisComponents.panel(this, JarvisPalette.SURFACE);
-        messagePanel.addView(JarvisComponents.label(this, "J.A.R.V.I.S. / RESPONSE"),
+        messagePanel.addView(JarvisComponents.label(this, "J.A.R.V.I.S. / PERSONAL RESPONSE"),
                 JarvisComponents.matchWrap());
         conversation = JarvisComponents.bodyText(
-                this, "The holographic interface is initialising. Voice input remains disabled until requested.",
+                this, "The projection is ready, sir. I shall keep the reports precise and the theatrics to a sensible minimum.",
                 12, JarvisPalette.ICE);
         conversation.setGravity(Gravity.TOP | Gravity.START);
         conversation.setMinHeight(dp(48));
@@ -150,24 +167,31 @@ public final class JarvisCompanionActivity extends Activity
         content.addView(messagePanel, JarvisComponents.matchWrap());
 
         content.addView(JarvisComponents.gap(this, 11));
-        TextView quickLabel = JarvisComponents.label(this, "QUICK COMMANDS");
+        TextView quickLabel = JarvisComponents.label(this, "SUGGESTED REQUESTS");
         content.addView(quickLabel, JarvisComponents.matchWrap());
-        LinearLayout quickRow = JarvisComponents.row(this);
-        LinearLayout.LayoutParams quickParams = JarvisComponents.matchWrap();
-        quickParams.topMargin = dp(7);
-        content.addView(quickRow, quickParams);
-        TextView statusQuick = JarvisComponents.chip(this, "SYSTEM STATUS", JarvisPalette.CYAN);
-        statusQuick.setClickable(true);
-        statusQuick.setFocusable(true);
-        statusQuick.setOnClickListener(v -> submitCommand("Show system status"));
-        quickRow.addView(statusQuick, new LinearLayout.LayoutParams(0, -2, 1f));
-        View quickGap = new View(this);
-        quickRow.addView(quickGap, new LinearLayout.LayoutParams(dp(8), 1));
-        TextView nodesQuick = JarvisComponents.chip(this, "OPEN NODES", JarvisPalette.BLUE);
-        nodesQuick.setClickable(true);
-        nodesQuick.setFocusable(true);
-        nodesQuick.setOnClickListener(v -> submitCommand("Open nodes"));
-        quickRow.addView(nodesQuick, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        LinearLayout quickRowOne = JarvisComponents.row(this);
+        LinearLayout.LayoutParams quickRowParams = JarvisComponents.matchWrap();
+        quickRowParams.topMargin = dp(7);
+        content.addView(quickRowOne, quickRowParams);
+        quickRowOne.addView(quickCommand("FLEET STATUS", "System status", JarvisPalette.CYAN),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        quickRowOne.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        quickRowOne.addView(quickCommand("DEVICE LIST", "List devices", JarvisPalette.BLUE),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+
+        LinearLayout quickRowTwo = JarvisComponents.row(this);
+        LinearLayout.LayoutParams quickRowTwoParams = JarvisComponents.matchWrap();
+        quickRowTwoParams.topMargin = dp(6);
+        content.addView(quickRowTwo, quickRowTwoParams);
+        quickRowTwo.addView(quickCommand("BATTERY", "Battery report", JarvisPalette.AMBER),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        quickRowTwo.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        quickRowTwo.addView(quickCommand("SESSIONS", "Active sessions", JarvisPalette.BLUE),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        quickRowTwo.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
+        quickRowTwo.addView(quickCommand("HELP", "Help", JarvisPalette.CYAN_BRIGHT),
+                new LinearLayout.LayoutParams(0, -2, 1f));
 
         root.addView(buildComposer(), JarvisComponents.matchWrap());
 
@@ -276,6 +300,15 @@ public final class JarvisCompanionActivity extends Activity
         return composer;
     }
 
+    private TextView quickCommand(String label, String command, int accent) {
+        TextView chip = JarvisComponents.chip(this, label, accent);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setMinHeight(dp(38));
+        chip.setOnClickListener(v -> submitCommand(command));
+        return chip;
+    }
+
     private TextView hudButton(String label, boolean primary) {
         TextView button = JarvisComponents.bodyText(this, label, 10,
                 primary ? JarvisPalette.CANVAS : JarvisPalette.CYAN_BRIGHT);
@@ -363,8 +396,8 @@ public final class JarvisCompanionActivity extends Activity
             selectBritishVoice();
             // A lower pitch and slightly slower cadence give a calm, measured
             // synthetic assistant delivery without copying a performer's voice.
-            textToSpeech.setPitch(0.83f);
-            textToSpeech.setSpeechRate(0.89f);
+            textToSpeech.setPitch(0.79f);
+            textToSpeech.setSpeechRate(0.86f);
             textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String utteranceId) {
                     mainHandler.post(() -> {
@@ -376,8 +409,7 @@ public final class JarvisCompanionActivity extends Activity
                 @Override public void onDone(String utteranceId) {
                     mainHandler.post(() -> {
                         if (!destroyed && !listening) {
-                            setState("READY / AWAITING REQUEST", JarvisPalette.CYAN,
-                                    JarvisHologramView.Mode.IDLE);
+                            setState(settledState, settledAccent, settledMode);
                         }
                     });
                 }
@@ -411,14 +443,22 @@ public final class JarvisCompanionActivity extends Activity
             List<Voice> voices = textToSpeech.getVoices() == null
                     ? new ArrayList<>() : new ArrayList<>(textToSpeech.getVoices());
             Voice best = null;
+            int bestScore = Integer.MIN_VALUE;
             for (Voice candidate : voices) {
                 Locale locale = candidate.getLocale();
                 if (locale == null || !"en".equalsIgnoreCase(locale.getLanguage())
                         || !"GB".equalsIgnoreCase(locale.getCountry())) continue;
+                Set<String> features = candidate.getFeatures();
+                if (features != null && (features.contains(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS)
+                        || features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED))) continue;
                 String name = candidate.getName() == null
                         ? "" : candidate.getName().toLowerCase(Locale.ROOT);
                 if (name.contains("network")) continue;
-                if (best == null || candidate.getQuality() > best.getQuality()) best = candidate;
+                int score = candidate.getQuality() * 100 - candidate.getLatency();
+                if (best == null || score > bestScore) {
+                    best = candidate;
+                    bestScore = score;
+                }
             }
             if (best != null) textToSpeech.setVoice(best);
         } catch (Exception ignored) {
@@ -488,24 +528,29 @@ public final class JarvisCompanionActivity extends Activity
                 }
 
                 @Override public void onBeginningOfSpeech() {
-                    setState("VOICE CAPTURE ACTIVE", JarvisPalette.CYAN_BRIGHT,
+                    setState("LISTENING / YOUR TURN", JarvisPalette.CYAN_BRIGHT,
                             JarvisHologramView.Mode.LISTENING);
                 }
 
-                @Override public void onRmsChanged(float rmsdB) { }
+                @Override public void onRmsChanged(float rmsdB) {
+                    float level = Math.max(0f, Math.min(1f, (rmsdB + 12f) / 34f));
+                    if (hologram != null) hologram.setVoiceLevel(level);
+                }
 
                 @Override public void onBufferReceived(byte[] buffer) { }
 
                 @Override public void onEndOfSpeech() {
                     listening = false;
                     listenButton.setText("◉  LISTEN");
-                    setState("ANALYSING REQUEST", JarvisPalette.BLUE,
+                    if (hologram != null) hologram.setVoiceLevel(0f);
+                    setState("ANALYSING / INTERPRETING", JarvisPalette.BLUE,
                             JarvisHologramView.Mode.THINKING);
                 }
 
                 @Override public void onError(int error) {
                     listening = false;
                     listenButton.setText("◉  LISTEN");
+                    if (hologram != null) hologram.setVoiceLevel(0f);
                     String message = recognitionError(error);
                     setAssistantMessage(message);
                     setState("READY / VOICE INPUT ENDED", JarvisPalette.AMBER,
@@ -517,6 +562,7 @@ public final class JarvisCompanionActivity extends Activity
                     listenButton.setText("◉  LISTEN");
                     ArrayList<String> matches = results == null ? null
                             : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (hologram != null) hologram.setVoiceLevel(0f);
                     if (matches == null || matches.isEmpty() || matches.get(0).trim().isEmpty()) {
                         setAssistantMessage("I didn't catch that, sir. Please try again or type your request.");
                         setState("READY / NO SPEECH MATCH", JarvisPalette.AMBER,
@@ -562,11 +608,12 @@ public final class JarvisCompanionActivity extends Activity
         if (showReady) {
             listening = false;
             if (listenButton != null) listenButton.setText("◉  LISTEN");
-            if (!destroyed) setState("READY / AWAITING REQUEST", JarvisPalette.CYAN,
-                    JarvisHologramView.Mode.IDLE);
+            if (hologram != null) hologram.setVoiceLevel(0f);
+            if (!destroyed) setState(settledState, settledAccent, settledMode);
         } else {
             listening = false;
             if (listenButton != null) listenButton.setText("◉  LISTEN");
+            if (hologram != null) hologram.setVoiceLevel(0f);
         }
     }
 
@@ -589,141 +636,54 @@ public final class JarvisCompanionActivity extends Activity
     private void submitCommand(String raw) {
         if (raw == null || raw.trim().isEmpty()) return;
         hasInteracted = true;
+        mainHandler.removeCallbacks(greeting);
         String command = raw.trim();
         commandInput.setText("");
         hideKeyboard();
-        setState("ANALYSING REQUEST", JarvisPalette.BLUE,
+
+        if (isStopSpeechCommand(command)) {
+            if (textToSpeech != null) textToSpeech.stop();
+        }
+
+        setState("ANALYSING / INTERPRETING", JarvisPalette.BLUE,
                 JarvisHologramView.Mode.THINKING);
+        JarvisPersona.Reply response = persona.answer(command, snapshot,
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                        || checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        == PackageManager.PERMISSION_GRANTED);
 
-        String normalized = command.toLowerCase(Locale.ROOT);
-        String response;
-        if (isStatusRequest(normalized)) {
-            response = statusSummary();
-            setAssistantMessage("YOU  /  " + command + "\n\nJ.A.R.V.I.S.  /  " + response);
-            speak(response);
-            return;
+        appendDialogue("YOU", command);
+        appendDialogue("J.A.R.V.I.S.", response.text);
+        setState(stateFor(response.mode), response.accent, response.mode);
+
+        if (response.spoken != null && !response.spoken.isEmpty()
+                && !isStopSpeechCommand(command)) {
+            speak(response.spoken);
         }
 
-        if (isNavigationRequest(normalized)) {
-            String destination = resolveDestination(normalized);
-            if (destination != null) {
-                response = "Certainly, sir. Opening " + destinationLabel(destination) + ".";
-                setAssistantMessage("YOU  /  " + command + "\n\nJ.A.R.V.I.S.  /  " + response);
-                speak(response);
-                final String route = destination;
-                mainHandler.postDelayed(() -> {
-                    if (!isFinishing() && !isDestroyed()) openDashboardPage(route);
-                }, 1050L);
-                return;
-            }
+        if (response.route != null) {
+            final String route = response.route;
+            mainHandler.postDelayed(() -> {
+                if (!isFinishing() && !isDestroyed()) openDashboardPage(route);
+            }, 1250L);
         }
+    }
 
-        if (isGreeting(normalized)) {
-            response = "Good to hear from you, sir. How may I assist?";
-        } else if (normalized.contains("what can you do") || normalized.equals("help")
-                || normalized.contains("your capabilities")) {
-            response = "I can summarise the current HomeHost device-status feed, and open the Nodes, Data, Notes, Comms, Systems or Core workspaces. General conversation and remote-control actions are not connected to this companion yet.";
-        } else if (normalized.contains("thank")) {
-            response = "You're welcome, sir.";
-        } else {
-            response = "I'm operating as the local HomeHost companion in this build. I can read reported device status and navigate the protected workspaces, but that request is not connected to an assistant service yet.";
+    private boolean isStopSpeechCommand(String command) {
+        String text = command.toLowerCase(Locale.ROOT);
+        return text.contains("stop speaking") || text.contains("cancel speech")
+                || text.equals("be quiet") || text.equals("silence");
+    }
+
+    private String stateFor(JarvisHologramView.Mode mode) {
+        switch (mode) {
+            case LISTENING: return "LISTENING / YOUR TURN";
+            case THINKING: return "ANALYSING / INTERPRETING";
+            case SPEAKING: return "SPEAKING / RESPONSE";
+            case CONFIRMING: return "COMMAND / ACKNOWLEDGED";
+            case ALERT: return "ATTENTION / REPORT REVIEW";
+            default: return "PRESENCE / ATTENTIVE";
         }
-        setAssistantMessage("YOU  /  " + command + "\n\nJ.A.R.V.I.S.  /  " + response);
-        speak(response);
-    }
-
-    private boolean isStatusRequest(String text) {
-        return text.contains("status") || text.contains("how many devices")
-                || text.contains("device count") || text.contains("are any devices online")
-                || text.contains("connected devices") || text.contains("fleet readiness");
-    }
-
-    private boolean isNavigationRequest(String text) {
-        return text.startsWith("open ") || text.startsWith("show me ")
-                || text.startsWith("take me to ") || text.startsWith("go to ")
-                || text.startsWith("navigate to ") || text.startsWith("launch ");
-    }
-
-    private String resolveDestination(String text) {
-        if (text.contains("node") || text.contains("device mesh")) return "NODES";
-        if (text.contains("data") || text.contains("storage")
-                || text.contains("file") || text.contains("transfer")) return "DATA";
-        if (text.contains("note")) return "NOTES";
-        if (text.contains("comms") || text.contains("call") || text.contains("communication")) return "COMMS";
-        if (text.contains("system") || text.contains("diagnostic")) return "SYSTEMS";
-        if (text.contains("core") || text.contains("home") || text.contains("dashboard")) return "CORE";
-        return null;
-    }
-
-    private boolean isGreeting(String text) {
-        return text.equals("hello") || text.equals("hi") || text.equals("hey")
-                || text.equals("good morning") || text.equals("good afternoon")
-                || text.equals("good evening") || text.equals("hello jarvis")
-                || text.equals("hey jarvis");
-    }
-
-    private String destinationLabel(String destination) {
-        if ("NODES".equals(destination)) return "the device mesh";
-        if ("DATA".equals(destination)) return "data and storage";
-        if ("NOTES".equals(destination)) return "Notes";
-        if ("COMMS".equals(destination)) return "Comms and access";
-        if ("SYSTEMS".equals(destination)) return "Systems diagnostics";
-        return "the Core overview";
-    }
-
-    private String statusSummary() {
-        DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Device>> report = snapshot.getDevices();
-        if (!report.hasValue()) {
-            String detail = report.getDetail().isEmpty()
-                    ? "No current device inventory is available." : report.getDetail();
-            return "I cannot verify the registered devices. The inventory feed is "
-                    + report.getAvailability().name().toLowerCase(Locale.ROOT)
-                    + ". " + detail;
-        }
-
-        List<DeviceStatusSnapshot.Device> devices = report.getValue();
-        int online = 0;
-        int offline = 0;
-        int stale = 0;
-        int unverified = 0;
-        int sessions = 0;
-        int transfers = 0;
-        boolean sessionsVerified = true;
-        boolean transfersVerified = true;
-
-        for (DeviceStatusSnapshot.Device device : devices) {
-            DeviceStatusSnapshot.Report<DeviceStatusSnapshot.ConnectionState> connection =
-                    device.getConnection();
-            if (connection.isCurrent()) {
-                if (connection.getValue() == DeviceStatusSnapshot.ConnectionState.ONLINE) online++;
-                else if (connection.getValue() == DeviceStatusSnapshot.ConnectionState.OFFLINE) offline++;
-                else unverified++;
-            } else if (connection.isStale()) {
-                stale++;
-            } else {
-                unverified++;
-            }
-
-            DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.ActiveSession>> sessionReport =
-                    device.getActiveSessions();
-            if (sessionReport.hasValue()) sessions += sessionReport.getValue().size();
-            else sessionsVerified = false;
-
-            DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> transferReport =
-                    device.getActiveTransfers();
-            if (transferReport.hasValue()) transfers += transferReport.getValue().size();
-            else transfersVerified = false;
-        }
-
-        String sessionText = sessionsVerified ? String.valueOf(sessions) : "not fully verified";
-        String transferText = transfersVerified ? String.valueOf(transfers) : "not fully verified";
-        String freshness = report.isStale() ? " The inventory itself is stale." : "";
-        return "The account reports " + devices.size() + " registered "
-                + (devices.size() == 1 ? "device" : "devices") + ". "
-                + online + " have a current online report, " + offline
-                + " have a current offline report, " + stale + " have stale connection data, and "
-                + unverified + " are unverified. Active sessions: " + sessionText
-                + ". Active transfers: " + transferText + "." + freshness;
     }
 
     private void openDashboardPage(String route) {
@@ -738,7 +698,25 @@ public final class JarvisCompanionActivity extends Activity
         if (conversation != null) conversation.setText(value);
     }
 
+    private void appendDialogue(String speaker, String message) {
+        dialogueHistory.add(speaker + "  /  " + message);
+        while (dialogueHistory.size() > 8) dialogueHistory.remove(0);
+        if (conversation != null) {
+            StringBuilder transcript = new StringBuilder();
+            for (String line : dialogueHistory) {
+                if (transcript.length() > 0) transcript.append("\\n\\n");
+                transcript.append(line);
+            }
+            conversation.setText(transcript.toString());
+        }
+    }
+
     private void setState(String label, int colour, JarvisHologramView.Mode mode) {
+        if (mode != JarvisHologramView.Mode.SPEAKING) {
+            settledState = label;
+            settledAccent = colour;
+            settledMode = mode;
+        }
         if (stateLabel != null) {
             stateLabel.setText("●  " + label);
             stateLabel.setTextColor(colour);
@@ -748,8 +726,10 @@ public final class JarvisCompanionActivity extends Activity
 
     private void speak(String text) {
         if (!voiceEnabled || !ttsReady || textToSpeech == null || isMuted()) {
-            if (!voiceEnabled) setState("TEXT MODE / VOICE MUTED", JarvisPalette.MUTED,
-                    JarvisHologramView.Mode.IDLE);
+            if (!voiceEnabled || isMuted()) {
+                setState("TEXT / SPEECH MUTED", JarvisPalette.MUTED,
+                        JarvisHologramView.Mode.IDLE);
+            }
             return;
         }
         float gain = Math.max(0f, Math.min(1f,
