@@ -383,7 +383,7 @@ public final class JarvisHologramView extends View {
         paint.setStrokeWidth(dp(2.25f));
         paint.setColor(withAlpha(0xFF35DDF4, revealAlpha));
         canvas.drawPath(path, paint);
-        torsoClip.set(path);
+        clip.set(path);
 
         // Shoulder caps and upper-arm plates.
         drawShoulder(canvas, -1f, r, revealAlpha);
@@ -393,7 +393,7 @@ public final class JarvisHologramView extends View {
 
         // The chest mesh uses curved plate seams rather than a rectangular grid.
         canvas.save();
-        canvas.clipPath(torsoClip);
+        canvas.clipPath(clip);
         paint.setStrokeWidth(dp(0.8f));
         paint.setColor(withAlpha(0x8876B6E8, revealAlpha));
         for (int i = 0; i < 7; i++) {
