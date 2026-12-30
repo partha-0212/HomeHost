@@ -257,20 +257,23 @@ final class JarvisPersona {
             String answer = "There are no registered devices in the current account inventory, sir.";
             return reply(answer, answer, null, JarvisHologramView.Mode.IDLE, JarvisPalette.AMBER);
         }
+        boolean partial = report.isStale();
         StringBuilder text = new StringBuilder("I have ");
         text.append(devices.size()).append(" registered ")
                 .append(plural(devices.size(), "device")).append(", sir. ");
         for (int i = 0; i < devices.size(); i++) {
             DeviceStatusSnapshot.Device device = devices.get(i);
+            if (!device.getConnection().isCurrent()) partial = true;
             if (i > 0) text.append(" ");
             text.append(deviceName(device)).append(" — ")
                     .append(connectionPhrase(device.getConnection())).append(".");
         }
-        if (report.isStale()) text.append(" The inventory is stale, so these details should not be treated as current.");
+        if (report.isStale()) text.append(" The inventory is stale.");
+        if (partial) text.append(" Some connection details are stale or unverified.");
         String answer = text.toString();
         return reply(answer, answer, null,
-                report.isStale() ? JarvisHologramView.Mode.ALERT : JarvisHologramView.Mode.CONFIRMING,
-                report.isStale() ? JarvisPalette.AMBER : JarvisPalette.CYAN_BRIGHT);
+                partial ? JarvisHologramView.Mode.ALERT : JarvisHologramView.Mode.CONFIRMING,
+                partial ? JarvisPalette.AMBER : JarvisPalette.CYAN_BRIGHT);
     }
 
     private Reply batteryReport(DeviceStatusSnapshot snapshot) {
@@ -284,6 +287,7 @@ final class JarvisPersona {
         }
         StringBuilder text = new StringBuilder("Battery report, sir. ");
         boolean any = false;
+        boolean stale = report.isStale();
         for (DeviceStatusSnapshot.Device device : devices) {
             DeviceStatusSnapshot.Report<Integer> battery = device.getBatteryPercent();
             if (!battery.hasValue()) {
@@ -292,19 +296,23 @@ final class JarvisPersona {
                 continue;
             }
             any = true;
+            if (battery.isStale()) stale = true;
             text.append(deviceName(device)).append(": ")
                     .append(battery.getValue()).append(" per cent");
             if (battery.isStale()) text.append(", last reported value");
             DeviceStatusSnapshot.Report<Boolean> charging = device.getCharging();
             if (charging.isCurrent()) text.append(charging.getValue() ? ", charging" : ", not charging");
-            else if (charging.isStale()) text.append(", charging state is stale");
+            else if (charging.isStale()) {
+                stale = true;
+                text.append(", charging state is stale");
+            }
             text.append(". ");
         }
         if (!any) text.append("No current battery values have been reported.");
         String answer = text.toString().trim();
         return reply(answer, answer, null,
-                any ? JarvisHologramView.Mode.CONFIRMING : JarvisHologramView.Mode.ALERT,
-                any ? JarvisPalette.CYAN_BRIGHT : JarvisPalette.AMBER);
+                !any || stale ? JarvisHologramView.Mode.ALERT : JarvisHologramView.Mode.CONFIRMING,
+                !any || stale ? JarvisPalette.AMBER : JarvisPalette.CYAN_BRIGHT);
     }
 
     private Reply sessionReport(DeviceStatusSnapshot snapshot) {
