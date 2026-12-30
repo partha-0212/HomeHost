@@ -234,6 +234,25 @@ public final class JarvisHologramView extends View {
         paint.setColor(0x99E6B36F);
         canvas.drawArc(oval, motion * 2.1f + 20f, 24f, false, paint);
 
+        // A rotating triangular core glyph sits at the tunnel's vanishing point.
+        // It is a decorative identity mark, not a telemetry indicator.
+        canvas.save();
+        canvas.translate(0f, r * 0.53f);
+        canvas.rotate(motion * 18f);
+        float glyph = r * 0.105f;
+        path.reset();
+        path.moveTo(0f, -glyph);
+        path.lineTo(glyph * 0.88f, glyph * 0.62f);
+        path.lineTo(-glyph * 0.88f, glyph * 0.62f);
+        path.close();
+        paint.setStrokeWidth(dp(1.15f));
+        paint.setColor(0xBB9AF4FF);
+        canvas.drawPath(path, paint);
+        paint.setStrokeWidth(dp(0.7f));
+        paint.setColor(0x88E6B36F);
+        canvas.drawCircle(0f, 0f, glyph * 1.24f, paint);
+        canvas.restore();
+
         paint.setStrokeWidth(dp(0.8f));
         paint.setColor(0x6676B6E8);
         for (int i = 0; i < 48; i++) {
@@ -294,14 +313,21 @@ public final class JarvisHologramView extends View {
 
     private void drawEnvoy(Canvas canvas, float cx, float cy, float r,
                            float reveal, float t) {
-        float revealAlpha = 0.12f + 0.88f * reveal;
+        float presence = mode == Mode.THINKING
+                ? 0.56f + 0.05f * (float) Math.sin(t * 2.2f)
+                : mode == Mode.ALERT ? 0.88f : 1f;
+        float revealAlpha = (0.12f + 0.88f * reveal) * presence;
         float breath = (float) Math.sin(t * 1.25f);
         float headTurn = (float) Math.sin(t * 0.44f) * 0.035f;
-        float gesture = mode == Mode.SPEAKING
-                ? (float) Math.sin(t * 2.8f) * 0.055f
-                : mode == Mode.LISTENING
-                    ? voiceLevel * 0.045f
-                    : (float) Math.sin(t * 0.78f) * 0.018f;
+        float gesture;
+        switch (mode) {
+            case SPEAKING: gesture = (float) Math.sin(t * 2.8f) * 0.085f; break;
+            case LISTENING: gesture = voiceLevel * 0.065f; break;
+            case THINKING: gesture = 0.035f + 0.025f * (float) Math.sin(t * 1.7f); break;
+            case CONFIRMING: gesture = 0.075f + 0.012f * (float) Math.sin(t * 2.3f); break;
+            case ALERT: gesture = 0.10f + 0.018f * (float) Math.sin(t * 2.0f); break;
+            default: gesture = (float) Math.sin(t * 0.78f) * 0.018f; break;
+        }
 
         canvas.save();
         canvas.translate(cx, cy - r * 0.01f);
@@ -351,6 +377,25 @@ public final class JarvisHologramView extends View {
         canvas.drawLine(0, -r * 0.83f, 0, -r * 0.70f, paint);
         canvas.drawLine(-r * 0.20f, -r * 0.59f, -r * 0.16f, -r * 0.49f, paint);
         canvas.drawLine(r * 0.20f, -r * 0.59f, r * 0.16f, -r * 0.49f, paint);
+
+        // Narrow, luminous optical slits give the helmet a recognisable gaze.
+        float gaze = (float) Math.sin(t * 0.52f) * r * 0.012f;
+        float eyePulse = mode == Mode.LISTENING ? 0.72f + voiceLevel * 0.28f
+                : mode == Mode.THINKING ? 0.62f + 0.38f * pulse(t)
+                : 0.64f + 0.36f * pulse(t);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(dp(3.8f));
+        paint.setColor(withAlpha(0x5535DDF4, revealAlpha * eyePulse));
+        canvas.drawLine(-r * 0.132f, -r * 0.60f, -r * 0.045f + gaze, -r * 0.58f, paint);
+        canvas.drawLine(r * 0.132f, -r * 0.60f, r * 0.045f + gaze, -r * 0.58f, paint);
+        paint.setStrokeWidth(dp(1.25f));
+        paint.setColor(withAlpha(0xFFE6FDFF, revealAlpha * eyePulse));
+        canvas.drawLine(-r * 0.126f, -r * 0.60f, -r * 0.047f + gaze, -r * 0.582f, paint);
+        canvas.drawLine(r * 0.126f, -r * 0.60f, r * 0.047f + gaze, -r * 0.582f, paint);
+        paint.setStrokeWidth(dp(0.85f));
+        paint.setColor(withAlpha(0xFF76B6E8, revealAlpha));
+        canvas.drawLine(-r * 0.12f, -r * 0.47f, 0f, -r * 0.445f, paint);
+        canvas.drawLine(0f, -r * 0.445f, r * 0.12f, -r * 0.47f, paint);
 
         // Neck and collar stack.
         paint.setStrokeWidth(dp(2f));
