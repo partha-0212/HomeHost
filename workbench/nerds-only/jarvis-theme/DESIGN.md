@@ -95,6 +95,63 @@ The standalone workbench preview has no signed-in host or SAF folder grants, so 
 - eadmin2/jarvis_ai is MIT-licensed and demonstrates a local voice/HUD control-centre composition, but it depends on a Hermes Agent, a Python service and optional ElevenLabs voice. It is not a suitable UI dependency for this mobile-only aesthetic slice. Source: https://github.com/eadmin2/jarvis_ai
 - Fan repositories without a verifiable license were not copied or bundled. No film-derived images, Marvel logos, Iron Man marks, voice lines or soundtrack assets are used.
 
+## Companion interface
+
+The Core dashboard opens a dedicated J.A.R.V.I.S. companion surface inside the protected theme module. This is an interactive presentation and local command layer, not a wallpaper playback surface.
+
+### Projection choreography
+
+The companion uses one native, hardware-accelerated Android View with a deliberately layered drawing order:
+
+1. Deep navy atmosphere, restrained point field and a low-contrast engineering grid establish the projection volume.
+2. A physical-looking emitter pad energises with concentric rotating rings. A narrow vertical light column marks the projection axis.
+3. A receding, five-plane reactor tunnel forms behind the figure. Elliptical depth rings, connecting vanes, rotating arc segments and amber registration marks provide the layered mechanical depth from the reference.
+4. Cyan particles converge from the perimeter. A horizontal reconstruction plane reveals the original synthetic envoy from its boots upward instead of fading a complete image in all at once.
+5. The envoy resolves into an articulated wireframe: faceted helmet, collar stack, layered shoulder plates, jointed arms, segmented torso and emitter, pelvis, knees and boots. Very small head/body drift and gesture changes keep the figure present without turning the dashboard into an idle cartoon.
+6. A moving scan plane, corner registration brackets, tiny status captions and state-linked telemetry bars complete the instrument.
+
+The reference's visual grammar is retained—blue particle construction, a luminous chest focus, concentric depth, rotating reactor geometry, dark negative space and restrained amber callouts—but the armour geometry and drawing are original project artwork. It is not an Iron Man model or a traced frame.
+
+### Presence and motion language
+
+The hologram reacts to six semantic states:
+
+| State | Visual behaviour | Voice behaviour |
+|---|---|---|
+| IDLE | Slow orbit rotation, soft emitter pulse, restrained breathing motion | Measured conversational cadence |
+| LISTENING | Faster focus rings; chest response and projection field react to microphone energy | No spoken interruption |
+| THINKING | Faster orbital scan, rotating amber analysis reticle | Brief acknowledgement followed by result |
+| SPEAKING | Chest emitter pulses in a faster rhythm; figure gesture becomes subtly more expressive | Lower-register, en-GB preference, carefully paced |
+| CONFIRMING | Short, brighter ring acknowledgement | Slightly brisker delivery |
+| ALERT | Amber attention marks and deliberate pulse | Slower, lower delivery; reports uncertainty explicitly |
+
+The assembly reveal runs once when the view is created. Animations stop when the view detaches or Android disables system animations. The view has no network dependency and uses no video, WebView, Lottie or external rendering runtime.
+
+### Character direction
+
+J.A.R.V.I.S. is composed, observant, precise and courteously formal. The humour is dry and infrequent; it should feel like a capable systems concierge, not a quippy chatbot. It uses "sir" naturally, avoids repeating the same acknowledgement, and keeps answers proportionate to the request.
+
+The local persona layer provides:
+- Context-sensitive greetings based on local time.
+- Distinct acknowledgements, thanks, restrained humour, a concise identity explanation and a transparent capability explanation.
+- Local time/date responses.
+- Status, registered-device, connection, battery, session and transfer reports from the shared read-only DeviceStatusSnapshot.
+- Navigation to Core, Nodes, Data, Notes, Comms and Systems.
+- A repeat-last-response affordance based on the current Activity session.
+- Explicitly bounded fallbacks when a request exceeds the functions connected to this build.
+
+The command layer is deterministic, not a hidden LLM. Stale session and transfer reports are excluded from live counts; stale battery readings are identified as last-reported values; unavailable values remain unavailable. The companion does not claim general reasoning, background monitoring, or remote actions that are not implemented.
+
+### Voice and privacy
+
+- Speech output uses Android TextToSpeech, preferring an installed/offline en-GB voice and a lower-pitch, measured cadence. Delivery changes subtly for acknowledgements and attention-worthy reports. The actual timbre depends on the installed Android TTS engine; this is not a recording or clone of a film performer.
+- Speech respects the app-wide mute and Nerds Only feedback-volume preferences, plus a separate persistent companion voice toggle.
+- Voice input is push-to-talk only. The microphone is not opened until the user taps LISTEN and grants Android's RECORD_AUDIO permission.
+- Input level is used only to animate the hologram during that explicit capture session. Capture is cancelled when the companion leaves the foreground.
+- Android's configured speech-recognition service performs recognition. Offline recognition depends on the installed engine. There is no wake-word listener or background microphone service.
+
+No video frames, film-derived suit artwork, recorded voice line, Marvel logos or soundtrack are bundled.
+
 ## Later integration contract
 
 The future J.A.R.V.I.S. workspace should pass actual feature state to these UI components. Examples:

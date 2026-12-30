@@ -18,4 +18,5 @@ android {
 
 dependencies {
     api(project(":device-status"))
+    testImplementation("junit:junit:4.13.2")
 }
