@@ -62,7 +62,7 @@ public final class JarvisCompanionActivity extends Activity
     private void runGreeting() {
         if (foreground && !hasGreeted && !isFinishing() && !isDestroyed() && !hasInteracted) {
             hasGreeted = true;
-            String welcome = persona.welcomeBack();
+            String welcome = persona.welcomeBack(snapshot);
             appendDialogue("J.A.R.V.I.S.", welcome);
             lastResponseSpoken = welcome;
             lastResponseMode = JarvisHologramView.Mode.CONFIRMING;
