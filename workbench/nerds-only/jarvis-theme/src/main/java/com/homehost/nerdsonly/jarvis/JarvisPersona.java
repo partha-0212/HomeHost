@@ -50,7 +50,12 @@ final class JarvisPersona {
         }
 
         if (isGreeting(command)) return greeting(command);
-        if (containsAny(command, "who are you", "what are you", "introduce yourself")) {
+        if (containsAny(command, "what are you doing", "what are you working on")) {
+            String answer = "Maintaining a clear picture of the reports supplied to this console, sir. I am not monitoring beyond the data the application actually provides. It is a rather important distinction.";
+            return reply(answer, answer, null, JarvisHologramView.Mode.IDLE, JarvisPalette.CYAN);
+        }
+        if (command.equals("who are you") || command.equals("what are you")
+                || containsAny(command, "introduce yourself")) {
             return reply(
                     "J.A.R.V.I.S. Personal systems interface. I provide a composed view of HomeHost's reported device state and a direct route into its protected workspaces. I do not invent telemetry, and I do not initiate device actions without an implemented, authorised service.",
                     "I am J.A.R.V.I.S., sir. Your personal systems interface. I provide a clear view of HomeHost's reported state, and a direct route into its protected workspaces. I do not invent telemetry, and I do not initiate device actions without an authorised service.",
@@ -154,13 +159,15 @@ final class JarvisPersona {
                     null, JarvisHologramView.Mode.IDLE, JarvisPalette.AMBER);
         }
 
-        if (containsAny(command, "what are you doing", "what are you working on")) {
-            String answer = "Maintaining a clear picture of the reports supplied to this console, sir. I am not monitoring beyond the data the application actually provides. It is a rather important distinction.";
-            return reply(answer, answer, null, JarvisHologramView.Mode.IDLE, JarvisPalette.CYAN);
-        }
-
         String fallback = "I'm afraid that request is outside the functions connected to this build, sir. I can inspect the HomeHost status reports or take you to one of the six protected workspaces. I shall not pretend to have done something I cannot.";
         return reply(fallback, fallback, null, JarvisHologramView.Mode.IDLE, JarvisPalette.MUTED);
+    }
+
+    String welcomeBack() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String greeting = hour < 12 ? "Good morning"
+                : hour < 17 ? "Good afternoon" : "Good evening";
+        return greeting + ", sir. The console is ready, the projection is stable, and I am at your service. Shall we begin?";
     }
 
     private Reply greeting(String command) {
@@ -193,7 +200,7 @@ final class JarvisPersona {
 
         int online = 0;
         int offline = 0;
-        int stale = report.isStale() ? 1 : 0;
+        int stale = 0;
         int unknown = 0;
         int sessions = 0;
         int transfers = 0;
@@ -215,18 +222,18 @@ final class JarvisPersona {
 
             DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.ActiveSession>> sessionsReport =
                     device.getActiveSessions();
-            if (sessionsReport.hasValue()) sessions += sessionsReport.getValue().size();
+            if (sessionsReport.isCurrent()) sessions += sessionsReport.getValue().size();
             else sessionComplete = false;
 
             DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> transfersReport =
                     device.getActiveTransfers();
-            if (transfersReport.hasValue()) transfers += transfersReport.getValue().size();
+            if (transfersReport.isCurrent()) transfers += transfersReport.getValue().size();
             else transferComplete = false;
         }
 
         String sessionValue = sessionComplete ? String.valueOf(sessions) : "not fully verified";
         String transferValue = transferComplete ? String.valueOf(transfers) : "not fully verified";
-        boolean attention = offline > 0 || stale > 0 || unknown > 0;
+        boolean attention = offline > 0 || stale > 0 || unknown > 0 || report.isStale();
         String opening = attention
                 ? "The fleet report requires a little attention, sir."
                 : "The current fleet report is orderly, sir.";
@@ -310,7 +317,7 @@ final class JarvisPersona {
         for (DeviceStatusSnapshot.Device device : report.getValue()) {
             DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.ActiveSession>> sessions =
                     device.getActiveSessions();
-            if (!sessions.hasValue()) {
+            if (!sessions.isCurrent()) {
                 complete = false;
                 continue;
             }
@@ -347,7 +354,7 @@ final class JarvisPersona {
         for (DeviceStatusSnapshot.Device device : report.getValue()) {
             DeviceStatusSnapshot.Report<List<DeviceStatusSnapshot.Transfer>> transfers =
                     device.getActiveTransfers();
-            if (!transfers.hasValue()) {
+            if (!transfers.isCurrent()) {
                 complete = false;
                 continue;
             }
@@ -470,8 +477,11 @@ final class JarvisPersona {
     }
 
     private boolean isGreeting(String command) {
-        return containsAny(command, "hello", "hi jarvis", "hey jarvis", "good morning",
-                "good afternoon", "good evening", "howdy");
+        return command.equals("hi") || command.equals("hello") || command.equals("hey")
+                || command.equals("howdy") || command.equals("hello jarvis")
+                || command.equals("hi jarvis") || command.equals("hey jarvis")
+                || command.equals("good morning") || command.equals("good afternoon")
+                || command.equals("good evening");
     }
 
     private boolean isHelp(String command) {
