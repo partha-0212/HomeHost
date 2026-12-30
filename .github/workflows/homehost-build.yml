@@ -6,6 +6,7 @@ on:
     branches: [main, mochi-hub-foundation]
     paths:
       - 'android/**'
+      - 'workbench/nerds-only/**'
       - 'web/**'
       - 'config/**'
       - 'scripts/**'
@@ -23,6 +24,7 @@ on:
   pull_request:
     paths:
       - 'android/**'
+      - 'workbench/nerds-only/**'
       - 'web/**'
       - 'config/**'
       - 'scripts/**'
