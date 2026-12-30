@@ -64,9 +64,12 @@ public final class JarvisCompanionActivity extends Activity
             hasGreeted = true;
             String welcome = persona.welcomeBack();
             appendDialogue("J.A.R.V.I.S.", welcome);
+            lastResponseSpoken = welcome;
+            lastResponseMode = JarvisHologramView.Mode.CONFIRMING;
+            lastResponseAccent = JarvisPalette.CYAN_BRIGHT;
             setState("PRESENCE / ATTENTIVE", JarvisPalette.CYAN_BRIGHT,
                     JarvisHologramView.Mode.CONFIRMING);
-            speak(welcome);
+            speak(welcome, lastResponseMode);
         }
     }
 
@@ -91,6 +94,9 @@ public final class JarvisCompanionActivity extends Activity
     private JarvisHologramView.Mode settledMode = JarvisHologramView.Mode.IDLE;
     private int settledAccent = JarvisPalette.CYAN;
     private String settledState = "READY / AWAITING REQUEST";
+    private String lastResponseSpoken;
+    private JarvisHologramView.Mode lastResponseMode = JarvisHologramView.Mode.IDLE;
+    private int lastResponseAccent = JarvisPalette.CYAN;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -645,6 +651,21 @@ public final class JarvisCompanionActivity extends Activity
             if (textToSpeech != null) textToSpeech.stop();
         }
 
+        if (isRepeatCommand(command)) {
+            appendDialogue("YOU", command);
+            if (lastResponseSpoken == null || lastResponseSpoken.isEmpty()) {
+                String nothingToRepeat = "I have not yet given a response in this session, sir.";
+                appendDialogue("J.A.R.V.I.S.", nothingToRepeat);
+                setState("PRESENCE / ATTENTIVE", JarvisPalette.CYAN,
+                        JarvisHologramView.Mode.IDLE);
+            } else {
+                appendDialogue("J.A.R.V.I.S.", "Certainly, sir. " + lastResponseSpoken);
+                setState("REPEATING / LAST RESPONSE", lastResponseAccent, lastResponseMode);
+                speak(lastResponseSpoken, lastResponseMode);
+            }
+            return;
+        }
+
         setState("ANALYSING / INTERPRETING", JarvisPalette.BLUE,
                 JarvisHologramView.Mode.THINKING);
         JarvisPersona.Reply response = persona.answer(command, snapshot,
@@ -658,15 +679,25 @@ public final class JarvisCompanionActivity extends Activity
 
         if (response.spoken != null && !response.spoken.isEmpty()
                 && !isStopSpeechCommand(command)) {
-            speak(response.spoken);
+            lastResponseSpoken = response.spoken;
+            lastResponseMode = response.mode;
+            lastResponseAccent = response.accent;
+            speak(response.spoken, response.mode);
         }
 
         if (response.route != null) {
             final String route = response.route;
             mainHandler.postDelayed(() -> {
                 if (!isFinishing() && !isDestroyed()) openDashboardPage(route);
-            }, 1250L);
+            }, Math.min(3200L, Math.max(1500L, response.spoken.length() * 30L)));
         }
+    }
+
+    private boolean isRepeatCommand(String command) {
+        String text = command.toLowerCase(Locale.ROOT);
+        return text.equals("repeat") || text.equals("repeat that")
+                || text.equals("say that again") || text.equals("repeat your last response")
+                || text.equals("could you repeat that");
     }
 
     private boolean isStopSpeechCommand(String command) {
@@ -725,6 +756,10 @@ public final class JarvisCompanionActivity extends Activity
     }
 
     private void speak(String text) {
+        speak(text, settledMode);
+    }
+
+    private void speak(String text, JarvisHologramView.Mode delivery) {
         if (!voiceEnabled || !ttsReady || textToSpeech == null || isMuted()) {
             if (!voiceEnabled || isMuted()) {
                 setState("TEXT / SPEECH MUTED", JarvisPalette.MUTED,
@@ -735,6 +770,23 @@ public final class JarvisCompanionActivity extends Activity
         float gain = Math.max(0f, Math.min(1f,
                 preferences.getInt(NERDS_FEEDBACK, 40) / 100f));
         if (gain <= 0f) return;
+
+        // Context changes cadence subtly: acknowledgements are brisk, while
+        // attention-worthy reports are lower and more deliberate.
+        float pitch = 0.79f;
+        float rate = 0.86f;
+        if (delivery == JarvisHologramView.Mode.CONFIRMING) {
+            pitch = 0.82f;
+            rate = 0.91f;
+        } else if (delivery == JarvisHologramView.Mode.ALERT) {
+            pitch = 0.75f;
+            rate = 0.81f;
+        } else if (delivery == JarvisHologramView.Mode.SPEAKING) {
+            pitch = 0.80f;
+            rate = 0.85f;
+        }
+        textToSpeech.setPitch(pitch);
+        textToSpeech.setSpeechRate(rate);
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, gain);
         textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, params,
