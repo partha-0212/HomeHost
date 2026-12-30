@@ -367,6 +367,7 @@ public final class JarvisCompanionActivity extends Activity
             statusSubscription = null;
         }
         stopListening(false);
+        releaseSpeechRecognizer();
         super.onStop();
     }
 
@@ -375,6 +376,7 @@ public final class JarvisCompanionActivity extends Activity
         destroyed = true;
         mainHandler.removeCallbacks(greeting);
         stopListening(false);
+        releaseSpeechRecognizer();
         if (textToSpeech != null) {
             textToSpeech.stop();
             textToSpeech.shutdown();
@@ -621,6 +623,18 @@ public final class JarvisCompanionActivity extends Activity
             if (listenButton != null) listenButton.setText("◉  LISTEN");
             if (hologram != null) hologram.setVoiceLevel(0f);
         }
+    }
+
+    private void releaseSpeechRecognizer() {
+        if (speechRecognizer == null) return;
+        try {
+            speechRecognizer.cancel();
+        } catch (Exception ignored) { }
+        try {
+            speechRecognizer.destroy();
+        } catch (Exception ignored) { }
+        speechRecognizer = null;
+        listening = false;
     }
 
     private String recognitionError(int error) {
