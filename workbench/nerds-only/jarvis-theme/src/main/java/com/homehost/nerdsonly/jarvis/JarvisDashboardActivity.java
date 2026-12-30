@@ -47,8 +47,11 @@ public final class JarvisDashboardActivity extends Activity {
     private NotesSnapshot notesSnapshot = NotesAccessRegistry.currentSnapshot();
     private NotesSource.Subscription notesSubscription;
 
+    static final String EXTRA_OPEN_PAGE = "com.homehost.nerdsonly.jarvis.EXTRA_OPEN_PAGE";
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        page = requestedPage(getIntent());
         getWindow().setStatusBarColor(JarvisPalette.CANVAS);
         getWindow().setNavigationBarColor(JarvisPalette.CANVAS);
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -82,6 +85,24 @@ public final class JarvisDashboardActivity extends Activity {
         root.addView(navContainer, JarvisComponents.matchWrap());
         themeAudio = new JarvisThemeAudio(this);
         renderPage();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        page = requestedPage(intent);
+        if (pageHost != null) renderPage();
+    }
+
+    private Page requestedPage(Intent intent) {
+        if (intent == null) return Page.CORE;
+        String requested = intent.getStringExtra(EXTRA_OPEN_PAGE);
+        if (requested == null) return Page.CORE;
+        try {
+            return Page.valueOf(requested);
+        } catch (IllegalArgumentException ignored) {
+            return Page.CORE;
+        }
     }
 
     @Override protected void onStart() {
@@ -248,6 +269,9 @@ public final class JarvisDashboardActivity extends Activity {
         heroRow.addView(core, new LinearLayout.LayoutParams(dp(122), dp(122)));
         content.addView(hero, JarvisComponents.matchWrap());
 
+        addGap(content, 10);
+        content.addView(buildCompanionEntry(), JarvisComponents.matchWrap());
+
         addGap(content, 13);
         LinearLayout metrics = JarvisComponents.row(this);
         content.addView(metrics, JarvisComponents.matchWrap());
@@ -285,6 +309,58 @@ public final class JarvisDashboardActivity extends Activity {
         second.addView(new View(this), new LinearLayout.LayoutParams(dp(7), 1));
         second.addView(moduleTile(Page.SYSTEMS, com.homehost.nerdsonly.jarvis.R.drawable.ic_jarvis_shield,
                 "SYSTEMS", "DIAGNOSTICS", JarvisPalette.CYAN_BRIGHT), weighted());
+    }
+
+
+    private View buildCompanionEntry() {
+        HudPanel panel = JarvisComponents.panel(this, JarvisPalette.SURFACE_BLUE);
+        panel.setClickable(true);
+        panel.setFocusable(true);
+        panel.setContentDescription("Open the interactive J.A.R.V.I.S. companion with holographic animation, spoken responses and push-to-talk voice input.");
+
+        LinearLayout row = JarvisComponents.row(this);
+        panel.addView(row, JarvisComponents.matchWrap());
+
+        FrameLayout insignia = new FrameLayout(this);
+        GradientDrawable insigniaBackground = new GradientDrawable();
+        insigniaBackground.setColor(0xFF0B2233);
+        insigniaBackground.setCornerRadius(dp(5));
+        insigniaBackground.setStroke(dp(1), JarvisPalette.OUTLINE_BRIGHT);
+        insignia.setBackground(insigniaBackground);
+        TextView mark = JarvisComponents.displayText(this, "J", 23, JarvisPalette.CYAN_BRIGHT);
+        mark.setGravity(Gravity.CENTER);
+        insignia.addView(mark, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER));
+        row.addView(insignia, new LinearLayout.LayoutParams(dp(52), dp(52)));
+
+        LinearLayout copy = JarvisComponents.column(this);
+        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        copyParams.leftMargin = dp(12);
+        row.addView(copy, copyParams);
+        copy.addView(JarvisComponents.label(this, "PERSONAL INTELLIGENCE"), JarvisComponents.matchWrap());
+        TextView title = JarvisComponents.displayText(
+                this, "Talk to J.A.R.V.I.S.", 12, JarvisPalette.ICE);
+        LinearLayout.LayoutParams titleParams = JarvisComponents.matchWrap();
+        titleParams.topMargin = dp(5);
+        copy.addView(title, titleParams);
+        TextView summary = JarvisComponents.bodyText(
+                this, "A living holographic companion. Ask for a system summary or navigate by voice or text.",
+                10.5f, JarvisPalette.MUTED);
+        summary.setMaxLines(3);
+        LinearLayout.LayoutParams summaryParams = JarvisComponents.matchWrap();
+        summaryParams.topMargin = dp(5);
+        copy.addView(summary, summaryParams);
+
+        TextView open = JarvisComponents.monoText(
+                this, "OPEN COMPANION  ›", 9, JarvisPalette.CYAN_BRIGHT);
+        open.setGravity(Gravity.CENTER);
+        open.setPadding(dp(8), 0, 0, 0);
+        row.addView(open, JarvisComponents.wrapWrap());
+
+        panel.setOnClickListener(v -> {
+            playThemeSelect();
+            startActivity(new Intent(this, JarvisCompanionActivity.class));
+        });
+        return panel;
     }
 
     private void buildNodesPage(LinearLayout content) {
